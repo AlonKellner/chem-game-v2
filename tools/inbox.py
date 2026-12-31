@@ -170,6 +170,10 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
             entry["review"] = review_gate.brief(entry)
         except (review_gate.Unknown, OSError) as e:
             entry["review"] = f"its author is not known ({e})"
+        try:  # (Stage 1767) found on a pass and not mended: named for the signer, who says which are owed
+            entry["left_majors"] = review_gate.keep_left(entry)
+        except (review_gate.Unknown, OSError, ValueError, KeyError, TypeError) as e:
+            entry["left_majors"] = [{"file": "the majors left", "line": 0, "text": "cannot be read", "how": str(e)[:200], "sha": ""}]
         import kernel_run
         entry["kernel"] = kernel_run.said(ctx.get("head") or "HEAD", cwd or os.getcwd())  # (Stage 1599)
     if open_one:
@@ -597,6 +601,7 @@ def brief(e, whole=False):
         lines.append(f"    to look: {e['look']}")
     if e.get("review"):
         lines.append(f"    review: {e['review']}")
+    lines += [f"    !! major left: {m['file']}:{m['line']}: {m['text']} [why: {m['how']}]" for m in e.get("left_majors") or []]
     if (e.get("kernel") or [1, ""])[1]:
         lines.append(f"    {'kernel' if e['kernel'][0] else '!! kernel'}: {e['kernel'][1]}")
     lines.append(f"    changed: {e.get('stat')}; records moved: {len(e.get('records_moved', []))}; pictures' records: "

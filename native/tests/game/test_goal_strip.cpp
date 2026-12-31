@@ -113,7 +113,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	CHECK(red->role == lab::a11y::Role::Item);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("goals:red", x, y));
-	CHECK(x == doctest::Approx(12.0f + 156.0f)); // the corner list: at x 12, its top at y 76, rows 312 by 22
+	CHECK(x == doctest::Approx(12.0f + 176.0f)); // the corner list: at x 12, its top at y 76, rows 22 high; (Stage 1758: 352 wide, 40 px more than main's 312, for the percent)
 	CHECK(y == doctest::Approx(76.0f + 11.0f));
 	float gx = 0.0f, gy = 0.0f;
 	REQUIRE(ui->locate("goals:grit", gx, gy));
@@ -366,8 +366,8 @@ TEST_CASE("goal strip: a player's zoom, pan or grab ends a double click's easing
 	frames(*ui, 30);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("goals:warm", x, y));
-	for (const char *how : { "zoom", "pan" }) {
-		ui->zoom(960.0f, 540.0f, 1.0f); // away from the vessel, so the double click has somewhere to go
+	for (const char *how : { "zoom", "zoom out", "pan" }) {
+		ui->zoom(960.0f, 540.0f, std::string(how) == "zoom out" ? 4.0f : 1.0f); // (a zoom out from well above the grid's floor has no pull to pay) away from the vessel, so the double click has somewhere to go
 		frames(*ui, 40);
 		ui->pan(400.0f, 0.0f);
 		frames(*ui, 40);
@@ -384,7 +384,9 @@ TEST_CASE("goal strip: a player's zoom, pan or grab ends a double click's easing
 		frames(*ui, 3);
 		REQUIRE_MESSAGE(!(ui->view() == moving), how << ": the double click's ease did not start (nothing to cancel)");
 		if (std::string(how) == "zoom") {
-			ui->zoom(960.0f, 540.0f, 0.5f);
+			ui->zoom(960.0f, 540.0f, 1.3f); // (Stage 1669: a zoom in; a zoom out is pulled onto the grid over a quarter second, an ease of its own)
+		} else if (std::string(how) == "zoom out") {
+			ui->zoom(960.0f, 540.0f, 0.8f); // (held by main: a zoom out above the grid's floor ends the ease too)
 		} else {
 			ui->pan(30.0f, 0.0f);
 		}
@@ -452,13 +454,13 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 					box_w = std::max(box_w, c.w);
 				}
 			}
-			const float need = 42.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 70.0f;
+			const float need = 42.0f + static_cast<float>(lab::typeset::width(words, 13.0f)) + 110.0f; // (Stage 1758: the tail is 110, the bar from w - 102)
 			CHECK_MESSAGE(box_w + 0.5f >= need, path << ": " << words << " needs " << need << " px, its row is " << box_w);
 			widest = std::max(widest, static_cast<int>(need));
 		}
 	}
 	CHECK(rows > 100);
-	CHECK(widest > 312); // some label is wider than the old row: the list grew to it
+	CHECK(widest > 352); // some label is wider than the new row: the list grew to it (Stage 1758: 352, was 312)
 }
 
 TEST_CASE("goal strip: the hover card tells the label, each term with its limit, and what is there now; a secret bench's card keeps name and state (Stage 1722)") {

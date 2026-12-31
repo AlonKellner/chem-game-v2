@@ -59,7 +59,10 @@ usage is off, so 100 % stops every session).
    Opus or Fable, needs a review that passes before it is asked: `make fail-first` (Stage 1697, beside the
    gate) and `make review` in the background on the final commit (some minutes; it uses the week's budget, so once the gate has passed: it refuses before, Stage 1639). Mend every blocker, answer each
    blocker and major in the file it names (mended, refuted, or a major left; and how), commit, gate, `make review` again
-   (it reads what is new alone). (Stage 1734, the user, 2026-12-29) A science stage's rounds are Opus's; once they pass, `make
+   (it reads what is new alone). (Stage 1767; the Judge, request 2043) A pass ends the rounds. After the first, ONE commit mends each major that
+   a player can meet, that loses data or that weakens a test; the others may be answered 'left', with why; then the gate and `make review` once more. When that
+   passes, `make ask` at once on that commit, its majors answered 'left': the ask names them, and the inbox says which are owed. A third read after two passes in a
+   row, or a second one by Fable after its pass, is refused but for `WHY='...'` (the Judge's word, a merge by hand); a block starts a round, as ever. (Stage 1734, the user, 2026-12-29) A science stage's rounds are Opus's; once they pass, `make
    review` again has Fable read the final version whole, and after its pass only documents or main merged may follow. (Stage 1641) A stage that holds another's work not landed yet waits for that one's pass, merges the
    commit that has it, and is read for what it adds alone. A blocker you hold to be wrong: say why to the inbox, which alone may override it.
 6. The sign-off is asked of the inbox (Stage 599, the user, 2026-12-19), not of the user in the session: `make ask

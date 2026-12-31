@@ -141,6 +141,9 @@ struct ReactionSign {
 	static constexpr double TOLD_SHARE = 0.02; // (Stage 1531) a sign under this share of its vessel's largest is not told (a fiftieth, as SHOWN_SHARE)
 	static constexpr double TURNED_SHARE = 0.1; // (Stage 1542) an acid or a base taken up is a compound the vessel holds where it turns this of its counter-ion
 	static constexpr double TOLD_GROWTH = 2.0; // (Stage 1542) a sign once too small to tell is told again only after growing by this
+	// (Stage 1766) a substance only melting, freezing, boiling off or settling is told where, kept up for READ_MINUTES, the
+	// finest balance of data/instruments.json that carries its vessel, or the thermometer in it, would read it
+	static constexpr double READ_MINUTES = 10.0;
 	static constexpr int MOST_DENOMINATOR = 12; // the whole numbers looked for: a coefficient's share times 1 to this
 	struct Change {
 		int32_t species = -1;
@@ -782,6 +785,10 @@ struct GoalTerm {
 	// for the person's four bars alone (§13.24): a safety goal is judged by that and not by the reading of the
 	// moment, so that a bar which fills again cannot pass a puzzle by standing still. -1: nothing read yet (history)
 	double worst = -1.0;
+	// (Stage 1758, the Judge's rule) for an upper limit on a SOLID: what has been PUT IN (every rise of the reading adds) and the
+	// last reading; how far the solid has gone is (put - now) / (put - limit). -1: nothing read yet (history: saved)
+	double put = -1.0;
+	double seen = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
 struct Goal {
@@ -818,6 +825,16 @@ struct Goal {
 	double progress = 0.0;
 	bool operator==(const Goal &) const = default;
 };
+
+// (Stage 1758) an upper limit (at most, below) on a substance whose phase is solid by the kernel's own table: a solid that lies
+// there is not gone yet (it can still dissolve, burn or be filtered off), so broken it has a way of its own: how much of what came in has gone (GoalTerm::put), not 0
+inline bool solid_upper_limit(const chem::SpeciesTable &table, const GoalTerm &t) {
+	if (t.comparison.op != Comparison::AtMost && t.comparison.op != Comparison::Below) {
+		return false;
+	}
+	const chem::SpeciesId id = table.find(t.quantity.what);
+	return table.has(id) && table.species(id).phase == chem::Phase::Solid;
+}
 
 // The notebook (GAME_SPEC §13, Stage 54): what was read and when. An entry is a moment's reading of a quantity, by its
 // label; `instrument` when an instrument read it (by instruments), not the truth.

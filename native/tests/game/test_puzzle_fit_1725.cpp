@@ -278,7 +278,17 @@ TEST_CASE("four_clear_cups: a cup poured into a jug on the shelf above it, and t
 	const double cup_before = grams("cup_a");
 	REQUIRE(cup_before > 1.0);
 	lab::Play play;
-	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup_a", "frames": 20, "button": "click"}, {"to": "item:jug_acid", "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", play, why), why);
+	// (Stage 1669: the pour is begun on a bar; the view is close, and the bars stand at the vessel's left, not under its middle: the press is
+	// at the place the bars stand over, a third in from the jug's left edge, near its foot)
+	const auto on_bars = [&](const char *name) {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == name) {
+				return "[" + std::to_string(e.x + 0.35f * e.w) + ", " + std::to_string(e.y + 0.9f * e.h) + "]";
+			}
+		}
+		return std::string("\"") + name + "\"";
+	};
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup_a", "frames": 20, "button": "click"}, {"to": )" + on_bars("item:jug_acid") + R"(, "frames": 60}, {"frames": 30}, {"button": "down"}, {"frames": 90}]})", play, why), why);
 	int seen = 0;
 	while (play.next(*ui)) {
 		ui->frame(1.0 / 60.0);
@@ -355,4 +365,94 @@ TEST_CASE("every free-standing burner stands on the row the vessels stand on (St
 		}
 	}
 	CHECK(burners >= 19);
+}
+
+// (Stage 1669, the user, 2026-12-29: "puzzles open with unreasonably far zoomed out scales"; the Judge, 12-30: every puzzle opens at the fit, clear of the
+// panels, never past the grid.) Every place of data/puzzles, opened, a moment after: what is placed stands between the booknotes' columns (x 60 to
+// 1860), clear of the goal strip's chips, and the view is not wider than the grid (the grid fills the room's width, or its height to a few pixels).
+// LAB_OPEN_PRINT=1 prints each place's box, the grid and the strip.
+TEST_CASE("every puzzle opens at the fit: its things between the booknotes, clear of the goal strip, and no wider than the grid (Stage 1669)") {
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	const bool print = std::getenv("LAB_OPEN_PRINT") != nullptr;
+	std::set<std::string> names;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		names.insert(f.path().stem().string());
+	}
+	int seen = 0;
+	for (const std::string &n : names) {
+		std::string why;
+		if (!ui->choose(n, why)) {
+			continue;
+		}
+		for (int f = 0; f < 120; ++f) { // (the strip has slid in, the view has settled)
+			ui->frame(1.0 / 60.0);
+		}
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		float l = 1e9f, r = -1e9f, t = 1e9f, b = -1e9f, gw = 0.0f, gh = 0.0f;
+		int items = 0;
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name.rfind("item:", 0) == 0 && e.w > 0.0f) {
+				l = std::min(l, e.x);
+				r = std::max(r, e.x + e.w);
+				t = std::min(t, e.y);
+				b = std::max(b, e.y + e.h);
+				++items;
+			} else if (e.name == "square:") {
+				gw = e.w;
+				gh = e.h;
+			}
+		}
+		if (items == 0) {
+			continue;
+		}
+		++seen;
+		if (print) {
+			std::cout << "OPEN " << n << " scale " << ui->view().scale << " box " << l << "," << t << " - " << r << "," << b << " grid " << gw << " x " << gh << "\n";
+		}
+		CHECK_MESSAGE(l >= 59.0f, n << ": its things start at x " << l << ", under the left booknotes");
+		CHECK_MESSAGE(r <= 1861.0f, n << ": its things end at x " << r << ", under the right booknotes");
+		CHECK_MESSAGE(t >= 64.0f, n << ": its things start at y " << t << ", under the top bar");
+		CHECK_MESSAGE(b <= 1080.0f, n << ": its things end at y " << b << ", past the screen");
+		for (const lab::a11y::Element &g : tree) {
+			if (g.name.rfind("goals:", 0) == 0 && g.w > 0.0f) {
+				const bool hit = l < g.x + g.w && g.x < r && t < g.y + g.h && g.y < b;
+				CHECK_MESSAGE(!hit, n << ": its things stand under the goal strip's " << g.name);
+			}
+		}
+		const bool grid_fills = gw >= 1860.0f || gh >= 940.0f; // (the grid fills the room, or the panels leave it a width of 1860 and the grid is within it)
+		CHECK_MESSAGE(grid_fills, n << ": the view is wider than the grid (" << gw << " x " << gh << ")");
+	}
+	CHECK_MESSAGE(seen >= 65, "places opened with things: ", seen);
+}
+
+// (Stage 1669) a puzzle opened after the view was moved in another one opens at its own fit: not at the zoom, the place or the whole view the last left.
+TEST_CASE("a puzzle opened after the view was changed in another one opens at its own fit (Stage 1669)") {
+	const std::vector<std::string> names = { "carry_safely", "no_room", "both_alone" };
+	std::map<std::string, lab::View> fresh;
+	for (const std::string &n : names) { // (each opened on a screen of its own: its fit)
+		std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(n, why), n << ": " << why);
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		fresh[n] = ui->view();
+	}
+	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
+	for (const std::string &n : names) { // (one screen, the view zoomed, moved and made whole in each before the next)
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(n, why), n << ": " << why);
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		const lab::View v = ui->view(), w = fresh[n];
+		CHECK_MESSAGE(std::fabs(v.scale - w.scale) < 0.01f * w.scale, n << ": its scale " << v.scale << ", its own fit " << w.scale);
+		const bool same_place = std::fabs(v.x - w.x) < 2.0f && std::fabs(v.y - w.y) < 2.0f;
+		CHECK_MESSAGE(same_place, n << ": its place (" << v.x << ", " << v.y << "), its own fit (" << w.x << ", " << w.y << ")");
+		ui->zoom(960.0f, 540.0f, 0.3f);
+		ui->pan(300.0f, -200.0f);
+		ui->frame(1.0 / 60.0);
+		ui->whole_view();
+		ui->frame(1.0 / 60.0);
+	}
 }

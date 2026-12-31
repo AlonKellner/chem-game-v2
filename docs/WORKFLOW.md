@@ -279,6 +279,9 @@ alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`. (Stage 1734, `docs/TDD_173
 2026-12-29: "Fable: C.") A science stage (`routing.json`) is read each round by Opus, and once by Fable, whole, on its final version:
 `make review` again after the rounds have passed. After Fable's pass only `docs/`, `CHANGELOG.md` and main merged may follow.
 `make review-show FINAL=1`: that read; `make review-finals`: what it found that the rounds had passed, by stage.
+(Stage 1767, `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`) After two passes in a row `make review` buys no third, nor a second final after one that passed, but for
+`WHY='...'`, kept for the audit; a block, or documents alone, need none. The majors left on a pass are named in the ask and kept in `inbox/left_majors.tsv`.
+`make review-long`: the open branches past 8 reviews or 24 h since their first.
 
 ## Sign-off: the inbox (Stage 599)
 
@@ -536,7 +539,8 @@ nor is replaced by it.
   between; (Stage 667) and what a `make remote-check` on main's own tip failed, its commit main's with `.remote/`
   alone added, until a newer such run passes it) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
   and the local ones (`gates.sh`'s `GATE_RESULTS_OUT`) are let past it, said in the log and the branches' outcomes,
-  for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again. A train
+  for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again, unless
+  a person says it again (`train.py known ENTRY MAINSHA WHO WHY`, Stages 932 and 1771), for as many hours each time. A train
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
   `LOCAL=only`), the branch whose merge first fails them leaves the queue with them, and the rest are made a train at
   once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than

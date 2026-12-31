@@ -504,6 +504,18 @@ TEST_CASE("goals: a term by the player's own label is met where it is one of the
 	}
 }
 
+// (Stage 1760) the bench made plain says it, so the check below would see it were it drawn
+TEST_CASE("goals: a plain bench's slot says the label it asks for (Stage 1249, Stage 1760)") {
+	nlohmann::json b = nlohmann::json::parse(labelled_bench());
+	b.erase("limits");
+	std::string why;
+	lab::Pupil p;
+	p.ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	p.frames(2);
+	CHECK(p.drawn("is labelled \"acid\""));
+}
+
 // (the inbox's rule since 779: played at a person's pace, frame by frame through Ui::locate) the cup named by its label,
 // typed key by key on its readout's "label" button: the goal met, its slot saying so
 TEST_CASE("goals: a label goal at a person's pace: the cup chosen, its label button pressed, Acid typed key by key and Enter: met, the slot says it (Stage 1249)") {
@@ -512,7 +524,8 @@ TEST_CASE("goals: a label goal at a person's pace: the cup chosen, its label but
 	p.ui = lab::Ui::open(labelled_bench(), why);
 	REQUIRE_MESSAGE(p.ui != nullptr, why);
 	p.frames(2);
-	CHECK(p.drawn("is labelled \"acid\""));
+	CHECK(p.drawn("the acid named"));
+	CHECK_FALSE(p.drawn("is labelled")); // (Stage 1760: a secret bench's slot does not say the name it asks for)
 	lab::TutorialGesture g;
 	g.what = "item:cup";
 	g.button = lab::TutorialGesture::Right; // (chosen, not carried)

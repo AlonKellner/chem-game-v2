@@ -96,6 +96,7 @@ class Bench:
         return e
 
 
+THIRD = "another thing is tested here than how many reads there are"  # (Stage 1767)
 BLOCKER = {"severity": "blocker", "category": "correctness", "file": "a", "line": 1, "text": "wrong"}
 
 
@@ -219,7 +220,7 @@ def ruled_once(t, tip, refused, taken):
         f.write(kept)
     p, done = inbox.rule(e["id"], 1, "allowed", "The limit of x may be 0.9")
     assert done and p["words_in"] == "user_words.md, 2026-12-28T07:44Z" and inbox.load(e["id"])["status"] == "answered"
-    assert R.run() == 0 and len(asks_of(t)) == 1
+    assert R.run(after_pass=THIRD) == 0 and len(asks_of(t)) == 1
     taken(t.ask())
     # its text changed: the ruling is of another; asked again at the next make review, before anything is spent
     t.reviewed(t.put("wider still", {"native/tests/a.cpp": "CHECK(x < 0.95);\nCHECK(y);\nCHECK(z);\n"}), since=tip)
@@ -237,7 +238,7 @@ def ruled_once(t, tip, refused, taken):
         except ValueError:
             assert not ok
     refused(t.ask(), "refused by the inbox: the reading is good to 0.1", review_override="the inbox itself may not go round it")
-    assert R.run() == 2, "a review spent on a place refused"
+    assert R.run(after_pass=THIRD) == 2, "a review spent on a place refused"
     asked_again(t, branch, refused)
     # put back: nothing is in the way of it
     back = t.put("back", {"native/tests/a.cpp": "CHECK(x < 0.1);\nCHECK(y);\nCHECK(z);\n"})
@@ -550,13 +551,13 @@ def goes_on(t, d, refused, taken):
     out = io.StringIO()
     try:
         with contextlib.redirect_stdout(out):
-            assert R.run() == 0, out.getvalue()
+            assert R.run(after_pass=THIRD) == 0, out.getvalue()
             not_yet(t, d, out)
             blocked = t.put("wider", {"native/tests/a.cpp": "CHECK(x < 0.9);\nCHECK(y);\nCHECK(z);\n"})
-            assert R.run() == 2 and "not answered" in out.getvalue() and str(tip) in out.getvalue(), out.getvalue()
+            assert R.run(after_pass=THIRD) == 2 and "not answered" in out.getvalue() and str(tip) in out.getvalue(), out.getvalue()
             kept = json.load(open(R.answers_path(tip)))
             json.dump([{**k, "answer": "refuted", "how": "the reading is measured, not chosen"} for k in kept], open(R.answers_path(tip), "w"))
-            assert R.run() == 0, out.getvalue()
+            assert R.run(after_pass=THIRD) == 0, out.getvalue()
             ruled_once(t, blocked, refused, taken)
             # (Stage 1620) the same in a stage's first review, the reviewer's own verdict a pass and a reason written down
             reasoned = t.branch({"native/tests/a.cpp": "CHECK(x < 0.5);\nCHECK(y);\n", "docs/TDD_9.md": "The limit is 0.5: the reading is noisy.\n"})
@@ -772,6 +773,115 @@ def runs_final(t, d, refused, taken):
     assert mend
 
 
+def pass_ends(t, d, refused, taken):
+    """(Stage 1767; audit 2026-12-30, decisions 1 and 2) Two passes in a row and no third read, but after a block, for documents, or with
+    a reason, which is kept; Fable's final once; no lock asks less; the majors left are named in the ask; the branches that go on are told."""
+    import inbox
+    ran = lambda: len([f for f in os.listdir(d) if f.startswith("told")])
+    rows = lambda: [json.loads(line) for line in open(os.path.join(R.folder(), "runs.jsonl"))]
+    major = lambda text: {"severity": "major", "category": "c", "file": "tools/x.py", "line": 1, "text": text}
+    fault = {"severity": "blocker", "category": "c", "file": "tools/x.py", "line": 1, "text": "it is wrong"}
+    why, said = "the Judge asked for this change at the sign-off", json.load(open(os.path.join(d, "answers.json")))
+    out = io.StringIO()
+
+    def answer(rec, as_):
+        R.unanswered(rec)
+        at = R.answers_path(rec["sha"], rec.get("final"))
+        json.dump([{**a, "answer": as_, "how": "said with its reason, by the test"} for a in json.load(open(at))], open(at, "w"))
+
+    def run(want, *findings, file="tools/x.py", **how):
+        """A commit, and make review on it: WANT its exit code; None: refused, nothing spent."""
+        tip, n, sofar = t.put("on", {file: f"{t.clock}\n"}) if file else R.full("HEAD"), ran(), len(out.getvalue())
+        json.dump([*said[:n], *[{}] * (n - len(said)), {"judged": [], "findings": list(findings)}], open(os.path.join(d, "answers.json"), "w"))
+        code = R.run(**how)
+        assert (code, ran() - n) == ((2, 0) if want is None else (want, 1)), (want, code, ran() - n, out.getvalue()[sofar:])
+        return tip, out.getvalue()[sofar:]
+    path, os.environ["PATH"] = os.environ["PATH"], d + os.pathsep + os.environ["PATH"]
+    try:
+        with contextlib.redirect_stdout(out):
+            t.branch({"tools/x.py": "pass ends\n"})
+            first, told = run(0, major("one\tthat stays"), major("one that is mended"))
+            assert "in ONE commit mend each major that a player can meet" in told, told
+            answer(R.load(first), "left")
+            at = R.answers_path(first)
+            kept = json.load(open(at))
+            json.dump([kept[0], {**kept[1], "answer": "mended"}], open(at, "w"))
+            second, told = run(0, major("one found late"))
+            assert "no more reviews" in told and "'left'" in told, told
+            # asked there: what was left is named, the last read's too, though nobody answered it; each once in the list
+            e = taken(t.ask())
+            left = R.keep_left(e)
+            assert {m["text"] for m in left} == {"one found late", "one\tthat stays"} and len(left) == 2 and len(R.keep_left(e)) == 2, left
+            assert {m["text"]: m["how"] for m in left}["one found late"] == "not answered"
+            lines = open(os.path.join(inbox.root(), "left_majors.tsv")).read().splitlines()
+            assert len(lines) == 2 and all(line.split("\t")[0:3] == [e["branch"], "tools/x.py", "1"] and len(line.split("\t")) == 6 for line in lines), lines
+            assert "!! major left: tools/x.py:1: one found late" in inbox.brief({**e, "left_majors": left})
+            assert R.keep_left({**e, "kind": "question"}) == []
+            answer(R.load(second), "left")
+            # a third is refused, and says how to go on; no lock asks less of the commit nobody read
+            third, told = run(None)
+            assert f"passed twice ({first[:9]}, {second[:9]}): make ask on {second[:9]}" in told and "read by nobody" in told, told
+            refused(t.ask(), "stale")
+            t.git("checkout", "-q", "-b", f"stage-{t.stage}-b", second)
+            taken(t.ask(branch=f"stage-{t.stage}-b"))
+            assert R.enough(second, f"stage-{t.stage}-b", R.rules("routing.json"), R.prompts()), "another name for the branch buys reviews"
+            t.git("checkout", "-q", f"stage-{t.stage}")
+            assert "passed twice" in run(None, file=None, after_pass="hurry")[1] and "passed twice" in run(None, file=None, again=True)[1]
+            # documents are read all the same, and count for nothing
+            t.git("reset", "-q", "--hard", second)
+            run(0, file="docs/TDD_1.md")
+            assert "passed twice" in run(None)[1], "a read of documents ends the row"
+            # with a reason: one more, the reason kept; the next is refused again
+            run(1, fault, file=None, after_pass=why)
+            assert rows()[-1]["after_pass"] == why
+            # a block starts a round: its mend is read with no reason, and one more after it
+            answer(R.load(R.full("HEAD")), "mended")
+            run(0, after_pass=why)
+            assert "after_pass" not in rows()[-1], "a reason nobody asked for is counted by the audit"
+            run(0)
+            assert "passed twice" in run(None)[1]
+            # another stage's passes are not this one's
+            t.git("checkout", "-q", "-b", f"stage-{t.stage + 1}")
+            t.stage += 1
+            assert not R.enough(R.full("HEAD"), f"stage-{t.stage}", R.rules("routing.json"), R.prompts())
+            # Fable's final: once, and after its pass neither it nor a round but with a reason; after its block both
+            core = "native/core/a.cpp"
+            t.branch({core: "1\n8\n"})
+            run(0, file=None)
+            run(1, fault, file=None)
+            answer(R.load(R.full("HEAD"), final=True), "mended")
+            run(0, file=core)
+            assert rows()[-1]["model"] == OPUS
+            _, told = run(0, file=None)
+            assert rows()[-1]["model"] == FABLE and "passed: make ask" in told, told
+            run(None, file=core)
+            run(0, file=None, after_pass=why)
+            assert rows()[-1]["model"] == OPUS and rows()[-1]["after_pass"] == why
+            _, told = run(None, file=None)
+            assert "its final version was read and passed at" in told, told
+            refused(t.ask(), "not its final version")
+            run(0, file=None, after_pass=why)
+            assert rows()[-1]["model"] == FABLE and rows()[-1]["after_pass"] == why
+            taken(t.ask())
+    finally:
+        os.environ["PATH"] = path
+    # the branches that go on: past 8 reviews, or a day; not one landed, parked, or with no branch on origin
+    now, tip, log = time.time(), R.full("HEAD"), os.path.join(R.folder(), "runs.jsonl")
+    was = open(log).read()
+    row = lambda branch, ago, verdict="pass": json.dumps({"branch": branch, "at": now - ago * 3600, "verdict": verdict, "cost_usd": 1.0}) + "\n"
+    try:
+        for name in ("many-901", "old-902", "few-903", "parked-904", "landed-905"):
+            t.git("update-ref", f"refs/remotes/origin/{name}", tip)
+        t.main("Merge Stage 905: landed (GAME_SPEC 0)", {"tools/w.py": "1\n"})
+        with open(log, "w") as f:
+            f.write("".join([row("many-901", 3)] * 8 + [row("many-901", 2, "block"), row("many-901", 1, None)] + [row("old-902", 25), row("old-902", 1)] + [row("few-903", 23)] * 8
+                            + [row("parked-904", 90), row("parked-904", 49)] + [row(b, 1) for b in ("landed-905", "gone-906")] * 9))
+        assert R.long_ones(now) == ["many-901: 9 reviews (1 blocked), $10.00, 3 h since the first", "old-902: 2 reviews (0 blocked), $2.00, 25 h since the first"], R.long_ones(now)
+    finally:
+        with open(log, "w") as f:
+            f.write(was)
+
+
 def not_yet(t, d, out):
     """(Stage 1639) A review is not spent before a gate has passed, nor on findings nobody answered."""
     import ask_gate
@@ -782,7 +892,7 @@ def not_yet(t, d, out):
     path = R.answers_path(rec["sha"])
     try:
         ask_gate.look = lambda tip, root=None, **k: {"ok": False, "said": "no gate judges what is asked"} if (tip, root) == (sha, R.REPO) else 1 / 0
-        assert R.run(again=True) == 2 and runs() == n and "nothing spent" in out.getvalue(), out.getvalue()
+        assert R.run(again=True, after_pass=THIRD) == 2 and runs() == n and "nothing spent" in out.getvalue(), out.getvalue()
         assert len(R.not_ready(sha, None, "short")) == 1 and not R.not_ready(sha, None, "the pace-hold runs on the Mac alone")
     finally:
         ask_gate.look = was
@@ -791,7 +901,7 @@ def not_yet(t, d, out):
         try:
             setattr(ask_gate, name, lambda tip, root=None, **k: "the record is not as it should be" if (tip, root) == (sha, R.REPO) else 1 / 0)
             assert R.not_ready(sha, None) == ["the record is not as it should be. Told here for nothing"], (name, R.not_ready(sha, None))
-            assert R.run(again=True) == 2 and runs() == n, name
+            assert R.run(again=True, after_pass=THIRD) == 2 and runs() == n, name
             assert not R.not_ready(sha, None, "the record is main's own, put right by its owner")
         finally:
             setattr(ask_gate, name, was)
@@ -970,6 +1080,7 @@ def self_test():
                 assert R.route_of(files, routing) == want, (files, want)
 
             final_read(t, d, refused, taken)
+            pass_ends(t, d, refused, taken)
 
             # the inbox's override: with a reason, kept and said; for the commit it was given for alone
             t.branch({"tools/x.py": "8\n"})

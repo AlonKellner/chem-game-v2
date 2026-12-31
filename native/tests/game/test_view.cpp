@@ -195,12 +195,31 @@ TEST_CASE("view: a zoom is about the cursor, from 1x to 16x, and back to all of 
 	CHECK(first.scale > 1.0f); // (what is placed, fitted: the bench's middle part)
 	CHECK(first.scale <= lab::FIT_MOST);
 	float fx = 0, fy = 0;
-	CHECK_FALSE(h.ui->locate("view:fit", fx, fy)); // (at the first view: no "fit")
+	// (Stage 1669: the first view is the opening view, the fit but for the strip the next button keeps clear: "fit" is there or not by the bench; once moved it is)
 	h.ui->zoom(ax, ay, 3.0f);
 	h.frame();
+	CHECK(h.ui->locate("view:fit", fx, fy));
 	h.move_to("view:fit");
 	h.click();
-	CHECK(h.ui->view() == first);
+	h.pause(0.5); // (Stage 1669: the way to the fit is paid over a quarter second)
+	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the fit is what is placed with a twentieth of margin, not
+	// the first view's quarter: as close, or closer (the same where both are at FIT_MOST, no wider than the grid)
+	CHECK(h.ui->view().scale >= first.scale);
+	CHECK(h.ui->view().scale <= lab::FIT_MOST * 1.0001f); // (the pull's last step lands a rounding over)
+	CHECK_FALSE(h.ui->locate("view:fit", fx, fy)); // (once fit, no \"fit\")
+	float kx = 0, ky = 0; // (and where the fit stands is held: what is placed is in the room, whole, not out at its edge)
+	REQUIRE(h.ui->locate("item:acid", kx, ky));
+	CHECK(kx > 60.0f);
+	CHECK(kx < 1860.0f);
+	CHECK(ky > 64.0f);
+	CHECK(ky < 1080.0f);
+	{ // (what is placed stands as the fit centres it: the acid and the flask lie at the placed box's middle across (cells 22 and 27 of 17 to 32 and a little more), the free room's middle, to a tenth of the room)
+		float ox = 0, oy = 0;
+		REQUIRE(h.ui->locate("item:acid", ox, oy));
+		float qx = 0, qy = 0;
+		REQUIRE(h.ui->locate("item:flask", qx, qy));
+		CHECK_MESSAGE(std::fabs((ox + qx) / 2.0f - 960.0f) < 190.0f, "the two things' middle at x " << (ox + qx) / 2.0f);
+	}
 	h.move_to("view:whole"); // the view's corner's button
 	h.click();
 	CHECK(h.ui->view().scale == 1.0f);
@@ -1101,4 +1120,35 @@ TEST_CASE("names: at a person's pace, a jar pointed at and chosen has its substa
 	chosen("item:acid");
 	CHECK(drawn("sulfuric acid"));
 	CHECK_FALSE(drawn("malachite ("));
+}
+
+// (Stage 1669, the Judge's mend) a pan at the farthest zoom out holds the grid's range widened to where the view stands.
+TEST_CASE("view: a pan at the farthest zoom out stays on the grid, and from off it only comes nearer, by the hand's own step (Stage 1669)") {
+	const lab::ViewRoom room{ ROOM_X, ROOM_Y, ROOM_W, ROOM_H };
+	const lab::ViewRoom limit{ 400, 440, 1120, 640 };
+	const float least = lab::view_least(room, limit);
+	// (the height is the tighter side: the room is wider than the grid, so x has nothing to pan to)
+	lab::View on;
+	on.scale = least;
+	on.x = limit.x + 1e-4f; // (a glide's rounding away from the grid's edge)
+	on.y = limit.y + 3e-4f;
+	for (const float d : { 400.0f, -400.0f }) {
+		lab::View v = lab::view_within(on, room, limit);
+		for (int k = 0; k < 6; ++k) {
+			v = lab::view_panned_limited(v, room, d, d, limit);
+		}
+		CAPTURE(d);
+		const float centre_x = limit.x + (limit.w - ROOM_W / v.scale) / 2.0f; // (the room is wider than the grid: centred, nothing to pan to)
+		CHECK(v.x == doctest::Approx(centre_x).epsilon(1e-4));
+		CHECK(v.y >= limit.y - 0.01f);
+		CHECK(v.y + ROOM_H / v.scale <= limit.y + limit.h + 0.01f);
+	}
+	// off the grid (left of it): outward moves nothing, inward by the hand's own step
+	lab::View off = on;
+	off.x = limit.x - 200.0f;
+	off.y = limit.y;
+	const lab::View out = lab::view_panned_limited(off, room, 60.0f, 0.0f, limit); // (the hand drags the room right: the view's x falls)
+	CHECK(out.x == doctest::Approx(off.x));
+	const lab::View in = lab::view_panned_limited(off, room, -60.0f, 0.0f, limit);
+	CHECK(in.x == doctest::Approx(off.x + 60.0f / off.scale));
 }
