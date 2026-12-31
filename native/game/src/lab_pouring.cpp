@@ -4050,6 +4050,11 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
 		p.solids = packed * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
+		// (Stage 1754, the user: "target line strictly enforced") a hand given a line over a bed stops at it: the liquid is down to the
+		// line, and the bed under it stays whatever the flow was (the plan's peak is quicker than the law's own)
+		if (x.plan_keep_m3 > 0.0 && liquid_m3(x) <= x.plan_keep_m3 + x.owed_m3) {
+			p.solids = 0.0;
+		}
 	}
 	return p;
 }
