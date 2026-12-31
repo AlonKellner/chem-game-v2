@@ -153,6 +153,7 @@ std::unique_ptr<lab::Ui> bench_hovered(const std::string &items) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [)" + items + "]}", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	float x = 960.0f, y = 140.0f, tx = 0.0f, ty = 0.0f;
 	REQUIRE(ui->locate("item:v", tx, ty));

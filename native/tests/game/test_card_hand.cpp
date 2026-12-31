@@ -125,6 +125,7 @@ struct Hand {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why); // (the game's first bench, as the host opens it)
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		// (the catalogue, read as the host reads it)
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		// (an experiment chosen from the menu, as a person opens it; none: the game's first bench, as it opens)

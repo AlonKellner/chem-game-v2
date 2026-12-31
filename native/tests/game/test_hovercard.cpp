@@ -53,6 +53,7 @@ std::unique_ptr<lab::Ui> demo() {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	frames(*ui, 5);
 	return ui;

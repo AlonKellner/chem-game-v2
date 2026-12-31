@@ -2646,6 +2646,7 @@ struct Ui::Impl {
 		return false;
 	}
 	bool bar_ml_hidden = false; // (Stage 1773) set while a bar of a vessel whose volume the bench hides is painted: no mL numbers in its writing
+	std::string vessel_title(const ItemView &v) const; // (Stage 1773) the title above a vessel's hover card
 	std::string contents_title(const std::vector<SubstanceView> &in) const; // (Stage 1773) the heaviest species' everyday name, the list sorted by mass; "" none
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours

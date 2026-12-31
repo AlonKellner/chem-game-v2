@@ -157,6 +157,7 @@ std::unique_ptr<lab::Ui> demo() {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	frames(*ui, 5);
 	return ui;
@@ -354,6 +355,7 @@ std::unique_ptr<lab::Ui> two_beakers() {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	frames(*ui, 10);
 	return ui;
@@ -908,6 +910,7 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	frames(*ui, 20);
 	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {

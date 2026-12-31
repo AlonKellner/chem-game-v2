@@ -680,6 +680,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			} else {
 				e.value = headline(v);
 			}
+			if (i == hud_hover && !card_facts && glass_of(v) != nullptr) {
+				// (Stage 1773) the title the card stands above its vessel with, the layers bar's card having no row to tell it
+				if (const std::string title = vessel_title(v); !title.empty() && e.value.find(title) == std::string::npos) {
+					e.value += (e.value.empty() ? "" : "; ") + title;
+				}
+			}
 			if (chosen(i) && v.kind != "burner" && !bare_kind(v.kind) && (v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in")) {
 				// (Stage 779) its temperature, as its name's label on the bench writes it while it is chosen (`paint_item`)
 				e.value += (e.value.empty() ? "" : "; ") + text_of("%.0f C", v.celsius);

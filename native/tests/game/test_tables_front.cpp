@@ -25,6 +25,7 @@ void open_bench(Hand &hand, const json &items, float zoom = 1.0f, float at_x = 1
 	std::string why;
 	hand.ui = lab::Ui::open(b.dump(), why);
 	REQUIRE_MESSAGE(hand.ui != nullptr, why);
+	hand.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	hand.ui->whole_view();
 	hand.remember(progress_of(many(), {}));
 	hand.pause(0.5);
@@ -661,6 +662,7 @@ TEST_CASE("tables front: a pair's two halves side by side: every frame of the pa
 		std::string why;
 		hand.ui = lab::Ui::open(b.dump(), why);
 		REQUIRE_MESSAGE(hand.ui != nullptr, why);
+		hand.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		hand.remember(progress_of(many(), {}));
 		hand.ui->frame(1.0 / 60.0);
 		REQUIRE(hand.ui->side_screen(0) != nullptr);
@@ -707,6 +709,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 	std::string why;
 	hand.ui = lab::Ui::open(b.dump(), why);
 	REQUIRE_MESSAGE(hand.ui != nullptr, why);
+	hand.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	hand.remember(progress_of(many(), {}));
 	hand.ui->whole_view();
 	hand.pause(0.5);

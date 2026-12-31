@@ -34,6 +34,7 @@ struct Person {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		REQUIRE_MESSAGE(ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
 		lab::Play play;
 		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, {"to": "experiment:)" + experiment + R"(", "button": "click"}, {"to": [960, 140], "frames": 120}]})", play, why), why);
@@ -159,6 +160,7 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		ui->whole_view();
 		float px = 960.0f, py = 140.0f;
 		const auto reach_to = [&](float tx, float ty) {
@@ -216,6 +218,7 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 	"goals": [{"id": "red", "name": "the copper, pure", "slot": 1, "terms": [
 		{"quantity": {"what": "copper", "measure": "g"}, "compare": "at_least", "value": 0.9}]}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(1.0 / 60.0);
 		ui->draw();

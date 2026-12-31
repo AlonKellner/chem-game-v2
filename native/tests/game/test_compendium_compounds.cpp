@@ -39,6 +39,7 @@ struct Hand {
 		std::string why;
 		ui = lab::Ui::open(pupil::read(bench), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		pause(0.5);
 	}
 	void frame() {

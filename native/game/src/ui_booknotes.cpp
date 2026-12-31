@@ -753,6 +753,21 @@ auto Ui::Impl::slot_card_press(float x, float y) -> bool {
 
 // (Stage 1773) a layer's (or a vessel's) contents title: what most of it is, by its everyday name ("water", "copper(II) sulfate"), the
 // species given by mass, the heaviest first; the wall and traces are not counted by the caller. "" where nothing is in it
+// (Stage 1773) the title a vessel's hover card has above it, as painted and as the tree tells it: "" where none, or the bench hides the contents
+std::string Ui::Impl::vessel_title(const ItemView &v) const {
+	if (view.secret && view.limits.hides(v.id, "contents")) {
+		return std::string();
+	}
+	std::vector<SubstanceView> in;
+	for (const SubstanceView &s : view.instruments ? std::vector<SubstanceView>{} : v.contents) {
+		if (!s.wall && s.phase != 'g' && !(s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
+			in.push_back(s);
+		}
+	}
+	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+	return contents_title(in);
+}
+
 std::string Ui::Impl::contents_title(const std::vector<SubstanceView> &in) const {
 	if (in.empty()) {
 		return std::string();
@@ -1038,14 +1053,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			paint_slot_card(i, Rect{ x, y, w, h });
 			if (bar_only && !(view.secret && view.limits.hides(v.id, "contents"))) {
 				// (Stage 1773) the contents title stands above the vessel while its card shows; no standing label (it goes with the card)
-				std::vector<SubstanceView> in;
-				for (const SubstanceView &s : view.instruments ? std::vector<SubstanceView>{} : v.contents) {
-					if (!s.wall && s.phase != 'g' && !(s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
-						in.push_back(s);
-					}
-				}
-				std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
-				const std::string name = contents_title(in);
+				const std::string name = vessel_title(v);
 				if (!name.empty()) {
 					const float tw = static_cast<float>(lab::typeset::width(name, 15.0f, lab::typeset::Face::Bold)), pw = tw + 20.0f;
 					const Rect pill{ std::clamp(e.cx() - pw / 2.0f, 8.0f, 1880.0f - pw), std::max(e.y - 34.0f, 72.0f), pw, 26.0f };

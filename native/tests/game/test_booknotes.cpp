@@ -623,6 +623,7 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 150})", why), why);
 	for (int k = 0; k < 60; ++k) {
@@ -709,6 +710,7 @@ TEST_CASE("booknotes: a burner chosen is turned by its card's knobs: pressed, th
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	ui->frame(1.0 / 60.0);
 	{ // (chosen, not taken up: Stage 27)
@@ -766,6 +768,7 @@ TEST_CASE("booknotes: a burner's card brought up by the keys has its knob presse
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	ui->frame(1.0 / 60.0);
 	ui->focus("item:burner");
