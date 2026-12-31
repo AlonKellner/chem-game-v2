@@ -41,6 +41,11 @@ and 60 of 62, 22 of 31, 48 of 88.
 10 g, 1.11; to 12 g, 0.28. One mL misread lost it at 5 g, and would have at 4.5. At 3.5 g a boil to 8 passes and one to 10 does not: the lesson, boil it
 right down, stands.
 
+Neither way alone solves it (`test_puzzles_1353.cpp`, Stage 1785's case). Boiled alone, filtered at 14.8 to 17.5 g of water, the first paper holds 3.9 to 6.0 g of
+salt: clean from 17.5 to 15.5, so the salt's goal could be met so at 5 g too (5.1 g at 16.5). But what is left never gives 8 g of clean saltpetre: 1.2 to 7.0 g
+of it come, with 0.3 to 3.6 g of salt. Cooled alone, 14.3 g of saltpetre and no salt. **Found, and as it was before this stage:** the powder stirred in
+the water at the room's warmth, what stays filtered off (11.9 g of saltpetre, clean) and the rest boiled down to 7 g (6.1 g of salt) wins without the ice bath, at 5 g as at 3.5.
+
 **Left out, by name** (`EXACT` in the test):
 - `lighter`: nothing poured away is the lesson; a looser weight of water would let some be.
 - `same_room`, `same_weight`, `heavier_for_size`: lumps handed over whole. None of it can be lost.
