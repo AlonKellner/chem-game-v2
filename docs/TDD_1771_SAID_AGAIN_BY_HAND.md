@@ -16,8 +16,9 @@ again at 02:36Z, and `make land-status` still printed "past its hours, trains fa
 | Phase | What | Test (`train.py`, `self_test_932`) |
 |---|---|---|
 | 1 | Main's own record past its hours and a person's word within its own: the word's time counts | forgiven; without the word, not; with the word past its hours too, not |
-| 2 | It is forgiven in the trees main fails it in, no other, and that test alone; main's first failing commit is kept | failing in `asan` where main fails it in `core`: not; a second test beside it: not |
+| 2 | It is forgiven in the trees main fails it in, no other, and that test alone; main's first failing it is kept, commit and time (`again_at` has the word's), so the alarms and the ledger go on telling the failure's true age | the time is main's; failing in `asan` where main fails it in `core`: not; a second test beside it: not |
 | 3 | The conductor's own word (Stage 1580: what a train's search found main alone to fail) renews nothing | not forgiven |
+| 4 | A train's search that finds main alone to fail the test leaves a person's word that is within its hours; before, it wrote the conductor's over it | the person's stands; one past its hours is replaced |
 
 ## What stays as it was
 
