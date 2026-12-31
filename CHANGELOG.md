@@ -290,6 +290,38 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1763.2 (2026-12-30, Stage 1761; three puzzles of thin and strong acids)
+
+- **Three puzzles of acids** (`docs/TDD_1761_THREE_ACID_PUZZLES.md`; walk-throughs 46, 47 and 50): Ten times thinner (a step of pH is ten times
+  the volume), Ten thousand times thinner (thinned in steps, for one drop is too much) and Which acids eat rust? (rust tells a strong acid from
+  vinegar, where chalk cannot). Data only. No record moves.
+
+## 0.1763.1 (2026-12-30, Stage 1760; three puzzles of the metals)
+
+- **Three puzzles between "The copper out of a grey dust" and "Red copper out of blue crystals"** (`docs/TDD_1760_THREE_METAL_PUZZLES.md`;
+  walk-throughs 62b, 63 and 63a): Only the red (warm acid takes the black copper and leaves the metal), Blue from red copper (burnt black, into
+  acid, cooled to blue crystals) and Who goes first (iron puts copper back out; the player names what is left). No record moves.
+- On a secret bench a goal that asks for a name no longer says that name, nor its other terms, in its Storage slot and on its label's ring.
+
+## 0.1763.0 (2026-12-30, Stage 1763; two puzzles of room: up to the mark, and the balloon on the empty flask)
+
+- **Two puzzles** (`docs/TDD_1763_MARK_AND_BALLOON.md`; walk-throughs 17 and 20): Up to the mark (beads push the water up by their own volume) and The
+  balloon on the empty flask (air swells with heat far more than water). Data only. No record moves.
+
+## 0.1762.0 (2026-12-30, Stage 1762; two puzzles: clean sand, and saltpetre from two other salts)
+
+- **Two puzzles** (`docs/TDD_1762_SAND_AND_SALTPETRE.md`; walk-throughs 9 and 59): Clean sand, from a small jug (many small rinses do what one big
+  one cannot) and Saltpetre from what is not saltpetre (dissolved salts come apart; the pair cold water has least room for comes out). Data only.
+  No record moves.
+
+## 0.1758.0 (2026-12-30, Stage 1758; a goal's share on its row)
+
+- `docs/TDD_1758_GOAL_SHARE.md`. A goal row tells how far it has come as a percent (never 100 while open); a limit that began broken is progress, one that began within and broke reads 0 % (a broken upper limit on a solid lets the other terms' way show, and alone its way is how much of what came in has gone: salt dissolving); several measures give the weakest; secret benches tell none. The card is a line a term with its unit once.
+
+## 0.1757.0 (2026-12-30, Stage 1757; the four pour bars by nearness)
+
+- `docs/TDD_1757_BARS_BY_NEARNESS.md`. **The bar nearest the pointer is whole, the other three half** (the user, 2026-12-29): before the press the nearest column of the faint pair 62 %, the other 31 %; after it the nearest bar 100 %, the others 50 %; a running pour all four at a quarter; the words and the target's line whole. Every change is eased (no step over 5 % a frame) and a pointer lying between two bars never flips the choice. At the let-go the bars no longer vanish in one frame: they ease out over a third of a second, dropped at once where the view or the bench changed, taken up by the live pair where it is pressed again.
+
 ## 0.1755.3 (2026-12-29, Stage 1753; sand has a colour)
 
 - `docs/TDD_1753_SAND_HAS_A_COLOUR.md`. Sand was drawn as a white powder, as white as chalk dry and all but clear under
