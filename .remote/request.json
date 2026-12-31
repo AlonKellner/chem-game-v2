@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "stage-1790",
+ "kind": "check",
+ "ltc": "goal labels*,label types*,goal look*,goal strip*,a laid-out puzzle*,faint pour*,funnel labels*,a11y*,*opening*,every puzzle*,four_clear_cups*",
+ "made": 1798748205,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check area=lab ltc=goal labels*,label types*,goal look*,goal strip*,a laid-out puzzle*,faint pour*,funnel labels*,a11y*,*opening*,every puzzle*,four_clear_cups*",
+ "worktree": "stage-1790"
+}

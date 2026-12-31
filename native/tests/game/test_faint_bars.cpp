@@ -553,8 +553,10 @@ TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is 
 		return a;
 	};
 	const int mine = alpha_of(*h.ui, "oil (iodine)"), other = alpha_of(*h.ui, "hydrochloric acid");
-	CHECK_MESSAGE(other > 200, "a bench label stays whole: ", other);
-	CHECK_MESSAGE(mine < other, "the held vessel's own label is faded: ", mine, " against ", other);
+	// (Stage 1790: the labels stand under their feet, where the pair's chips may stand: a bench label there fades or is not drawn, the held one fades alone)
+	CHECK_MESSAGE(mine < 200, "the held vessel's own label is faded: ", mine);
+	const bool whole_or_gone = other < 0 || other > 200 || other >= mine;
+	CHECK_MESSAGE(whole_or_gone, "a bench label is whole, faded under the chips or not drawn, never fainter than the held one: ", other, " against ", mine);
 	h.ui->key(lab::Ui::KeyEscape);
 	h.frames(60);
 	CHECK_MESSAGE(alpha_of(*h.ui, "oil (iodine)") > 200, "and whole again once it is put back: ", alpha_of(*h.ui, "oil (iodine)"));
