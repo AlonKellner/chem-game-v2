@@ -301,6 +301,13 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return std::nullopt;
 	}
+	if (q.item.empty() && of_level(table_of(view.table), q)) { // (Stage 1783) (a vessel named: its own table reads it, the view's is not asked)
+		double g = 0.0;
+		for (const ItemView &i : view.items) {
+			g += i.kind == "vessel" && i.place != "cabinet" && i.place != "trash" ? grams(i, q.what) : 0.0;
+		}
+		return g;
+	}
 	const ItemView *v = item_of(view, q.item);
 	if (v == nullptr) {
 		return std::nullopt;
@@ -1063,6 +1070,14 @@ std::vector<std::string> goal_quantities(const chem::SpeciesTable &table) {
 		}
 	}
 	return out;
+}
+
+bool of_level(const chem::SpeciesTable &table, const Quantity &q) {
+	return q.item.empty() && q.measure == "g" && table.has(table.find(q.what));
+}
+
+bool of_level(const chem::SpeciesTable &table, const Goal &g) {
+	return g.item.empty() && g.slot <= 0 && !g.terms.empty() && std::all_of(g.terms.begin(), g.terms.end(), [&table](const GoalTerm &t) { return of_level(table, t.quantity); });
 }
 
 bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why) {

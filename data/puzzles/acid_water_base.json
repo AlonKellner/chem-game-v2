@@ -414,7 +414,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 32
+					"value": 31
 				},
 				{
 					"quantity": {

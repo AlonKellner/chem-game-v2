@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1786.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1795.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8233,8 +8233,10 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
   a leader line to it (a hovered thing's card stays while the pointer is on it). (Stage 1773, S3) **A vessel's card is its
   layers bar alone**, the pour's own bar with its mL (its layers, bed, marks and notes); its **contents title** stands above
-  the vessel (the heaviest thing's everyday name; a solution by what is dissolved, "... in water"; none where the bench
-  hides the contents, nor for an empty vessel); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
+  the vessel (the purity share of all the contents together, then the heaviest thing's everyday name and its formula
+  small: "90 % water H2O". Whole per cent; from 99 a decimal, from 99.99 two, always rounded down near the top; "100 %" only
+  where nothing at all but the air's dissolved gases and water's own ions is in it; "hidden" where the bench hides the
+  contents; none for an empty vessel; a dissolved salt counts as the one salt, not its ions); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
   holds that layer's title, which layer it is and its compounds, each a link to its compendium page (8 at most, the rest
   counted); it is in the element tree (a region and a button for each link). The older rows (name, first reading, what it
   holds, each layer's volume, temperature and species by mass; inbox request 587) are the debug panel's **facts** switch,
@@ -8520,7 +8522,7 @@ Where it stood, the left button puts down what is in hand, as on any bare place,
 | drag a Bunsen's second slider, "air"; click its "with gas" (Stage 523) | `collar`; `collar` `to` null, or to where its valve stands |
 | click a spirit burner's "light" or "cap" (Stage 124) | `light`, `snuff` |
 | carry a spirit burner onto a balance; a vessel onto a spirit burner (Stage 124) | `weigh` (`onto`); `heat` |
-| click a vessel's stir button | `stir` |
+| click a vessel's stir button (on the bench, or, Stage 1783, standing in a bath) | `stir` |
 | with a stoppered or capped vessel in hand, move it quickly up and down; or, with it in hand or chosen, press S (Stage 560) | `shake`, at the hand's own speed and strokes a second, while it lasts; S: a second of a steady one, up to ten (§13 Shaken by hand) |
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
@@ -9196,6 +9198,10 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A goal of the level** (Stage 1783, `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`). A game goal that names no `"slot"` and no `"item"`, and whose
+  terms are substances in `"g"`, reads what every vessel holds together, wherever it is moved (the cabinet's and the trash's not counted):
+  crystals growing in a cup and then on a filter's paper are the same crystals. Its way is measured from what the level held as it opened. A substance
+  read in another measure beside no slot and no item is refused as the bench opens. (A goal with neither, of the person's own quantities, stays the person's.)
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
   inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
   1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
@@ -9464,6 +9470,9 @@ stand on.
   about a puzzle that cannot be finished): each listed puzzle has a solution in `native/tests/data/puzzle_solutions.json`,
   its walk-through as the lab's commands, played on its own bench as the game opens it, to the puzzle solved; a new puzzle
   comes with its solution.
+  **And none is won by a hair** (Stage 1785, §18 PZ2): a goal that asks for at least so many grams leaves its written solution at
+  least 8 % over, since a hand loses more than a script. The goals left out are named in the test with a reason: where nothing
+  lost is the lesson, or where nothing can be (a lump handed over whole).
   (Stage 1382, the user's look of 2026-12-25: open in full it covered much of the screen) A puzzle's card is folded to a
   small "help" tab (`booknote:help`) as a panel to its booknote: the pointer resting on the tab, or the keys' focus on
   it or on a name in the card, opens it; a click on the tab pins it open or lets it go; the pointer gone from the card,
@@ -12398,6 +12407,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | HV1 | A hovered name's card, a compound's or (Stage 1714) an element's, shows its own head and never another's (an element's: its name first, no "open the page" line, and a click on the name opened that element's page) (Stage 1699; §13.26; `check_HV1`, `test_name_cards.cpp`): its first text is the species' title; each text in the accent is the title or one of its elements' names; none is a chip, a property's label or the "open the page" line; and a click on the name opened the page of the same species; and nothing the card draws lies outside its rectangle (no text ends past its right edge or lies below it) and its "made of" line breaks only between names, "made of" and the first name on one line (`check_HV1_inside`). **Self-test:** fires on another species' name, a phase chip, a property's label, the open-the-page line, a missing title and a click that opened another page (`name cards: HV1 fires ...`), and on a text past the edge, a text below the card and a "made" alone on its line (`name cards: HV1's second clause fires ...`) | exact | 1699 |
 | PG3 | A preview of a species not yet met draws every text of its names in the unmet look (Stage 1691; §13.28; `check_PG3`, `test_compendium_preview.cpp`): its title, its scientific name and each piece of its formula are grey and plain (`cards::UNMET`), the title is among them and every piece is drawn, and no text is in a met name's accent; swept over every species the compendium can keep, each with a page whose facts are each sourced (PG1). **Self-test:** fires on a title in the accent, and on a title, a scientific name or a formula piece drawn bold or in a met name's ink, a piece missing and a card with no text (`preview: PG3 fires ...`) | exact | 1691 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
+| PZ2 | No goal of grams is won by a hair (Stage 1785; §13.7; `test_puzzle_solutions.cpp`): at the end of each written solution every goal's "at least" of grams is exceeded by at least 8 %, but for the goals named there with a reason; a goal barely met is told as tight, and a name left out that is no goal of the game fails it | 8 % | 1785 |
 | LW1 | A lump goes into the jar it is meant for (Stage 1540; §13.7; `test_lump_width.cpp`): on every bench a puzzle opens, every lump (a solid of one piece) is narrower than the inside of each measuring cylinder standing on it, so what the picture shows (a lump in the jar, the water risen by its room) is what the physics reads; a sphere of V mL is (6V/pi)^(1/3) wide and a 100 mL cylinder 29 mm outside (ISO 4788) of glass about 2 mm thick is about 25 mm inside. **Self-test:** fires on a 10 mL lead lump (26.7 mm) and an 18.5 mL aluminium lump (32.8 mm) in a 100 mL cylinder, and not on a 5 mL lump or a powder (`puzzles: LW1 fires ...`) | exact | 1540 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 | CA1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CA1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CA1 holds ...`) | 1e-12, relative | 1432 |

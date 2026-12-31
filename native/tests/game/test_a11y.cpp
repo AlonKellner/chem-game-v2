@@ -668,6 +668,7 @@ TEST_CASE("a11y: a vessel's value in the tree is what the readout draws of it, t
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read(bench), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_standing_tags(false); // (Stage 1792: the standing tags and title are told whole and drawn in pieces; this test is the readout's)
 		ui->frame(1.0 / 60.0);
 		float nx = 0, ny = 0;
 		REQUIRE(ui->locate("booknote:details", nx, ny));

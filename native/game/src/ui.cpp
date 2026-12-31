@@ -2790,7 +2790,7 @@ std::string Ui::vessel_title(std::string_view id) const {
 	impl_->collect();
 	for (const ItemView &v : impl_->view.items) {
 		if (v.id == id && v.kind == "vessel") {
-			return impl_->vessel_title(v);
+			return impl_->vessel_title(v).words();
 		}
 	}
 	return std::string();

@@ -103,7 +103,7 @@
   "2": {
    "id": "one_cup_short",
    "text": "6a101cc978951c02",
-   "bench": "80ab3152bea2a0c6",
+   "bench": "026d277c68deb06b",
    "says": "differs",
    "differs": "three cups of 100 mL are written; three beakers of 250 mL stand there",
    "owner": "Puzzle",
@@ -124,19 +124,19 @@
   "4": {
    "id": "no_room",
    "text": "94b7fe9b62ccea25",
-   "bench": "e9e15c97e8ae5bda",
+   "bench": "3e19b5c100dbea4c",
    "says": "same"
   },
   "5": {
    "id": "nothing_takes",
-   "text": "1eb814cdb611f131",
-   "bench": "6d35aba329046ccb",
+   "text": "53b174e67b0f6a30",
+   "bench": "6e5bc85d7521ace9",
    "says": "same"
   },
   "6": {
    "id": "wait_pour",
-   "text": "fb96725e41c705f3",
-   "bench": "7dc9a95f2b1dd042",
+   "text": "406477b53bf8c0bf",
+   "bench": "e59117da926124ce",
    "says": "same"
   },
   "7": {
@@ -163,8 +163,8 @@
   },
   "10": {
    "id": "wrong_kept",
-   "text": "32cf15068d09d54b",
-   "bench": "5bf8ec062295737c",
+   "text": "b65cc7266712feb9",
+   "bench": "7f42833f5f4e1a32",
    "says": "same"
   },
   "11": {
@@ -187,8 +187,8 @@
   },
   "14": {
    "id": "pink_saved",
-   "text": "0b66a74b46bc689b",
-   "bench": "c70bc1a23927c6a6",
+   "text": "61b388b31d8b47a4",
+   "bench": "50ce1822910b8be6",
    "says": "same"
   },
   "15": {
@@ -235,7 +235,7 @@
   "19a": {
    "id": "heavier_water",
    "text": "d9490a191b493fe3",
-   "bench": "c907fbda44b54ebb",
+   "bench": "caf5df85e51a15cd",
    "says": "same"
   },
   "20": {
@@ -260,8 +260,8 @@
   },
   "23": {
    "id": "filter_hot",
-   "text": "7ff20a861649a00f",
-   "bench": "912d6f9e1a60813a",
+   "text": "7882c06e1321c304",
+   "bench": "4625f02cba4aed1d",
    "says": "same"
   },
   "24": {
@@ -272,8 +272,8 @@
   },
   "25": {
    "id": "first_crystal",
-   "text": "0bc15d599bae1ed8",
-   "bench": "a3ccc77bd1d136a7",
+   "text": "d6e8679097617a73",
+   "bench": "818c081bacad9882",
    "says": "same"
   },
   "26": {
@@ -285,7 +285,7 @@
   "27": {
    "id": "hold_salt",
    "text": "5c308134e2cc9fdd",
-   "bench": "2312a008e058572f",
+   "bench": "0d714eda0407af4a",
    "says": "same"
   },
   "27a": {
@@ -296,8 +296,8 @@
   },
   "28": {
    "id": "both_alone",
-   "text": "a6e1fd801ade076d",
-   "bench": "9ed52f45939bcdd1",
+   "text": "cb9aea2a19bb4853",
+   "bench": "562a325a0f32537d",
    "says": "same"
   },
   "29": {
@@ -314,8 +314,8 @@
   },
   "32": {
    "id": "chalk_with_acid",
-   "text": "15018cb517de3f02",
-   "bench": "1c45502026d7eb77",
+   "text": "176a8d22e76d8784",
+   "bench": "9893ebe6dab0c820",
    "says": "same"
   },
   "33": {
@@ -345,7 +345,7 @@
   "37": {
    "id": "acid_or_water",
    "text": "2ff3bfb1d0a12807",
-   "bench": "5a6205028fcd7b81",
+   "bench": "017064db02d61ecf",
    "says": "differs",
    "differs": "a pipette stands on the bench, which the Bench text does not name",
    "allowed": "the text's own table of the user's round 3, 2026-12-25: \"The pipette; the meter allowed\""
@@ -353,7 +353,7 @@
   "38": {
    "id": "acid_water_base",
    "text": "07982e06c73d44aa",
-   "bench": "62c5a207e4d6ca36",
+   "bench": "91507e1026ebefa2",
    "says": "same"
   },
   "39": {
@@ -365,13 +365,13 @@
   "40": {
    "id": "salt_from_two",
    "text": "b03ddcaa04f04ac5",
-   "bench": "81c5cce5e0dcc3f2",
+   "bench": "254575419de08af0",
    "says": "same"
   },
   "41": {
    "id": "four_clear_cups",
    "text": "36eab672c5e33e94",
-   "bench": "530453fddbca8509",
+   "bench": "7f649de25c2cb8b2",
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead (they stay unless the user says otherwise), six test tubes for ten, and two pans the text does not name",
    "owner": "Puzzle",
@@ -389,7 +389,7 @@
   "44": {
    "id": "two_dyes",
    "text": "191b1110880acbcb",
-   "bench": "d82f10e0cd25c643",
+   "bench": "5a2f09dcf705a712",
    "says": "same"
   },
   "45": {
@@ -451,8 +451,8 @@
   },
   "55": {
    "id": "clean_chalk",
-   "text": "511d3b81b51cd343",
-   "bench": "dad59632354fe23d",
+   "text": "5bf2a5d92cdd1003",
+   "bench": "e0e71de888dc3d60",
    "says": "same"
   },
   "55a": {
@@ -469,8 +469,8 @@
   },
   "57": {
    "id": "everything_back",
-   "text": "ada5b9bcb69a4fca",
-   "bench": "5ee66b1819d56ab5",
+   "text": "86eccd065731c72a",
+   "bench": "e1d81f22192cc45f",
    "says": "same"
   },
   "58": {
@@ -503,8 +503,8 @@
   },
   "62": {
    "id": "copper_from_dust",
-   "text": "f00bb0e4784d7a71",
-   "bench": "28285cb7897f7dde",
+   "text": "736eeea2079e51d2",
+   "bench": "350a6fbb0d7aa3ce",
    "says": "same"
   },
   "62b": {
@@ -566,7 +566,7 @@
   "68": {
    "id": "too_much",
    "text": "c25442567d9fb0f5",
-   "bench": "4877b144380a0ed2",
+   "bench": "94b28147e59e2946",
    "says": "same"
   },
   "69": {
@@ -587,7 +587,7 @@
   "72": {
    "id": "ammonia_keeps_copper",
    "text": "12176b9515346536",
-   "bench": "e6675211e952e0a7",
+   "bench": "1679883f7625a8a5",
    "says": "differs",
    "differs": "the hood and the gear are written; the bench has neither: it waits on the fume hood, the gear goes in with Puzzle's others by 2027-01-05",
    "owner": "Judge",
@@ -610,8 +610,8 @@
   },
   "75": {
    "id": "not_that_one",
-   "text": "231d06e634d2e03c",
-   "bench": "05355dd2b901110c",
+   "text": "afa04e60d9c136d5",
+   "bench": "5193800084f3dcbf",
    "says": "differs",
    "differs": "magnesium's label \"like iron in acid\" is written; the bench has no such label",
    "owner": "Puzzle",
@@ -620,7 +620,7 @@
   "76": {
    "id": "three_metals",
    "text": "66ee6ae836327b07",
-   "bench": "b1883c2bddd4bcf8",
+   "bench": "ba8f2dea79af61fd",
    "says": "differs",
    "differs": "no burner is written; a burner stands there",
    "owner": "Puzzle",

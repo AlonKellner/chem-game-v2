@@ -281,6 +281,59 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1795.1 (2026-12-31, Stage 1792; tags and a title stand over every vessel)
+
+- Over every vessel with something in it, at rest: its readings (volume, temperature, pH, mass, each with an up or down trend) as small tags, and the contents title under them (a rack tube: the title only). Crowded: the tags give way, then the title steps up. Look stage (SHOW_FIRST.md): rough, hover bars next.
+
+## 0.1795.0 (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
+
+- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall
+  material). It stands the full flame, and the next cup's cold drops at once, so there is no waiting between cups; the
+  crust shows through it. The glass pan is let cool three minutes before the ice, and the hint says so.
+
+## 0.1794.0 (2026-12-31, Stage 1794; an empty tip has no stream)
+
+- A pipette, burette, dropper or separating funnel run empty gives no stream, no drops and no sound: no more leaves a tip
+  than is in it. Before, its flow came from its height of liquid alone, and an empty one ran on, heard, with nothing in it.
+
+## 0.1793.0 (2026-12-31, Stage 1793; cool the water first, then add the grains)
+
+- "Where a crystal starts": the hints and the explanation say that the cup is cooled before the saltpetre goes in, for warm
+  water dissolves the grains. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
+## 0.1791.0 (2026-12-31, Stage 1791; the hints say what to stir)
+
+- "Cooling for a change": the second hint says still water grows crystals slowly, the third to stir the cup and not the bath.
+  Five other puzzles' hints and explanations name the vessel to stir. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
+## 0.1789.2 (2026-12-31, Stage 1787; a vessel's title is its purity share, name and formula)
+
+- `docs/TDD_1787_TITLE_SHARE.md`. The contents title reads "90 % water H2O" (share of all the contents, everyday name, formula small); "100 %" is written only for a vessel with nothing else in it (an invariant over every vessel of every bench and puzzle, with a self-test); a withheld title says "hidden". A tube in a rack or on a black card is drawn with it in a hand.
+
+## 0.1789.1 (2026-12-31, Stage 1783; "Where a crystal starts" forgives, and a goal may read the whole level)
+
+- `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`. Twice the water and saltpetre, a bigger bath and ten times the seed: over 4 g come where
+  3 g are asked and 2 g must reach the paper. Its first goal is the solid saltpetre of the whole level, filling as the crystals come
+  (GAME_SPEC §13.5 "A goal of the level"); its second the funnel's, its mass and its share at once. A cup that stands in a bath now has its stir button: there was no way to
+  stir it there on the screen, and this puzzle and "Cooling for a change" ask for it. No record moves.
+
+## 0.1789.0 (2026-12-31, Stage 1789; a gate red by main's known failures alone has passed)
+
+- `docs/TDD_1789_KNOWN_REDS_PASS.md`. make remote-check says so and names them, as make ask, make review and the land already did.
+  A stage not asked 8 hours after its first gate is cut (`docs/SESSIONS.md`). Tooling only: nothing of the lab moves.
+
+## 0.1788.1 (2026-12-31, Stage 1785; no puzzle's grams are won by a hair)
+
+- `docs/TDD_1785_GRAM_MARGINS.md`. A goal that asks for at least so many grams leaves its written solution at least 8 % to
+  spare (PZ2): 22 puzzles have a little more of the stuff on the bench, or ask a little less with a true label. "Wait
+  before you pour" stood at 0.1 % and has 11 %. No record moves.
+
+## 0.1788.0 (2026-12-31, Stage 1788; what landed is reviewed after main's full tests, and repairs come first)
+
+- `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`. Once main's full run and its verification have reported, everything landed since the last round is read, at most every
+  six hours. A session with an open blocker claims no new stage but its repair. The Judge may rule a test made looser `reasonable`, within bounds a program holds
+  (the user, 2026-12-31). The list of changed tests sees whole test files, ctest entries and tests switched off that it missed. Tooling only: nothing of the lab moves.
+
 ## 0.1786.1 (2026-12-31, Stage 1781; every vessel goal's label is seen)
 
 - `docs/TDD_1781_GOAL_LABELS_SEEN.md`. A goal label is placed clear of the checklist and the help card: over its own vessel's mouth, else its short
