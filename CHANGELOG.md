@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1770; puzzle 4's aim, from the press)
+
+- Test only: the hand that aims cup A's bar at the line above the chalk starts at the press (the bar's foot) and finds the line by the bar's box; from the press 0.0032 g of chalk reaches B (limit 0.02 g). No behaviour moves. `docs/TDD_1770_PUZZLE_4_AIM_FROM_THE_PRESS.md`.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

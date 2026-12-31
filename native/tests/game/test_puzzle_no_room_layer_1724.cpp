@@ -58,54 +58,31 @@ bool met(lab::Ui &ui, const char *id) {
 
 } // namespace
 
-TEST_CASE("PROBE puzzle 4: the chalk that comes over by the aim's path (Stage 1770)") {
-	constexpr float kLayers = 1222.0f;
-	for (const float start : { 630.0f, 700.0f }) {
-		for (const int shake : { 0, 1 }) {
-			Hand h;
-			std::string ys;
-			float aim = -1.0f;
-			for (const lab::DrawCommand &c : h.ui->draw().commands) {
-				if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f) {
-					ys += std::to_string(c.y + 0.5f) + " ";
-					if (std::fabs(c.y + 0.5f - 530.0f) < 3.0f) {
-						aim = c.y + 0.5f;
-					}
-				}
-			}
-			MESSAGE("lines at x 1206.9: " << ys);
-			REQUIRE(aim > 0.0f);
-			for (int k = 0; k < 60 * 40; ++k) {
-				const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
-				h.ui->pointer(kLayers, start + (aim - start) * t + (shake != 0 ? static_cast<float>(k % 3) - 1.0f : 0.0f), true);
-				h.ui->frame(1.0 / 60.0);
-				h.ui->draw();
-			}
-			h.ui->pointer(kLayers, aim, false);
-			for (int k = 0; k < 60; ++k) {
-				h.ui->frame(1.0 / 60.0);
-			}
-			MESSAGE("PROBE start y " << start << ", shake " << shake << " px, aim " << aim << ": chalk in B " << grams_in(*h.ui, "cup_b", "calcium_carbonate") << " g, chalk in A " << grams_in(*h.ui, "cup_a", "calcium_carbonate") << " g, water in B " << grams_in(*h.ui, "cup_b", "water") << " g");
-		}
-	}
-}
-
 TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right-hand bar, aimed at the line above the chalk, leaves the chalk and keeps the water clean (Stage 1724, note 10)") {
 	Hand h;
 	// (cup A's pour bar: the layers' column holds the chalk's slot at the foot and the water's above it: the line between them is the target)
-	constexpr float kLayers = 1222.0f, kBoundary = 650.0f;
-	bool line = false; // (the layers' column's boundary line between the chalk's slot and the water's is where the aim is: read off the drawn bar)
+	// (Stage 1770: found by cup A's own bar, its box (the "pourbar" is its centre, 300 px tall: the press stood at its foot): the line above the foot's)
+	constexpr float kLayers = 1222.0f;
+	float bar_x = 0.0f, bar_y = 0.0f;
+	REQUIRE(h.ui->locate("pourbar", bar_x, bar_y));
+	const float foot = bar_y + 150.0f;
+	float boundary = -1.0f;
 	for (const lab::DrawCommand &c : h.ui->draw().commands) {
-		line = line || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f && std::fabs(c.y + 0.5f - kBoundary) < 1.5f);
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f) {
+			const float y = c.y + 0.5f;
+			if (y < foot - 3.0f && y > foot - 300.0f && y > boundary) { // (in the bar's box, not its foot line: the lowest of the lines above it)
+				boundary = y;
+			}
+		}
 	}
-	REQUIRE_MESSAGE(line, "a boundary line of the layers' column at the aim's height");
-	for (int k = 0; k < 60 * 40; ++k) { // (the hand eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
+	REQUIRE_MESSAGE(boundary > 0.0f, "a boundary line of the layers' column in cup A's bar");
+	for (int k = 0; k < 60 * 40; ++k) { // (the hand, from the press at the bar's foot, eases up to the line, then shakes by a pixel for forty seconds: no gentle control, no waiting)
 		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
-		h.ui->pointer(kLayers, 700.0f + (kBoundary - 700.0f) * t + static_cast<float>(k % 3) - 1.0f, true);
+		h.ui->pointer(kLayers, foot + (boundary - foot) * t + static_cast<float>(k % 3) - 1.0f, true);
 		h.ui->frame(1.0 / 60.0);
 		h.ui->draw();
 	}
-	h.ui->pointer(kLayers, kBoundary, false);
+	h.ui->pointer(kLayers, boundary, false);
 	for (int k = 0; k < 60; ++k) {
 		h.ui->frame(1.0 / 60.0);
 	}
