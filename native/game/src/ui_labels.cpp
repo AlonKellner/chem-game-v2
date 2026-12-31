@@ -81,8 +81,6 @@ const Ui::Impl::HudLabel *Ui::Impl::hud_label(std::string_view name) const {
 	return nullptr;
 }
 
-// Each vessel's labels wanted now, placed level by level (the nearest the mouths first, so a stack goes up where it
-// would collide), then each label eased toward its place
 // (Stage 1781) the parts of the screen a label is kept clear of (GAME_SPEC §13.5): `label_covered`'s, and the checklist's rows
 auto Ui::Impl::label_keep_clear() const -> std::vector<Rect> {
 	std::vector<Rect> out;
@@ -111,6 +109,8 @@ auto Ui::Impl::label_keep_clear() const -> std::vector<Rect> {
 	return out;
 }
 
+// Each vessel's labels wanted now, placed level by level (the nearest the mouths first, so a stack goes up where it
+// would collide), then each label eased toward its place
 auto Ui::Impl::follow_labels() -> void {
 	struct Worn {
 		int item = 0;
@@ -234,6 +234,7 @@ auto Ui::Impl::follow_labels() -> void {
 		const float home = std::clamp(v.ax, lo, hi);
 		const float foot0 = std::max(v.ay - LEAD, top + tall);
 		float foot = foot0, x = home;
+		int stage = 0; // 0: over its mouth, 1: aside, clear of the other mouths, 2: aside anywhere
 		bool aside = false; // (Stage 1781) no free tier over its mouth: put aside, its leader slanting to the mouth
 		for (;;) {
 			const auto clear = [&](float c) {
@@ -251,8 +252,17 @@ auto Ui::Impl::follow_labels() -> void {
 					if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
 						return false; // on a stack
 					}
-					if (v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
-						return false; // its line through a stack
+					// its line through a stack: straight down, or slanting from the stack's middle to the mouth when put aside
+					const float l0 = aside ? std::min(c, v.ax) : v.ax, l1 = aside ? std::max(c, v.ax) : v.ax;
+					if (l1 > o.x - HELD / 2 && l0 < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
+						return false;
+					}
+				}
+				if (stage == 1) { // not over another vessel's mouth: its label would be read as that vessel's
+					for (const Worn &w : vessels) {
+						if (&w != &v && w.ax > r.x - HELD && w.ax < r.x + r.w + HELD) {
+							return false;
+						}
 					}
 				}
 				return std::none_of(lines.begin(), lines.end(), [&](const Line &n) {
@@ -295,7 +305,8 @@ auto Ui::Impl::follow_labels() -> void {
 				}
 			}
 			if (up >= foot - 0.01f) {
-				if (!aside) { // (Stage 1781) a label is not given up: beside the checklist or a card, anywhere in the view, nearest its mouth, the leader slanting
+				if (stage < 2) { // (Stage 1781) a label is not given up: beside the checklist or a card, in the view, nearest its mouth (first clear of the other mouths), the leader slanting
+					++stage;
 					aside = true;
 					lo = left + half;
 					hi = right - half;
@@ -309,6 +320,9 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 		placed.push_back(Rect{ x - half, foot - tall, wide, tall });
 		lines.push_back(Line{ v.ax, foot, v.ay });
+		if (aside) { // the leader slants from the stack to the mouth: the strip it crosses is kept for it, as a stack's own
+			placed.push_back(Rect{ std::min(x, v.ax), foot, std::max(std::abs(x - v.ax), 1.0f), std::max(v.ay - foot, 1.0f) });
+		}
 		float under = foot;
 		for (HudLabel &l : v.labels) {
 			// each over the line, however narrow

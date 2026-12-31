@@ -10131,8 +10131,8 @@ be edited): a level edited is another challenge (T-COM-1).
   characters, saved, not digested); **goal**, one for each bench goal that judges it where it stands, in the goal's
   name, met as the goal is; and the player's own. Each is shown in the HUD, the same size at every zoom, above its
   vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
-  it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
-  shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
+  it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); (Stage 1781, GL1) it is kept clear of the checklist, the help card and an open panel: where its place over its mouth is free of them it stands there, else
+  aside (clear of other vessels' mouths where the view has room), its leader slanting to its mouth, and is not shown only where nothing is free. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
   then the text. A secret bench shows them: they are what their author wrote. (Stage 1558, the user 2026-12-26) **A label is constant by default:** its words are the bench's own and do not change when the
   contents do, so a puzzle controls exactly what a label says; only a very specific label would update by itself, as an explicit
   opt-in kind, and none is declared that way yet. (Stage 1342) A given label stays on its

@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -31,6 +32,21 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 	for (const lab::a11y::Element &e : tree) {
 		if (e.name.rfind("goals:", 0) == 0 || e.name == "booknote:help") {
 			over.push_back(Box{ e.x, e.y, e.w, e.h });
+		}
+	}
+	std::map<std::string, int> wanted; // (a vessel with several goals wears a label for each)
+	for (const nlohmann::json &g : bench["goals"]) {
+		if (g.contains("item")) {
+			++wanted[g["item"].get<std::string>()];
+		}
+	}
+	std::map<std::string, int> seen; // goal labels told, by item
+	for (const lab::a11y::Element &e : tree) {
+		if (e.name.rfind("label:", 0) == 0 && !e.label.empty()) {
+			const size_t c = e.name.find(':', 6);
+			if (c != std::string::npos && e.name.compare(c, 5, ":goal") == 0) {
+				++seen[e.name.substr(6, c - 6)];
+			}
 		}
 	}
 	for (const nlohmann::json &g : bench["goals"]) {
@@ -58,6 +74,11 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 		}
 		if (!told) {
 			out.push_back(id + ": no goal label of " + item + " is told");
+		}
+	}
+	for (const auto &[item, n] : wanted) {
+		if (seen[item] < n) {
+			out.push_back(item + ": " + std::to_string(wanted[item]) + " goals but fewer goal labels are told");
 		}
 	}
 	return out;

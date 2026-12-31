@@ -678,6 +678,7 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 
 // (Stage 1772, the review's major) a label under an open panel is not painted and lights no row: the pointer on the panel over it is the panel's
 TEST_CASE("goal look: the pointer over a goal's label that an open panel covers lights no row (Stage 1772)") {
+	for (const int settle : { 2, 90 }) { // (Stage 1781: 2 frames: a label still easing under the panel; 90: settled, standing aside)
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -702,11 +703,11 @@ TEST_CASE("goal look: the pointer over a goal's label that an open panel covers 
 	const std::vector<std::pair<float, float>> before = tabs(*ui);
 	REQUIRE(!before.empty());
 	REQUIRE(ui->press("booknote:supplies")); // (the cabinet, at the left)
-	frames(*ui, 90);
+	frames(*ui, settle);
 	const std::vector<std::pair<float, float>> after = tabs(*ui);
 	lab::a11y::Element cabinet; // (Stage 1781) a label no longer waits under the panel: it stands aside, clear of it; what was under it is where the old label was
 	for (const lab::a11y::Element &e : ui->elements()) {
-		if (e.group == "cabinet") {
+		if (e.name == "cabinet") {
 			cabinet = e;
 		}
 	}
@@ -728,6 +729,7 @@ TEST_CASE("goal look: the pointer over a goal's label that an open panel covers 
 		frames(*ui, 30);
 	}
 	CHECK_MESSAGE(covered > 0, "no label stood under the panel: the case did not reach what it holds");
+	}
 }
 
 // (Stage 1772, the review's blocker) in the author mode the strip has no rows, and a vessel's goal label stands on the bench all the same: it draws no
