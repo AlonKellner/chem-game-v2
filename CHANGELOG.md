@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1797; a game asleep is nobody playing)
+
+- `docs/TDD_1797_ASLEEP_IS_AWAY.md`. A game started by `make run` tells this Mac's tools while it sleeps, so tests, builds and
+  screenshots go on beside it as if it were closed. Once it wakes no new run starts, and a run that measures time is ended and
+  thrown away. A shipped game writes nothing. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

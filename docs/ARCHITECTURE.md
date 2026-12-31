@@ -1728,6 +1728,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 822, `docs/TDD_822_FAILURE_NAMED.md`) `chem_lab.cpp`: `log_failure` (`cg_ui_failure` once to Godot's log).
 - (Stage 1079, `docs/TDD_1079_SLEEP.md`) `chem_lab.cpp`: `rest` (asleep: low-processor mode, nothing made; a minimised window
   sleeps; Stage 1124: as the player's setting says, `cg_ui_minimised`), `sleep_probe` (`-- --sleep-probe`, read by `tools/sleep_cost.py`), `asleep` (bound for GUT); `play_sound` says a silent feed.
+- (Stage 1797, `docs/TDD_1797_ASLEEP_IS_AWAY.md`) `chem_lab.cpp`: `say_asleep` (a file by its pid while it sleeps, only where
+  `LAB_ASLEEP_DIR` names a folder: `make run`; read by `tools/playing.py`).
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `chem_lab.cpp`: `rest` gives the window's mode and
   `window_can_draw` to `cg_ui_window` each frame; `minimise_probe` (`-- --minimise-probe [--watch]`, read by
   `tools/minimise_probe.py`, `make minimise-probe`).
