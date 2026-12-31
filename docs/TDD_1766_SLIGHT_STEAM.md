@@ -37,9 +37,9 @@ one while the main one passes through nought, so every sign would wait, and 1542
 |---|---|---|---|
 | litre beaker, ice and water at 0 C, 100, 200, 350 g of each | 430, 630, 930 g | 0.33, 0.43, 0.77 | no |
 | the same, 500 g of each, to the brim | 1230 g | 3.0 (0.02 C in ten minutes) | no: no balance carries it |
-| litre beaker, 200 g of water at 5 C | 431 g | 0.14 | no |
+| litre beaker, 200 g of water at 5 C (the air's, taken up) and at 15 C | 431 g | 0.14, 0.52 | no |
 | the same at 20 and 30 C | 431 g | 1.02, 2.7 | yes |
-| 50 mL beaker, 5 g of water at 15 C | 25 g | under 1 | yes: the analytical balance |
+| 50 mL beaker, 5 g of water at 15 C | 25 g | 0.17 | yes: the analytical balance |
 
 Between its freezing and its melting a bath tells nothing for a few seconds (200 g of each: 4 to 6 s; 350 g: 3 to 6 s; 500 g: 2 to 6 s).
 
@@ -52,7 +52,7 @@ Between its freezing and its melting a bath tells nothing for a few seconds (200
 | a bath at 0 C, 200 g and 350 g of each, every second 1 to 20: never its steam, its melting told | an ice bath that starts at 0 C |
 | 500 g of each, over what any balance carries: the same | a bath full to the brim |
 | 200 g of water at 60 C tells its steam | a warm beaker's steam |
-| 5 g at 15 C in a small cup is told, 200 g at 5 C in the litre beaker not | a small cup's slow drying |
+| water at 15 C: 5 g in a small cup is told, 200 g in the litre beaker not | a small cup's slow drying |
 | which balance carries 50, 220, 221, 620 and 621 g | the finest balance |
 
 passes on base: sign truth: a warm beaker's steam is told, which the balance reads (Stage 1766): it guards the rule's other side, that steam an instrument reads is still told.
@@ -69,8 +69,27 @@ copper oxide is on the paper after that pour; all of it goes at step 6. It now s
 - Plain water at 20 C in the litre beaker (1.02 mg a minute) is just over the 0.01 g balance's line; a little cooler, its slow
   drying is not told. In anything of 220 g or less it is.
 - A vessel over 620 g is judged by its heat alone.
-- A bath of 220 g or less with its glass still tells its steam where that is a fiftieth of its melting: the analytical balance reads it.
-  None so small was measured; the bath of the finding is in the litre beaker, 630 g.
+- An ice bath of 220 g or less with its glass still tells its steam where that is a fiftieth of its melting, as on main: the
+  analytical balance reads it. So do six puzzles' baths for their first 5 s or so (195 to 205 g; next section).
+
+## What it changes in the puzzles
+
+No goal, hint, reading or record reads a sign: the badge on the screen and the reaction log do. Every puzzle's opening (20 s, each
+second) and written solution (each step for 6 s, its waits for 10 s, read every 2 s), on main's code and on this one: no sign is
+new, no reaction's first row in the log is lost, and these are no longer told:
+
+| Place (walk-through) | Puzzle | Vessel | What |
+|---|---|---|---|
+| 1 (2a) | Carry it safely | acid, 230 g and over | its water's slow drying |
+| 34 (20) | The balloon on the empty flask | water, 390 g | the same, before it is warmed |
+| 48, 49 (46, 47) | Ten times, Ten thousand times thinner | the jug | the same |
+| 50 (48) | Green | the jug | the same |
+| 73 (69) | The base that cannot go too far | flask | the same |
+| 56 (55a) | Make these solids | flask 1 | the same |
+| 24 (26) | Heating for a change | bath, 630 g | its melting, for one second as it turns from freezing |
+
+Still told, for the first 5 s or so, `H2O(g) -> H2O(l)`: the baths of Where a crystal starts, Ice that melts to freeze, Clean chalk out of
+dirty chalk, Red copper out of blue crystals, The blue out of the water and The base that leaves.
 
 ## Also here: mends promised at the sign-offs of 1760 and 1761
 
@@ -79,6 +98,8 @@ copper oxide is on the paper after that pour; all of it goes at step 6. It now s
 - Puzzle 50's guesses joined `test_mystery_labels.cpp`; `test_puzzle_meter.cpp`'s header says why 50 reads no pH;
   `docs/TDD_1761_THREE_ACID_PUZZLES.md` says which dates moved.
 - The balloon of puzzles 20 and 35 lay half under the bottom bar: it lies on the row its flask stands on (`test_puzzles_1763.cpp`).
+
+passes on base: puzzles: 63a, who goes first: once the red is there, in the cup and on the paper, no line the screen adds names it, and a hand names it where the funnel stands (Stage 1760): the screen was right; the case is made stricter, so that it cannot pass by reading nothing.
 
 passes on base: mystery labels: puzzles 37 and 45's cups each wear the guess "acid", puzzle 50's "strong acid", puzzle 52's two cups "dissolves all the chalk", which tell nothing until the bench is solved (Stage 1483): puzzle 50 joins a case that held for the others; its labels were right.
 

@@ -769,13 +769,13 @@ TEST_CASE("sign truth: the finest balance that carries a load: 0.1 mg to 220 g, 
 }
 
 TEST_CASE("sign truth: a small cup's slow drying is told, which the analytical balance reads, and as slow a one of a litre beaker's is not (Stage 1766)") {
-	// 5 g of water at 15 C in a 20 g cup, and 200 g at 5 C in the litre beaker: each loses far less than 1 mg a lab minute
+	// water at 15 C, 5 g in a 20 g cup (0.17 mg a lab minute) and 200 g in the litre beaker (0.52)
 	for (const bool small : { true, false }) {
 		CAPTURE(small);
 		nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/cold_back.json"));
 		for (nlohmann::json &x : bench.at("items")) {
 			if (x.at("id") == "bath") {
-				x["celsius"] = small ? 15.0 : 5.0;
+				x["celsius"] = 15.0;
 				x["contents"] = { { "water", { { "g", small ? 5.0 : 200.0 } } } };
 				if (small) {
 					x["volume_ml"] = 50;
@@ -798,6 +798,7 @@ TEST_CASE("sign truth: a small cup's slow drying is told, which the analytical b
 		CHECK((load_g < 220.0) == small);
 		double told_g = -1.0; // in ten lab minutes
 		for (const lab::ReactionSign &s : v.reactions) {
+			CHECK_MESSAGE((small || !has(s.equation, "H2O(g)")), s.equation);
 			told_g = s.equation == "H2O(l) -> H2O(g)" ? s.rate_mol_s * 18.015 * 600.0 : told_g;
 		}
 		CHECK((told_g >= 0.0) == small);
