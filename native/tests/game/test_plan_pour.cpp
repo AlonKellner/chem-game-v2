@@ -89,7 +89,8 @@ TEST_CASE("plan pour: the lab moves what the plan gives each step, no more than 
 			CHECK(r.poured >= r.asked - std::max(0.3, 0.002 * r.asked)); // the line met to 0.3 mL or 0.2 %
 			CHECK(r.ended >= 1.3);
 			CHECK(r.ended <= 1.55);
-			CHECK(r.jump <= 0.065 * r.asked); // (by the bell: its steepest 6.7 % of its top, 0.059 of what was asked; the last frame, which takes what is left, apart) // no step: the flow's change in one frame is a small share of the bell's peak
+			// (the user, 2026-12-31T09:20:55Z: "Yes, very small pours may come in single drops.": the limit is the larger of 0.065 of what was asked and one drop, 0.35 mL, the same rule for every row)
+			CHECK(r.jump <= std::max(0.065 * r.asked, 0.35));
 			std::printf("PLAN %-20s share %.2f asked %.3f poured %.3f (%+.3f) forced %.3f mL (%.1f %%) max k %.2f for %.2f s ended %.2f s steepest step %.1f mL/s last %.2f\n", v.kind, share, r.asked, r.poured, r.poured - r.asked, r.forced, 100.0 * r.forced / r.asked, r.ratio, r.over_s, r.ended, r.jump, r.last_jump);
 		}
 	}
