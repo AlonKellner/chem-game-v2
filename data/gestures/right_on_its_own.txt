@@ -3,4 +3,4 @@ move <item:hot+16,24>
 click
 move <item:thermo>
 click right
-says is in the hand with
+says goes with

@@ -56,10 +56,25 @@ std::string holder(const lab::Lab &lab, const std::string &item) {
 	return "";
 }
 
+// whether ITEM has a place of a rack, a black card or a centrifuge
+bool has_place(const lab::Lab &lab, const std::string &item) {
+	const lab::LabView v = lab.view();
+	return std::any_of(v.items.begin(), v.items.end(), [&](const lab::ItemView &i) { return i.id == item && i.held_by >= 0; });
+}
+
 // whether BASE is a burner or a balance with ITEM over it: ITEM stays on the bench when BASE is lifted
 bool stands_over(const lab::Lab &lab, const std::string &item, const std::string &base) {
 	const lab::LabView v = lab.view();
 	return std::any_of(v.items.begin(), v.items.end(), [&](const lab::ItemView &i) { return i.id == base && i.under >= 0 && v.items[static_cast<size_t>(i.under)].id == item; });
+}
+
+std::pair<int, int> square_of(const lab::Lab &lab, const std::string &item) {
+	for (const lab::ItemView &i : lab.view().items) {
+		if (i.id == item) {
+			return { i.col, i.row };
+		}
+	}
+	return { -1, -1 };
 }
 
 // how many presses the helpers below have made (press_at)
@@ -172,9 +187,11 @@ int press_passenger(const std::string &bench, const std::vector<std::string> &co
 		frames(*ui, 60);
 		float x = 0.0f, y = 0.0f, px = 0.0f, py = 0.0f;
 		if (const bool seen = ui->locate("item:" + passenger, x, y); !seen) { // (in a centrifuge: where that stands)
-			REQUIRE_MESSAGE(!lifts, passenger << " is not on the screen");
+			const lab::LabView v = ui->lab().view();
+			REQUIRE_MESSAGE(std::any_of(v.items.begin(), v.items.end(), [&](const lab::ItemView &i) { return i.id == passenger && i.place == "held"; }), passenger << " is not on the screen");
 			REQUIRE(ui->locate("item:" + on, x, y));
 		}
+		const std::pair<int, int> stood = square_of(ui->lab(), on);
 		const bool up = lift(*ui, on, px, py);
 		if (lifts) {
 			REQUIRE_MESSAGE(up, on << " is not picked up");
@@ -194,9 +211,14 @@ int press_passenger(const std::string &bench, const std::vector<std::string> &co
 			CHECK_MESSAGE(!poured, on << " pours into " << passenger << ", which goes with it");
 			if (mods == 0 && must_go) {
 				CHECK_MESSAGE(in_hand(*ui).empty(), "still in the hand: " << in_hand(*ui));
+				CHECK(goes_with(ui->lab(), passenger, on)); // (put down with it, not without)
+				if (where_drawn) { // (some 90 px from where it stood: a rack moves there; a vessel another stands in is never moved, and goes back, saying so)
+					const bool refused = holder(ui->lab(), passenger) == on && !has_place(ui->lab(), passenger) && ui->message().find("depends on where it stands") != std::string::npos;
+					CHECK_MESSAGE((square_of(ui->lab(), on) != stood) == !refused, on << " is where it stood, or not: " << ui->message());
+				}
 			}
 			if (mods != 0 && !where_drawn && must_go) {
-				CHECK_MESSAGE(ui->message().find("is in the hand with") != std::string::npos, "said: " << ui->message());
+				CHECK_MESSAGE(ui->message().find("goes with \"" + on) != std::string::npos, "said: " << ui->message());
 			}
 		}
 	}
@@ -387,8 +409,8 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 	CHECK(held_in("centrifuge/") + held_in("ultracentrifuge/") + held_in("analytical_ultracentrifuge/") == 3);
 	CHECK(held_on == pairs); // (each lifted and pressed, none passed over)
 	CHECK(held_passenger + inside + clamped + holder_came == pairs);
-	CHECK(inside <= 3);
+	CHECK(inside <= (share.count == 1 ? 3 : 1)); // (all of them, and the most in one part)
 	CHECK(clamped <= 1);
-	CHECK(holder_came <= 4);
+	CHECK(holder_came <= (share.count == 1 ? 4 : 1));
 	CHECK(pairs >= (share.count == 1 ? 300 : 1));
 }
