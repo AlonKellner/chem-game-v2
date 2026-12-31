@@ -662,7 +662,7 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 	float lx = 0.0f, ly = 0.0f;
 	for (const lab::DrawCommand &c : carry->draw().commands) {
 		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.6f && std::fabs(c.h - 30.0f) < 0.6f) {
-			lx = c.x + c.w + 20.0f;
+			lx = c.x + c.w / 2.0f; // (Stage 1790: on the tab itself: a label under its foot may stand in its short form, the tab alone)
 			ly = c.y + c.h / 2.0f;
 		}
 	}

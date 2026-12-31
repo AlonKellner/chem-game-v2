@@ -54,12 +54,22 @@ auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 
 // where the stack begins: the room's top-left corner, right of a left panel that is open
 // (Stage 1574) its top: 76, or under the shadow lab's switch while a pair stands (it covered "both": Playtest's find)
+// (Stage 1790) the open puzzle's number and title stand above the checklist: its row begins TITLE_H lower
+constexpr float TITLE_H = 20.0f;
+auto Ui::Impl::strip_title() const -> std::string {
+	if (!lab || shown_k < 0 || shown_k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(shown_k)].puzzle) {
+		return {};
+	}
+	return catalogue[static_cast<size_t>(shown_k)].title; // ("12. Title": the place in the sequence, Stage 1648)
+}
+
 auto Ui::Impl::goal_strip_y() const -> float {
+	const float title = strip_title().empty() ? 0.0f : TITLE_H;
 	if (lab && lab.held->ideal() != nullptr) {
 		const Rect s = shadow_rect(0);
-		return std::max(76.0f, s.y + s.h + 8.0f);
+		return std::max(76.0f + title, s.y + s.h + 8.0f);
 	}
-	return 76.0f;
+	return 76.0f + title;
 }
 
 auto Ui::Impl::goal_strip_x() const -> float {
@@ -451,9 +461,7 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 	const float sz = k.text_size;
 	const uint32_t open_colour = mix(LOOK_BLUE, LOOK_GREEN, k.met);
 	const uint32_t c = mix(open_colour, LOOK_RED, k.lost);
-	if (k.arrow) {
-		polygon({ r.cx() - 8.0f, r.y + r.h, r.cx() + 8.0f, r.y + r.h, r.cx(), r.y + r.h + 8.0f }, faded(c, a));
-	}
+	// (Stage 1790: no pointer under the bench label's tab: its leader's arrow runs up to the vessel's foot)
 	rect_fill(r, faded(0xffffffffu, a));
 	// the lower edge: its track, and what has been done
 	const Rect track{ r.x + k.tab + 1.0f, r.y + r.h - 5.0f, r.w - k.tab - 2.0f, 4.0f };
@@ -559,6 +567,9 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	}
 	const std::vector<const Goal *> goals = strip_goals();
 	const float a = goal_strip_alpha;
+	if (const std::string title = strip_title(); !title.empty()) { // (Stage 1790)
+		text(goal_strip_shown_x + 4.0f, goal_strip_shown_y - 6.0f, title, faded(INK, a), 14);
+	}
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		const Goal &g = *goals[k];
 		const GoalChip &c = goal_chips[k];

@@ -16,7 +16,7 @@ namespace lab {
 namespace {
 
 constexpr double PI = 3.14159265358979323846;
-constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, POINT = 8.0f, GOAL_TAB = 50.0f, GOAL_TAIL = 52.0f;
+constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, GOAL_TAB = 50.0f, GOAL_TAIL = 52.0f;
 constexpr float SECOND = 18.0f; // (Stage 1246) a wrong guess's second line
 constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap within a stack
 constexpr float APART = 10.0f, HELD = 8.0f; // the gap between two stacks and about a line; a label's reach past its line
@@ -26,6 +26,12 @@ constexpr size_t SHOWN_MOST = 40; // characters drawn (a goal's name may be long
 
 size_t characters(const std::string &s) {
 	return static_cast<size_t>(std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xc0) != 0x80; }));
+}
+
+// (Stage 1790) a plain label that names what is in a vessel, not only its glassware ("flask", "a clear cup"); an empty one names nothing
+bool names_a_content(const std::string &s) {
+	static const char *const GLASS[] = { "flask", "tube", "cup", "beaker", "pan", "dish", "funnel with paper", "measuring glass", "density jar", "a clear cup", "a tall glass", "pipette (a few drops)" };
+	return !s.empty() && std::none_of(std::begin(GLASS), std::end(GLASS), [&](const char *g) { return s == g; });
 }
 
 std::string label_text(const labels::Type &t, const std::string &s) {
@@ -118,6 +124,7 @@ auto Ui::Impl::follow_labels() -> void {
 		int item = 0;
 		float ax = 0.0f, ay = 0.0f;
 		bool carried = false;
+		std::string carrier; // (Stage 1790) what it stands on: its labels hang from that one's foot
 		std::vector<HudLabel> labels;
 	};
 	if (const Lab *now = lab ? lab.held.get() : nullptr; now != hud_labels_of) {
@@ -132,7 +139,7 @@ auto Ui::Impl::follow_labels() -> void {
 		if ((v.kind != "vessel" && v.kind != "balloon") || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
 			continue;
 		}
-		Worn w{ i, 0.0f, 0.0f, carried, {} };
+		Worn w{ i, 0.0f, 0.0f, carried, std::string(), {} };
 		std::array<int, labels::TYPES.size()> count{};
 		// in the table's order, the first nearest the vessel
 		for (int type = 0; type < static_cast<int>(labels::TYPES.size()); ++type) {
@@ -189,6 +196,9 @@ auto Ui::Impl::follow_labels() -> void {
 					}
 				}
 			}
+			if (t.name == "given" && v.labels.empty() && names_a_content(v.label)) { // (Stage 1790) the item's plain label, where no `labels` list stands
+				wear(v.label, false);
+			}
 			if (t.name == "own" && !v.second_label.empty()) { // (Stage 1170's)
 				wear(v.second_label, false);
 			}
@@ -196,11 +206,25 @@ auto Ui::Impl::follow_labels() -> void {
 		if (w.labels.empty()) {
 			continue;
 		}
+		std::reverse(w.labels.begin(), w.labels.end()); // (Stage 1790) the plate (the player's own, the puzzle's) nearest the foot, the goal's under it
 		// its mouth on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
 		const Rect r = on_screen(i == drag ? taken(drawn(i)) : seen(i));
 		w.ax = r.cx();
-		w.ay = r.y;
-		if (!VIEWED.has(w.ax, w.ay)) {
+		w.ay = r.y + r.h; // (Stage 1790) the vessel's FOOT: its labels stand under it, the arrow pointing up
+		if (v.place == "on") { // a funnel on a flask: the flask's foot
+			for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
+				const ItemView &cv = view.items[static_cast<size_t>(j)];
+				if (j == i || cv.kind != "vessel" || (cv.place != "bench" && cv.place != "under") || !visible(j) || hidden(j)) {
+					continue;
+				}
+				const Rect cr = on_screen(seen(j));
+				if (r.cx() >= cr.x && r.cx() <= cr.x + cr.w && cr.y <= r.y + r.h && cr.y + cr.h > w.ay) {
+					w.ay = cr.y + cr.h;
+					w.carrier = cv.id;
+				}
+			}
+		}
+		if (!VIEWED.has(w.ax, r.y + r.h / 2)) { // (Stage 1790: its middle, where it is seen; the foot may stand at the edge)
 			continue; // (past the view)
 		}
 		vessels.push_back(std::move(w));
@@ -218,14 +242,13 @@ auto Ui::Impl::follow_labels() -> void {
 	const std::vector<Rect> fixed = label_keep_clear(); // (a line may pass behind these, a label may not stand on them)
 	std::vector<Rect> placed;
 	std::vector<Line> lines;
-	const float top = VIEWED.y + 4.0f, left = VIEWED.x + BOOKNOTE_W, right = VIEWED.x + VIEWED.w - BOOKNOTE_W;
-	// (Stage 1781, the inbox's one rule) every vessel's mouth on the screen, labelled or not: a goal's label stands over its OWN
-	std::vector<std::pair<float, float>> mouths;
+	const float bot = VIEWED.y + VIEWED.h - 4.0f, left = VIEWED.x + BOOKNOTE_W, right = VIEWED.x + VIEWED.w - BOOKNOTE_W;
+	// (Stage 1790) every vessel on the screen, labelled or not: a label stands under its OWN, on no other
+	std::vector<std::pair<std::string, Rect>> bodies;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &mv = view.items[static_cast<size_t>(i)];
 		if ((mv.kind == "vessel" || mv.kind == "balloon") && (mv.place == "bench" || mv.place == "under" || mv.place == "on") && visible(i) && !hidden(i) && i != drag) {
-			const Rect mr = on_screen(seen(i));
-			mouths.push_back({ mr.cx(), mr.y });
+			bodies.push_back({ mv.id, on_screen(seen(i)) });
 		}
 	}
 	for (size_t k = 0; k < vessels.size(); ++k) {
@@ -261,13 +284,13 @@ auto Ui::Impl::follow_labels() -> void {
 			const float lo = behind ? behind->x + behind->w + half + 2.0f : edge ? left + half : std::max(left + half, v.ax + HELD - half);
 			const float hi = behind ? right - half : edge ? right - half : std::min(right - half, v.ax - HELD + half);
 			const float home = std::clamp(v.ax, lo, std::max(lo, hi));
-			const float foot0 = std::max(v.ay - LEAD, top + tall);
+			const float foot0 = std::min(v.ay + LEAD, bot - tall); // (the stack's top)
 			foot = foot0;
 			x = home;
 			bool found = false;
 			for (;;) {
 				const auto clear = [&](float c) {
-					const Rect r{ c - half, foot - tall, wide, tall };
+					const Rect r{ c - half, foot, wide, tall };
 					if (c < lo - 0.01f || c > hi + 0.01f) {
 						return false;
 					}
@@ -281,14 +304,14 @@ auto Ui::Impl::follow_labels() -> void {
 						if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
 							return false; // on a stack
 						}
-						if (!behind && !edge && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
+						if (!behind && !edge && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y < foot && o.y + o.h > v.ay) {
 							return false; // its line through a stack
 						}
 					}
 					if (!behind && !edge) {
 						const Rect g{ c - goal_wide / 2, r.y, goal_wide, r.h };
-						for (const auto &[mx, my] : mouths) { // never over another vessel's mouth: one a little below the box, in line with it
-							if (std::abs(mx - v.ax) > 0.5f && mx > g.x - HELD && mx < g.x + g.w + HELD && my > g.y && my - (g.y + g.h) < 160.0f) {
+						for (const auto &[bid, br] : bodies) { // never on another vessel
+							if (bid != v.labels.front().item && bid != v.carrier && g.x < br.x + br.w && br.x < g.x + g.w && g.y < br.y + br.h && br.y < g.y + g.h) {
 								return false;
 							}
 						}
@@ -320,29 +343,29 @@ auto Ui::Impl::follow_labels() -> void {
 						try_at(n.x - HELD / 2 - half);
 						try_at(n.x + HELD / 2 + half);
 					}
-					for (const auto &[mx, my] : mouths) {
-						try_at(mx - HELD - goal_wide / 2);
-						try_at(mx + HELD + goal_wide / 2);
+					for (const auto &[bid, br] : bodies) {
+						try_at(br.x - APART - half);
+						try_at(br.x + br.w + APART + half);
 					}
 				}
 				if (found) {
 					break;
 				}
-				float up = top + tall; // the next tier: over the highest of the stacks' tops under this foot
+				float lower = bot - tall; // the next tier: under the nearest of the stacks' bottoms above it
 				for (const Rect &o : placed) {
-					if (o.y - APART < foot - 0.01f) {
-						up = std::max(up, o.y - APART);
+					if (o.y + o.h + APART > foot + 0.01f) {
+						lower = std::min(lower, o.y + o.h + APART);
 					}
 				}
-				for (const Rect &o : fixed) { // over a card or the checklist, to the first tier clear of its bottom or above its top
-					if (o.y - 1.0f < foot - 0.01f && o.y + o.h > foot - tall + 0.01f) {
-						up = std::max(up, o.y - 1.0f);
+				for (const Rect &o : fixed) { // on a card or the checklist, to the first tier clear of its bottom
+					if (o.y < foot + tall - 0.01f && o.y + o.h > foot + 0.01f && o.y + o.h + 1.0f > foot + 0.01f) {
+						lower = std::min(lower, o.y + o.h + 1.0f);
 					}
 				}
-				if (up >= foot - 0.01f) {
+				if (lower <= foot + 0.01f) {
 					break; // (no tier left)
 				}
-				foot = up;
+				foot = lower;
 			}
 			if (found) {
 				break;
@@ -358,9 +381,9 @@ auto Ui::Impl::follow_labels() -> void {
 			}
 		}
 		const float half = wide / 2;
-		placed.push_back(Rect{ x - half, foot - tall, wide, tall });
-		lines.push_back(Line{ v.ax, foot, v.ay });
-		float under = foot;
+		placed.push_back(Rect{ x - half, foot, wide, tall });
+		lines.push_back(Line{ v.ax, v.ay, foot });
+		float under = foot; // (the top of the next label)
 		for (HudLabel &l : v.labels) {
 			if (l.shortened) {
 				l.w = std::min(l.full_w, GOAL_TAB);
@@ -368,10 +391,10 @@ auto Ui::Impl::follow_labels() -> void {
 			// each over the line, however narrow; one behind a drawer stands at its edge, the leader running on behind it
 			const float reach = behind || edge ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
 			l.dx = std::clamp(x, v.ax - reach, v.ax + reach) - v.ax;
-			l.dy = under - v.ay;
+			l.dy = under + l.h - v.ay;
 			l.ax = v.ax;
 			l.ay = v.ay;
-			under -= l.h + BETWEEN;
+			under += l.h + BETWEEN;
 		}
 	}
 	// eased: from where each was held toward its place, and its fade (SM1: nothing on the screen at once)
@@ -454,8 +477,10 @@ auto Ui::Impl::paint_labels() -> void {
 		if (drawn_now(l) && l.item != lined) {
 			lined = l.item;
 			const Rect r = l.rect();
-			line(std::clamp(l.ax, r.x + 4.0f, r.x + r.w - 4.0f), r.y + r.h, l.ax, l.ay, faded(0x555555ffu, l.alpha), 1);
+			line(std::clamp(l.ax, r.x + 4.0f, r.x + r.w - 4.0f), r.y, l.ax, l.ay, faded(0x555555ffu, l.alpha), 1);
 			circle(l.ax, l.ay, 2.5f, faded(0x555555ffu, l.alpha));
+			line(l.ax, l.ay, l.ax - 4.0f, l.ay + 7.0f, faded(0x555555ffu, l.alpha), 1); // the arrow, pointing up at the vessel
+			line(l.ax, l.ay, l.ax + 4.0f, l.ay + 7.0f, faded(0x555555ffu, l.alpha), 1);
 		}
 	}
 	std::vector<const HudLabel *> order; // (Stage 1781) the label the pointer is on, grown from its tab, over the others
@@ -513,7 +538,7 @@ auto Ui::Impl::paint_labels() -> void {
 		case labels::Shape::ArrowTag:
 			rect_fill(r, fill);
 			outline(r, edge, 2);
-			polygon({ r.cx() - POINT, y + h, r.cx() + POINT, y + h, r.cx(), y + h + POINT }, edge);
+			// (Stage 1790: no pointer under the tag: the leader's arrow runs up from it to the vessel's foot)
 			break;
 		case labels::Shape::Pill:
 			circle(x + h / 2, cy, h / 2, fill);

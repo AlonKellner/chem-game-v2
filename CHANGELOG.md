@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1790; labels under the foot, names, title above the checklist)
+
+- A vessel's labels stand under its foot (the plate nearest, the goal's label under it, its arrow pointing up), the plain `label` is shown where no `labels` list stands, the open puzzle's number and title stand above the checklist, the opening view keeps a band under the lowest feet. A look stage (inbox/SHOW_FIRST.md).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

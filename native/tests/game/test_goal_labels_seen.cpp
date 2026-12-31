@@ -77,8 +77,9 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 			for (const lab::a11y::Element &o : tree) { // (a mouth right under the checklist has no tier of its own: owed to part 2's arrows)
 				behind = behind || (o.name.rfind("goals:", 0) == 0 && own != nullptr && own->x + own->w / 2 > o.x - 60.0f && own->x + own->w / 2 < o.x + o.w + 60.0f);
 			}
-			if (own != nullptr && !behind && !(b.x - 45.0f <= own->x + own->w / 2 && own->x + own->w / 2 <= b.x + b.w + 45.0f)) {
-				out.push_back(id + ": its label " + e.name + " is not over its own vessel's mouth");
+			// (Stage 1790) under its own vessel's foot, and on no vessel
+			if (own != nullptr && !behind && b.y < own->y + own->h - 1.0f) {
+				out.push_back(id + ": its label " + e.name + " is not under its own vessel's foot");
 			}
 			if (!hidden) {
 				for (const nlohmann::json &other : bench["items"]) {
@@ -88,9 +89,8 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 						continue;
 					}
 					for (const lab::a11y::Element &o : tree) {
-						const float mx = o.x + o.w / 2;
-						if (o.name == "item:" + oid && mx > b.x && mx < b.x + b.w && o.y > b.y && o.y - (b.y + b.h) < 160.0f) {
-							out.push_back(id + ": its label " + e.name + " lies over the mouth of " + oid);
+						if (o.name == "item:" + oid && meets(b, Box{ o.x, o.y, o.w, o.h })) {
+							out.push_back(id + ": its label " + e.name + " lies on the vessel " + oid);
 						}
 					}
 				}
@@ -161,17 +161,19 @@ TEST_CASE("goal labels: the check fires on a label taken away, and on one set un
 		}
 	}
 	CHECK_MESSAGE(!goal_label_faults(bench, under).empty(), "a label under the checklist is not found");
-	std::vector<lab::a11y::Element> over = tree; // the water label moved over the acid jug's mouth
-	float acid = 0.0f;
+	std::vector<lab::a11y::Element> over = tree; // the water label moved onto the acid jug (Stage 1790: a label stands on no vessel)
+	float acid = 0.0f, acid_y = 0.0f;
 	for (const lab::a11y::Element &e : tree) {
 		acid = e.name == "item:jug_acid" ? e.x + e.w / 2 : acid;
+		acid_y = e.name == "item:jug_acid" ? e.y + 10.0f : acid_y;
 	}
 	for (lab::a11y::Element &e : over) {
 		if (e.name.rfind("label:jug_water:goal", 0) == 0) {
 			e.x = acid - e.w / 2;
+			e.y = acid_y;
 		}
 	}
-	CHECK_MESSAGE(!goal_label_faults(bench, over).empty(), "a label over a neighbour's mouth is not found");
+	CHECK_MESSAGE(!goal_label_faults(bench, over).empty(), "a label on a neighbour is not found");
 }
 
 TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still told, clear of the cabinet, the checklist and each other (Stage 1781, GL1)") {
