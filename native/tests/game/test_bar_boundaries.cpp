@@ -2196,6 +2196,27 @@ TEST_CASE("bar boundaries: at a person's pace, a slot rested on opens its compou
 	CHECK_MESSAGE(!p.ui->compendium_page().empty(), "a press on a compound opens its page");
 }
 
+// (Stage 1773, the second review) the right button on a compound's row opens no page: the press's own buttons are read, not the last event's
+TEST_CASE("bar boundaries: a right press on a compound of the second card opens no page, the left press does (Stage 1773)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f, bx = 0.0f, foot = 0.0f, top = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8);
+	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
+	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
+	const float px = foot - top, col = bx + 36.0f;
+	p.reach(col, foot - px / 6.0f, 0.5, 0.4);
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE(p.ui->locate("slot-card:0", rx, ry));
+	p.reach(rx, ry, 0.6, 0.2);
+	REQUIRE(p.ui->locate("slot-card:0", rx, ry));
+	p.ui->pointer(rx, ry, true, lab::Ui::ModRight);
+	p.frame();
+	p.ui->pointer(rx, ry, false, lab::Ui::ModRight);
+	p.frame();
+	CHECK_MESSAGE(p.ui->compendium_page().empty(), "a right press opens no page");
+}
+
 // (Stage 1773, Judge's HIDDEN) a secret bench's vessel that hides its contents has no compound name on either card nor above it: every bench
 // with "secret": true, every vessel it hides the contents of, hovered and each slot of its bar rested on; what is painted then and was not painted
 // before, and what its element tree says, holds no name of what the vessel holds (its id, its everyday name; its formula too where long enough)

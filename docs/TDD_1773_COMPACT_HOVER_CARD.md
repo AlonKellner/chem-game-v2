@@ -7,7 +7,7 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 
 - A vessel's hover card holds its layers bar alone, with its mL (`paint_item_card`, `bar_only`). Its name, reading and rows come back
   with the debug panel's "facts" switch (`Ui::set_card_facts`; off as opened; button `facts`).
-- The contents title (the everyday name of the heaviest species, `contents_title`) stands above the vessel, on the hover; it belongs to
+- The contents title (`contents_title`: a solution by what is dissolved, "sulfuric acid in water" by `made_label`'s unit, "a solution in water" where it names none but something besides water and the air's gases is dissolved; only otherwise the everyday name of the heaviest species) stands above the vessel, on the hover; it belongs to
   the hover, not the label layer. It is drawn in `paint_item_card` (a pill over the vessel's top), not through `ui_labels.cpp`.
 - A slot of the layers' column rested on 0.2 s opens a second card: the layer's contents title first, then "layer 2 of 2, the bottom"
   smaller (no title: as before); its compounds below, each a link to its compendium page. An empty vessel shows its empty bar and no text.
@@ -26,7 +26,7 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 
 - Cards of things other than vessels, over the 80 puzzles' opening benches: balloon (2 of 2 have one), burner (23 of 23), balance
   and mark (none). Each keeps its card as it was; only the vessel's changes.
-- Texts that send a player to a card's reading: 5, all tutorials. Their texts now point to the details panel on the right (where the
+- Texts that send a player to a card's reading: 19 steps in 14 tutorials (see the review's mend below; the first count, 5, was wrong). They send the player to the details panel on the right (where the
   temperature, pH and mass stand from now on): neutralisation, demo, solution_heat (temperature), dilution (pH), seed (crystals, their
   number and mass). Each tutorial's reading time grew a little, and `data/times.json` was made again for the five (reading_s, before
   to after: demo 912.5 to 916.0, dilution 127.5 to 129.5, neutralisation 175.0 to 177.0, seed 183.5 to 187.0, solution_heat 261.0 to 264.5;
@@ -71,3 +71,7 @@ vessel"). Judge's design, with its five looks and its hidden rule.
   left out); the 4x case has a compact-card twin.
 - GAME_SPEC §13.1 tells the compact card, the title, the second card, the hiding rule and the facts switch; the unused default switch
   (`set_card_facts_default`) is gone; the second card lists 8 compounds and says how many are left out.
+- The second review: the title decision is by what is dissolved, not by a mass share (0.1 M weak acids and bases, a 0.65 % mixture); `slot_card_press`
+  now reads the press's own buttons (`m.mods` set before the call); the facts' rows print no mL of a hidden volume (liquid, solids, layer);
+  the guide is rotated under the cards only while no notebook is open (a frame round the notebook's parts stays over it, as on main);
+  "N more not listed" is drawn as the card's last line.

@@ -879,6 +879,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
+		m.mods = mods; // (the review: the press's own buttons, read by slot_card_press)
 		if (down && !m.down && m.drag < 0 && !m.menu && m.slot_card_press(names_x, names_y)) { // (Stage 1773) a compound on the second card: its page
 			m.down = down;
 			m.px = x;

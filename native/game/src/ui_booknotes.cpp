@@ -791,12 +791,12 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 		if (!made.empty()) {
 			return made;
 		}
-		double dissolved_g = 0.0; // (several things dissolved, or one made_label has no unit for: a solution, unless it is a trace in pure water)
+		// (the review) what is dissolved beyond water and the air's own gases, by what it is and not by a share of the mass (a 0.1 M
+		// weak acid, a mixture): a solution; pure water holding only the air's gases stays named by its water
 		for (const SubstanceView &s : in) {
-			dissolved_g += s.phase == 'a' && s.species != in.front().species ? s.g : 0.0;
-		}
-		if (dissolved_g >= 0.01 * in.front().g) {
-			return "a solution in water";
+			if (s.phase == 'a' && s.species != "water" && s.species != "nitrogen" && s.species != "oxygen" && s.species != "carbon_dioxide" && s.species != "argon") {
+				return "a solution in water";
+			}
 		}
 	}
 	cards::Content of;
@@ -855,8 +855,10 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	for (const auto &r : rows) {
 		widest = std::max(widest, wide(r.second, 15.0f, lab::typeset::Face::Regular));
 	}
+	const std::string more = in.size() > rows.size() ? text_of("%.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string(); // (the review: drawn, not only told)
+	widest = std::max(widest, wide(more, 13.0f, lab::typeset::Face::Regular));
 	const float w = std::min(2.0f * PAD + widest, 420.0f);
-	const float h = 2.0f * PAD + ROW_H + (sub.empty() ? 0.0f : SUB_H) + ROW_H * static_cast<float>(rows.size());
+	const float h = 2.0f * PAD + ROW_H + (sub.empty() ? 0.0f : SUB_H) + ROW_H * static_cast<float>(rows.size()) + (more.empty() ? 0.0f : SUB_H);
 	const float room = card_room(1880.0f);
 	const bool right = first.x + first.w + 4.0f + w <= room;
 	const float x = right ? first.x + first.w + 4.0f : std::max(48.0f, first.x - 4.0f - w);
@@ -890,6 +892,9 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 		slot_card.rows.emplace_back(species, r);
 		slot_card.row_words.push_back(words);
 		ty += ROW_H;
+	}
+	if (!more.empty()) {
+		text(x + PAD, ty + 14.0f, fit(more, 13.0f, lab::typeset::Face::Regular), DIM, 13);
 	}
 }
 
@@ -984,8 +989,9 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 				const bool one = v.layers.size() <= 1;
 				const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::min<int>(hud_layer, static_cast<int>(v.layers.size()) - 1))] : nullptr;
 				level.push_back(Told{ one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(hud_layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (hud_layer == 0 ? ", the top" : hud_layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : ""), INK, 15, false });
+				const bool volume_hidden = view.secret && view.limits.hides(v.id, "volume"); // (the review) no row prints a volume the bench hides
 				if (l != nullptr && !measured) {
-					level.push_back(Told{ text_of("%.1f mL", l->solution_ml()) + text_of(", %.1f C", l->celsius) + (l->solid_ml > 0.0 ? text_of(", %.2f mL solids", l->solid_ml) : std::string()), DIM, 15, false });
+					level.push_back(Told{ (volume_hidden ? std::string("volume hidden") : text_of("%.1f mL", l->solution_ml())) + text_of(", %.1f C", l->celsius) + (l->solid_ml > 0.0 ? (volume_hidden ? std::string(", solids") : text_of(", %.2f mL solids", l->solid_ml)) : std::string()), DIM, 15, false });
 				}
 				std::vector<SubstanceView> in;
 				if (!measured && !(view.secret && view.limits.hides(v.id, "contents"))) { // (Stage 1773: the debug facts name no compound of a vessel the bench hides)
@@ -1011,7 +1017,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					level.push_back(Told{ text_of("liquid %.1f mL", v.liquid_ml) + text_of(", %.2f g", liquid_g) + (v.layers.size() > 1 ? text_of(" in %.0f layers", static_cast<double>(v.layers.size())) : std::string()), INK, 15, false });
 				}
 				if (solid_g > 0.0) {
-					level.push_back(Told{ text_of("solids %.2f mL", v.solid_ml) + text_of(", %.3f g", solid_g), DIM, 15, false });
+					level.push_back(Told{ (view.secret && view.limits.hides(v.id, "volume") ? std::string("solids") : text_of("solids %.2f mL", v.solid_ml)) + text_of(", %.3f g", solid_g), DIM, 15, false });
 				}
 				level.push_back(Told{ (view.secret && view.limits.hides(v.id, "volume") ? std::string("gas") : text_of("gas %.1f mL", v.gas_ml)) + text_of(", %.4f g", gas_g), DIM, 15, false });
 				level.push_back(Told{ text_of("mass %.2f g", liquid_g + solid_g + gas_g) + (v.liquid_ml > 0.0 ? std::string(": point at a layer for what is in it") : std::string()), DIM, 15, false });
