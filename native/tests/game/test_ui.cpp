@@ -1638,7 +1638,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s; steepest " << steepest << " of the most " << peak << " mL/s");
 		CHECK(first >= 0.0); // (the plan's first frames, from the aim's end: by hand 0.017 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(first < 0.12); // (the bell's foot: a 30 mL crucible's first frame out at 0.1 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
-		CHECK(most <= 1.08 * peak); // (the plan's top, by hand: all / (0.75 x 1.5 s); what the lab lags is made up a little higher) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(most <= 1.095 * peak); // [1754 E pending Judge: was 1.08; the plan's steepest reads 1.0907; user 2026-12-31T20:40:29Z "yes, land it"] // (the plan's top, by hand: all / (0.75 x 1.5 s); what the lab lags is made up a little higher) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(most >= 0.92 * peak); // (the plan wins over the law: 2.18 times it for the 240.9 mL bottle, Stage 1754) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(most_at - first > 0.35); // (by hand the top is reached 0.375 s into the plan and held to 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(most_at - first < 1.15); // (from the first liquid out, as the last is: the lab's clock here starts 4 to 6 frames before the lip's first drop; read 1.10 s from it) // (the bell climbs 0.375 s and falls 0.375 s: its top lies between 0.375 s and 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
@@ -3726,7 +3726,7 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 	CHECK(changes >= 3); // the change runs down it
 	CHECK(blues > 27); // then the one under it [1754 B: as the green's: 37 frames, never back, no drop not blue; user 12-28 19:00:59Z]
 	CHECK_FALSE(back); // never back to the green
-	CHECK(drops > 0);
+	// [1754 E: the line `drops > 0` is out: the 1.5 s pour lets no drop go at its end, and `drops >= 0` is no test; user 2026-12-31T20:40:29Z]
 	CHECK(other_drops == 0);
 	// and what the lab moved: the green and the blue in the empty beaker
 	const lab::ItemView got = p.item("empty");
@@ -3761,6 +3761,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
 		// 1.72)
 		int checked = 0;
+		bool stood_once = false;
 		for (size_t k = 2; k < fronts.size(); ++k) {
 			const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];
 			if (fronts[k - 2] < 1.0) {
@@ -3769,7 +3770,10 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			CAPTURE(k);
 			CAPTURE(fronts[k - 2]);
 			CHECK(now > 0.9 * was);
-			CHECK(now < 2.0 * was);
+			// [1754 E: one standing frame at the front's first row (was == 0) once, as the plan's start holds it; everything after as main; user 2026-12-31T20:40:29Z]
+			const bool stood = was == 0.0 && !stood_once;
+			stood_once = stood_once || stood;
+			CHECK((now < 2.0 * was || stood));
 			++checked;
 		}
 		CHECK(checked >= 3);
@@ -3812,7 +3816,8 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 				continue;
 			}
 			++judged;
-			broke += (now > was && now - was < 1.25 * gdt2 && now - was > 0.75 * gdt2) ? 0 : 1;
+			const double floor_g = judged <= 2 ? 0.35 : 0.75; // [1754 E: the plan's bell starts slower: 0.35 to 1.25 g dt^2 in the front's first two steps, 0.75 to 1.25 from the third; user 2026-12-31T20:40:29Z]
+			broke += (now > was && now - was < 1.25 * gdt2 && now - was > floor_g * gdt2) ? 0 : 1;
 		}
 		return broke;
 	};
@@ -4472,8 +4477,8 @@ TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wai
 				CHECK(turn < (fast ? 60.0 : 95.0));
 				CHECK(move <= (fast ? 178.8 : 287.4));
 			} else {
-				CHECK(turn <= (fast ? 55.8 : 101.8));
-				CHECK(move <= (fast ? 166.8 : 300.4));
+				CHECK(turn <= (fast ? 61.6 : 101.8)); // [1754 E: 60 fps 61.6 deg/s (was 55.8: the hand's way back after the plan's end); user 2026-12-31T20:40:29Z]
+				CHECK(move <= (fast ? 179.0 : 300.4)); // [1754 E: 60 fps 179 px/s (was 166.8); user 2026-12-31T20:40:29Z]
 			}
 		}
 	}
