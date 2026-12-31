@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1776; a secret bench's hover card tells what the bench keeps)
+
+- `docs/TDD_1776_SECRET_CARD.md`. A vessel's hover card and bar no longer tell, on a secret bench, the species, the grams or the mL its
+  bench keeps, until it is solved (`paint_item_card`).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

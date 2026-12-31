@@ -1,0 +1,21 @@
+# Stage 1776: a secret bench's hover card tells what the bench keeps (fix of Stage 1402's rule on the card)
+
+Judge played `rust_tells`, `heavier_water`, `same_room` and `full_or_not` by hand on main 66c13e0c2: the vessel's hover card gave away the species (rust_tells), the mass and the volume (heavier_water, same_room, full_or_not) that the bench keeps until it is solved. `told_of` (`ui_readout.cpp`) already keeps by `lab_view.secret && limits.hides(id, what)`; the card's level rows in `paint_item_card` (`ui_booknotes.cpp`) asked only `view.instruments`.
+
+## Rule (GAME_SPEC §13.10 secret)
+On a secret bench, for a vessel whose bench keeps:
+- contents: the card's level rows (layer species with grams, liquid/solids/gas/mass rows) are left out whole; `told_of`'s own lines are what is told;
+- mass: no gram in any level row, and no "mass" row;
+- volume: no mL in any level row (a layer's temperature stays), and the bar writes no mL of what is in the vessel (the glass's own marks stay).
+After the bench is solved, all as before.
+
+## Tests
+`test_secret_card.cpp`: over every puzzle bench with "secret", each vessel whose bench keeps something, the pointer resting at five heights on it: no species `(aq|l|s|g)`, no level row, no gram beyond `told_of`'s "g in it", no mL beyond its marks' reading, outside the bench's own label of the vessel. And a bench that keeps nothing still tells its species.
+`secret*` and `booknotes*` pass (the walk-throughs relied on none of the rows).
+
+## Fail-first
+fails on base: secret card: over every secret bench, a vessel's card tells nothing of what its bench keeps of it (e.g. who_goes_first black: solids, gas and mass rows with mL and g).
+passes on base: secret card: the same vessel on a bench that keeps nothing tells its rows: it pins that the rows stay where nothing is kept.
+
+## Not covered
+The solved state's return of the rows is by the unchanged code path (`lab_view.secret` false); no case solves a bench here.
