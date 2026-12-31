@@ -166,3 +166,39 @@ TEST_CASE("secret card: a bench keeping volume: the bar writes no mL of a bed or
 	CHECK_MESSAGE(faults(card, "", true, false, true).empty(), all);
 	CHECK_MESSAGE(contains(all, R"(g in it)"), all); // (told_of's own line)
 }
+
+TEST_CASE("secret card: once the bench is solved, the card tells its species and mL again (Stage 1776)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [{"hides": ["contents", "mass", "volume"]}]}, "items": [
+		{"id": "cup", "at": [2, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 20}, "sodium_chloride": {"g": 10}}},
+		{"id": "other", "at": [8, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 20}, "sodium_chloride": {"g": 10}}}],
+		"goals": [{"id": "wet", "name": "hand it in", "slot": 1, "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 10}]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:other", x, y));
+	const auto all_of = [&]() {
+		std::string all;
+		for (const std::string &t : card_of(*ui, "other", x, y)) {
+			all += t + " | ";
+		}
+		return all;
+	};
+	const std::string before = all_of();
+	const bool told_before = contains(before, R"(liquid [0-9.]+ mL, [0-9.]+ g)") || contains(before, R"(H2O\(l\))");
+	CHECK_MESSAGE(!told_before, before);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "submit", "item": "cup", "slot": 1})", why), why);
+	REQUIRE(ui->lab().advance(1, why));
+	REQUIRE_FALSE(ui->lab().view().secret);
+	for (int k = 0; k < 10; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(reach::locate(*ui, "item:other", x, y));
+	const std::string after = all_of();
+	CHECK_MESSAGE(contains(after, R"(liquid [0-9.]+ mL, [0-9.]+ g)"), after); // (its rows and its bar's mL, back)
+	CHECK_MESSAGE(contains(after, R"([0-9] mL)"), after);
+}

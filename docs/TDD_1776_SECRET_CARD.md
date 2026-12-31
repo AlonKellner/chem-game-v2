@@ -21,4 +21,5 @@ fails on base: secret card: over every secret bench, a vessel's card tells nothi
 passes on base: secret card: the same vessel on a bench that keeps nothing tells its rows (Stage 1776): it is the control, pinning that a bench keeping nothing still tells its species, so the fix does not blank every card
 
 ## Not covered
-The solved state's return of the rows is by the unchanged code path (`lab_view.secret` false); no case solves a bench here.
+Nothing about the solved state: case 4 (`once the bench is solved`) submits the goal and reads the rows back.
+The hand plays of `rust_tells`, `heavier_water`, `same_room`, `full_or_not` (`play.py --hand`, `screen`, `here`) told no species and no kept mL on the card.
