@@ -1225,8 +1225,10 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			}
 		}
 		(void)write_room;
+		(void)titles_w;
 		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? 36.0f : BAR_WRITE;
-		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + TITLES_GAP + titles_w + bar_pad : g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + bar_pad : // (Stage 1798: the card's place is the bar's; the titles stand beyond it, as the chips' ring must stay clear of the hover)
+			 g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h_old = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const float h = bar_only ? h_old - 40.0f + 2.0f * CARD_PAD : h_old; // (the bar's own height: its 40 px of the old margins made 2 x CARD_PAD)
 		// (Stage 1714) on the thing's right where the card has its room, else on its left; where neither side has (a view zoomed in), at the screen's left edge
