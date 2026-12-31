@@ -67,7 +67,11 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		const bool rack = v.held_by >= 0; // (a tube in a rack: its title only)
 		Tags::One &t = tags.of[v.id];
-		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 0.0 || !v.contents.empty());
+		double stuff = 0.0; // (what the eye sees in it: liquid or solid; a gas alone looks as empty as nothing, and wears nothing either)
+		for (const SubstanceView &sv : v.contents) {
+			stuff += sv.wall || sv.phase == 'g' ? 0.0 : sv.g;
+		}
+		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9);
 		const float goal = wanted ? 1.0f : 0.0f;
 		const double dt = std::clamp(a11y_clock - t.seen, 0.0, 0.1);
 		t.seen = a11y_clock;
@@ -129,13 +133,14 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		const Title name = vessel_title(v, true);
 		const float share = t.share;
-		const float tw = name.empty() ? 0.0f : title_width(name, L::TITLE_SIZE) + 2.0f * L::TITLE_PAD;
+		const bool says_nothing = name.name == "hidden" && name.share.empty() && hovered != i; // (at rest \"hidden\" tells nothing: its tags only)
+		const float tw = name.empty() || says_nothing ? 0.0f : title_width(name, L::TITLE_SIZE) + 2.0f * L::TITLE_PAD;
 		const float row_w = tags_of.empty() ? 0.0f : row_of(tags_of.size());
 		Rect pill{ std::clamp(e.cx() - tw / 2.0f, 8.0f, 1880.0f - tw), std::max(e.y - L::ABOVE - L::TITLE_H, 72.0f), tw, L::TITLE_H };
 		const auto meets = [&](const Rect &r) {
 			return std::any_of(placed.begin(), placed.end(), [&](const Rect &p) { return p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h; });
 		};
-		const auto row_rect = [&](const Rect &p) { return Rect{ std::clamp(e.cx() - row_w / 2.0f, 8.0f, 1880.0f - row_w), p.y - L::TAG_H - L::TAG_GAP, row_w, L::TAG_H }; };
+		const auto row_rect = [&](const Rect &p) { return Rect{ std::clamp(e.cx() - row_w / 2.0f, 8.0f, 1880.0f - row_w), (tw > 0.0f ? p.y - L::TAG_GAP : p.y + L::TITLE_H) - L::TAG_H, row_w, L::TAG_H }; };
 		// crowded: the tags give way first, then the title steps up (it is never left out)
 		bool with_tags = !tags_of.empty();
 		if (with_tags && meets(row_rect(pill)) ) {
@@ -161,7 +166,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			floating_card(pill, share);
 			paint_title(pill.x + L::TITLE_PAD, pill.y + 19.0f, name, weak(INK, share), L::TITLE_SIZE);
 		}
-		if (with_tags && tw > 0.0f) {
+		if (with_tags) {
 			const Rect row = row_rect(pill);
 			placed.push_back(row);
 			float x = row.x;
