@@ -218,7 +218,7 @@
 			"id": "wait_pour",
 			"title": "Wait before you pour",
 			"number": 6,
-			"summary": "All of the chalk, with no salt left in it.",
+			"summary": "All of the chalk, with under 0.3 g of salt left in it.",
 			"kind": "R",
 			"section": "wait",
 			"bench": "puzzles/wait_pour.json",

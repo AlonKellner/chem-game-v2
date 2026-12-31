@@ -11,6 +11,8 @@ minute, making a speedup attractive"; ""9 The Swap" is too tight, it should be s
 | `wait_pour` (7) salt | 3 g in a million grains | 9 g in 3000 grains (3 mg each: coarse salt; its label says so) |
 | `wait_pour` water | 40 g | 45 g |
 | `wait_pour` sodium that may stay | 2 mmol: 0.12 g of salt, 4 % of it, 1.56 mL of its brine | 5 mmol: 0.29 g of salt, 3 % of it, 1.45 mL of its (stronger) brine |
+| `wait_pour` solid salt that may stay | 0.02 g | 0.005 g, so that both together are under 0.3 g |
+| `wait_pour` goal | "1 g chalk, no salt" | "1 g chalk, under 0.3 g salt" (the Judge, request 2118: the goal says what it lets stay) |
 | `swap` (9) salt, chalk | 3 g, 1 g | 3.15 g, 1.05 g; the goals as they were |
 
 ## Measured by hand play (`chem_tool play --hand`), in the lab's time
@@ -48,6 +50,7 @@ left to be found. The other two offered: "One rinse is not enough", "What a rins
 ## Tests (`native/tests/game/test_puzzles.cpp`)
 
 - 6: stirred a minute, over 0.1 g of the salt still lies there, and after two and a half none; ten minutes unstirred, over 1 g; the cup holds under 50 mL.
+- 6: the goal's name and label say the salt its terms let stay, dissolved and solid together: over 0.29 g and under the 0.3 g told.
 - 8: two three-second pours a cup, with some of each solid left behind, meet both goals. On the old amounts they miss.
 - The walk-throughs' own ways and tempting ways (Stage 1253) stand unchanged.
 

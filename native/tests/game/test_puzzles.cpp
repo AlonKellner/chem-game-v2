@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -665,6 +666,30 @@ TEST_CASE("puzzles: 6, the salt takes over a minute of stirring, and left alone 
 	CHECK_MESSAGE(ml < 50.0, "the cup holds " << ml << " mL");
 }
 
+// (the Judge, request 2118) the goal names the salt it lets stay: its terms, dissolved and solid together, come to just under that
+TEST_CASE("puzzles: 6, the goal says how much salt may stay with the chalk, and its terms hold it to that (Stage 1779)") {
+	const nlohmann::json bench = nlohmann::json::parse(std::ifstream(std::string(CHEM_REPO_ROOT) + "/data/puzzles/wait_pour.json"));
+	const nlohmann::json &goal = bench.at("goals").at(0);
+	CHECK(goal.at("label") == "1 g chalk, under 0.3 g salt");
+	CHECK(goal.at("name") == "all the chalk, with under 0.3 g of salt left in it");
+	double grams = 0;
+	int terms = 0;
+	for (const nlohmann::json &term : goal.at("terms")) {
+		const std::string what = term.at("quantity").at("what").get<std::string>();
+		const double value = term.at("value").get<double>();
+		if (what == "sodium_ion") {
+			grams += value * 58.44; // each mole of it a mole of table salt
+			++terms;
+		} else if (what == "sodium_chloride") {
+			grams += value;
+			++terms;
+		}
+	}
+	CHECK(terms == 2);
+	CHECK_MESSAGE(grams < 0.3, "the terms let " << grams << " g of salt stay");
+	CHECK_MESSAGE(grams > 0.29, "the terms let " << grams << " g of salt stay");
+}
+
 // (Stage 1779, the user, 2026-12-31: "too tight, it should be slightly more forgiving, perhaps 5% more salt and chalk") each cup emptied onto its paper by
 // two three-second pours, which leave some of both behind
 TEST_CASE("puzzles: 8, the swap forgives a sloppy hand: two short pours a cup leave some solid behind and both goals are met (Stage 1779)") {
@@ -686,9 +711,9 @@ TEST_CASE("puzzles: 8, the swap forgives a sloppy hand: two short pours a cup le
 	must(*l, stir("flask_b"));
 	must(*l, wait_s(120));
 	const double left = grams_in(*l, "salt_in_acid", "sodium_chloride");
-	CHECK_MESSAGE(left > 0.02, "left in the salt's cup: " << left << " g"); // the hand is a sloppy one
+	CHECK_MESSAGE(left > 0.08, "left in the salt's cup: " << left << " g"); // more than 3 g and 1 g could spare (0.078 g, 0.019 g)
 	const double chalk_left = grams_in(*l, "chalk_in_water", "calcium_carbonate");
-	CHECK_MESSAGE(chalk_left > 0.005, "left in the chalk's cup: " << chalk_left << " g");
+	CHECK_MESSAGE(chalk_left > 0.02, "left in the chalk's cup: " << chalk_left << " g");
 	CHECK(all_met(*l));
 }
 

@@ -243,9 +243,9 @@ falls back to a gentle one, turbulence that does not move the surface, like a we
 ## Wait, or stop it on the paper
 
 ### 6. Wait before you pour (R) (the user's)
-**Asked:** all of the chalk, with no salt left in it. *Bench: 9 g of coarse salt and 1 g of chalk as one pile in a cup, a jug of water, an empty
-cup. No paper.*
-**First:** water in, stir until the salt is gone, and pour off. The chalk is still stirred up and goes over with the water: 0.98 g of it.
+**Asked:** all of the chalk, with under 0.3 g of salt left in it. *Bench: 9 g of coarse salt and 1 g of chalk as one pile in a cup, a jug of
+water, an empty cup. No paper.*
+**First:** water in, stir until the salt is gone, and pour off. The chalk is still stirred up and nearly all of it goes over with the water.
 **Then:** the salt needed the stirring. The chalk needs the opposite. Pouring is the only tool, so what else can change? When they pour, and how
 far.
 **Solved:** water in, stir until the salt is gone, which takes over a minute (unstirred, half an hour), then stop. Wait while the chalk sinks. Pour
