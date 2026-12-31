@@ -2776,6 +2776,16 @@ void Ui::set_card_facts(bool on) {
 	impl_->card_facts = on;
 }
 
+std::string Ui::vessel_title(std::string_view id) const {
+	impl_->collect();
+	for (const ItemView &v : impl_->view.items) {
+		if (v.id == id && v.kind == "vessel") {
+			return impl_->vessel_title(v);
+		}
+	}
+	return std::string();
+}
+
 bool Ui::infrared() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->infrared;

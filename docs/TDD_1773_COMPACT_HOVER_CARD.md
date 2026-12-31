@@ -7,7 +7,7 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 
 - A vessel's hover card holds its layers bar alone, with its mL (`paint_item_card`, `bar_only`). Its name, reading and rows come back
   with the debug panel's "facts" switch (`Ui::set_card_facts`; off as opened; button `facts`).
-- The contents title (`contents_title`: a solution by what is dissolved, "sulfuric acid in water" by `made_label`'s unit, "a solution in water" where it names none but something besides water and the air's gases is dissolved; only otherwise the everyday name of the heaviest species) stands above the vessel, on the hover; it belongs to
+- The contents title (`contents_title`: one rule: every species of any phase that is not the air's gas and stands above 2e-5 mol per kg of the contents counts; one counted: its name; water and one more: "ammonia in water" (a salt's ions together by `made_label`'s unit); else "a solution in water" where water is the most, else "a mixture"; never one name for a mixture) stands above the vessel, on the hover; it belongs to
   the hover, not the label layer. It is drawn in `paint_item_card` (a pill over the vessel's top), not through `ui_labels.cpp`.
 - A slot of the layers' column rested on 0.2 s opens a second card: the layer's contents title first, then "layer 2 of 2, the bottom"
   smaller (no title: as before); its compounds below, each a link to its compendium page. An empty vessel shows its empty bar and no text.
@@ -15,8 +15,7 @@ vessel"). Judge's design, with its five looks and its hidden rule.
   numbers. Look 3: the second card's width is its widest line's, measured by `lab::typeset::width` (the font's real advances), plus two
   margins; a line cut to fit is cut by the same measure. Look 4: the slot the pointer rests on is outlined while the second card is open.
 - Layer borders clear even between two layers of one colour.
-- HIDDEN (`view.secret && limits.hides(vessel, what)`): contents hidden: no title above the vessel, the second card says "contents:
-  hidden" with no compound and no link, and the debug facts' layer rows name none; volume hidden: the bar's mL is the word "hidden".
+- HIDDEN (`view.secret && limits.hides(vessel, what)`): contents hidden: no title above the vessel, the second card says "hidden" with no compound and no link, and the debug facts' layer rows name none; volume hidden: the bar's mL is the word "hidden".
 - Look 2 (the card begins past the icons) is not done here. The icons beside a vessel are the reaction signs' badges (`ui_signs.cpp`,
   GAME_SPEC §13, "beside the vessel's top-right corner"); Judge opened their own row ("badge row and card don't collide", 01-05).
   A card 82 px from the vessel instead of 48 lost the pointer on its way over (a neighbour under the card's body takes the pointer,
@@ -56,7 +55,7 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 ## The review's mend (one mend, one review)
 
 - **A solution's title** names what is dissolved (`made_label`'s unit, "sulfuric acid in water"), never "water"; where `made_label` cannot name one
-  unit the heaviest species, as before. Test: a beaker of 1 M sulfuric acid, title and second card in the element tree.
+  unit, the rule of the title above (Judge 12-31); a table case over every vessel of every shipped bench holds that a single name is never given to a vessel holding another species above the limit. Test: a beaker of 1 M sulfuric acid, title and second card in the element tree.
 - **Tutorials**: the texts that sent a player to read a vessel by pointing (the card told it in main) now say "Right-click" (the details panel
   opens by the right button and reads the thing): 19 steps in 14 tutorials (boiling, capillary, copper_cycle, copper_ore, demo, dilution,
   neutralisation, precipitate, rate, seed, separate, solution_heat, vacuum, yield; a balloon's card and a bar's are as before). Their
@@ -66,7 +65,7 @@ vessel"). Judge's design, with its five looks and its hidden rule.
   panels, the notices, the debug view) and for the right button, as a knob's.
 - **Draw order** in a lesson: the guide's commands go in before the hover cards (not the cards to the very end), so a card stands over the
   arrows and under the panels; the tables' panel range moves with them.
-- **A hidden volume** is hidden in the facts' rows too ("liquid: volume hidden", gas without its mL); test over both switches.
+- **A hidden volume** is hidden in the facts' rows too ("liquid: hidden", gas without its mL); test over both switches.
 - **Honest tests**: the two-layer case runs with the facts off as well (steady, no flicker, goes once the pointer leaves; only the row texts
   left out); the 4x case has a compact-card twin.
 - GAME_SPEC §13.1 tells the compact card, the title, the second card, the hiding rule and the facts switch; the unused default switch
@@ -81,3 +80,12 @@ vessel"). Judge's design, with its five looks and its hidden rule.
 - The title above a vessel stands directly above a drawn label (a goal's) it would meet, at that label's x, eased by the label's own alpha: no jump (case "the vessel's title stands above a goal's label").
 - A vessel whose contents the bench keeps has one slot over its filled part: the second card stays under the pointer and says "hidden" and nothing else, no count of layers (the secret bench case).
 - Found by the first: pure water was titled "a solution in water" (its dissolved oxygen, `oxygen_aq`); the air's gases dissolved are the air's still.
+
+## Round 4 (Judge's one rule, 2026-12-31)
+
+- The title is one rule by amounts (2e-5 mol per kg of the contents, any phase, the air's gases left out): one species its name; water and
+  one more "X in water" (a weak acid or base with its own ions, 80 % or more of the dissolved moles in one species, too); else "a solution in
+  water" where water is the most, else "a mixture". A table case asks every vessel of data/benches and data/puzzles of its amounts.
+- A kept vessel's slot opens by the drawn slots (`slot_layers`) and outlines no layer.
+- The guide's frame stays over a panel (notebook or part editor); one case each (test_tutorial.cpp).
+- The hidden-volume case rests on the middle, the liquid and the bar.

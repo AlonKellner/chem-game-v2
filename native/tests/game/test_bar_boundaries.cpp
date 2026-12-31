@@ -2462,23 +2462,76 @@ TEST_CASE("a secret bench: a vessel whose volume the bench hides reads \"hidden\
 		ui->set_card_facts(facts);
 		float px = 5.0f, py = 5.0f, x = 0.0f, y = 0.0f;
 		REQUIRE(ui->locate("item:cup", x, y));
+		float lx = x, ly = y, bx = 0.0f, by = 0.0f;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == "item:cup" && e.h > 0.0f) { // (the liquid: 100 of 250 mL, low in the glass)
+				lx = e.x + 0.5f * e.w;
+				ly = e.y + 0.9f * e.h;
+			}
+		}
+		// (the review) the pointer rested over the middle (above the liquid), on the liquid, then on the bar: every word each shows
+		float tx[3] = { x, lx, 0.0f }, ty[3] = { y, ly, 0.0f };
+		for (int at = 0; at < 3; ++at) {
+			if (at == 2) {
+				REQUIRE(ui->locate("card-bar:cup@0.3", bx, by));
+				tx[2] = bx;
+				ty[2] = by;
+			}
+			for (int k = 1; k <= 70; ++k) {
+				const float s = static_cast<float>(std::min(k, 30)) / 30.0f;
+				ui->pointer(px + (tx[at] - px) * s, py + (ty[at] - py) * s, false);
+				ui->frame(1.0 / 60.0);
+				ui->draw();
+			}
+			px = tx[at];
+			py = ty[at];
+			const lab::DrawList &d = ui->draw();
+			std::string said;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Text) {
+					said += std::string(&d.text[static_cast<size_t>(c.first)]) + "|";
+				}
+			}
+			CHECK_MESSAGE(said.find("hidden") != std::string::npos, "facts " << facts << " at " << at << ": " << said);
+			said = std::regex_replace(said, std::regex("max [0-9]+ mL"), ""); // (the glass's size, not what is in it)
+			CHECK_MESSAGE(said.find(" mL") == std::string::npos, "facts " << facts << " at " << at << ": " << said);
+		}
+	}
+}
+
+// (Stage 1773, the review) a kept vessel's slot is as drawn: any slot with something in it (a little water in a big beaker: its slot, half
+// the column) opens the card, which says "hidden"; the air's slot opens none
+TEST_CASE("a secret bench: a kept vessel's slot opens by the slots as drawn, whatever the volume held (Stage 1773)") {
+	nlohmann::json cup = { { "id", "cup" }, { "at", { 20, 12 } }, { "kind", "vessel" }, { "volume_ml", 250 }, { "wall", "glass" }, { "glassware", "beaker" }, { "wall_g", 80 },
+		{ "contents", { { "water", { { "g", 20 } } } } } };
+	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "room", { { "celsius", 20 } } }, { "items", nlohmann::json::array({ cup }) },
+		{ "limits", { { "secret", true } } } };
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	float x = 0.0f, y = 0.0f, bx = 0.0f, foot = 0.0f, top = 0.0f;
+	REQUIRE(ui->locate("item:cup", x, y));
+	float px = 5.0f, py = 5.0f;
+	const auto walk = [&](float tx, float ty) {
 		for (int k = 1; k <= 70; ++k) {
 			const float s = static_cast<float>(std::min(k, 30)) / 30.0f;
-			ui->pointer(px + (x - px) * s, py + (y - py) * s, false);
+			ui->pointer(px + (tx - px) * s, py + (ty - py) * s, false);
 			ui->frame(1.0 / 60.0);
 			ui->draw();
 		}
-		const lab::DrawList &d = ui->draw();
-		std::string said;
-		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text) {
-				said += std::string(&d.text[static_cast<size_t>(c.first)]) + "|";
-			}
-		}
-		CHECK_MESSAGE(said.find("hidden") != std::string::npos, "facts " << facts << ": " << said);
-		said = std::regex_replace(said, std::regex("max [0-9]+ mL"), ""); // (the glass's size, not what is in it)
-		CHECK_MESSAGE(said.find(" mL") == std::string::npos, "facts " << facts << ": " << said);
-	}
+		px = tx;
+		py = ty;
+	};
+	walk(x, y);
+	REQUIRE(ui->locate("card-bar:cup@0", bx, foot));
+	REQUIRE(ui->locate("card-bar:cup@1", bx, top));
+	// (a column's slots: the bed's and the air's, of one height: the lower half is water's, the upper the air's)
+	float sx = 0.0f, sy = 0.0f;
+	walk(bx + 36.0f, foot - (foot - top) * 0.2f);
+	CHECK_MESSAGE(ui->locate("slot-card:card", sx, sy), "no second card over the water's slot");
+	walk(bx + 36.0f, foot - (foot - top) * 0.9f);
+	CHECK_MESSAGE(!ui->locate("slot-card:card", sx, sy), "a second card over the air's slot");
 }
 
 // (Stage 1773, the review) a solution is titled by what is dissolved, never "water"; the second card is in the element tree, its rows pressed
@@ -2575,4 +2628,99 @@ TEST_CASE("bar boundaries: the vessel's title stands above a goal's label where 
 		all += c.species + " " + std::to_string(c.g) + " " + c.phase + "; ";
 	}
 	CHECK_MESSAGE(title, "no title was drawn; the cup holds: " << all);
+}
+
+// (Stage 1773, Judge 12-31) the title's one rule: no vessel of any shipped bench is given one name while it holds another species above
+// 2e-5 mol per kg of its contents (the air's own gases, and their ions at the room's amount, left out), asked of the amounts themselves
+namespace {
+
+struct Titled {
+	std::string bench, vessel, title;
+};
+
+std::vector<Titled> titles_of_benches(const std::vector<std::string> &dirs, std::vector<std::string> &wrong) {
+	std::vector<Titled> all;
+	for (const std::string &dir : dirs) {
+		std::vector<std::string> paths;
+		for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/" + dir)) {
+			if (f.path().extension() == ".json") {
+				paths.push_back(f.path().filename().string());
+			}
+		}
+		std::sort(paths.begin(), paths.end());
+		for (const std::string &name : paths) {
+			std::string why;
+			std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read(dir + "/" + name), why);
+			if (ui == nullptr) { // (a file of the folder that is no bench: a catalogue; a bench that does not open says so)
+				if (nlohmann::json::parse(pupil::read(dir + "/" + name), nullptr, false).contains("items")) {
+					wrong.push_back(dir + "/" + name + " did not open: " + why);
+				}
+				continue;
+			}
+			ui->frame(1.0 / 60.0);
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.kind != "vessel") {
+					continue;
+				}
+				const std::string title = ui->vessel_title(v.id);
+				all.push_back({ dir + "/" + name, v.id, title });
+				double kg = 0.0;
+				for (const lab::SubstanceView &s : v.contents) {
+					kg += !s.wall && s.phase != 'g' ? s.g * 1.0e-3 : 0.0;
+				}
+				int counted = 0;
+				for (const lab::SubstanceView &s : v.contents) {
+					std::string sp = s.species;
+					if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
+						sp.resize(sp.size() - 3);
+					}
+					const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "carbon_dioxide" || sp == "argon";
+					counted += !s.wall && s.phase != 'g' && !air && kg > 0.0 && s.mol / kg > 2.0e-5 ? 1 : 0;
+				}
+				const bool single = !title.empty() && title.find(" in ") == std::string::npos && title != "a mixture" && title.rfind("a solution", 0) != 0;
+				if (single && counted > 1) {
+					wrong.push_back(dir + "/" + name + " " + v.id + ": \"" + title + "\" over " + std::to_string(counted) + " species");
+				}
+			}
+		}
+	}
+	return all;
+}
+
+} // namespace
+
+TEST_CASE("bar boundaries: no vessel of any shipped bench or puzzle is titled by one name while it holds another species above the limit (Stage 1773)") {
+	std::vector<std::string> wrong;
+	const std::vector<Titled> all = titles_of_benches({ "data/benches", "data/puzzles" }, wrong);
+	REQUIRE(all.size() > 200);
+	for (const std::string &w : wrong) {
+		CHECK_MESSAGE(false, w);
+	}
+	const auto title_in = [&](const std::string &bench, const std::string &vessel) {
+		for (const Titled &t : all) {
+			if (t.bench == bench && t.vessel == vessel) {
+				return t.title;
+			}
+		}
+		return std::string("(no such vessel)");
+	};
+	// the vessels the reviews named, by name beside the table
+	CHECK(title_in("data/benches/complexes.json", "thiocyanate") == "a solution in water");
+	CHECK(title_in("data/benches/lechatelier.json", "red") == "a solution in water");
+	CHECK(title_in("data/benches/mixtures.json", "fifth") == "alcohol in water"); // (names.json calls ethanol "alcohol")
+}
+
+TEST_CASE("bar boundaries: the title of a vessel is by amounts: water with the room's carbon dioxide is water; nylon, a mixture of two solids, a salt and an acid (Stage 1773)") {
+	const auto title = [&](const std::string &contents) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [{"id": "v", "kind": "vessel", "volume_ml": 500, "wall": "glass", "glassware": "bottle", "wall_g": 250, "at": [26, 22], "contents": )" + contents + "}]}", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		return ui->vessel_title("v");
+	};
+	CHECK(title(R"({"water": {"g": 400}, "sodium_bicarbonate_aq": {"mol": 1.0e-6}, "carbon_dioxide_aq": {"mol": 1.0e-6}})") == "water");
+	CHECK(title(R"({"water": {"g": 249.6}, "ammonia_aq": {"mol": 0.025}})") == "ammonia in water"); // (the lab's ammonia bottle: a weak base)
+	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}})") == "alcohol in water");
+	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 25}, "acetone": {"g": 10}})") == "a solution in water");
+	CHECK(title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})") == "a mixture");
 }

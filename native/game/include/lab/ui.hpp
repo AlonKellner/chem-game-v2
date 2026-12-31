@@ -234,6 +234,8 @@ public:
 	// (Stage 1773) a vessel's hover card tells its name, reading and rows (the debug panel's "facts"); off as opened, the layers bar
 	// alone.
 	void set_card_facts(bool on);
+	// (Stage 1773) the contents title a vessel's hover card stands above it with ("" none: no such vessel, empty, or the bench keeps its contents)
+	std::string vessel_title(std::string_view id) const;
 	bool infrared() const;
 	// (Stage 90) the room's lights, a share of their full light (the top bar's "lights"; Stage 1222: a dimmer, where it is
 	// set, 0.01 to 1; the room drawn follows it over some 0.25 s)

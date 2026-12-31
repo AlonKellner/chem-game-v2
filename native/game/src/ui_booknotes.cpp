@@ -691,12 +691,17 @@ void Ui::Impl::slot_card_follow(float x, float y) {
 		const auto held = slot_layers.find(hud_hover);
 		const ItemView &hv = view.items[static_cast<size_t>(hud_hover)];
 		const bool kept = view.secret && view.limits.hides(hv.id, "contents");
-		const float fill = bar.capacity > 0.0 ? static_cast<float>(std::clamp(hv.held_ml() / bar.capacity, 0.0, 1.0)) : 0.0f;
 		if (kept) {
-			// (Judge, the user's 12-27 word) a vessel whose contents the bench keeps: its filled part is one slot (layer 0), whose card says "hidden" and no more
-			if (fill > 0.0f && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.foot - fill * bar.px && y <= bar.foot) {
-				layer = 0;
-				slot_y = bar.foot - 0.5f * fill * bar.px;
+			// (Judge, the user's 12-27 word) a vessel whose contents the bench keeps: any slot drawn with something in it (not the air's) is one
+			// slot (layer 0), whose card says "hidden" and no more; the slots are as painted, of one height (slot_layers)
+			const bool in_column = held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot;
+			if (in_column) {
+				const float slot_px = bar.px / static_cast<float>(held->second.size());
+				const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held->second.size()) - 1);
+				if (held->second[static_cast<size_t>(s)] >= 0) {
+					layer = 0;
+					slot_y = bar.foot - (static_cast<float>(s) + 0.5f) * slot_px;
+				}
 			}
 		} else if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot) {
 			const float slot_px = bar.px / static_cast<float>(held->second.size());
@@ -766,7 +771,7 @@ auto Ui::Impl::slot_card_press(float x, float y) -> bool {
 }
 
 // (Stage 1773) a layer's (or a vessel's) contents title: what most of it is, by its everyday name ("water", "copper(II) sulfate"), the
-// species given by mass, the heaviest first; the wall and traces are not counted by the caller. "" where nothing is in it
+// species given by mass, the heaviest first; the wall and traces are not counted by the caller. "" where nothing is in it (the rule is in contents_title)
 // (Stage 1773) the title a vessel's hover card has above it, as painted and as the tree tells it: "" where none, or the bench hides the contents
 std::string Ui::Impl::vessel_title(const ItemView &v) const {
 	if (view.secret && view.limits.hides(v.id, "contents")) {
@@ -774,7 +779,7 @@ std::string Ui::Impl::vessel_title(const ItemView &v) const {
 	}
 	std::vector<SubstanceView> in;
 	for (const SubstanceView &s : view.instruments ? std::vector<SubstanceView>{} : v.contents) {
-		if (!s.wall && s.phase != 'g' && !(s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
+		if (!s.wall && s.phase != 'g') { // (the title's rule is by amount, 2e-5 mol/kg: no cut of traces by mass here)
 			in.push_back(s);
 		}
 	}
@@ -786,13 +791,48 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 	if (in.empty()) {
 		return std::string();
 	}
-	// (Stage 1773, the review) a solution is named by what is dissolved, never "water" (TDD_779 §6): made_label's unit, its everyday name
-	// and "in water"; where made_label cannot name one unit (a trace of gas in pure water, a mixture), the heaviest species as before
-	const bool dissolved = std::any_of(in.begin(), in.end(), [](const SubstanceView &s) { return s.phase == 'a'; });
-	if (dissolved) {
+	// (Stage 1773, Judge 12-31) one rule, no lists of vessels: what counts is every species of ANY phase that is not the air's own gas
+	// and stands above 2e-5 mol per kg of the contents (the room's CO2 and its ions, ~2.5e-6, fall under by amount, not by name).
+	// One counts: its name. Water and one more: "X in water" (a salt's ions together are the one salt, where made_label knows it).
+	// Anything else: "a solution in water" where water is the most, else "a mixture". Never one name for a mixture.
+	constexpr double LIMIT_MOL_PER_KG = 2.0e-5;
+	double total_g = 0.0;
+	for (const SubstanceView &s : in) {
+		total_g += s.g;
+	}
+	const auto bare = [](std::string sp) { // (the air's gases dissolved are named "oxygen_aq" and so on)
+		if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
+			sp.resize(sp.size() - 3);
+		}
+		return sp;
+	};
+	const auto name_of = [&](const std::string &species) {
+		cards::Content of;
+		return cards::content_of("name:" + bare(species), lab_table(), of) ? of.label : bare(species);
+	};
+	std::vector<SubstanceView> counted;
+	for (const SubstanceView &s : in) {
+		const std::string sp = bare(s.species);
+		const bool air = sp == "nitrogen" || sp == "oxygen" || sp == "carbon_dioxide" || sp == "argon";
+		if (!air && total_g > 0.0 && s.mol / (total_g * 1.0e-3) > LIMIT_MOL_PER_KG) {
+			counted.push_back(s);
+		}
+	}
+	if (counted.empty()) { // (only the air's gases and traces: what there is the most of)
+		return name_of(in.front().species);
+	}
+	if (counted.size() == 1) {
+		return name_of(counted.front().species);
+	}
+	const auto water_at = std::find_if(counted.begin(), counted.end(), [&](const SubstanceView &s) { return bare(s.species) == "water"; });
+	if (water_at == counted.end()) {
+		return "a mixture";
+	}
+	const bool others_dissolved = std::all_of(counted.begin(), counted.end(), [&](const SubstanceView &s) { return &s == &*water_at || s.phase == 'a'; });
+	if (others_dissolved) { // (made_label's unit: "copper(II) sulfate in water (0.1 M)" without its strength)
 		ItemView t = v;
 		t.label.clear();
-		t.contents = in;
+		t.contents = counted;
 		const std::string made = made_label(t);
 		if (const size_t open = made.find(" ("), close = made.find(')'); open != std::string::npos && close != std::string::npos) {
 			return made.substr(0, open) + made.substr(close + 1);
@@ -800,20 +840,25 @@ std::string Ui::Impl::contents_title(const ItemView &v, const std::vector<Substa
 		if (!made.empty()) {
 			return made;
 		}
-		// (the review) what is dissolved beyond water and the air's own gases, by what it is and not by a share of the mass (a 0.1 M
-		// weak acid, a mixture): a solution; pure water holding only the air's gases stays named by its water
-		for (const SubstanceView &s : in) {
-			std::string sp = s.species; // (the air's gases dissolved are named "oxygen_aq" and so on: still the air's)
-			if (sp.size() > 3 && sp.compare(sp.size() - 3, 3, "_aq") == 0) {
-				sp.resize(sp.size() - 3);
-			}
-			if (s.phase == 'a' && sp != "water" && sp != "nitrogen" && sp != "oxygen" && sp != "carbon_dioxide" && sp != "argon") {
-				return "a solution in water";
+	}
+	if (others_dissolved) { // (a weak acid or base: its own ions stand beside it, 80 % or more of what is dissolved is the one species)
+		double dissolved = 0.0;
+		const SubstanceView *main = nullptr;
+		for (const SubstanceView &s : counted) {
+			if (&s != &*water_at) {
+				dissolved += s.mol;
+				main = main == nullptr || s.mol > main->mol ? &s : main;
 			}
 		}
+		if (main != nullptr && main->mol >= 0.8 * dissolved) {
+			return name_of(main->species) + " in water";
+		}
 	}
-	cards::Content of;
-	return cards::content_of("name:" + in.front().species, lab_table(), of) ? of.label : in.front().species;
+	if (counted.size() == 2) {
+		return name_of((&*water_at == &counted.front() ? counted.back() : counted.front()).species) + " in water";
+	}
+	const bool water_most = std::all_of(counted.begin(), counted.end(), [&](const SubstanceView &s) { return s.g <= water_at->g; });
+	return water_most ? "a solution in water" : "a mixture";
 }
 
 auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
@@ -1005,7 +1050,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 				const bool one = v.layers.size() <= 1;
 				const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::min<int>(hud_layer, static_cast<int>(v.layers.size()) - 1))] : nullptr;
 				level.push_back(Told{ one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(hud_layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (hud_layer == 0 ? ", the top" : hud_layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : ""), INK, 15, false });
-								if (l != nullptr && !measured) {
+				if (l != nullptr && !measured) {
 					level.push_back(Told{ (kv ? std::string() : text_of("%.1f mL, ", l->solution_ml())) + text_of("%.1f C", l->celsius) + (l->solid_ml > 0.0 && !kv && !kc ? text_of(", %.2f mL solids", l->solid_ml) : std::string()), DIM, 15, false });
 				}
 				std::vector<SubstanceView> in;
@@ -1097,7 +1142,8 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			// (Stage 1773, HIDDEN) a bench that hides this vessel's volume: the bar tells the word, no mL number (Stage 1776's bar_hides_mL); the layer
 			// outlined is the one the second card tells while it is open (the hand may have gone to its rows)
 			const bool ml_hidden = lab_view.secret && lab_view.limits.hides(v.id, "volume");
-			const int lit = slot_card.open && slot_card.item == i ? slot_card.layer : hud_layer_of == i ? hud_layer : -1;
+			const bool kept_here = lab_view.secret && lab_view.limits.hides(v.id, "contents"); // (a kept vessel's slot outlines no layer: which it is stays hidden)
+			const int lit = kept_here ? -1 : slot_card.open && slot_card.item == i ? slot_card.layer : hud_layer_of == i ? hud_layer : -1;
 			bar_hides_mL = ml_hidden;
 			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
 			bar_hides_mL = false;

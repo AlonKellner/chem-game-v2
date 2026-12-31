@@ -1825,7 +1825,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		const size_t guide_from = list.commands.size();
 		paint_guide();
 		const size_t guide_to = list.commands.size();
-		if (!notebook_open && focus_cards_from < focus_cards_to && focus_cards_to <= guide_from && guide_from < guide_to) { // (a frame round the notebook's own parts stays over it, as on main)
+		if (!notebook_open && draft.edit == Draft::None && focus_cards_from < focus_cards_to && focus_cards_to <= guide_from && guide_from < guide_to) { // (a frame round a part of the notebook or of an open editor stays over its panel, as on main)
 			const auto first = list.commands.begin() + static_cast<std::ptrdiff_t>(focus_cards_from);
 			std::rotate(first, list.commands.begin() + static_cast<std::ptrdiff_t>(guide_from), list.commands.begin() + static_cast<std::ptrdiff_t>(guide_to));
 			if (static_cast<size_t>(list.panel_first) >= focus_cards_from) {
