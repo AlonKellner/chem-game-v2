@@ -1364,13 +1364,13 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	if (g->nominal_ml > 0.0) {
 		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), BAR_WRITING);
 	}
-	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
+	for (auto it = bounds.rbegin(); !bar_ml_hidden && it != bounds.rend(); ++it) { // (Stage 1773: a bench that hides the volume: no boundary's number)
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
 	}
 	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
-	told.held = v.held_ml() * bar.scale;
+	told.held = bar_ml_hidden ? 0.0 : v.held_ml() * bar.scale;
 	told.bounds.clear();
-	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+	for (size_t k = 0; !bar_ml_hidden && k + 1 < bounds.size(); ++k) {
 		told.bounds.push_back(bounds[k] * bar.scale);
 	}
 	for (const Note &n : notes) {

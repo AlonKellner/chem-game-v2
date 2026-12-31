@@ -2,6 +2,10 @@
 // boundaries even between same-colour layers"): a 1 px line of contrasting ink between every two layers of a hovered
 // vessel's bar, and the layer the pointer is on outlined, read off the draw list at a person's pace.
 #include "lab/glassware.hpp"
+#include "lab/lab.hpp"
+#include "lab/limits.hpp"
+#include "lab/name_cards.hpp"
+#include "lab/tables.hpp"
 #include "lab/play.hpp"
 #include "lab/pour_range.hpp"
 #include "lab/ui.hpp"
@@ -12,6 +16,9 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <cmath>
 #include <functional>
 #include <iterator>
@@ -2185,4 +2192,90 @@ TEST_CASE("bar boundaries: at a person's pace, a slot rested on opens its compou
 	p.ui->pointer(rx, ry, false);
 	p.frame();
 	CHECK_MESSAGE(!p.ui->compendium_page().empty(), "a press on a compound opens its page");
+}
+
+// (Stage 1773, Judge's HIDDEN) a secret bench's vessel that hides its contents has no compound name on either card nor above it: every bench
+// with "secret": true, every vessel it hides the contents of, hovered and each slot of its bar rested on; what is painted then and was not painted
+// before, and what its element tree says, holds no name of what the vessel holds (its id, its everyday name; its formula too where long enough)
+TEST_CASE("secret benches: no compound of a vessel that hides its contents is drawn by its cards or its title (Stage 1773)") {
+	size_t vessels = 0;
+	for (const bool facts : { false, true })
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		std::ifstream in(f.path());
+		std::stringstream text;
+		text << in.rdbuf();
+		const nlohmann::json bench = nlohmann::json::parse(text.str(), nullptr, false);
+		if (bench.is_discarded() || !bench.contains("limits") || !bench["limits"].contains("secret")) {
+			continue; // (the limit is `true` or the rules' list: Limits reads both)
+		}
+		std::string why;
+		auto lab_ = lab::Lab::open(text.str(), why);
+		REQUIRE_MESSAGE(lab_ != nullptr, f.path().string() << ": " << why);
+		auto ui = lab::Ui::open(text.str(), why);
+		REQUIRE_MESSAGE(ui != nullptr, f.path().string() << ": " << why);
+		ui->set_card_facts(facts); // (both: the player's default, the layers bar alone, and the debug facts' old rows: neither a way round a puzzle)
+		ui->whole_view();
+		const lab::LabView lv = lab_->view();
+		const auto painted = [&]() {
+			ui->frame(1.0 / 60.0);
+			std::string t = ui->draw().text;
+			for (const lab::a11y::Element &e : ui->elements()) {
+				t += "\n" + e.label + " | " + e.value;
+			}
+			return t;
+		};
+		for (int k = 0; k < 30; ++k) {
+			ui->pointer(5.0f, 5.0f, false);
+			painted();
+		}
+		const std::string before = painted();
+		for (const lab::ItemView &iv : lv.items) {
+			if (iv.kind != "vessel" || !lv.limits.hides(iv.id, "contents")) {
+				continue;
+			}
+			std::vector<std::string> names;
+			for (const lab::SubstanceView &c : iv.contents) {
+				if (c.wall) {
+					continue;
+				}
+				lab::cards::Content of;
+				if (lab::cards::content_of("name:" + c.species, lab::builtin_table(), of)) {
+					names.push_back(of.label);
+				}
+				std::string spaced = c.species;
+				std::replace(spaced.begin(), spaced.end(), '_', ' ');
+				names.push_back(spaced);
+				if (c.formula.size() >= 5) {
+					names.push_back(c.formula);
+				}
+			}
+			float vx = 0.0f, vy = 0.0f;
+			if (!ui->locate("item:" + iv.id, vx, vy)) {
+				continue;
+			}
+			++vessels;
+			std::string seen;
+			const auto rest = [&](float x, float y, int frames) {
+				for (int k = 0; k < frames; ++k) {
+					ui->pointer(x, y, false);
+					seen += "\n" + painted();
+				}
+			};
+			rest(vx, vy, 60);
+			float bx = 0.0f, foot = 0.0f, top = 0.0f;
+			if (ui->locate("card-bar:" + iv.id + "@0", bx, foot) && ui->locate("card-bar:" + iv.id + "@1", bx, top)) {
+				for (const float at : { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f }) {
+					rest(bx + 36.0f, foot - at * (foot - top), 40);
+				}
+			}
+			rest(5.0f, 5.0f, 10);
+			for (const std::string &n : names) {
+				if (n.empty() || before.find(n) != std::string::npos || iv.label.find(n) != std::string::npos) {
+					continue; // (told elsewhere on the bench anyway: by a label the puzzle wrote on the vessel, a goal)
+				}
+				CHECK_MESSAGE(seen.find(n) == std::string::npos, f.path().filename().string() << ": " << iv.id << " hides its contents yet the screen says \"" << n << "\" in: " << [&] { std::string c = seen.substr(seen.find(n) < 80 ? 0 : seen.find(n) - 80, 160); for (char &ch : c) { if (static_cast<unsigned char>(ch) < 32) { ch = '/'; } } return c; }());
+			}
+		}
+	}
+	CHECK_MESSAGE(vessels > 0, "no secret vessel was reached: the test checked nothing");
 }

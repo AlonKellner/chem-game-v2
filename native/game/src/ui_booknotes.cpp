@@ -11,6 +11,7 @@
 // (to_panel), a point of its space onto the screen (from_panel), the draw list's commands on their way to the host
 // (onto_screen)
 #include "lab/mixtures.hpp"
+#include "lab/text_metrics.hpp"
 #include "ui_impl.hpp"
 
 #include <algorithm>
@@ -750,6 +751,16 @@ auto Ui::Impl::slot_card_press(float x, float y) -> bool {
 	return true; // (on the card, between its rows: taken, so nothing under it is pressed)
 }
 
+// (Stage 1773) a layer's (or a vessel's) contents title: what most of it is, by its everyday name ("water", "copper(II) sulfate"), the
+// species given by mass, the heaviest first; the wall and traces are not counted by the caller. "" where nothing is in it
+std::string Ui::Impl::contents_title(const std::vector<SubstanceView> &in) const {
+	if (in.empty()) {
+		return std::string();
+	}
+	cards::Content of;
+	return cards::content_of("name:" + in.front().species, lab_table(), of) ? of.label : in.front().species;
+}
+
 auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	slot_card.rows.clear();
 	if (!slot_card.open || slot_card.item != i || hud_hover != i) {
@@ -772,9 +783,18 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 		}
 	}
 	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
-	const std::string title = one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(slot_card.layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (slot_card.layer == 0 ? ", the top" : slot_card.layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : "");
+	// (Stage 1773, Judge's look 5 and HIDDEN) the layer's contents title first, then which layer it is, smaller; where the bench hides this
+	// vessel's contents (a secret bench's rules, Limits::hides): no compound, no title and no link, the words "contents: hidden"
+	const bool hidden = view.secret && view.limits.hides(v.id, "contents");
+	if (hidden) {
+		in.clear();
+	}
+	const std::string which = one ? std::string() : text_of("layer %.0f", static_cast<double>(slot_card.layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (slot_card.layer == 0 ? ", the top" : slot_card.layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : "");
+	const std::string named = hidden ? std::string("contents: hidden") : contents_title(in);
+	const std::string title = !named.empty() ? named : one ? std::string("its liquid") : which;
+	const std::string sub = !named.empty() && !which.empty() ? which : std::string();
 	constexpr size_t MOST_ROWS = 8;
-	constexpr float ROW_H = 24.0f, PAD = 12.0f;
+	constexpr float ROW_H = 24.0f, PAD = 14.0f, SUB_H = 20.0f;
 	std::vector<std::pair<std::string, std::string>> rows; // species, words
 	for (const SubstanceView &c : in) {
 		if (rows.size() == MOST_ROWS) {
@@ -784,12 +804,15 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
 		rows.emplace_back(c.species, (known ? of.label : c.species) + "  " + c.formula);
 	}
-	size_t widest = title.size();
+	// (the words' real widths, as the screen sets them: the same margin at the right as at the left, Judge's look 3)
+	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
+	float widest = wide(title, 15.0f, lab::typeset::Face::Bold);
+	widest = std::max(widest, wide(sub, 13.0f, lab::typeset::Face::Regular));
 	for (const auto &r : rows) {
-		widest = std::max(widest, r.second.size());
+		widest = std::max(widest, wide(r.second, 15.0f, lab::typeset::Face::Regular));
 	}
-	const float w = std::clamp(2.0f * PAD + 8.4f * static_cast<float>(std::min<size_t>(widest, 36)), 170.0f, 340.0f);
-	const float h = 2.0f * PAD + ROW_H + ROW_H * static_cast<float>(rows.size());
+	const float w = std::min(2.0f * PAD + widest, 420.0f);
+	const float h = 2.0f * PAD + ROW_H + (sub.empty() ? 0.0f : SUB_H) + ROW_H * static_cast<float>(rows.size());
 	const float room = card_room(1880.0f);
 	const bool right = first.x + first.w + 4.0f + w <= room;
 	const float x = right ? first.x + first.w + 4.0f : std::max(48.0f, first.x - 4.0f - w);
@@ -800,16 +823,25 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const float way_t = std::min(slot_card.slot_y - reach, y), way_b = std::max(slot_card.slot_y + reach, y + h);
 	slot_card.way = Rect{ way_l, way_t, way_r - way_l, way_b - way_t }; // (the box about the slot and the card: a hand crosses it on any line)
 	floating_card(slot_card.at);
-	const size_t most = static_cast<size_t>((w - 2.0f * PAD) / 8.4f);
-	const auto fit = [](const std::string &t, size_t n) { return t.size() > n ? t.substr(0, n - 1) + "." : t; };
-	bold(x + PAD, y + PAD + 17.0f, fit(title, most), INK, 15);
+	const auto fit = [&](const std::string &t, float size, lab::typeset::Face f) { // (cut to the card's width, by the real widths)
+		std::string r = t;
+		while (r.size() > 1 && wide(r, size, f) > w - 2.0f * PAD) {
+			r.pop_back();
+		}
+		return r.size() < t.size() ? r + "." : r;
+	};
+	bold(x + PAD, y + PAD + 17.0f, fit(title, 15.0f, lab::typeset::Face::Bold), INK, 15);
 	float ty = y + PAD + ROW_H;
+	if (!sub.empty()) {
+		text(x + PAD, y + PAD + ROW_H + 9.0f, fit(sub, 13.0f, lab::typeset::Face::Regular), DIM, 13);
+		ty += SUB_H;
+	}
 	for (const auto &[species, words] : rows) {
 		const Rect r{ x + 4.0f, ty, w - 8.0f, ROW_H };
 		if (r.has(screen_px, screen_py)) {
 			rect_fill(r, rgba(60, 62, 66));
 		}
-		text(x + PAD, ty + 17.0f, fit(words, most), cards::ACCENT, 15);
+		text(x + PAD, ty + 17.0f, fit(words, 15.0f, lab::typeset::Face::Regular), cards::ACCENT, 15);
 		slot_card.rows.emplace_back(species, r);
 		ty += ROW_H;
 	}
@@ -908,7 +940,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					level.push_back(Told{ text_of("%.1f mL", l->solution_ml()) + text_of(", %.1f C", l->celsius) + (l->solid_ml > 0.0 ? text_of(", %.2f mL solids", l->solid_ml) : std::string()), DIM, 15, false });
 				}
 				std::vector<SubstanceView> in;
-				if (!measured) {
+				if (!measured && !(view.secret && view.limits.hides(v.id, "contents"))) { // (Stage 1773: the debug facts name no compound of a vessel the bench hides)
 					for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
 						if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
 							in.push_back(c);
@@ -959,12 +991,17 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		// vessel's card one size, whatever level it tells: as large as its most lines, so it never moves under the pointer
 		// (its bar with it) as what it tells changes
 		const bool bar_only = g != nullptr && !card_facts; // (Stage 1773) the layers bar alone: no name, reading or rows
-		const float w = bar_only ? left - 16.0f + 22.0f : g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
-		const float h = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
+		// (Stage 1773, Judge's look 1) the bar alone: one even margin about what is drawn (its writing's real width on the left, the
+		// pair's right edge, its top and its foot); the writing is as the bar sets it (13 px, 0.58 of its size a character)
+		const float write_room = g != nullptr ? BAR_LABELS + 0.58f * 13.0f * static_cast<float>(std::max(text_of("max %g mL", g->nominal_ml).size(), text_of("%.0f mL", v.held_ml() * (v.print_scale > 0.0 ? v.print_scale : 1.0)).size())) + 4.0f : 0.0f;
+		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? write_room : BAR_WRITE;
+		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + bar_pad : g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float h_old = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
+		const float h = bar_only ? h_old - 40.0f + 2.0f * CARD_PAD : h_old; // (the bar's own height: its 40 px of the old margins made 2 x CARD_PAD)
 		// (Stage 1714) on the thing's right where the card has its room, else on its left; where neither side has (a view zoomed in), at the screen's left edge
 		// or the room's right (the tables' panel's, open), whichever hides the less of the thing: the card is always whole
 		constexpr float CARD_LEAST_X = 48.0f; // (clear of the handles on the left edge)
-		const float room = card_room(1880.0f), to_right = e.x + e.w + 48.0f, to_left = e.x - 48.0f - w;
+		const float room = card_room(1880.0f), icons = 48.0f, to_right = e.x + e.w + icons, to_left = e.x - icons - w; // (Stage 1773, Judge's look 2: a vessel's control icons stand out to 80 px of it (the card begins at 82), on either side)
 		const bool right_fits = to_right + w <= room, left_fits = to_left >= CARD_LEAST_X;
 		const bool right = right_fits || (!left_fits && e.x + e.w - (room - w) < CARD_LEAST_X + w - e.x);
 		const Rect at = card_slid(i, e, Rect{ right ? std::min(to_right, room - w) : std::clamp(to_left, CARD_LEAST_X, room - w), std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h), w, h });
@@ -982,15 +1019,38 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar.capacity = g->capacity();
 			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 			bar.out = 1;
-			bar.left = x + 22.0f + BAR_WRITE;
-			bar.px = h - 40.0f;
-			bar.foot = y + h - 20.0f;
+			bar.left = x + bar_pad + bar_write;
+			bar.px = h - 2.0f * (bar_only ? CARD_PAD : 20.0f);
+			bar.foot = y + h - (bar_only ? CARD_PAD : 20.0f);
 			const auto c = card_colours.find(v.id);
 			const std::vector<uint32_t> colours = c != card_colours.end() ? c->second.first : std::vector<uint32_t>{ tint.value_or(0xc8dcf0ffu) };
 			const double held = v.held_ml();
-			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, hud_layer_of == i ? hud_layer : -1);
+			// (Stage 1773, HIDDEN) a bench that hides this vessel's volume: the bar tells the word, no mL number; the layer outlined is the one
+			// the second card tells while it is open (the hand may have gone to its rows)
+			const bool ml_hidden = view.secret && view.limits.hides(v.id, "volume");
+			const int lit = slot_card.open && slot_card.item == i ? slot_card.layer : hud_layer_of == i ? hud_layer : -1;
+			bar_ml_hidden = ml_hidden;
+			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
+			bar_ml_hidden = false;
 			hud_bars.emplace_back(i, bar);
 			paint_slot_card(i, Rect{ x, y, w, h });
+			if (bar_only && !(view.secret && view.limits.hides(v.id, "contents"))) {
+				// (Stage 1773) the contents title stands above the vessel while its card shows; no standing label (it goes with the card)
+				std::vector<SubstanceView> in;
+				for (const SubstanceView &s : view.instruments ? std::vector<SubstanceView>{} : v.contents) {
+					if (!s.wall && s.phase != 'g' && !(s.phase == 'a' && s.g < lab::mixtures::TRACE_G)) {
+						in.push_back(s);
+					}
+				}
+				std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+				const std::string name = contents_title(in);
+				if (!name.empty()) {
+					const float tw = static_cast<float>(lab::typeset::width(name, 15.0f, lab::typeset::Face::Bold)), pw = tw + 20.0f;
+					const Rect pill{ std::clamp(e.cx() - pw / 2.0f, 8.0f, 1880.0f - pw), std::max(e.y - 34.0f, 72.0f), pw, 26.0f };
+					floating_card(pill);
+					bold(pill.x + 10.0f, pill.y + 19.0f, name, INK, 15);
+				}
+			}
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
