@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 // A vessel's HUD labels (GAME_SPEC §13.10, R-LESSON-2; docs/TDD_1245_LABEL_TYPES.md) (Stage 1245): the same size at
 // every zoom, above the vessel's mouth, tied to it by a thin line, clear of one another, a stack going up a tier.
 #include "ui_impl.hpp"
@@ -203,8 +205,9 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 		vessels.push_back(std::move(w));
 	}
-	// each vessel's labels one stack with one line, straight down to its mouth; the stacks placed from the left. A stack
-	// keeps left of the next mouth, so the next one's line always has a way up past it, and no line crosses a label
+	// each vessel's labels one stack with one line to its mouth; the stacks placed from the left. A stack over its own
+	// mouth keeps its line straight and crossing no label; one that cannot stand there is in its short form (a goal's tab alone)
+	// or at an edge, its leader slanting (Stage 1781)
 	std::stable_sort(vessels.begin(), vessels.end(), [](const Worn &a, const Worn &b) { return a.ax < b.ax; });
 	struct Line {
 		float x, from, to; // a placed stack's line: down from its foot to its mouth
@@ -216,112 +219,154 @@ auto Ui::Impl::follow_labels() -> void {
 	std::vector<Rect> placed;
 	std::vector<Line> lines;
 	const float top = VIEWED.y + 4.0f, left = VIEWED.x + BOOKNOTE_W, right = VIEWED.x + VIEWED.w - BOOKNOTE_W;
+	// (Stage 1781, the inbox's one rule) every vessel's mouth on the screen, labelled or not: a goal's label stands over its OWN
+	std::vector<std::pair<float, float>> mouths;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &mv = view.items[static_cast<size_t>(i)];
+		if ((mv.kind == "vessel" || mv.kind == "balloon") && (mv.place == "bench" || mv.place == "under" || mv.place == "on") && visible(i) && !hidden(i) && i != drag) {
+			const Rect mr = on_screen(seen(i));
+			mouths.push_back({ mr.cx(), mr.y });
+		}
+	}
 	for (size_t k = 0; k < vessels.size(); ++k) {
 		Worn &v = vessels[k];
-		float wide = 0.0f, tall = -BETWEEN;
-		for (const HudLabel &l : v.labels) {
-			wide = std::max(wide, l.w);
-			tall += l.h + BETWEEN;
+		// its goal labels in full, or in their short form (the number and the sign, a tab wide): the words stay in the checklist and
+		// on the pointer; a vessel behind a drawer or the checklist has the short form at the edge it lies behind
+		const Rect *behind = nullptr;
+		for (const Rect &o : fixed) {
+			if (v.ax > o.x && v.ax < o.x + o.w && v.ay > o.y && v.ay < o.y + o.h) {
+				behind = &o;
+			}
 		}
-		const float half = wide / 2;
-		// its middle: the stack over its mouth, in the view, and short of the next mouth where there is room for that
-		float lo = std::max(left + half, v.ax + HELD - half), most = std::min(right - half, v.ax - HELD + half);
-		float hi = most;
-		if (k + 1 < vessels.size()) {
-			hi = std::min(hi, std::max(vessels[k + 1].ax - HELD / 2, v.ax + HELD) - half);
+		for (HudLabel &l : v.labels) {
+			if (!l.goal.empty()) {
+				l.full_w = l.w;
+			}
 		}
-		hi = hi < lo ? std::max(lo, most) : hi;
-		const float home = std::clamp(v.ax, lo, hi);
-		const float foot0 = std::max(v.ay - LEAD, top + tall);
-		float foot = foot0, x = home;
-		int stage = 0; // 0: over its mouth, 1: aside, clear of the other mouths, 2: aside anywhere
-		bool aside = false; // (Stage 1781) no free tier over its mouth: put aside, its leader slanting to the mouth
-		for (;;) {
-			const auto clear = [&](float c) {
-				const Rect r{ c - half, foot - tall, wide, tall };
-				if (c < lo - 0.01f || c > hi + 0.01f) {
-					return false;
-				}
-				for (const Rect &o : fixed) {
-					if (r.x < o.x + o.w - 0.01f && o.x < r.x + r.w - 0.01f && r.y < o.y + o.h - 0.01f && o.y < r.y + r.h - 0.01f) {
-						return false; // on the checklist, a card, a drawer
+		float x = v.ax, foot = 0.0f, wide = 0.0f, tall = -BETWEEN;
+		bool shorten = behind != nullptr;
+		bool edge = false; // no place over its mouth clear of the cover: the short form at the cover's nearest edge
+		for (;; shorten = true) {
+			wide = 0.0f;
+			tall = -BETWEEN;
+			float goal_wide = 0.0f; // (the goal labels': what may not cover another mouth)
+			for (HudLabel &l : v.labels) {
+				l.shortened = shorten && !l.goal.empty();
+				const float w = l.shortened ? std::min(l.full_w, GOAL_TAB) : l.w;
+				wide = std::max(wide, w);
+				goal_wide = l.goal.empty() ? goal_wide : std::max(goal_wide, w);
+				tall += l.h + BETWEEN;
+			}
+			const float half = wide / 2;
+			const float lo = behind ? behind->x + behind->w + half + 2.0f : edge ? left + half : std::max(left + half, v.ax + HELD - half);
+			const float hi = behind ? right - half : edge ? right - half : std::min(right - half, v.ax - HELD + half);
+			const float home = std::clamp(v.ax, lo, std::max(lo, hi));
+			const float foot0 = std::max(v.ay - LEAD, top + tall);
+			foot = foot0;
+			x = home;
+			bool found = false;
+			for (;;) {
+				const auto clear = [&](float c) {
+					const Rect r{ c - half, foot - tall, wide, tall };
+					if (c < lo - 0.01f || c > hi + 0.01f) {
+						return false;
 					}
-				}
-				for (const Rect &o : placed) {
-					const bool across = r.x < o.x + o.w + APART - 0.01f && o.x < r.x + r.w + APART - 0.01f;
-					if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
-						return false; // on a stack
+					for (const Rect &o : fixed) {
+						if (r.x < o.x + o.w - 0.01f && o.x < r.x + r.w - 0.01f && r.y < o.y + o.h - 0.01f && o.y < r.y + r.h - 0.01f) {
+							return false; // on the checklist, a card, a drawer
+						}
 					}
-					if (!aside && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
-						return false; // its line through a stack (a stack put aside gives up the straight line: it is told before it is hidden)
+					for (const Rect &o : placed) {
+						const bool across = r.x < o.x + o.w + APART - 0.01f && o.x < r.x + r.w + APART - 0.01f;
+						if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
+							return false; // on a stack
+						}
+						if (!behind && !edge && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
+							return false; // its line through a stack
+						}
 					}
-				}
-				if (stage == 1) { // not over another vessel's mouth: its label would be read as that vessel's
-					for (const Worn &w : vessels) {
-						if (&w != &v && w.ax > r.x - HELD && w.ax < r.x + r.w + HELD) {
+					if (!behind && !edge) {
+						const Rect g{ c - goal_wide / 2, r.y, goal_wide, r.h };
+						for (const auto &[mx, my] : mouths) { // never over another vessel's mouth: one a little below the box, in line with it
+							if (std::abs(mx - v.ax) > 0.5f && mx > g.x - HELD && mx < g.x + g.w + HELD && my > g.y && my - (g.y + g.h) < 160.0f) {
+								return false;
+							}
+						}
+						if (!std::none_of(lines.begin(), lines.end(), [&](const Line &n) { return n.x > r.x - HELD / 2 && n.x < r.x + r.w + HELD / 2 && n.to > r.y && n.from < r.y + r.h; })) {
 							return false;
 						}
 					}
+					return true;
+				};
+				// the free place nearest its vessel's middle, beside the stacks and lines in its way
+				found = clear(home);
+				x = home;
+				const auto try_at = [&](float c) {
+					if (clear(c) && (!found || std::abs(c - v.ax) < std::abs(x - v.ax))) {
+						found = true;
+						x = c;
+					}
+				};
+				if (!found) {
+					for (const Rect &o : placed) {
+						try_at(o.x - APART - half);
+						try_at(o.x + o.w + APART + half);
+					}
+					for (const Rect &o : fixed) {
+						try_at(o.x - APART - half);
+						try_at(o.x + o.w + APART + half);
+					}
+					for (const Line &n : lines) {
+						try_at(n.x - HELD / 2 - half);
+						try_at(n.x + HELD / 2 + half);
+					}
+					for (const auto &[mx, my] : mouths) {
+						try_at(mx - HELD - goal_wide / 2);
+						try_at(mx + HELD + goal_wide / 2);
+					}
 				}
-				return aside || std::none_of(lines.begin(), lines.end(), [&](const Line &n) {
-					return n.x > r.x - HELD / 2 && n.x < r.x + r.w + HELD / 2 && n.to > r.y && n.from < r.y + r.h;
-				});
-			};
-			// the free place nearest its vessel's middle, beside the stacks and lines in its way
-			bool found = clear(home);
-			x = home;
-			const auto try_at = [&](float c) {
-				if (clear(c) && (!found || std::abs(c - v.ax) < std::abs(x - v.ax))) {
-					found = true;
-					x = c;
+				if (found) {
+					break;
 				}
-			};
-			for (const Rect &o : placed) {
-				try_at(o.x - APART - half);
-				try_at(o.x + o.w + APART + half);
-			}
-			for (const Rect &o : fixed) {
-				try_at(o.x - APART - half);
-				try_at(o.x + o.w + APART + half);
-			}
-			for (const Line &n : lines) {
-				try_at(n.x - HELD / 2 - half);
-				try_at(n.x + HELD / 2 + half);
+				float up = top + tall; // the next tier: over the highest of the stacks' tops under this foot
+				for (const Rect &o : placed) {
+					if (o.y - APART < foot - 0.01f) {
+						up = std::max(up, o.y - APART);
+					}
+				}
+				for (const Rect &o : fixed) { // over a card or the checklist, to the first tier clear of its bottom or above its top
+					if (o.y - 1.0f < foot - 0.01f && o.y + o.h > foot - tall + 0.01f) {
+						up = std::max(up, o.y - 1.0f);
+					}
+				}
+				if (up >= foot - 0.01f) {
+					break; // (no tier left)
+				}
+				foot = up;
 			}
 			if (found) {
 				break;
 			}
-			float up = top + tall; // the next tier: over the highest of the stacks' tops under this foot
-			for (const Rect &o : placed) {
-				if (o.y - APART < foot - 0.01f) {
-					up = std::max(up, o.y - APART);
-				}
+			if (shorten && !edge && !behind) {
+				edge = true;
+				continue;
 			}
-			for (const Rect &o : fixed) { // (Stage 1781) over a card or the checklist, to the first tier clear of its bottom or above its top
-				if (o.y - 1.0f < foot - 0.01f && o.y + o.h > foot - tall + 0.01f) {
-					up = std::max(up, o.y - 1.0f);
-				}
-			}
-			if (up >= foot - 0.01f) {
-				if (stage < 2) { // (Stage 1781) a label is not given up: beside the checklist or a card, in the view, nearest its mouth (first clear of the other mouths), the leader slanting
-					++stage;
-					aside = true;
-					lo = left + half;
-					hi = right - half;
-					foot = foot0;
-					continue;
-				}
-				x = home; // (no room at all: left over its vessel)
+			if (shorten) {
+				x = home; // (no room at all, short form and all: left over its mouth on the lowest tier)
+				foot = foot0;
 				break;
 			}
-			foot = up;
 		}
+		const float half = wide / 2;
 		placed.push_back(Rect{ x - half, foot - tall, wide, tall });
 		lines.push_back(Line{ v.ax, foot, v.ay });
 		float under = foot;
 		for (HudLabel &l : v.labels) {
-			// each over the line, however narrow
-			const float reach = aside ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
+			if (l.shortened) {
+				l.w = std::min(l.full_w, GOAL_TAB);
+			}
+			// each over the line, however narrow; one behind a drawer stands at its edge, the leader running on behind it
+			const float reach = behind || edge ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
 			l.dx = std::clamp(x, v.ax - reach, v.ax + reach) - v.ax;
 			l.dy = under - v.ay;
 			l.ax = v.ax;
@@ -344,6 +389,9 @@ auto Ui::Impl::follow_labels() -> void {
 	for (Worn &w : vessels) {
 		for (HudLabel &l : w.labels) {
 			const bool low = (bar && (w.item == drag || w.item == pour_over)) || (faint && w.item == drag);
+			if (l.shortened && !l.goal.empty() && goal_lit(l.goal) > 0.0f) {
+				l.w = l.full_w; // (Stage 1781) a short form under the pointer grows to its words (eased below, as any width)
+			}
 			const auto was = std::find_if(before.begin(), before.end(), [&](const HudLabel &b) { return b.name == l.name; });
 			const bool marked = l.answered || (l.met && labels::TYPES[static_cast<size_t>(l.type)].ticked);
 			float alpha = first ? 1.0f : 0.0f, tick = marked ? 1.0f : 0.0f, lost_share = l.lost ? 1.0f : 0.0f;
@@ -410,7 +458,19 @@ auto Ui::Impl::paint_labels() -> void {
 			circle(l.ax, l.ay, 2.5f, faded(0x555555ffu, l.alpha));
 		}
 	}
+	std::vector<const HudLabel *> order; // (Stage 1781) the label the pointer is on, grown from its tab, over the others
 	for (const HudLabel &l : hud_labels) {
+		if (l.goal.empty() || goal_lit(l.goal) <= 0.0f) {
+			order.push_back(&l);
+		}
+	}
+	for (const HudLabel &l : hud_labels) {
+		if (!l.goal.empty() && goal_lit(l.goal) > 0.0f) {
+			order.push_back(&l);
+		}
+	}
+	for (const HudLabel *lp : order) {
+		const HudLabel &l = *lp;
 		if (!drawn_now(l) || (!relabel_of.empty() && relabel_at == l.name)) {
 			continue; // (Stage 1246: typed in: the field in its place)
 		}
@@ -436,6 +496,7 @@ auto Ui::Impl::paint_labels() -> void {
 					}
 					k.number = goal_number(g);
 					k.arrow = t.shape == labels::Shape::ArrowTag;
+					k.words_alpha = l.full_w > GOAL_TAB + 1.0f ? std::clamp((r.w - GOAL_TAB) / (l.full_w - GOAL_TAB), 0.0f, 1.0f) : 1.0f;
 					k.words = label_text(t, l.text.substr(l.text.find(' ') == std::string::npos || l.text[0] != '#' ? 0 : l.text.find(' ') + 1));
 					paint_goal_look(k);
 					break;

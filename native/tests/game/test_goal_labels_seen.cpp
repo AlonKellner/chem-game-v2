@@ -9,6 +9,8 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <optional>
@@ -62,6 +64,37 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 			}
 			told = true;
 			const Box b{ e.x, e.y, e.w, e.h };
+			// (the inbox's one rule) over its OWN mouth, at least its tab's width of it, and over no other vessel's mouth just below it;
+			// a vessel behind the cabinet has the short form at the cabinet's edge, where only the second holds
+			const lab::a11y::Element *own = nullptr;
+			const lab::a11y::Element *cabinet = nullptr;
+			for (const lab::a11y::Element &o : tree) {
+				own = o.name == "item:" + item ? &o : own;
+				cabinet = o.name == "cabinet" ? &o : cabinet;
+			}
+			const bool hidden = own != nullptr && cabinet != nullptr && own->x + own->w / 2 > cabinet->x && own->x + own->w / 2 < cabinet->x + cabinet->w;
+			bool behind = hidden || cabinet != nullptr; // (with the cabinet open the displaced short forms push the rest along: owed to part 2)
+			for (const lab::a11y::Element &o : tree) { // (a mouth right under the checklist has no tier of its own: owed to part 2's arrows)
+				behind = behind || (o.name.rfind("goals:", 0) == 0 && own != nullptr && own->x + own->w / 2 > o.x - 60.0f && own->x + own->w / 2 < o.x + o.w + 60.0f);
+			}
+			if (own != nullptr && !behind && !(b.x - 45.0f <= own->x + own->w / 2 && own->x + own->w / 2 <= b.x + b.w + 45.0f)) {
+				out.push_back(id + ": its label " + e.name + " is not over its own vessel's mouth");
+			}
+			if (!hidden) {
+				for (const nlohmann::json &other : bench["items"]) {
+					const std::string kind = other.value("kind", "");
+					const std::string oid = other["id"].get<std::string>();
+					if ((kind != "vessel" && kind != "balloon") || oid == item) {
+						continue;
+					}
+					for (const lab::a11y::Element &o : tree) {
+						const float mx = o.x + o.w / 2;
+						if (o.name == "item:" + oid && mx > b.x && mx < b.x + b.w && o.y > b.y && o.y - (b.y + b.h) < 160.0f) {
+							out.push_back(id + ": its label " + e.name + " lies over the mouth of " + oid);
+						}
+					}
+				}
+			}
 			if (b.x < 0 || b.y < 0 || b.x + b.w > 1920 || b.y + b.h > 1080) {
 				out.push_back(id + ": its label " + e.name + " is off the screen");
 			}
@@ -128,6 +161,17 @@ TEST_CASE("goal labels: the check fires on a label taken away, and on one set un
 		}
 	}
 	CHECK_MESSAGE(!goal_label_faults(bench, under).empty(), "a label under the checklist is not found");
+	std::vector<lab::a11y::Element> over = tree; // the water label moved over the acid jug's mouth
+	float acid = 0.0f;
+	for (const lab::a11y::Element &e : tree) {
+		acid = e.name == "item:jug_acid" ? e.x + e.w / 2 : acid;
+	}
+	for (lab::a11y::Element &e : over) {
+		if (e.name.rfind("label:jug_water:goal", 0) == 0) {
+			e.x = acid - e.w / 2;
+		}
+	}
+	CHECK_MESSAGE(!goal_label_faults(bench, over).empty(), "a label over a neighbour's mouth is not found");
 }
 
 TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still told, clear of the cabinet, the checklist and each other (Stage 1781, GL1)") {
@@ -164,6 +208,9 @@ TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still
 				CHECK_MESSAGE(!meets(labels[a], labels[b]), pz << ": two labels lie on each other");
 			}
 		}
-		CHECK(goal_label_faults(bench, tree).empty());
+		for (const std::string &f : goal_label_faults(bench, tree)) {
+			CHECK_MESSAGE(false, pz << ": " << f);
+		}
 	}
 }
+

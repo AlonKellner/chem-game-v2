@@ -678,7 +678,8 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 
 // (Stage 1772, the review's major) a label under an open panel is not painted and lights no row: the pointer on the panel over it is the panel's
 TEST_CASE("goal look: the pointer over a goal's label that an open panel covers lights no row (Stage 1772)") {
-	for (const int settle : { 2, 90 }) { // (Stage 1781: 2 frames: a label still easing under the panel; 90: settled, standing aside)
+	{ // (Stage 1781) the labels stand aside from an open panel: the pointer where one stood, on the panel, lights no row; a control with the panel shut
+	const int settle = 90;
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -702,6 +703,11 @@ TEST_CASE("goal look: the pointer over a goal's label that an open panel covers 
 	};
 	const std::vector<std::pair<float, float>> before = tabs(*ui);
 	REQUIRE(!before.empty());
+	ui->pointer(before[0].first, before[0].second, false); // the control: the panel shut, the pointer on a label lights its row
+	frames(*ui, 30);
+	CHECK_MESSAGE(row_lit(*ui), "the control: the pointer on a label with no panel lit no row");
+	ui->pointer(900.0f, 900.0f, false);
+	frames(*ui, 30);
 	REQUIRE(ui->press("booknote:supplies")); // (the cabinet, at the left)
 	frames(*ui, settle);
 	const std::vector<std::pair<float, float>> after = tabs(*ui);
