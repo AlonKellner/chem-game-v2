@@ -2142,6 +2142,8 @@ header. The clauses stage by stage follow, a section a layer.
   case of 1 s or less the change reaches, whatever its cover holds (`GATE_COVER_QUICK_S`).
 - (Stage 1675, `docs/TDD_1675_A_REVIEW_IS_READ_ONLY.md`) `tools/review_gate.py`'s `save` keeps a review read-only; its author's
   answers go in `reviews/answers/`.
+- (Stage 1767, `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`) `tools/review_gate.py`'s `enough` refuses a read after two passes in a row, `left_majors` names what a
+  pass left for `make ask` (`tools/inbox.py`), `long_ones` the branches that go on being reviewed.
 - (Stage 1674, `docs/TDD_1674_FOUR_THREADS_FOR_THE_PICTURES.md`) `tools/landing_kind.py`: a landing told as the game's, a fix
   or tooling by the files it changed; read by `tools/efficiency.py` and `tools/review_audit.py`.
 - (Stage 1702, `docs/TDD_1702_THE_WIDER_AUDIT.md`) `tools/audit_records.py`: the tables the daily audit reads of the sessions, CI, this

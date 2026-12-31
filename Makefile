@@ -850,7 +850,12 @@ shares-smoke: core
 # [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
 .PHONY: review review-show review-finals review-check review-audit review-card review-shadow
 review:
-	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)")
+	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)") $(if $(WHY),--after-pass $(call text,WHY))
+# (Stage 1767, docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md) after two passes in a row a third read is refused but for WHY='...'; the open
+# branches past 8 reviews or a day since their first
+.PHONY: review-long
+review-long:
+	@python3 -I tools/review_gate.py long
 # (Stage 1703) a refused place asked of the inbox once more, its mend made elsewhere in a later commit of the branch:
 # PLACE=n[,n] MEND=file:line COMMIT=sha WHY='how it answers the refusal'
 .PHONY: review-again
