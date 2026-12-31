@@ -22,7 +22,7 @@ the same. The button is now there for a vessel standing in another; the divider'
 | goal 2 | 2 g in the funnel | 2 g in the funnel, and at least 40 % of all that lies there |
 
 **A goal of the level** (GAME_SPEC §13.5): no `"slot"`, no `"item"`, its terms substances in grams. It sums every vessel, so the crystals count alike in the cup and on the
-paper. Read by `Lab::Impl::reading` of the cells and by `measure` of the view. Another measure there is refused as the bench opens. Its label around the whole grid
+paper. Read by `Lab::Impl::reading` of the cells and by `measure` of the view. A substance read there in another measure (its purity, its moles) is refused as the bench opens; a goal with other terms beside it is as it was. Its label around the whole grid
 (the user, 2026-12-31T13:01Z) is Stage 1781's next part, for every goal with no item and no slot.
 
 **Why 40 %**: the paper and the crystals stay wet. Drained two minutes, saltpetre is 51 to 53 % of what lies there; before it drains, some 5 %.

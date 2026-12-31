@@ -9190,8 +9190,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
 - **A goal of the level** (Stage 1783, `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`). A game goal that names no `"slot"` and no `"item"`, and whose
   terms are substances in `"g"`, reads what every vessel holds together, wherever it is moved (the cabinet's and the trash's not counted):
-  crystals growing in a cup and then on a filter's paper are the same crystals. Its way is measured from what the level held as it opened. A term of
-  another measure beside no slot and no item is refused as the bench opens. (A goal with neither, of the person's own quantities, stays the person's.)
+  crystals growing in a cup and then on a filter's paper are the same crystals. Its way is measured from what the level held as it opened. A substance
+  read in another measure beside no slot and no item is refused as the bench opens. (A goal with neither, of the person's own quantities, stays the person's.)
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
   inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
   1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
