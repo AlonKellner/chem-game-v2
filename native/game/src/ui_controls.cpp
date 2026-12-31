@@ -2043,6 +2043,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_since = 0.0;
 		plan_t0 = -1.0; plan_told = -1.0;
 		pour_flow_now = 0.0;
+		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
@@ -2103,6 +2104,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
 		plan_t0 = -1.0; plan_told = -1.0;
+		legacy_pour = false;
 		bar_on = false;
 		back_since = 0.0;
 		back_tilt = tilt;
@@ -2161,13 +2163,13 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			ramp_due = true; // (Stage 1673: the plan begins a tenth of the way in: the follower is eased to it as at the first approach)
 		}
 	} else if (hand == Hand::Pours) {
-		const double plan_dt = lab_seconds * lab_kept; // (Stage 1754) the plan counts the lab's time that ran, not the screen's
+		const double plan_dt = legacy_pour ? lab_seconds : lab_seconds * lab_kept; // (Stage 1754) the plan counts the lab's time that ran, not the screen's
 		pour_since += plan_dt;
 		if (lab_seconds > 0.0 && liquid) {
 			// to the tilt its law gives the rate the hand means now, never back while it is held to empty it; (Stage 345)
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
-			pour_flow_now = plan_flow(held - seen().pour_plan_ran(v->id).owed_ml, plan_dt); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
+			pour_flow_now = plan_flow(legacy_pour ? held : held - seen().pour_plan_ran(v->id).owed_ml, plan_dt); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
 			const double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt);
 			aim_tilt = want >= 0.0 ? want : 1.0; // (a flow past what 150 degrees gives: the full tilt, the rest the lab's to move over)
 			if (ramp_s <= 0.0) {

@@ -2383,9 +2383,11 @@ struct Ui::Impl {
 	// the flow the plan means this turn, mL per lab second (Stage 1754): one smooth bell over the plan's seconds (pour_plan.hpp), at the end what is left but never
 	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
 	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
+	// (Judge, 2026-12-31) a vessel with any undissolved solid in it is poured as Stage 1673 poured, whole: its bell over 4 s of the screen at twice the lab's clock, two turns of the hand a frame, no command told its flow or line; the 1.5 s plan is for liquids alone. Decided at the press and kept to the let-go: a last grain gone does not change the plan
+	bool legacy_pour = false;
 	double lab_kept = 1.0; // (Stage 1754) the share of the last frame's asked ticks the lab ran: the plan counts the lab's own time, 1.5 s of it, the line always reached (the user, 2026-12-30: time and line strict, 1x at most; Judge 2026-12-31)
 	double plan_flow(double left_ml, double dt) {
-		if (test_pace != 1.0) {
+		if (test_pace != 1.0 || legacy_pour) {
 			return pour_means(left_ml); // (a test's only, Ui::set_pour_plan_for_test: Stage 1673's flow, main's, for the cases that judge the drawing at it)
 		}
 		if (pour_since < MOVE_SECONDS) {
@@ -2417,7 +2419,7 @@ struct Ui::Impl {
 		return flow;
 	}
 	double pour_means(double left_ml) const {
-		const double len = test_pace != 1.0 ? 8.0 : POUR_SECONDS, half = 0.5 * len, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((len - pour_since) / half, 0.0), 1.0);
+		const double len = test_pace != 1.0 || legacy_pour ? 8.0 : POUR_SECONDS, half = 0.5 * len, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((len - pour_since) / half, 0.0), 1.0);
 		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
 		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
@@ -4347,6 +4349,9 @@ struct Ui::Impl {
 	// (Stage 1754, the exception Judge named, until the solids stage: 2026-12-31) a hand's pour of a vessel with solid in it, once no liquid is leaving it (and the plan is over), keeps the pace
 	// Stage 1673 gave it (2x the lab's clock): the plan is of liquid, and 1.5 s is the liquid's; a dry pour poured at that pace on main, and is not to take longer
 	double dry_pace() const {
+		if (legacy_pour) {
+			return 1.0; // (its pace is the whole pour's, hand_pace)
+		}
 		if (!pouring || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 			return 1.0;
 		}
@@ -4359,7 +4364,8 @@ struct Ui::Impl {
 		const bool leaving = it.pours_ml_s > 0.0; // (the liquid's pour: a bed's own drips and the drops aloft are its tail)
 		return it.liquid_ml <= 0.0 || (plan_over && !leaving) ? 2.0 : 1.0;
 	}
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * dry_pace() * (pouring && drag >= 0 ? test_pace : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	double hand_pace() const { return test_pace != 1.0 ? test_pace : legacy_pour ? 2.0 : 1.0; }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * dry_pace() * (pouring && drag >= 0 ? hand_pace() : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
