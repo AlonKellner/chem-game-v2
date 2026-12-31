@@ -142,7 +142,7 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		}
 		goals += static_cast<int>(bench["goals"].size());
 	}
-	CHECK(goals == 135);
+	CHECK(goals == 136); // (Stage 1783 gave "Where a crystal starts" a second goal)
 }
 
 TEST_CASE("goal labels: the check fires on a label taken away, and on one set under the checklist (Stage 1781, GL1 self-test)") {

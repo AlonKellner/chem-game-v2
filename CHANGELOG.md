@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1791; the hints say what to stir)
+
+- "Cooling for a change": the second hint says still water grows crystals slowly, the third to stir the cup and not the bath.
+  Five other puzzles' hints and explanations name the vessel to stir. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
