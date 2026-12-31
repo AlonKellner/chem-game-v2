@@ -75,8 +75,11 @@ std::string faults(const std::vector<std::string> &card, const std::string &labe
 
 TEST_CASE("secret card: over every secret bench, a vessel's card tells nothing of what its bench keeps of it (Stage 1776)") {
 	int vessels = 0;
-	for (const auto &f : std::filesystem::directory_iterator("data/puzzles")) {
-		const std::string text = pupil::read(f.path().string());
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		if (f.path().extension() != ".json") {
+			continue;
+		}
+		const std::string text = pupil::read("data/puzzles/" + f.path().filename().string());
 		if (text.find("\"secret\"") == std::string::npos) {
 			continue;
 		}
