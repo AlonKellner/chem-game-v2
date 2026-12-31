@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1775.0 (2026-12-31, Stage 1775; two gesture scripts rest on the burner before its knob)
+
+- `docs/TDD_1775_GESTURES_REST.md`. Fix forward of Stage 1764: `burner_air_knob` and `burner_gas_knob` wait 0.6 s on the burner, as a person must for its card. Tooling alone.
+
 ## 0.1771.3 (2026-12-31, Stage 1769; carry plays at the room's scales)
 
 - `docs/TDD_1773_COMPACT_HOVER_CARD.md`. A vessel's hover card holds its layers bar alone, with its mL; its name, reading and rows come back with the debug panel's "facts" switch (off as opened). The contents title stands above the vessel on the hover. A slot of the layers' column rested on 0.2 s opens a second card: the layer's contents title, then which layer, then its compounds, each a link to its page; one even margin about the writing, its width the real font's. Where a bench hides a vessel's contents the cards name none ("contents: hidden"); where it hides the volume the bar says "hidden". Not done here: the reaction signs' badges and the card (Judge's own row), the cards that cover a neighbour (432 of 527 vessels' cards over the 80 benches; a proposal for the user). Five tutorial texts that send a player to a card's reading are listed in the TDD.
