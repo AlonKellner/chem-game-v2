@@ -175,6 +175,7 @@ TABLES = {
     "slots.tsv": "this machine, 3 days: runs, waits and refusals by kind (tools/slots.py)", "alarms.tsv": "the error ledger, 7 days, by kind (tools/errors.py)",
     "no_less.txt": "7 days' rulings of the Judge that a test moved or reworded judges no less than before (tools/review_rulings.py): what stood, what stands, the reason",
     "stricter.txt": "7 days' rulings of the Judge that a test was made tighter (Stage 1786), with the old and the new figure: read three at most against the code, and put one that is looser in any respect under no_less as not holding",
+    "reasonable.txt": "7 days' rulings of the Judge that a test may judge less, being plainly reasonable (Stage 1788; the user, 2026-12-31): read five at most against the code, and put one that a player or the science would miss, or that is not plain, under no_less as not holding",
     "playtest.tsv": "the sign-off requests that say they come of Playtest's findings, all that are kept", "prompts.tsv": "the sizes of what a session reads before its work: prompts, rules, handovers, memory"}
 
 
@@ -184,6 +185,7 @@ def make(name, root, tree, projects, lands, asks, broke, said_of, now):
             "ci_failures.tsv": lambda: failures(cache, now), "slots.tsv": lambda: slots(cache, now), "alarms.tsv": lambda: alarms(cache, now),
             "no_less.txt": lambda: "".join(review_rulings.no_less(now - 7 * DAY, now)),
             "stricter.txt": lambda: "".join(review_rulings.no_less(now - 7 * DAY, now, "stricter")),
+            "reasonable.txt": lambda: "".join(review_rulings.no_less(now - 7 * DAY, now, "reasonable")),
             "playtest.tsv": lambda: playtest(asks, lands), "prompts.tsv": lambda: prompts(root, tree, projects)}[name]()
 
 

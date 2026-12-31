@@ -122,7 +122,7 @@ def shadowed(box, repo, write, g, request, now):
     assert (a["stage"], a["verdict"], b["stage"], b["cost_usd"]) == (21, "block", 26, 12.0) and "budget" in b["failed"] and told == [a], (a, b)
     # it blocks nothing: no record where the gate looks, no run of the gate's
     assert not os.path.exists(os.path.join(G.folder(), f"{a['sha']}.json")) and len(A.runs()) == runs
-    assert "1 of 20 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
+    assert "1 of 17 read, $13.50 of $35; 1 with a blocker, 0 confirmed, 1 not judged" in out.getvalue(), out.getvalue()
     assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")]
     # the audit is given it to judge, and its word is kept
     said = {"outcomes": [{"sha": a["sha"], "outcome": "confirmed", "why": "read"}], "decisions": [], "look_at": [], "budget_usd": 9, "note": "", "summary": "s", "areas": [], "deep": "stages", "deep_found": "", "gains": [], "no_less": [], "strategies": [], "trend": {"shows": "", "causes": []}}
@@ -133,15 +133,15 @@ def shadowed(box, repo, write, g, request, now):
         return (said, "x", 1.0) if text.startswith("TASK: DAY") else ({"summary": "", "findings": [], "missed": [], "wrong": [], "grade": "good", "why": ""}, "x", 9.0)
     with contextlib.redirect_stdout(io.StringIO()):
         assert A.run(ask_one=auditor, put=lambda w: words.append(w) or 79, now=now + 200000) == 0
-    assert a["sha"] in texts[-1] and "the shadow of unreviewed Opus stages: 1 of 20 read" in texts[-1] and "1 of 20 read" in open(re.search(r"THE WHOLE, \d+ lines: (\S+)", words[0])[1], encoding="utf-8").read(), texts[-1][-900:]
+    assert a["sha"] in texts[-1] and "the shadow of unreviewed Opus stages: 1 of 17 read" in texts[-1] and "1 of 17 read" in open(re.search(r"THE WHOLE, \d+ lines: (\S+)", words[0])[1], encoding="utf-8").read(), texts[-1][-900:]
     assert S.blocks()[0]["outcome"] == "confirmed" and "1 confirmed, 0 not judged" in S.line()
     assert "confirmed 1" in A.card_text(A.card(now)), "the shadow counted among the gate's own blocks"
-    # it stops at twenty, and at its dollars; what it then says
+    # it stops at seventeen, and at its dollars; what it then says
     row = lambda n, **k: {"at": now, "stage": n, "sha": f"{n:040d}", "model": "m", "cost_usd": 1.0, "verdict": "pass", "findings": [], **k}
-    assert not S.over([row(n) for n in range(19)]) and S.over([row(n) for n in range(20)]) and S.over([row(1, cost_usd=35.0)])
-    assert not S.over([row(n, failed="x") for n in range(30)]) and "so it is dropped" in S.line([row(n) for n in range(20)])
+    assert not S.over([row(n) for n in range(16)]) and S.over([row(n) for n in range(17)]) and S.over([row(1, cost_usd=35.0)])
+    assert not S.over([row(n, failed="x") for n in range(30)]) and "so it is dropped" in S.line([row(n) for n in range(17)])
     with contextlib.redirect_stdout(io.StringIO()):
-        for n in range(20):
+        for n in range(17):
             A.keep("shadow.jsonl", row(100 + n))
         land(27, "a tap"); request(27, 27, "claude-opus-5-6", "s2")
         assert S.run(ask=opus, start=now - 9000) == 0 and len(asked) == 2, "read past its end"
