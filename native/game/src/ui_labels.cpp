@@ -120,6 +120,7 @@ auto Ui::Impl::label_keep_clear() const -> std::vector<Rect> {
 // Each vessel's labels wanted now, placed level by level (the nearest the mouths first, so a stack goes up where it
 // would collide), then each label eased toward its place
 auto Ui::Impl::follow_labels() -> void {
+	const bool puzzle_open = !strip_title().empty(); // (Stage 1790) a puzzle's plain labels name what a vessel holds; an experiment's keep to their lists
 	struct Worn {
 		int item = 0;
 		float ax = 0.0f, ay = 0.0f;
@@ -196,7 +197,7 @@ auto Ui::Impl::follow_labels() -> void {
 					}
 				}
 			}
-			if (t.name == "given" && v.labels.empty() && names_a_content(v.label)) { // (Stage 1790) the item's plain label, where no `labels` list stands
+			if (puzzle_open && t.name == "given" && v.labels.empty() && names_a_content(v.label)) { // (Stage 1790) the item's plain label, where no `labels` list stands
 				wear(v.label, false);
 			}
 			if (t.name == "own" && !v.second_label.empty()) { // (Stage 1170's)
@@ -218,7 +219,7 @@ auto Ui::Impl::follow_labels() -> void {
 					continue;
 				}
 				const Rect cr = on_screen(seen(j));
-				if (r.cx() >= cr.x && r.cx() <= cr.x + cr.w && cr.y <= r.y + r.h && cr.y + cr.h > w.ay) {
+				if (r.cx() >= cr.x && r.cx() <= cr.x + cr.w && cr.y <= r.y + r.h + 20.0f && cr.y + cr.h > w.ay) {
 					w.ay = cr.y + cr.h;
 					w.carrier = cv.id;
 				}
@@ -253,6 +254,8 @@ auto Ui::Impl::follow_labels() -> void {
 	}
 	// (Stage 1790) the places of the bench's controls (a balance, a burner, a stand...: whatever is not a vessel): a label
 	// under a foot leaves them free, found from their own rectangles, so that a press on one is never on a label
+	// (the pointer resting on a control must not be inside a label's chip ring: a label stands a ring's reach clear of it)
+	constexpr float RING_REACH = 60.0f;
 	std::vector<Rect> controls;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &mv = view.items[static_cast<size_t>(i)];
@@ -308,7 +311,8 @@ auto Ui::Impl::follow_labels() -> void {
 							return false; // on the checklist, a card, a drawer
 						}
 					}
-					for (const Rect &o : controls) {
+					for (const Rect &ctl : controls) {
+						const Rect o{ ctl.x - RING_REACH, ctl.y - RING_REACH, ctl.w + 2.0f * RING_REACH, ctl.h + 2.0f * RING_REACH };
 						if (r.x < o.x + o.w - 0.01f && o.x < r.x + r.w - 0.01f && r.y < o.y + o.h - 0.01f && o.y < r.y + r.h - 0.01f) {
 							return false; // on a control's place
 						}
