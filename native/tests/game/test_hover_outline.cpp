@@ -1,6 +1,7 @@
 // A vessel's outline in every direct interaction, its card only while it is hovered (GAME_SPEC §13.1 "In focus"; Stage 1749;
 // the user, 2026-12-27 and 2026-12-29, user_words.md: "the vessel's outline on hover, not only when selected; also while held,
 // and in focus ... the info card only while the pointer is over the vessel"). At a person's pace: the pointer comes by frames.
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 #include "reach.hpp"
@@ -120,20 +121,11 @@ void follows_glass(lab::Ui &ui, const std::string &item, const std::string &stat
 	}
 }
 
-bool card_of(lab::Ui &ui, const std::string &name) { // its card's name line, then a reading in degrees
-	const lab::DrawList &d = ui.draw();
-	std::vector<std::string> t;
-	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Text) {
-			t.emplace_back(&d.text[static_cast<size_t>(c.first)]);
-		}
-	}
-	for (size_t k = 0; k + 1 < t.size(); ++k) {
-		if (t[k] == name && t[k + 1].find(" C") != std::string::npos) {
-			return true;
-		}
-	}
-	return false;
+// (Stage 1773) the card is up when its layers bar is: read on the card itself, whatever rows it tells
+bool card_of(lab::Ui &ui, const std::string &name) {
+	ui.draw();
+	float x = 0.0f, y = 0.0f;
+	return ui.locate("card-bar:" + name + "@0", x, y);
 }
 
 void frames(lab::Ui &ui, int n) {
@@ -1176,4 +1168,89 @@ TEST_CASE("hover outline: a chosen vessel seen very close and given up fades by 
 		CHECK_MESSAGE(step <= 32, "a hovered ring went by " << step << " of 255 in a frame when the view jumped");
 		CHECK_MESSAGE(was == 0, "it stands at " << was << " at 8x");
 	}
+}
+
+TEST_CASE("hover outline: a vessel's card holds its layers bar alone: no name, reading or rows, until the debug facts switch brings them (Stage 1773)") {
+	for (const bool facts : { false, true }) {
+		std::unique_ptr<lab::Ui> ui = demo();
+		ui->set_card_facts(facts);
+		float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+		REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+		walk(*ui, px, py, x, y);
+		frames(*ui, 40);
+		const lab::DrawList &d = ui->draw();
+		bool mL = false, name = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t(&d.text[static_cast<size_t>(c.first)]);
+				mL = mL || t.find(" mL") != std::string::npos;
+				name = name || t.rfind("beaker", 0) == 0;
+			}
+		}
+		CHECK_MESSAGE(name == facts, "facts " << facts << ": the card's name line " << name);
+		CHECK_MESSAGE(card_of(*ui, "beaker"), "the card stands in both, facts " << facts);
+		CHECK_MESSAGE(mL, "the bar's mL stands in both");
+	}
+}
+
+TEST_CASE("hover outline: the hover card is painted over a lesson's guide, after its arrows and frames (Stage 1773)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	std::string why;
+	ui->set_card_facts(false);
+	REQUIRE_MESSAGE(ui->tutor(R"({"format": "chem-tutorial/1", "steps": [{"title": "t", "text": "t", "checks": [{"text": "c", "when": {"item": "burner", "under": "beaker"}}],
+		"play": [{"drag": ["item:beaker", "item:flask"]}]}]})", why), why);
+	float x = 0.0f, y = 0.0f, px = 960.0f, py = 200.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
+	walk(*ui, px, py, x, y);
+	frames(*ui, 40);
+	const lab::DrawList &d = ui->draw();
+	long last_guide = -1, last_card = -1;
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Outline && (c.color & 0xffffff00u) == 0xffc83c00u) {
+			last_guide = static_cast<long>(k);
+		}
+		if (c.type == lab::DrawCommand::Text && std::string(&d.text[static_cast<size_t>(c.first)]).find(" mL") != std::string::npos) {
+			last_card = static_cast<long>(k);
+		}
+	}
+	const auto bars_of = [](const lab::DrawList &l) {
+		int n = 0;
+		for (const lab::DrawCommand &c : l.commands) {
+			n += c.type == lab::DrawCommand::Text && std::string(&l.text[static_cast<size_t>(c.first)]).rfind("max ", 0) == 0 ? 1 : 0;
+		}
+		return n;
+	};
+	std::unique_ptr<lab::Ui> plain = demo(); // the same hover with no lesson: its bars' maxima, once each
+	plain->set_card_facts(false);
+	float qx = 960.0f, qy = 200.0f;
+	walk(*plain, qx, qy, x, y);
+	frames(*plain, 40);
+	CHECK_MESSAGE(bars_of(d) == bars_of(plain->draw()), "the card is drawn once, not twice: " << bars_of(d) << " bars' maxima, " << bars_of(plain->draw()) << " with no lesson");
+	REQUIRE_MESSAGE(last_guide >= 0, "the lesson's frame is drawn");
+	CHECK_MESSAGE(last_card > last_guide, "the card's mL at " << last_card << " after the guide's last frame at " << last_guide);
+}
+
+TEST_CASE("the person's bars' words end before the next gear's icon and inside their pill (Stage 1773, found beside the card's still)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(reach::locate(*ui, "gear:gloves", gx, gy));
+	const lab::DrawList &d = ui->draw();
+	int seen = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text) {
+			continue;
+		}
+		const std::string t(&d.text[static_cast<size_t>(c.first)]);
+		const float end = c.x + lab::typeset::width(t, c.h, lab::typeset::Face::Regular);
+		if (t == "eyes" || t == "body") {
+			++seen;
+			CHECK_MESSAGE(end <= gx - 10.0f - 2.0f, t << " ends at " << end << ", the next gear's icon begins at " << gx - 10.0f);
+		}
+		if (t == "hands" || t == "lungs") {
+			++seen;
+			CHECK_MESSAGE(end <= gx - 10.0f + 198.0f - 4.0f, t << " ends at " << end);
+		}
+	}
+	CHECK(seen == 4);
 }

@@ -66,6 +66,24 @@ struct Card {
 Card card_of(lab::Ui &ui, const std::string &id) {
 	const lab::DrawList &d = ui.draw();
 	Card out;
+	// (Stage 1773) the card as the player has it: found by its layers bar, whatever words it tells
+	if (float bx = 0.0f, by = 0.0f; ui.locate("card-bar:" + id + "@0", bx, by)) {
+		const lab::DrawCommand *card = nullptr;
+		for (const lab::DrawCommand &c : d.commands) {
+			const bool about = c.type == lab::DrawCommand::Rect && c.width >= 2.0f && c.w >= 60.0f && bx >= c.x && bx <= c.x + c.w && by >= c.y && by <= c.y + c.h;
+			card = about && (card == nullptr || c.w * c.h < card->w * card->h) ? &c : card;
+		}
+		if (card != nullptr) {
+			out.shown = true;
+			out.x = card->x, out.y = card->y, out.w = card->w, out.h = card->h;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Text && c.x >= out.x && c.x <= out.x + out.w && c.y >= out.y && c.y <= out.y + out.h) {
+					out.lines.emplace_back(&d.text[static_cast<size_t>(c.first)]);
+				}
+			}
+			return out;
+		}
+	}
 	for (const lab::DrawCommand &t : d.commands) {
 		if (t.type != lab::DrawCommand::Text || std::string(&d.text[static_cast<size_t>(t.first)]) != id) {
 			continue;
@@ -227,8 +245,9 @@ struct Hand {
 
 // (the user: "With the cursor on the details bar, the layer's details don't show"; "the details change height and
 // content as the cursor moves onto them"; "they can stay up and flicker while the cursor is above the vessel")
-TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place and size from the first frame it shows to the last; the pointer on its bar's top layer and then its bottom tells each, never back; passing over the vessel and off it, no flicker (Stage 779)") {
+static void two_layers_hovered(bool facts) {
 	Hand hand("layers", "vessel_card");
+	hand.ui->set_card_facts(facts); // (Stage 1773: facts on, the older card's rows, which the layer's words are read from; off, the player's compact card, steady the same)
 	const std::string id = "beaker";
 	std::vector<Card> seen; // (each frame's card, from the first frame read)
 	std::vector<std::string> phase_of;
@@ -325,11 +344,11 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 		CHECK_MESSAGE((phase_of[gone] == "away" || pointer_y[gone] < vy - 60.0f), "the card went at frame " << gone << " with the pointer at " << pointer_y[gone] << ", the vessel's middle at " << vy);
 	}
 	// on the bar's top layer: that layer's own, every frame of the pause; on its bottom, its own; down the bar, never back
-	for (size_t k = top_from; k < top_to; ++k) {
+	for (size_t k = top_from; facts && k < top_to; ++k) {
 		CHECK_MESSAGE(seen[k].layer() == top, "frame " << k << " on the top layer: " << seen[k].said());
 		CHECK_MESSAGE(seen[k].words() == seen[top_from].words(), "frame " << k << " on the top layer, the card changed: " << seen[k].said());
 	}
-	for (size_t k = bottom_from; k < bottom_to; ++k) {
+	for (size_t k = bottom_from; facts && k < bottom_to; ++k) {
 		CHECK_MESSAGE(seen[k].layer() == bottom, "frame " << k << " on the bottom layer: " << seen[k].said());
 		CHECK_MESSAGE(seen[k].words() == seen[bottom_from].words(), "frame " << k << " on the bottom layer, the card changed: " << seen[k].said());
 	}
@@ -346,10 +365,18 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 	for (const std::string &t : told) {
 		sequence += "[" + t + "] ";
 	}
-	for (size_t k = 1; k < told.size(); ++k) {
+	for (size_t k = 1; facts && k < told.size(); ++k) {
 		const int was = number(told[k - 1]), now = number(told[k]);
 		CHECK_MESSAGE((now == 0 || (was != 0 && now < was)), "up the vessel and off it the card told, in turn: " << sequence);
 	}
+}
+
+TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place and size from the first frame it shows to the last; the pointer on its bar's top layer and then its bottom tells each, never back; passing over the vessel and off it, no flicker (Stage 779)") {
+	two_layers_hovered(true);
+}
+
+TEST_CASE("card hand: a vessel of two layers hovered, its compact card (the layers bar alone) steady in place and size, never flickering, going once the pointer has left (Stage 1773)") {
+	two_layers_hovered(false);
 }
 
 // (the user: "the burner controls still can't be used")

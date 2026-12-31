@@ -1,0 +1,6 @@
+given {"do": "stand", "item": "thermo", "in": "hot"}
+move <item:hot+16,24>
+click
+move <item:thermo>
+click right
+says goes with
