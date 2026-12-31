@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-30, Stage 1761; three puzzles of thin and strong acids)
-
-- **Three puzzles of acids** (`docs/TDD_1761_THREE_ACID_PUZZLES.md`; walk-throughs 46, 47 and 50): Ten times thinner (a step of pH is ten times
-  the volume), Ten thousand times thinner (thinned in steps, for one drop is too much) and Which acids eat rust? (rust tells a strong acid from
-  vinegar, where chalk cannot). Data only. No record moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1763.2 (2026-12-30, Stage 1761; three puzzles of thin and strong acids)
+
+- **Three puzzles of acids** (`docs/TDD_1761_THREE_ACID_PUZZLES.md`; walk-throughs 46, 47 and 50): Ten times thinner (a step of pH is ten times
+  the volume), Ten thousand times thinner (thinned in steps, for one drop is too much) and Which acids eat rust? (rust tells a strong acid from
+  vinegar, where chalk cannot). Data only. No record moves.
 
 ## 0.1763.1 (2026-12-30, Stage 1760; three puzzles of the metals)
 
