@@ -839,7 +839,7 @@ TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chose
 		CHECK(std::find(t.begin(), t.end(), "max 250 mL") != t.end());
 	}
 	away(*ui);
-	for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: a card follows the pointer once it rests, Stage 779's hover intent)
+	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK_FALSE(card_of("beaker"));
