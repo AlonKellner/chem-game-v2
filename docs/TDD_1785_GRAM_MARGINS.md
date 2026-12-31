@@ -51,3 +51,5 @@ only "Wait before you pour" changed. Settled 15, 30 or 60 s, it kept 0.991, 0.93
 now it is won by all three (1.08 to 1.10 g). Not waited for, stirred 30 or 60 s, or not stirred, it is still lost.
 
 **Tests.** PZ2 over every solution and every way; "PZ2 fires" (a goal barely met is told as tight; each goal left out is one the game has).
+
+passes on base: puzzles: PZ2 fires: a goal its solution barely meets is told as tight, and each one left out is a goal the game has (Stage 1785): it tests the check itself on made margins, and that the names left out exist; it reads no amount this stage changed
