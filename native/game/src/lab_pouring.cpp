@@ -3488,6 +3488,7 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
 	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
 	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
+	if (x.plan_ml_s >= 0.0 && liquid_m3(x) < 3e-7 && x.id == "acid") { std::printf("PLANDIAG tick %lld plan_ml_s %.4f ended %d liquid_mL %.5f owed_mL %.5f\n", static_cast<long long>(world().ticks()), x.plan_ml_s, x.plan_ended ? 1 : 0, liquid_m3(x) * 1e6, x.owed_m3 * 1e6); } // (temporary)
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
 }
 
