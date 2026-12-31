@@ -3052,14 +3052,27 @@ def versioned(scratch, n):
 # (Stage 337) a gate fails the train on what is new to main, not on what main already fails: an entry main's own
 # verification fails (ci.py known: its gate after a land, its sanitizers) is the stage that broke it's to fix, not
 # every train's after it. Known past LAND_KNOWN_MOST_H hours since main first failed it, it counts again (the fix is
-# owed). LAND_KNOWN=0: every failure the train's.
+# owed), unless a person says it again (`train.py known`, Stages 932, 1771), for as many hours. LAND_KNOWN=0: every
+# failure the train's.
 LAND_KNOWN = os.environ.get("LAND_KNOWN", "1")
 KNOWN_MOST_H = float(os.environ.get("LAND_KNOWN_MOST_H", "24"))
+CONDUCTOR = "the conductor"  # who says what a train's search found (main_fails_told)
+
+
+def known_past(info):
+    """(Stage 337) Whether INFO's hours are over: from main's first failing it, or (Stage 1771) from a person's word said since."""
+    return time.time() - (utc_s(info.get("again_at") or info.get("since_at")) or time.time()) > KNOWN_MOST_H * 3600
+
+
+def by_person(info):
+    """(Stage 1771) Whether INFO, said by hand (known_by_hand), is a person's word within its hours, not the conductor's."""
+    return not info["by_hand"].startswith(CONDUCTOR + ":") and not known_past(info)
 
 
 def main_known(main_tip=None, known=None):
     """(Stage 337) Main's known failures (ci.known_failures) on main's tip: {entry: info}, each with "expired" where
-    main first failed it over KNOWN_MOST_H hours ago; None when GitHub cannot be asked."""
+    main first failed it over KNOWN_MOST_H hours ago and (Stage 1771) no person said it again within them; None when
+    GitHub cannot be asked."""
     try:
         main_tip = main_tip or (None if known else L.out("rev-parse", L.MAIN))  # (Stage 1289: the tip read is the tip noted)
         got = (known or ci.known_failures)(main_tip or L.out("rev-parse", L.MAIN))
@@ -3069,19 +3082,19 @@ def main_known(main_tip=None, known=None):
     got = dict(got)
     for e, info in known_by_hand().items():  # (Stage 932) said by hand: main's until main's own run passes it
         if e in got:
+            # (Stage 1771) main's own record past its hours hid a word said again since: a person's word's hours count, in main's own
+            # trees; the conductor's never (it would put off the mend each day by itself)
+            # ("again_at", read by known_past alone: since_at stays main's, the failure's age in the alarms and the ledger)
+            if known_past(got[e]) and by_person(info):
+                got[e] = {**got[e], "again_at": info["since_at"], "by_hand": info["by_hand"]}
             continue
         if not known and hand_passed(e, info.get("seen", ""), main_tip):
             known_hand_said(e, None)
             log(f"main's known failure said by hand, {e}: main's own verification passed it since: dropped")
             continue
         got[e] = info
-    now = time.time()
     for info in got.values():
-        try:
-            at = time.mktime(time.strptime(info.get("since_at", ""), "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
-        except ValueError:
-            at = now
-        info["expired"] = now - at > KNOWN_MOST_H * 3600
+        info["expired"] = known_past(info)
     if not known:  # (Stage 628) kept for the alarms (tools/alarms.py): they ask GitHub nothing themselves
         import alarms
         alarms.note_known(got, main_tip, until=utc_s(ci.NEWEST_JUDGED))
@@ -4219,10 +4232,14 @@ def main_fails_told(main_tip, entries, logf, path=None, known=None):
     (Stage 1580, docs/TDD_1580_WHAT_MAIN_FAILS_IS_KEPT.md) And as main's known, those ctest names failed on main alone: the halves
     after it fail on them too, and the last, a train of one, went out of the queue for main's failure. Held as one said by
     hand: until main's verification passes it, LAND_KNOWN_MOST_H hours at most."""
+    held = known_by_hand(known)
     for e in sorted(set(entries) & set(failed_named(logf))):
+        if e in held and by_person(held[e]):  # (Stage 1771) it renews main's own record; the conductor's in its place would not
+            log(f"{e}: said main's by hand already ({held[e]['by_hand']}): kept")
+            continue
         try:
             known_hand_said(e, f"main {main_tip[:9]} alone fails it, tried by a train's search ({logf})", known,
-                            seen=main_tip, who="the conductor")
+                            seen=main_tip, who=CONDUCTOR)
             log(f"{e}: main's known failure from now on: main {main_tip[:9]} alone fails it (at most {KNOWN_MOST_H:g} h)")
         except OSError as err:
             log(f"{e}: not kept as main's known ({err})")
@@ -9129,6 +9146,34 @@ def self_test_932():
         globals()["known_by_hand"] = lambda path=None: old
         try:
             assert forgiven(["lab_tests.freezing_lab.4"], True, main_known("m", known=lambda sha: {})) is None, "expired"
+        finally:
+            globals()["known_by_hand"] = saved
+        # (Stage 1771) main's own record of it past its hours: the hand's word said since counts, in main's own trees, for its own hours
+        e, day = "lab_tests.freezing_lab.4", lambda h: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - h * 3600))
+        own = lambda h: lambda sha: {e: {"since": "9" * 40, "since_at": day(h), "tree": "core", "trees": ["core"]},
+                                     "lab_tests.other.1": {"since": "9" * 40, "since_at": day(h), "tree": "core"}}
+        read = lambda own_h, hand_h: main_known("m", known=own(own_h)) if hand_h is None else (
+            globals().__setitem__("known_by_hand", lambda path=None: {e: dict(got[e], since_at=day(hand_h))}) or main_known("m", known=own(own_h)))
+        try:
+            globals()["known_by_hand"] = lambda path=None: {}
+            assert forgiven({"core": [e]}, True, read(KNOWN_MOST_H + 1, None)) is None, "past its hours, no hand"
+            k = read(KNOWN_MOST_H + 1, 1)
+            assert "said by hand: Watch" in (forgiven({"core": [e]}, True, k) or ""), "said again by hand: holds past main's own hours"
+            assert k[e]["since"] == "9" * 40 and k[e]["since_at"] == day(KNOWN_MOST_H + 1), "main's first failing it is kept: the alarms' age of it"
+            assert forgiven({"asan": [e]}, True, k) is None, "main's own trees alone"
+            assert forgiven({"core": [e, "lab_tests.other.1"]}, True, k) is None, "that entry alone"
+            assert forgiven({"core": [e]}, True, read(KNOWN_MOST_H + 9, KNOWN_MOST_H + 1)) is None, "the hand's own hours over too"
+            assert "by_hand" not in read(2, 1)[e], "main's own record, within its hours, stands as it is"
+            got[e]["by_hand"] = f"{CONDUCTOR}: main alone fails it"
+            assert forgiven({"core": [e]}, True, read(KNOWN_MOST_H + 1, 1)) is None, "the conductor's own word renews nothing: a person's alone"
+            # a train's search leaves a person's word that is within its hours, and takes the place of one that is past them
+            globals()["known_by_hand"] = saved
+            log1 = os.path.join(d, "search.log")
+            open(log1, "w").write(f"The following tests FAILED:\n\t4278 - {e} (Failed)    reads:data\n")
+            for h, who in ((1, "Watch"), (KNOWN_MOST_H + 1, CONDUCTOR)):
+                known_hand_said(e, "owed", path, now=time.time() - h * 3600, seen="3abc4bf63", who="Watch")
+                main_fails_told("m" * 40, [e], log1, os.path.join(d, "fails.jsonl"), path)
+                assert saved(path)[e]["by_hand"].startswith(who + ":"), (h, who)
         finally:
             globals()["known_by_hand"] = saved
         assert known_hand_said("lab_tests.freezing_lab.4", None, path) == {}

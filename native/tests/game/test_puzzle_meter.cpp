@@ -1,6 +1,7 @@
 // The pH meter in the sorting puzzles (GAME_SPEC §13.7 Puzzles, §13.10 secret; Stage 1419, P16 approved by the user,
 // 2026-12-25): puzzles 37, 38 and 41 read their cups as a pH meter does (their benches' readings are an instrument's);
-// 44 and 45, whose lesson is the dye, read no pH at all, by meter or as told.
+// 44 and 45, whose lesson is the dye, read no pH at all, by meter or as told; nor does 50 (Stage 1761), where all four cups
+// are acid and a meter would tell the strong from the weak, which is the puzzle.
 #include "lab/a11y.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"

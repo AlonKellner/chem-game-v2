@@ -115,7 +115,7 @@
 		},
 		{
 			"title": "Pour it through",
-			"text": "Pick up the stirred mixture and right-click the funnel; type 40 and click \"pour\": the stirring keeps the powder up, and much of it goes with the liquid.",
+			"text": "Pick up the mixture and right-click the funnel; type 40 and click \"pour\": the blue liquid is poured off the powder and goes through the paper. The powder comes next.",
 			"checks": [
 				{
 					"text": "the liquid poured in",

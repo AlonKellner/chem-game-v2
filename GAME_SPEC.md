@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1768.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1771.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8206,7 +8206,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
   does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
   pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
-- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card (but for the straight sweep along the shelf, where a pointer moving straight along it sees an outline at 1 of 7 stops: the card of the vessel the pointer just left holds the hover, Stage 779, for the follow-up stage "a card must not take the hover"); a hovered, held, pour-target or stirred vessel's ring fades from full at 36 thousand cells (0.3 of the limit, so a held 250 mL beaker is below full at 4x) to none at 120 thousand cells (about 2 ms on the dev Mac), its level easing to 0 and back (a vessel seen very close has no outline on hover; a chosen one's ring is as it was before); a chosen vessel is outlined in full at any zoom, and so is a held (a pour's tilted source too, its ring turned with the glass), pour-target or stirred one where its ring is not dear.
+- **Hover** (Stage 1749, the user 2026-12-29): the vessel under the pointer, or under the keys, is outlined at about half strength, and only it shows its info card (Stage 1764, the user 2026-12-30: the outline at once, the card after a rest: the pointer on a thing outlines it within 0.1 s, so a sweep along the shelf outlines every vessel it crosses and shows no card; the card comes after 0.5 s with the pointer on the same thing and within 6 screen px of where it came to rest, and a stray past 6 px or another thing restarts the wait; the old card goes that frame; a key that puts the pointer on a thing shows its card at once, and a card left for the empty bench stays 0.2 s; where a card covers a neighbour, the neighbour under the pointer wins, but for the card's bar and a burner's dials, which are reached through it); a hovered, held, pour-target or stirred vessel's ring fades from full at 36 thousand cells (0.3 of the limit, so a held 250 mL beaker is below full at 4x) to none at 120 thousand cells (about 2 ms on the dev Mac), its level easing to 0 and back (a vessel seen very close has no outline on hover; a chosen one's ring is as it was before); a chosen vessel is outlined in full at any zoom, and so is a held (a pour's tilted source too, its ring turned with the glass), pour-target or stirred one where its ring is not dear.
 - **In focus** (the user, 2026-12-21: "instead of a box border, and actual thick white outline of the selected element
   complex, to signify it's in focus. The outline should be of the actual vessel, and the attached instruments and
   elements, not its bounding box"; the inbox, question 167): what is chosen is outlined by its own shape together with
@@ -10960,6 +10960,7 @@ finish this way what the named way finishes has met something a player who does 
   not that nothing did (a meter's lead is drawn and in no element); a place is said to be the thing's middle.
 - **No internal name is told or taken.** What has no label is told as "(no name)"; what is painted and in no element is
   not told.
+- **A card needs a rest** (Stage 1764): the pointer on a thing outlines it at once, and its card comes after 0.5 s of the hand still on it, so `move` onto a thing, then `wait 0.6`, tells the card; `move` alone ends 4 frames after arriving and tells none.
 - **The hand moves as a person's** (`lab/hand.hpp`): eased, bowed a little, past its place a little and back, its time by
   the distance and the size of what it goes to. The same lines are the same frames, and the journal replays (D9).
 
@@ -11228,6 +11229,13 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   counter-ion it pairs with, or turns a tenth (`TURNED_SHARE`) of it over the seconds read, else it stays an ion (no Ca(OH)2 over chalk under water). A sign judged too small to tell is told
   again only after it has grown by `TOLD_GROWTH` (2), so a vessel's steam is not told for the seconds its freezing turns to
   melting. RS3 reads every sign of every puzzle's solution along its steps.
+- **A change of phase an instrument reads (Stage 1766).** A sign of one formula passing between solid, liquid and gas and
+  nothing else is told only where, kept up for ten lab minutes (`READ_MINUTES`), an instrument of `data/instruments.json`
+  would read it: the gas given off or taken up, by the finest balance that carries the vessel with all it holds (0.1 mg to
+  220 g, 10 mg to 620 g, none above; a sealed vessel's mass stays in it), or the heat at the vessel's own temperature, by the
+  thermometer (0.1 C, over its heat capacity). An ice
+  bath's steam in a litre beaker, 0.43 mg a minute, is not told, whatever its main process does; a warm beaker's is, and a
+  small cup's slow drying. Held by `test_sign_truth.cpp`'s cases.
 - **A compound spelt as the table spells it (Stage 1633, RS3).** A salt or acid the sign pairs from two ions (`lab::pairing_text`) is
   written as the species table writes its compound where the table has a neutral dissolved species made of those ions (its
   retired formula unit, or an acid by its basis: the same master ions, counted) and of the pairing's atoms: an acid paired

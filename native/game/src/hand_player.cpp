@@ -90,7 +90,7 @@ std::string HandPlayer::help() {
 		   "pan DX,DY               two fingers on the pad: the bench's view moves by so many pixels\n"
 		   "type TEXT               on the keyboard\n"
 		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view, undo\n"
-		   "wait SECONDS            keep the hand still; it ends early when a step passes or a notice comes\n"
+		   "wait SECONDS            keep the hand still; it ends early when a step passes or a notice comes (over a thing: wait 0.6, its card comes after half a second of rest)\n"
 		   "report KIND: TEXT       tell the makers: stuck (could not do it), confused (did not understand it), bug or note\n"
 		   "quit                    stop playing\n";
 }

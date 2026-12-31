@@ -437,7 +437,7 @@ TEST_CASE("balloon: after step 15 of the demo lesson, with the balloon handed in
 		float x = 0.0f, y = 0.0f;
 		REQUIRE(reach::locate(*p.ui, "item:burner", x, y));
 		p.ui->pointer(x, y, false);
-		for (int k = 0; k < 15; ++k) { // (a quarter second's rest: its card follows the pointer, Stage 779)
+		for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: its card follows the pointer, Stage 779)
 			p.ui->frame(1.0 / 60.0);
 		}
 		float kx = 0.0f, ky = 0.0f;

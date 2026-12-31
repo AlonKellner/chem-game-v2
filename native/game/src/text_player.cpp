@@ -422,7 +422,7 @@ std::string TextPlayer::act(std::string_view line) {
 		done = point(rest, x, y, why) || (reach(rest, false) && point(rest, x, y, why)); // (Stage 1230: off a panel a hover opened, as a click goes)
 		if (done) {
 			move(x, y, false);
-			frames(20);
+			frames(36); // (Stage 1764: a hover rests past the card's half second)
 		}
 	} else if (verb == "wheel") {
 		const size_t a = rest.find(' ');

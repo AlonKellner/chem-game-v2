@@ -251,7 +251,7 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 	float vx = 0.0f, vy = 0.0f;
 	hand.find("item:" + id, vx, vy);
 	hand.glide(vx, vy, 0.7, 24.0f, 18.0f); // (to it, past it and back)
-	hand.pause(0.5);
+	hand.pause(0.7); // (past the card's half second of rest, Stage 1764)
 	const size_t first = static_cast<size_t>(std::find_if(seen.begin(), seen.end(), [](const Card &c) { return c.shown; }) - seen.begin());
 	REQUIRE_MESSAGE(first < seen.size(), "no card for the vessel hovered");
 	const Card placed = seen.back(); // (where it is as the person, paused, sees it)
@@ -272,9 +272,24 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 	hand.pause(0.6);
 	const size_t bottom_to = seen.size();
 	phase = "over the card's text";
-	hand.glide(placed.x + placed.w - 60.0f, placed.y + placed.h * 0.5f, 0.6, 10.0f);
+	hand.glide(bx, placed.y + 24.0f, 0.5); // (up the bar and out by the card's top, over no neighbour: a neighbour under the card wins the pointer, Stage 1764)
+	hand.glide(placed.x + placed.w - 24.0f, placed.y + 30.0f, 0.6, 10.0f); // (a corner of the card's text over no neighbour: where one lies under the card it wins the pointer, Stage 1764)
 	hand.pause(0.4);
 	phase = "back over the vessel";
+	hand.glide(vx, placed.y + 24.0f, 0.2); // (along the card's top, over no neighbour, then down onto the vessel: a hand off the card and off the vessel is a card's grace, 0.2 s, Stage 1764)
+	hand.glide(vx, vy + 10.0f, 0.3, 20.0f, 12.0f);
+	hand.pause(0.3);
+	const float edge_x = vx < placed.x ? placed.x + 10.0f : placed.x + placed.w - 10.0f;
+	const float across_y = std::min(std::max(vy + 10.0f, placed.y + 30.0f), placed.y + placed.h - 30.0f);
+	hand.glide(edge_x, across_y, 0.2, 20.0f, 12.0f); // (up again by the way of the calm route, reversed: across the gap to the card's edge, up it, and to the card's corner, over no neighbour: Stage 1764)
+	hand.glide(edge_x, placed.y + 24.0f, 0.2);
+	hand.glide(placed.x + placed.w - 24.0f, placed.y + 30.0f, 0.3, 10.0f);
+	hand.pause(0.4);
+	phase = "back over the vessel, calmly";
+	// a person who has read the card goes calmly back at main's pace; the hand is off the card and the vessel only for the gap itself
+	// (Stage 1764: along the card's top, where no neighbour lies under it, and down its edge nearest the vessel, before main's way across)
+	hand.glide(edge_x, placed.y + 24.0f, 0.4);
+	hand.glide(edge_x, across_y, 0.2);
 	hand.glide(vx, vy + 10.0f, 0.8, 20.0f, 12.0f);
 	hand.pause(0.3);
 	phase = "up the vessel and off its top";
