@@ -965,9 +965,13 @@ def after_landing(t, here, refused, taken):
     refused(t.ask(), "4 changed places of its tests wait for the Judge's ruling")
     judge = {"session": "j", "name": W.RULER, "worktree": "/w"}
     at = {p["was"][0]: p["n"] for p in W.load(branch)}
-    why = "it checked p2 under 0.2, it checks p2 under 0.02 now: ten times tighter, nothing is lost"
+    why = "it checked p2 under 0.2, it checks p2 under 0.02 now: a p2 between them fails now and passed before"
     rule = lambda k, ruling, **how: W.rule(branch, n, at[k], ruling, **{"by": judge, "why": why, **how})
     for k, ruling, how, word in (("CHECK(p1 < 0.1);", "no_less", {}, "a number or a comparison alone changed"), ("CHECK(p2 < 0.2);", "stricter", {"why": "tighter"}, "stricter says what"),
+                                 ("CHECK(p2 < 0.2);", "stricter", {"why": "it is ten times tighter than it was, so that much more fails now than did"}, "has not both figures"),
+                                 ("CHECK(p2 < 0.2);", "stricter", {"why": "it was held under 0.2 and it is held under 0.02 now, ten times tighter"}, "what would fail now"),
+                                 ("CHECK(p1 < 0.1);", "stricter", {"why": "it was held under 0.1 and it is held under 0.9 now, and more would fail"}, "a limit made wider"),
+                                 ("CHECK(p3 < 0.3);", "stricter", {}, "no line has a number alone changed"), ("1", "stricter", {}, "a record is not a line that judges"),
                                  ("CHECK(p2 < 0.2);", "stricter", {"by": {**judge, "name": "Flow"}}, "the Judge's alone"), ("CHECK(p1 < 0.1);", "allowed", {"words": "as you like it best"}, "not allowed")):
         try:
             rule(k, ruling, **how)
@@ -975,10 +979,28 @@ def after_landing(t, here, refused, taken):
         except ValueError as err:
             assert word in str(err), err
     rule("CHECK(p2 < 0.2);", "stricter")
-    rule("1", "no_less")
+    rule("1", "no_less", why="the record was made again: the reading moved within its resolution, all else is as it was")
     rule("CHECK(p3 < 0.3);", "refused")
     refused(t.ask(), "1 changed places of its tests are refused by the Judge")
-    assert any("place" in line and "0.02" in line for line in W.no_less(0, time.time() + 9)), "a stricter ruling is told to the user"
+    assert any("0.02" in line for line in W.no_less(0, time.time() + 9, "stricter")) and not any("0.02" in line for line in W.no_less(0, time.time() + 9)), "a list of its own"
+    w = "2 before and 3 now, 0.2 before and 0.02 now, 100 and 5: more would fail"
+    for stood, stands, word in ((["CHECK(a < 0.2);", "CHECK(b);"], ["CHECK(a < 0.02);"], "checks taken out"), (["CHECK(a >= 3);"], ["CHECK(a >= 2);"], "a limit made wider"),
+                           (["for (int k = 0; k < 100; ++k)"], ["for (int k = 0; k < 5; ++k)"], "fewer turns"), (["CHECK(a < 0.2);", "CHECK(b > 3);"], ["CHECK(a < 0.02);", "CHECK(b > 2);"], "a limit made wider"),
+                           (["CHECK(a < 3);"], ["CHECK(a <= 2);"], "no line has"), (["CHECK(a >= 2);"], ["CHECK(a >= 3);"], ""), (["CHECK(a > -2);"], ["CHECK(a > -3);"], "a limit made wider"),
+                           (["for (int k = 0; k < 5; ++k)"], ["for (int k = 0; k < 100; ++k)"], "")):
+        got = W.not_stricter(stood, stands, w)
+        assert (word in got) if word else got == "", (stood, stands, got)
+    # a known wrong put in: the user's alone
+    kept = open(W.path(branch)).read()
+    k = W.pend(branch, [{"file": W.KNOWN, "line": 1, "was": [], "now": ["{x}"], "hunk": W.key(W.KNOWN, [], ["{x}"]), "basis": "main", "record": True, "why": "a record"}], lambda put: 9999)
+    for ruling in ("no_less", "stricter"):
+        try:
+            W.rule(branch, k, max(p["n"] for p in W.load(branch)), ruling, why=why, by=judge)
+            raise SystemExit(f"a known wrong ruled {ruling}")
+        except ValueError as err:
+            assert "the user's alone to accept" in str(err), err
+    with open(W.path(branch), "w") as f:
+        f.write(kept)
     # what was refused put back, and the loosened number too: nothing is in the way; changed once more: asked anew
     t.put("back", {"native/tests/p.cpp": was.replace("0.2)", "0.02)")})
     taken(t.ask())
