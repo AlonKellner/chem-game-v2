@@ -24,4 +24,4 @@ no "? %" word is added.
 
 ## Fail-first
 
-passes on base: titles_of_benches invariant: the base titles never wrote "100 %" for a vessel with a trace in it only by accident of the old rule; the carried-card case fails on base.
+passes on base: bar boundaries: the title's invariant fires where a title says 100 % over a vessel with something else in it (Stage 1787): it is the checker's self-test on a corrupted vessel built in the case itself; it reads no new title, so it holds on base by design, while the invariant over every vessel and the rule cases fail there.
