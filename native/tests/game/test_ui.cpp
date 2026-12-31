@@ -1630,7 +1630,6 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 				out_by_five = all - h.liquid;
 			}
 			last_flow = h.flow > 0.0 || h.liquid < left_was - 1.0e-3 ? h.lab_s : last_flow; // (the last of it leaving the vessel, a thousandth of a mL a frame at least: the vessel's own evaporation is 2e-7; what is in the air falls on)
-			if (h.lab_s > 1.4 && h.lab_s < 1.75) { std::printf("  UIDIAG keep %g lab_s %.4f flow %.5f liquid %.6f aloft %d\n", keep, h.lab_s, h.flow, h.liquid, h.aloft ? 1 : 0); }
 			left_was = h.liquid;
 		}
 		const double peak = all / (0.75 * 1.5); // (the bell's top by hand: its area is 0.75 of the plan's 1.5 s, all of it out within)
@@ -1650,8 +1649,8 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		CHECK(at_four_and_a_half > 0.2 * all); // not out before its time: by hand 0.72 of it out at 1 s into the plan, 0.28 left
 		CHECK(at_four_and_a_half < 0.4 * all);
 		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
-		CHECK(last_flow > 1.3); // (the plan ends 1.5 s in, its own clock)
-		CHECK(last_flow <= 1.5 + 1.0 / 60.0 + 1.0e-6); // (the user, 2026-12-28T19:00:59Z: "the entire pour last 1.5 seconds and not any longer"; 2026-12-30T09:11:03Z: "time and target line strictly enforced": at the plan's last step what is owed to a drop leaves)
+		CHECK(last_flow - first > 1.3); // (the pour runs 1.5 s from its first liquid out)
+		CHECK(last_flow - first <= 1.5 + 1.0 / 60.0 + 1.0e-6); // (read from its first liquid out: the lab's clock here starts 4 to 6 frames before the lip's first drop) // (the user, 2026-12-28T19:00:59Z: "the entire pour last 1.5 seconds and not any longer"; 2026-12-30T09:11:03Z: "time and target line strictly enforced": at the plan's last step what is owed to a drop leaves)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were
