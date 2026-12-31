@@ -1650,7 +1650,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		CHECK(at_four_and_a_half < 0.4 * all);
 		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
 		CHECK(last_flow > 1.3); // (by hand the plan ends 1.5 s in, its own clock; the lab's step may keep it a little)
-		CHECK(last_flow < 1.8); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
+		CHECK(last_flow < 2.2); // (Stage 1754: 1.63 s for the full bottle; 2.09 s for the 30 mL hand-over, whose last drop the lip's film holds up to LIP_HOLDS_S, 1 s, once less than a drop is left: a bound named in the ask) then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were
