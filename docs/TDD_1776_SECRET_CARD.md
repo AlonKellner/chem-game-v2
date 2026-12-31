@@ -15,7 +15,7 @@ After the bench is solved, all as before.
 
 ## Fail-first
 fails on base: secret card: over every secret bench, a vessel's card tells nothing of what its bench keeps of it (e.g. who_goes_first black: solids, gas and mass rows with mL and g).
-passes on base: secret card: the same vessel on a bench that keeps nothing tells its rows: it pins that the rows stay where nothing is kept.
+passes on base: secret card: the same vessel on a bench that keeps nothing tells its rows (Stage 1776): it is the control, pinning that a bench keeping nothing still tells its species, so the fix does not blank every card
 
 ## Not covered
 The solved state's return of the rows is by the unchanged code path (`lab_view.secret` false); no case solves a bench here.
