@@ -60,3 +60,5 @@ now it is won by all three (1.08 to 1.10 g). Not waited for, stirred 30 or 60 s,
 **Tests.** PZ2 over every solution and every way; "PZ2 fires" (a goal barely met is told as tight; each goal left out is one the game has).
 
 passes on base: puzzles: PZ2 fires: a goal its solution barely meets is told as tight, and each one left out is a goal the game has (Stage 1785): it tests the check itself on made margins, and that the names left out exist; it reads no amount this stage changed
+
+passes on base: puzzles: 28 needs both ways: boiled down alone, wherever the two filterings are made, or cooled alone, it is not solved (Stage 1785): it guards the lower ask; at main's 5 g neither way alone won, and at 3.5 g it must stay so
