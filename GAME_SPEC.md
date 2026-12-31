@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1780.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1786.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8495,6 +8495,10 @@ on one that goes on at a rate (a pour) past 0.35 s is a hand's pour into it, cou
 go. Never refused: where it may not do what is hoped (more than the vessel holds), its chip is outlined and says why. The
 right button pins the same chips (its slider at 50 mL, as before); the keys' Shift+Enter is the right button; the element
 tree names each chip `panel:<name>`, so every player reaches what the rule gives.
+
+**What goes with the hand is never its target** (Stage 1782; the user's play, 2026-12-31). What stands on or in the thing in hand, or has a place of it (a rack's
+tubes), at any depth, goes with it, so the hand is never over it: no chips, no pour, no drop and no question between the two, by hover, by either button or by a chip.
+Where it stood, the left button puts down what is in hand, as on any bare place, and the right button says what it goes with.
 
 | Gesture | Command |
 |---|---|

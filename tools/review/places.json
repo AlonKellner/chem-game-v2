@@ -1,0 +1,6 @@
+{
+ "_": "Which changes to what main tests are listed for the Judge before a stage lands (Stage 1786, tools/changed_tests.py). The user's rule stands behind it: no test judges less without their recorded word. A pattern added here is the inbox's to add; one taken out the user's.",
+ "tests": ["native/tests/*", "engines/godot/tests/*", "tools/*_test.py"],
+ "records": ["bench/*", "data/pace.json", "data/times.json", "data/shares.json", "data/smooth.json", "native/tests/*.json", "native/tests/*.jsonl", "native/tests/data/*"],
+ "always": ["native/tests/known_wrongs.json"]
+}

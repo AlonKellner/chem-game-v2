@@ -1542,6 +1542,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
     # (Stage 1591) tools/review_gate.py: a stage that needs a review and has none that passes is neither signed nor landed
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
+    add_test(NAME changed_tests_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/changed_tests.py)
     # (Stage 1632) tools/review_audit.py: the reviews' daily audit, its scorecard, what became of each block
     add_test(NAME review_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_audit.py --self-test)
     # (Stage 1726) tools/meter.py: what 1 % of the week's usage costs by family of models, fitted to the monitor's readings
