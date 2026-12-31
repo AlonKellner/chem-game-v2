@@ -8,6 +8,12 @@ The user's pick (Judge, 2027-01-02 picture `goal_look_C.png`). A goal is drawn b
 2. Met: the tab eases to green and the sign to a tick, the tail says "done". Lost: red and a cross, "lost". Hovered: the outline eases to orange. Every state is an eased share (SM1).
 3. A goal label under the pointer lights its row (`goal_hover_now`), and the other way.
 4. The old pill, bar, tick box and the label's second line "lost" are gone.
+5. Rows stand 5 px apart (was 2; Judge's ask, 22 px high, a 27 px pitch).
+6. The label's 52 px tail is there only while it has something to say (a share over 0, done, lost): the width eases to it (SM1), so a plain goal's label is no wider than main's. Why: the count below.
+
+## Count (Judge's ask, every puzzle's opening view at 1920x1080 after the ease; native, remote runs)
+Main (e808865bf): 80 puzzles, 239 labels, 3 overlapping pairs, 1 label under the checklist by more than a fifth of its width.
+1772 before the tail's cure (c5fc37b76): the same 3 pairs, 2 under the checklist (carry_safely one more). The tail's cure is the answer; its own count is run on the final tip.
 
 ## Parts
 | part | what | test |

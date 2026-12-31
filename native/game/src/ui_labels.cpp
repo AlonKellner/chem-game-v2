@@ -129,6 +129,10 @@ auto Ui::Impl::follow_labels() -> void {
 						// is empty, or the player reads a verdict with no reason beside it on the vessel still in their hand
 						const bool lost = g.lost && lost_shown();
 						w.labels.back().lost = lost;
+						// (Stage 1772) the tail's 52 px only while it has something to say (a share over 0, done, lost); the width eases to it (SM1, below)
+						if (!g.met && !lost && chip_share_to(g) <= 0.0f) {
+							w.labels.back().w -= GOAL_TAIL;
+						}
 						w.labels.back().lost_says = g.lost_says;
 					}
 				}

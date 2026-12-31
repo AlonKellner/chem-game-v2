@@ -118,7 +118,7 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	float gx = 0.0f, gy = 0.0f;
 	REQUIRE(ui->locate("goals:grit", gx, gy));
 	CHECK(gx == doctest::Approx(x));
-	CHECK(gy == doctest::Approx(y + 24.0f)); // (2 px apart)
+	CHECK(gy == doctest::Approx(y + 27.0f)); // (5 px apart, Stage 1772)
 	CHECK(drawn_at(*ui, "the copper, pure", 12.0f + 48.0f, 76.0f + 16.0f));
 	CHECK(drawn(*ui, "#1"));
 	// handed in: told at once (the target), drawn by frames (the fill eased, never a jump)
@@ -677,7 +677,7 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 }
 
 // (Stage 1772, the review's major) a label under an open panel is not painted and lights no row: the pointer on the panel over it is the panel's
-TEST_CASE("goal look: a goal's label under an open panel lights no row, and the pointer over a label that shows lights one (Stage 1772)") {
+TEST_CASE("goal look: the pointer over a goal's label that an open panel covers lights no row (Stage 1772)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
