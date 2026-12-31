@@ -225,7 +225,8 @@ TEST_CASE("held target: a spirit burner in the hand, the beaker that was over it
 	}
 }
 
-// ctest: parts 24
+// (every part looks over every bench; what is dealt among the parts is the makes, each played once, on the first bench that has it)
+// ctest: parts 10
 TEST_CASE("held target: over every shipped bench, each thing that holds others in the hand and each of them pressed, and the other way about, with either button (Stage 1782)") {
 	const Part share = part();
 	std::vector<std::string> files;
@@ -239,13 +240,9 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 	std::sort(files.begin(), files.end());
 	REQUIRE(files.size() >= 200); // (Stage 1782: 120 benches and 80 puzzles)
 	const auto made_of = [](const lab::ItemView &v) { return v.kind + "/" + v.glassware + "/" + std::to_string(static_cast<int>(v.nominal_ml)); };
-	int mine = 0, benches = 0, pairs = 0;
+	int benches = 0, pairs = 0;
 	std::set<std::string> kinds;
 	for (size_t f = 0; f < files.size(); ++f) {
-		if (!share.mine(f)) {
-			continue;
-		}
-		++mine;
 		json b = json::parse(pupil::read(files[f].substr(std::string(CHEM_REPO_ROOT).size() + 1)));
 		b.erase("goals");
 		const std::string bench = b.dump(), name = std::filesystem::path(files[f]).stem().string();
@@ -267,7 +264,7 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 			for (const lab::ItemView &i : v.items) {
 				as += i.id == on ? made_of(i) : "";
 			}
-			if (kinds.insert(as + " with " + made_of(v.items[p]) + (commands.empty() ? " as shipped" : "")).second) { // (one of a make is each of its make)
+			if (kinds.insert(as + " with " + made_of(v.items[p]) + (commands.empty() ? " as shipped" : "")).second && share.mine(kinds.size() - 1)) { // (one of a make is each of its make)
 				all.push_back({ on, v.items[p].id, commands });
 			}
 		};
@@ -305,8 +302,8 @@ TEST_CASE("held target: over every shipped bench, each thing that holds others i
 			}
 		}
 	}
-	MESSAGE(benches << " benches, " << pairs << " makes of a thing with another on or in it, each both ways about, each button");
-	CHECK(benches == mine); // (every file of the part's opened and played: the parts are all the files)
-	CHECK(mine > 0);
-	CHECK(pairs > (share.count == 1 ? 200 : 0));
+	MESSAGE(benches << " benches, " << kinds.size() << " makes of a thing with another on or in it, " << pairs << " of them played here: each both ways about, each button");
+	CHECK(benches == static_cast<int>(files.size()));
+	CHECK(kinds.size() >= 250);
+	CHECK(pairs >= (share.count == 1 ? 250 : 1));
 }

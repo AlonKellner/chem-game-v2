@@ -25,7 +25,8 @@ right button. The bath was then drawn from the cup, the cup from the bath, for e
 beaker over it. The pointer goes by frames and rests half a second before the press, then 30 frames are played; each place is pressed: where the thing
 stood and where it is drawn in the hand. The sweep plays the same over every bench of `data/benches` and `data/puzzles`, for what is shipped
 standing on another thing and for all a command can stand, set, attach, weigh, load or turn over there, once for each make of the two, with each
-of the two in hand. 200 benches, 267 makes of two: 9.3 minutes of one core, 24 entries.
+of the two in hand. 200 benches, 267 makes of two: 9.3 minutes of one core whole; in 10 entries, 1.5 to 1.9 minutes each on the Mac; the makes
+are dealt among them, not the benches (dealt by bench, a make common to many was played in each: near an hour in all).
 
 What stays on the bench when its neighbour is lifted is still asked about, as before: a flask lifted from under its funnel, a burner from under
 its beaker (neither goes with the hand; the menu opens on main too, and nothing crashed there).
