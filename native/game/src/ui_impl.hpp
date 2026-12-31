@@ -4500,6 +4500,9 @@ struct Ui::Impl {
 	// (Stage 557) what an item stands on, in or over, and goes with: -1 for none; whether a hand has it, by itself, with the
 	// selection or by what it stands on
 	int holder_of(int index) const;
+	// (Stage 1782, GAME_SPEC §13) whether it stands on or in HELD, or has a place of it (a rack), at any depth: picked up with it, and so never what HELD is held over,
+	// asked about, poured into or put down on
+	bool carried_by(int index, int held) const;
 	bool hand_has(int index) const;
 	static Rect goes_with(const Rect &r, const Rect &from, const Rect &to); // `r`, as what it stands on goes from one place to another
 	// letting go of a selection of several, carried by one of them

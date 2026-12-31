@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1782.0 (2026-12-31, Stage 1782; what stands in the thing you hold is in your hand too)
+
+- `docs/TDD_1782_HELD_WITH_THE_HAND.md`. The game crashed when a vessel was picked up with another in it and the place of the one inside was
+  pressed with the right button (the user's play of "Cooling for a change"). What goes with the hand is never what the hand is over now;
+  a rack's own tubes neither.
+
 ## 0.1780.3 (2026-12-31, Stage 1778; every polygon drawn is one Godot can draw)
 
 - `docs/TDD_1778_POLYGONS_GODOT_DRAWS.md`. The user's play said "Invalid polygon data, triangulation failed": the outline of a tilted
