@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1757.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1767.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8498,7 +8498,7 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | carry a vessel over another vessel: the right button (Stage 738: or a press on the chips shown beside it) | the full menu as chips beside it: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
 | take a viewer's probe up from where it is (a click: in hand until the next press; or pressed and dragged: where the button is let go), Stage 42 | while it is carried it reads where it is, at every frame (a sweep of every nanometre first); let go on an item or a part, `probe` `on` it at that place of it; on the viewer's own screen, `on` the viewer; on the rest of the viewer, home; on the room, `probe` `at`; Escape puts it back where it was |
 | the readout's "probe home", the viewer chosen (Stage 42) | `probe` (back in its holder) |
-| the wheel or a pinch over the bench; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the view's "fit"; the view's "whole" (Stage 42; Stage 290) | the room's view (below): zoomed about the pointer, a quarter a notch, 1× to 16×; moved; the experiment's first view again; all of it again |
+| the wheel or a pinch over the bench; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the view's "fit"; the view's "whole" (Stage 42; Stage 290) | the room's view (below): zoomed about the pointer, a quarter a notch, from the level's grid (the farthest) to 16×; moved; Home and Ctrl/Cmd+0 the experiment's first view again, "fit" what is placed, close; all of it again |
 | carry an item onto a slot of the outbox | `submit` to that slot (§13.5) |
 | carry something off what it is on, or a burner from under a vessel | `detach` or `unheat`, then whatever the putting down means |
 | drag the slider beside a burner | `valve` |
@@ -8650,10 +8650,24 @@ does not move the cabinet; the cabinet with its trash and the outbox are the scr
 **An experiment begins at its first view** (Stage 290, the user's word): what is placed (every item on the bench, on,
 under or in another, a circuit's part, a tubing's path; the rectangle round their bodies as drawn) with a quarter of
 its size more on every side, centred and as large as the view shows it whole, no closer than 4× (by the bench's edge,
-as near its middle as the view allows); nothing placed, the bench's middle at 2×. Opening, choosing, resetting and
-loading an experiment, and the author's bench, begin there; a resume point keeps its own view. Home, Ctrl/Cmd+0 and
-the view's "fit" (in its top right corner, shown where the view is not the first) come back to it, the view's "whole"
-(shown while zoomed) to 1×; its scale beside them. What of the bench the view puts past its part of the screen
+as near its middle as the view allows); nothing placed, the bench's middle at 2× (the free lab: its grid whole, 2.52×). (Stage 1669, the user's word: "too far out") A puzzle opens at its **opening view**: the same box with a twentieth of its size more (not a quarter), within the room between the left and right booknotes, right of the goal strip and below the solved puzzle's "next" button with a label's height more, so no label stands under it, no closer than 4×. Opening, choosing, resetting and
+loading an experiment, and the author's bench, begin there; a resume point keeps its own view. Home and Ctrl/Cmd+0 come
+back to it, the view's "whole" (shown while zoomed) to 1×; its scale beside them. The view's "fit" (in its top right
+corner, shown where the view is not the fit already, the first view too) goes to what is placed, and the squares a lesson's
+step asks the hand to reach, a twentieth of its size more on every side (Stage 1669, the user, play note 4, 2026-12-27:
+"fit should be closer"), never wider than the grid. **The farthest zoom out is the level's grid** (Stage 1669, the user:
+"the farthest zoom should at most fit the entire grid on screen, no more than that"; the level's bounds are its grid,
+with its front shown, and what is placed past it, within the room): a floor on the view's SCALE, not on its place, one
+for the wheel, a zoom in from the whole room and the first view (a wide bench opens no wider than the grid shows).
+**A zoom in is exactly about the pointer, always**; the view may stand somewhat off the grid after one, as after a pan,
+and "fit" brings it home. **A zoom out is about the pointer too, and is pulled onto the grid** by the weight its scale
+gains (a smoothstep of the scale from twice the farthest to the farthest: of what is left to pull, the share the scale's
+step gains, so many small events and one large agree). The scale answers the wheel at once; the pull is OWED, added to
+what is owed already, and paid over the frames after by a smoothstep of a quarter second of the screen's clock (not the
+lab's: a recorded play gives the same view every frame), the same way "fit" goes home: no frame lurches. A pan or a
+zoom in drops what is owed at once (the hand wins; nothing drifts under it). At the farthest the view shows the grid and
+no more, centred on it where the room is larger, and a further notch out moves nothing. This is the one place the pointer's
+anchor gives way. The pan is otherwise the room's, as before (at the farthest there is nothing to pan to). What of the bench the view puts past its part of the screen
 (over the panels, the top bar) is not shown: not drawn, and not seen by the optical pass (§12.3), but what is in
 hand. A ray bent through the bench comes to the room's wall at any view (Stage 294, the user's word: the refraction
 bends the rays to the same background, as bright, whatever the zoom; the background does not change for being off the
@@ -9176,8 +9190,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   (Stage 1513) A slot goal's term asking for at least an amount (a species' g, count or moles; a volume; a weight) is
   measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
   60 %.
+- **A goal's share** (Stage 1758, `docs/TDD_1758_GOAL_SHARE.md`). One rule for every limit, no list of puzzles. A term that BEGAN outside what it asks (an `at_most` that starts over its limit) is progress: its way from the start to the limit. A term that began WITHIN what it asks has no way to go: met at the start, held, and when it breaks it reads 0 % (the card and the element tree say "0 %"; the row draws its percent from the way's first 1 %, so none stands there). **A broken upper limit on a solid** (a substance whose phase is solid in the kernel's table) lies there and is not gone yet: it has a way of its own, not 0 (a salt dissolving rises with it; the row is the weakest term's): its way is how much of what came in has gone (`(put - now) / (put - limit)`, `put` the total that came in, every rise of the reading adding to it, kept in the term with the last reading and saved), so the last grains of a dissolving salt read 99 % and a heap that just lies 0 %. The goal's share is its weakest term's way, a whole percent never 100 while the goal is open; a term with no way (a box, a piece of gear) counts 0 or 100. The row tells it as "NN %" to the right of its bar and box (the bar, the box and the word "lost" stand where they did), easing over 0.25 s (SM1). A bench that keeps what its goal's terms read (`card_values` false, or a hidden class of a secret bench) tells no percent. The card is a line a term, "name: at most 8 g, now 10 g", the unit once, the everyday name where data/names.json has one, no phase mark. No limit is told as a fault in words (a goal's red words were put aside: broken limits that are true for a while on a puzzle's only correct route told players they were wrong).
 - **The goal list** (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`; supersedes the strip's chips). Every game goal is a row of the list in the room's top-left corner:
-  22 px high, 2 apart, one column (24 a column), as wide as its widest label in the screen's font (never under 312 px; no label is cut), its #n, its label (`Goal::label`, at most 40 characters, else the name), a small bar (or a segment a term
+  22 px high, 2 apart, one column (24 a column), as wide as its widest label in the screen's font (never under 352 px, 40 of them the room for the percent; no label is cut), its #n, its label (`Goal::label`, at most 40 characters, else the name), a small bar (or a segment a term
   where counted), a tick box when met or a cross box when lost. The pointer on a row, over 0.15 s, brings a card with the goal's label, each term with its limit, what is there now (none on a secret bench, nor where `card_values` is false; a secret bench's card is the name and the state alone) and its state
   and lights the goal's vessel (a goal with an `item`) in orange; a double click on it eases the view to that vessel; a single click opens Storage at the goal's
   slot where it has one. The goals pill is not painted.
@@ -9197,7 +9212,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   term that reads Stage 1170's second label is the goals'). A quantity `"labelled"` whose measure is the words a label may
   be, `|` between them (`"acid|hydrochloric acid"`, none empty): 1 where the player's own label on the vessel is one of
   them, their case and the spaces round them aside, 0 where not or where there is none. A goal's slot says `is labelled
-  "acid"` (the first word), and with a vessel in it, the label it has now.
+  "acid"` (the first word), and with a vessel in it, the label it has now. (Stage 1760) On a secret bench that would be
+  the answer: a goal with such a term tells its name and its state alone, none of its terms, in its slot and on its
+  label's ring (puzzle 63a).
 - **A colour by name** (Stage 1223, `docs/TDD_1223_COLOUR_BY_NAME.md`; puzzle system 2, the puzzles' "colour by
   name"). A quantity `"colour"` whose measure is one of ISCC-NBS's 29 names, as the readout spells them (Stage 273:
   "blue", "purplish blue", "grey"): 1 where daylight through the vessel's liquid is named so, 0 where not, none without a
@@ -10073,7 +10090,7 @@ be edited): a level edited is another challenge (T-COM-1).
   goal is met at once, the bench is **solved**: a latch saved with the lab (`secret_solved`, not digested), and from
   then on every vessel tells all, as the lesson's first page. Not a rule the rules panel turns off.
   (Stage 1362, Playtest's finding) Every puzzle that asks the player to tell things apart is secret: 18, 27, 37, 38,
-  41, 44, 45 and 52 (`data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
+  41, 44, 45, 50 (Stage 1761), 52 and 63a (Stage 1760; `data/puzzles/`). A secret vessel's pH as told (Details, the element tree, the notebook's "+ pH"),
   with no instrument in it, is its answer told and is not shown (salt water reads a little lower than water); a pH
   meter's reading is the experiment, and stays (the inbox's split, put to the user under P16).
   (Stage 1402, Playtest's finding: 1362 left puzzle 18 unsolvable, its weights hidden with what the lumps are) What a
@@ -10086,7 +10103,8 @@ be edited): a level edited is another challenge (T-COM-1).
   screen tells, its walk-through the oracle (`test_secret_walkthroughs.cpp`).
   (Stage 1419, P16, the user's answer of 2026-12-25) Puzzles 37, 38 and 41 read by instrument (`"readings":
   "instruments"`): a cup's details give its pH meter's reading. 44 and 45, whose lesson is the dye, withhold pH
-  (`"instruments": {"ph": false}`): no pH is read or told on them.
+  (`"instruments": {"ph": false}`): no pH is read or told on them; nor on 50 (Stage 1761), where a meter would tell a
+  strong acid from a weak one and the rust is to.
   (Stage 1424, q1471/q1472, R-LESSON-2: weight and temperature shown freely, secret or not) `true` keeps contents,
   volume, ph, pressure and conductivity: a secret vessel tells its weight ("N g in it", by instrument too) and keeps its
   room, as puzzle 18's lumps do, so a density is a road (18's method: a measuring glass's rise) and never read off two

@@ -3,6 +3,8 @@
 stronger models as a strictly enforced gate/requirement, either Opus or Fable").
 
   review_gate.py run [--again]     # make review: HEAD reviewed by a run of its own, its record kept (0 pass, 1 block, 2 none made)
+                                   # --after-pass WHY: a third read after two passes in a row (Stage 1767)
+  review_gate.py long              # make review-long: the open branches past 8 reviews or 24 h since their first (Stage 1767)
   review_gate.py again PLACE[,PLACE] FILE:LINE COMMIT WHY  # make review-again: a refused place asked of the inbox once more (Stage 1703)
   review_gate.py check [BRANCH]    # whether BRANCH's (this one's) sign-off would be refused for its review, and why
   review_gate.py show [SHA] [--final]  # a review's findings (HEAD's); --final: the read of its final version
@@ -703,6 +705,159 @@ def finals():
     return 0
 
 
+# ---- (Stage 1767; audit 2026-12-30, decisions 1 and 2, the Judge's order, request 2043) a pass ends the rounds
+
+PASSES_MOST = 2          # passes in a row; a read more is bought with a reason alone
+LONG_REVIEWS, LONG_H, LONG_LAST_H = 8, 24.0, 48.0  # an open branch past either of the first two is put to the Judge; one not reviewed for the third is parked
+
+
+def same_stage(a, b):
+    """Whether the branches A and B are one stage's: the same name, or the same number in it."""
+    n = [re.search(r"\d+", x or "") for x in (a, b)]
+    return bool(a) and (a == b or bool(n[0] and n[1] and n[0][0] == n[1][0]))
+
+
+def reads_of(branch, tip):
+    """The stage's own reviews under TIP, rounds and reads of a final version, the newest first; one that cannot be read is none."""
+    out = []
+    for p in glob.glob(os.path.join(glob.escape(folder()), "*.json")) + glob.glob(os.path.join(glob.escape(folder()), "final", "*.json")):
+        if not re.fullmatch(r"[0-9a-f]{40}\.json", os.path.basename(p)):
+            continue
+        try:
+            rec = load(os.path.basename(p)[:-5], final=os.path.basename(os.path.dirname(p)) == "final")
+            if rec and same_stage(rec["branch"], branch) and under(rec["sha"], tip):
+                out.append(rec)
+        except Unknown:
+            continue
+    return sorted(out, key=lambda r: r["at"], reverse=True)
+
+
+def passed(rec):
+    return rec["verdict"] == "pass" and not blockers(rec)
+
+
+def papers_alone(since, sha, routing):
+    """Whether what SHA adds to the reviewed SINCE takes the lightest route: documents, records, a puzzle's words. Not told: no."""
+    try:
+        files = changed(since, sha)
+        return bool(files) and route_of(files, routing) == routing["order"][0]
+    except Unknown:
+        return False
+
+
+def passes(branch, tip, routing, texts, final=False):
+    """The stage's passes in a row back from TIP, the newest first. A block ends them; a read of the lightest route, one of documents
+    alone, and one that does not count (another model, another's instructions) are left out. Told as soon as there are PASSES_MOST;
+    FINAL: the reads of a final version alone, the first of them."""
+    out, all_ = [], reads_of(branch, tip)
+    for i, rec in enumerate(all_):
+        if len(out) >= (1 if final else PASSES_MOST):
+            break
+        if rec["route"] == routing["order"][0] or (final and passed(rec) and not rec.get("final")):
+            continue
+        older = next((r for r in all_[i + 1:] if r["sha"] != rec["sha"]), None)
+        if older and not rec.get("final") and papers_alone(older["sha"], rec["sha"], routing):
+            continue
+        if not passed(rec):
+            break
+        try:
+            if not sound(rec, routing, texts, final=bool(rec.get("final"))):
+                out.append(rec)
+        except Unknown:
+            continue
+    return out
+
+
+def enough(sha, branch, routing, texts, final=False):
+    """Why no more reviews of SHA are bought: its stage has passed PASSES_MOST times in a row, or (FINAL) its final version was read and
+    passed; "" where one may be. It refuses a run and no landing: the locks ask what they asked."""
+    got = passes(branch, sha, routing, texts, final)
+    if final:
+        if not got:
+            return ""
+        said = f"its final version was read and passed at {got[0]['sha'][:9]}: make ask"
+    elif len(got) < PASSES_MOST or papers_alone(got[0]["sha"], sha, routing):
+        return ""
+    else:
+        said = f"passed twice ({got[1]['sha'][:9]}, {got[0]['sha'][:9]}): make ask"
+    at = got[0]["sha"]
+    if at != sha:
+        said += (f" on {at[:9]}. What was committed after it has been read by nobody and cannot land with it: ask from a branch at the commit that "
+                 f"passed (git switch -c {branch or 'stage-N'}-b {at[:9]}) and leave the rest to a stage of its own")
+    return (f"{said}. Its majors not mended are answered 'left', and make ask names them. (WHY='...', {OVERRIDE_LEAST} letters at least, buys one read "
+            "more: a block's mend needs none, the Judge's word or a merge by hand does; the audit counts them)")
+
+
+def next_step(rec, branch, routing, texts):
+    """What a pass asks of the author, said once under it."""
+    majors = sum(f["severity"] == "major" for f in rec["findings"])
+    if not majors:
+        return "passed: make ask"
+    where = answers_path(rec["sha"], rec.get("final"))
+    if rec.get("final") or len(passes(branch, rec["sha"], routing, texts)) >= PASSES_MOST:
+        return f"passed, and no more reviews: answer its majors 'left', with why, in {where}, and make ask on this commit"
+    return ("passed: in ONE commit mend each major that a player can meet, that loses data or that weakens a test; the others may be 'left' with why "
+            f"({where}); then the gate and make review once more")
+
+
+def left_majors(branch, tip):
+    """[{file, line, text, how, sha}]: the majors that the stage's passes found and its author left. The last read's, not answered, are
+    left too: nothing was mended after it."""
+    out, seen, all_ = [], set(), [r for r in reads_of(branch, tip) if passed(r)]
+    last = {next((r["sha"] for r in all_ if bool(r.get("final")) == f), "") for f in (False, True)}
+    for rec in all_:
+        said = {(a.get("file"), a.get("line"), a.get("text")): a for a in answers(rec)}
+        for f in rec["findings"]:
+            k = (f["file"], f["line"], f["text"])
+            a = said.get(k, {})
+            if f["severity"] != "major" or k in seen or not (a.get("answer") == "left" or (not a.get("answer") and rec["sha"] in last)):
+                continue
+            seen.add(k)
+            out.append({"file": f["file"], "line": f["line"], "text": f["text"], "how": a.get("how") or "not answered", "sha": rec["sha"]})
+    return out
+
+
+def keep_left(entry):
+    """make ask: those of the request ENTRY, for it to name; each kept once in inbox/left_majors.tsv (branch, file, line, text, why, sha)."""
+    import inbox
+    if (entry.get("kind") or "signoff") != "signoff" or not live():
+        return []
+    rows, path = left_majors(entry.get("branch") or "", full(entry.get("head") or "")), os.path.join(inbox.root(), "left_majors.tsv")
+    plain = lambda x: re.sub(r"\s+", " ", str(x)).strip()
+    kept = {tuple(line.split("\t")[:4]) for line in open(path, encoding="utf-8").read().splitlines()} if os.path.exists(path) else set()
+    with open(path, "a", encoding="utf-8") as f:
+        for r in rows:
+            row = [plain(x) for x in (entry["branch"], r["file"], r["line"], r["text"], r["how"], r["sha"])]
+            if tuple(row[:4]) not in kept:
+                f.write("\t".join(row) + "\n")
+    return rows
+
+
+def long_ones(now=None):
+    """make review-long: each open branch (on origin, its stage not landed, read within LONG_LAST_H) past LONG_REVIEWS reviews or
+    LONG_H hours since its first."""
+    now, by = now or time.time(), {}
+    landed = set(re.findall(r"^Merge Stage (\d+)\b", git("log", "--first-parent", "--since=14.days", "--format=%s", MAIN), re.M))
+    try:
+        lines = open(os.path.join(folder(), "runs.jsonl"), encoding="utf-8").read().splitlines()
+    except OSError:
+        lines = []
+    for r in map(json.loads, lines):
+        by.setdefault(r.get("branch") or "", []).append(r)
+    out = []
+    for branch, runs in by.items():
+        tip = git("rev-parse", "-q", "--verify", f"refs/remotes/origin/{branch}", ok=(0, 1)) if branch else ""
+        reviews = [r for r in runs if r.get("verdict")]
+        n = re.search(r"\d+", branch)
+        if not tip or not reviews or (n and n[0] in landed) or under(tip, MAIN) or now - max(r["at"] for r in reviews) > LONG_LAST_H * 3600:
+            continue
+        hours = (now - min(r["at"] for r in reviews)) / 3600
+        if len(reviews) > LONG_REVIEWS or hours > LONG_H:
+            blocked = sum(r["verdict"] == "block" for r in reviews)
+            out.append((len(reviews), f"{branch}: {len(reviews)} reviews ({blocked} blocked), ${sum(r.get('cost_usd') or 0 for r in runs):.2f}, {hours:.0f} h since the first"))
+    return [said for _, said in sorted(out, reverse=True)]
+
+
 def unruled(branch, tip):
     """(Stage 1696) The places that judge less and that the inbox has not allowed, of BRANCH at TIP and of the stages it was reviewed
     on: why it may not land; "" where none."""
@@ -964,7 +1119,7 @@ def record_of(got, sha, branch, base, since, prompt, route_name, route, took):
             "cost_usd": got.get("total_cost_usd") or 0, "duration_s": round(took, 1), "at": time.time()}
 
 
-def once(sha, branch, since, before, routing, texts, version, whole, without_gate="", on="", final=""):
+def once(sha, branch, since, before, routing, texts, version, whole, without_gate="", on="", final="", after_pass=""):
     """One run of a reviewer on SHA, going on from SINCE where given (else WHOLE says why not): (its record, the judging places
     it could not tell of). FINAL: the route whose model reads the final version."""
     base = git("merge-base", MAIN, sha)
@@ -1000,7 +1155,7 @@ def once(sha, branch, since, before, routing, texts, version, whole, without_gat
                                                               "text": "The reviewer could not tell whether this judges less than before."} for i in unsure]
             spent(sha, branch, since, name, route, version, got, time.time() - t0, files=len(files), lines=lines,
                   whole="" if since else whole, judging=len(items), unsure=len(unsure), pending=len(less), author=os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
-                  **({"without_gate": without_gate} if without_gate else {}), **({"on": on} if on else {}), **({"final": True} if final else {}))
+                  **({"without_gate": without_gate} if without_gate else {}), **({"after_pass": after_pass} if after_pass else {}), **({"on": on} if on else {}), **({"final": True} if final else {}))
         except ValueError:
             raise Unknown(f"the run ended {r.returncode} with no answer: {(r.stderr or r.stdout).strip()[-300:]}")
         rec = record_of(got, sha, branch, base, since, (version, texts[version][0]), name, route, time.time() - t0)
@@ -1011,7 +1166,7 @@ def once(sha, branch, since, before, routing, texts, version, whole, without_gat
         shutil.rmtree(tree, ignore_errors=True)
 
 
-def by_main(again, without_gate=""):
+def by_main(again, without_gate="", after_pass=""):
     """(Stage 1621) make review by main's own tool, where this branch has another: its exit code; None where this one is main's.
     The instructions come from main, and a branch from before a rule would be told of it and not hold it."""
     mine, theirs = (git("rev-parse", "-q", "--verify", f"{rev}:tools/review_gate.py", ok=(0, 1)) for rev in ("HEAD", MAIN))
@@ -1023,7 +1178,8 @@ def by_main(again, without_gate=""):
         subprocess.run(["tar", "-xf", pack, "-C", d], check=True)
         print("review: by main's own tool, this branch's is another", flush=True)
         return subprocess.run([sys.executable, "-I", os.path.join(d, "tools", "review_gate.py"), "run", *(["--again"] if again else []),
-                               *(["--without-gate", without_gate] if without_gate else [])],
+                               *(["--without-gate", without_gate] if without_gate else []),
+                               *(["--after-pass", after_pass] if after_pass else [])],
                               cwd=REPO, env={**os.environ, "CHEM_REVIEW_REPO": REPO, **on_github()}).returncode
 
 
@@ -1036,13 +1192,13 @@ def on_github():
         return {}
 
 
-def run(again=False, without_gate=""):
+def run(again=False, without_gate="", after_pass=""):
     import review_rulings
     if git("status", "--porcelain", "--untracked-files=no"):
         print("review: the tree has changes not committed: a review is of a commit")
         return 2
     git("fetch", "-q", "origin", "main", ok=(0, 1, 128))
-    if (rc := by_main(again, without_gate)) is not None:
+    if (rc := by_main(again, without_gate, after_pass)) is not None:
         return rc
     sha, branch = full("HEAD"), git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1))
     rev = MAIN if live() else "HEAD"  # (before the gate itself is on main: this branch's own rules)
@@ -1062,7 +1218,7 @@ def run(again=False, without_gate=""):
         print("review: not yet, nothing spent:\n- " + "\n- ".join(f"{p['file']}:{p['line']} judges less, refused by the inbox: {p['ruled_why']}: put back what judged, {review_rulings.ELSEWHERE.format(p['n'])}" for p in refused))
         return 2
     if before and not why and not again and (lacks := final_lacks(sha)):
-        return run_final(sha, branch, before, lacks, routing, texts, version, without_gate)
+        return run_final(sha, branch, before, lacks, routing, texts, version, without_gate, after_pass)
     if before and not why and not again:
         print(f"review: {sha[:9]} is reviewed: {before['verdict']}" + "".join(
             f"\n- {p['file']}:{p['line']} waits for the inbox's ruling (request {p.get('request')})" for p, holds in stands if holds and p["ruling"] == "pending"))
@@ -1092,15 +1248,19 @@ def run(again=False, without_gate=""):
     if on and not changed(on, sha):
         print(f"review: the branch adds nothing to {on[:9]}")
         return 2
+    if (over := enough(sha, branch, routing, texts)) and len(after_pass.strip()) < OVERRIDE_LEAST:
+        print(f"review: none bought, nothing spent: {over}")
+        return 2
+    after_pass = after_pass.strip() if over else ""  # (kept where it bought one: the audit counts them)
     last = final_of(sha, routing) if routing.get("rounds") else None
     if early := not_ready(sha, (before, last if last and last.get("final") else None), without_gate):
         print("review: not yet, nothing spent:\n- " + "\n- ".join(early))
         return 2
     try:
-        rec, unsure = once(sha, branch, since, before, routing, texts, version, whole, without_gate, on)
+        rec, unsure = once(sha, branch, since, before, routing, texts, version, whole, without_gate, on, after_pass=after_pass)
         if unsure and since:  # (the inbox's rule: where nobody can tell whether a test judges less, the stage is read whole)
             whole = f"not told of {len(unsure)} places whether they judge less"
-            rec, _ = once(sha, branch, "", None, routing, texts, version, whole, without_gate, stands_on(sha, branch)[0])
+            rec, _ = once(sha, branch, "", None, routing, texts, version, whole, without_gate, stands_on(sha, branch)[0], after_pass=after_pass)
     except (Unknown, subprocess.TimeoutExpired, OSError) as e:
         print(f"review: none made: {str(e)[:400]}")
         return 2
@@ -1116,12 +1276,14 @@ def run(again=False, without_gate=""):
             print(f"!! review: it does not count: {why}")
         elif rec["verdict"] == "pass" and routing.get("rounds") and (lacks := final_lacks(sha)):
             print(f"review: its rounds have passed it, and {lacks}, once more, after what you mend of the findings below: that read is made once")
+        elif rec["verdict"] == "pass":
+            print(f"review: {next_step(rec, branch, routing, texts)}")
     except Unknown as e:
         print(f"!! review: it does not count: {e}")
     return shown(rec)
 
 
-def run_final(sha, branch, before, lacks, routing, texts, version, without_gate=""):
+def run_final(sha, branch, before, lacks, routing, texts, version, without_gate="", after_pass=""):
     """(Stage 1734) The read of the final version SHA, which the rounds' last review BEFORE has passed; LACKS: why it is owed. Whole; the
     mend of one that blocked goes on from it, as a round does. It is not told what the rounds found."""
     on = stood_on(before)
@@ -1133,6 +1295,10 @@ def run_final(sha, branch, before, lacks, routing, texts, version, without_gate=
     if last and last["sha"] == sha and last["verdict"] == "block":
         print("review: this very commit is blocked at its final read: mend it first")
         return shown(last)
+    if (over := "" if early else enough(sha, branch, routing, texts, final=True)) and len(after_pass.strip()) < OVERRIDE_LEAST:
+        print(f"review: none bought, nothing spent: {over}")
+        return 2
+    after_pass = after_pass.strip() if over else ""
     early += not_ready(sha, (before, last if last and last.get("final") else None), without_gate)
     if early:
         print("review: not yet, nothing spent:\n- " + "\n- ".join(early))
@@ -1141,9 +1307,9 @@ def run_final(sha, branch, before, lacks, routing, texts, version, without_gate=
         if last and last["verdict"] == "block" and last["sha"] != sha:
             whole = sound(last, routing, texts, 1, final=True) or whole_for(last["sha"], sha, routing)
             since = "" if whole else last["sha"]
-        rec, unsure = once(sha, branch, since, last if since else None, routing, texts, version, whole, without_gate, "" if since else on, name)
+        rec, unsure = once(sha, branch, since, last if since else None, routing, texts, version, whole, without_gate, "" if since else on, name, after_pass)
         if unsure and since:
-            rec, _ = once(sha, branch, "", None, routing, texts, version, f"not told of {len(unsure)} places whether they judge less", without_gate, on, name)
+            rec, _ = once(sha, branch, "", None, routing, texts, version, f"not told of {len(unsure)} places whether they judge less", without_gate, on, name, after_pass)
     except (Unknown, subprocess.TimeoutExpired, OSError) as e:
         print(f"review: none made: {str(e)[:400]}")
         return 2
@@ -1153,6 +1319,8 @@ def run_final(sha, branch, before, lacks, routing, texts, version, without_gate=
     try:
         if why := sound(rec, routing, texts, final=True):
             print(f"!! review: it does not count: {why}")
+        elif rec["verdict"] == "pass":
+            print(f"review: {next_step(rec, branch, routing, texts)}")
     except Unknown as e:
         print(f"!! review: it does not count: {e}")
     return shown(rec)
@@ -1201,7 +1369,7 @@ def judged(branch, entry, tip=None):
 def off_for_tests():
     """The self-tests of the tools that ask the lock (their stages and commits are made up): it asks nothing in this process.
     review_gate_test.py asks the real one through each of them."""
-    globals().update(lock=lambda *a, **k: "", brief=lambda e: "", refuses_ask=lambda *a: "")
+    globals().update(lock=lambda *a, **k: "", brief=lambda e: "", keep_left=lambda e: [], refuses_ask=lambda *a: "")
 
 
 def refuses_ask(cwd_env=None):
@@ -1222,7 +1390,11 @@ def main(argv):
         return review_gate_test.self_test()
     try:
         if argv[:1] == ["run"]:
-            return run("--again" in argv, argv[argv.index("--without-gate") + 1] if "--without-gate" in argv[:-1] else "")
+            given = lambda k: argv[argv.index(k) + 1] if k in argv[:-1] else ""
+            return run("--again" in argv, given("--without-gate"), given("--after-pass"))
+        if argv[:1] == ["long"]:
+            print("\n".join(long_ones()) or "review: no open branch is past its reviews or its day")
+            return 0
         if argv[:1] == ["finals"]:
             return finals()
         if argv[:1] == ["show"] and "--final" in argv:

@@ -873,7 +873,8 @@
 				"work_most": 1195708493
 			},
 			"owed": {
-				"why": "since Stage 1345 (carrying 773; listed for the inbox in its ask, 2026-12-27): step 14, the silver chloride tipped into the filter crucible on its suction flask, where 773's measured frit air is drawn through the drained cake (read from where the steps are, as alum's; not traced)",
+				"why": "since Stage 1345 (carrying 773; listed for the inbox in its ask, 2026-12-27): step 14, the silver chloride tipped into the filter crucible on its suction flask, where 773's measured frit air is drawn through the drained cake (read from where the steps are, as alum's; not traced); and since Stage 1752 (Watch mends it by 2027-01-05; the Judge, 2026-12-31): step 14's instructions, 1.960 G measured, known up to 1.964 G: work_most here is that less the 5 % owed_over adds",
+				"work_most": 1870500000,
 				"most_steps": 255,
 				"x100": {
 					"most_steps": 255,

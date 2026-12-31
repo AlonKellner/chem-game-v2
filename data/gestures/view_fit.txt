@@ -2,4 +2,6 @@ move <item:flask>
 wheel up 5
 move <view:fit>
 click
-says - button "fit"
+wait 1
+screen
+not button "fit"

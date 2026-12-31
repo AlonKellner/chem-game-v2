@@ -279,6 +279,9 @@ alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`. (Stage 1734, `docs/TDD_173
 2026-12-29: "Fable: C.") A science stage (`routing.json`) is read each round by Opus, and once by Fable, whole, on its final version:
 `make review` again after the rounds have passed. After Fable's pass only `docs/`, `CHANGELOG.md` and main merged may follow.
 `make review-show FINAL=1`: that read; `make review-finals`: what it found that the rounds had passed, by stage.
+(Stage 1767, `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`) After two passes in a row `make review` buys no third, nor a second final after one that passed, but for
+`WHY='...'`, kept for the audit; a block, or documents alone, need none. The majors left on a pass are named in the ask and kept in `inbox/left_majors.tsv`.
+`make review-long`: the open branches past 8 reviews or 24 h since their first.
 
 ## Sign-off: the inbox (Stage 599)
 
