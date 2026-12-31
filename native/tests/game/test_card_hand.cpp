@@ -247,6 +247,7 @@ struct Hand {
 // content as the cursor moves onto them"; "they can stay up and flicker while the cursor is above the vessel")
 TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place and size from the first frame it shows to the last; the pointer on its bar's top layer and then its bottom tells each, never back; passing over the vessel and off it, no flicker (Stage 779)") {
 	Hand hand("layers", "vessel_card");
+	hand.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	const std::string id = "beaker";
 	std::vector<Card> seen; // (each frame's card, from the first frame read)
 	std::vector<std::string> phase_of;

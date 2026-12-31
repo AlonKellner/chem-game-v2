@@ -1188,7 +1188,7 @@ TEST_CASE("hover outline: a vessel's card holds its layers bar alone: no name, r
 			}
 		}
 		CHECK_MESSAGE(name == facts, "facts " << facts << ": the card's name line " << name);
-		CHECK_MESSAGE(card_of(*ui, "beaker") == facts, "facts " << facts);
+		CHECK_MESSAGE(card_of(*ui, "beaker"), "the card stands in both, facts " << facts);
 		CHECK_MESSAGE(mL, "the bar's mL stands in both");
 	}
 }

@@ -802,6 +802,7 @@ TEST_CASE("booknotes: the pointer over a thing shows its card with nothing chose
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	const auto texts = [&]() {
 		const lab::DrawList &d = ui->draw();
@@ -883,6 +884,7 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/oil_and_water.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	ui->whole_view();
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"pour","from":"oil","to":"blue","ml":30})", why), why);
 	for (int k = 0; k < 60; ++k) {

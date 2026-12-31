@@ -40,10 +40,11 @@ void frames(lab::Ui &ui, int n) {
 	}
 }
 
-std::unique_ptr<lab::Ui> demo() {
+std::unique_ptr<lab::Ui> demo(bool facts = false) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(facts);
 	ui->whole_view();
 	frames(*ui, 5);
 	return ui;
@@ -156,7 +157,7 @@ TEST_CASE("hover card: from a card's body onto a neighbour it covers: the neighb
 			if (std::string(a) == b) {
 				continue;
 			}
-			std::unique_ptr<lab::Ui> ui = demo();
+			std::unique_ptr<lab::Ui> ui = demo(true);
 			float ax = 0.0f, ay = 0.0f, bx = 0.0f, by = 0.0f;
 			if (!reach::locate(*ui, std::string("item:") + a, ax, ay) || !reach::locate(*ui, std::string("item:") + b, bx, by)) {
 				continue;
