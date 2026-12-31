@@ -2646,6 +2646,13 @@ bool exactly_pure(const lab::ItemView &v) {
 		}
 		return sp;
 	};
+	double co2_mol = 0.0, water_g = 0.0; // (carbon dioxide with its ions is the air's up to 1e-4 mol per kg of water)
+	for (const lab::SubstanceView &s : v.contents) {
+		const std::string sp = bare(s.species);
+		co2_mol += !s.wall && s.phase != 'g' && (sp == "carbon_dioxide" || sp == "bicarbonate_ion" || sp == "carbonate_ion") ? std::max(0.0, s.mol) : 0.0;
+		water_g += !s.wall && s.phase != 'g' && sp == "water" ? std::max(0.0, s.g) : 0.0;
+	}
+	const bool co2_air = co2_mol <= 1e-4 * std::max(water_g, 1e-9) / 1000.0;
 	const lab::SubstanceView *top = nullptr;
 	for (const lab::SubstanceView &s : v.contents) {
 		if (!s.wall && s.phase != 'g' && (top == nullptr || s.g > top->g)) {
@@ -2657,7 +2664,7 @@ bool exactly_pure(const lab::ItemView &v) {
 	}
 	for (const lab::SubstanceView &s : v.contents) {
 		const std::string sp = bare(s.species);
-		const bool own = sp == "nitrogen" || sp == "oxygen" || sp == "argon" || sp == "carbon_dioxide" || sp == "hydrogen_ion" || sp == "hydroxide_ion" || sp == "bicarbonate_ion" || sp == "carbonate_ion";
+		const bool own = sp == "nitrogen" || sp == "oxygen" || sp == "argon" || sp == "hydrogen_ion" || sp == "hydroxide_ion" || ((sp == "carbon_dioxide" || sp == "bicarbonate_ion" || sp == "carbonate_ion") && co2_air);
 		if (!s.wall && s.phase != 'g' && &s != top && s.mol > 0.0 && !own) {
 			return false;
 		}
@@ -2737,6 +2744,7 @@ TEST_CASE("bar boundaries: a title is its share, its name and its formula; 100 %
 	};
 	CHECK(title(R"({"water": {"g": 400}})") == "100 % water H2O");
 	CHECK(title(R"({"water": {"g": 400}, "carbon_dioxide_aq": {"mol": 1.0e-6}})") == "100 % water H2O"); // (the room's own gas is not another substance)
+	CHECK(title(R"({"water": {"g": 250}, "carbon_dioxide_aq": {"mol": 0.05}})") == "99.8 % water H2O"); // (fizzy water: above 1e-4 mol per kg the gas is a substance; the bottle keeps what its headspace lets it, so 0.0075 mol reads 99.9 %)
 	CHECK(title(R"({"water": {"g": 91}, "sodium_chloride_aq": {"g": 9}})") == "91 % water H2O");
 	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 4}})") == "96 % water H2O");
 	CHECK_MESSAGE(title(R"({"water": {"g": 400}, "sodium_chloride_aq": {"mol": 0.02}})").rfind("99.7 % water", 0) == 0, title(R"({"water": {"g": 400}, "sodium_chloride_aq": {"mol": 0.02}})"));

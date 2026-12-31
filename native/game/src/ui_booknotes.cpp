@@ -812,9 +812,20 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 		}
 		return sp;
 	};
-	// (what the room's air puts in water, and water's own ions: not another substance)
+	// (what the room's air puts in water, and water's own ions: not another substance. Carbon dioxide with its bicarbonate and carbonate
+	// ions is the air's only up to 1e-4 mol per kg of water, main's limit; above it, fizzy water, it is a substance)
+	double co2_mol = 0.0, water_g = 0.0;
+	for (const SubstanceView &s : in) {
+		const std::string sp = bare(s.species);
+		co2_mol += sp == "carbon_dioxide" || sp == "bicarbonate_ion" || sp == "carbonate_ion" ? std::max(0.0, s.mol) : 0.0;
+		water_g += sp == "water" ? std::max(0.0, s.g) : 0.0;
+	}
+	const bool co2_air = co2_mol <= 1e-4 * std::max(water_g, 1e-9) / 1000.0;
 	const auto air_own = [&](const std::string &sp) {
-		return sp == "nitrogen" || sp == "oxygen" || sp == "argon" || sp == "carbon_dioxide" || sp == "hydrogen_ion" || sp == "hydroxide_ion" || sp == "bicarbonate_ion" || sp == "carbonate_ion";
+		if (sp == "carbon_dioxide" || sp == "bicarbonate_ion" || sp == "carbonate_ion") {
+			return co2_air;
+		}
+		return sp == "nitrogen" || sp == "oxygen" || sp == "argon" || sp == "hydrogen_ion" || sp == "hydroxide_ion";
 	};
 	// the entries that weigh: each undissolved species on its own, water on its own, and what is dissolved in it (a salt's ions together)
 	// as the one unit made_label names, where it does; else each species of it alone
