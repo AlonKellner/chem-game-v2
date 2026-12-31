@@ -104,7 +104,10 @@
    "id": "one_cup_short",
    "text": "6a101cc978951c02",
    "bench": "026d277c68deb06b",
-   "says": "same"
+   "says": "differs",
+   "differs": "three cups of 100 mL are written; three beakers of 250 mL stand there",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
   },
   "2a": {
    "id": "carry_safely",
@@ -343,7 +346,9 @@
    "id": "acid_or_water",
    "text": "2ff3bfb1d0a12807",
    "bench": "017064db02d61ecf",
-   "says": "same"
+   "says": "differs",
+   "differs": "a pipette stands on the bench, which the Bench text does not name",
+   "allowed": "the text's own table of the user's round 3, 2026-12-25: \"The pipette; the meter allowed\""
   },
   "38": {
    "id": "acid_water_base",
@@ -583,7 +588,10 @@
    "id": "ammonia_keeps_copper",
    "text": "12176b9515346536",
    "bench": "1679883f7625a8a5",
-   "says": "same"
+   "says": "differs",
+   "differs": "the hood and the gear are written; the bench has neither: it waits on the fume hood, the gear goes in with Puzzle's others by 2027-01-05",
+   "owner": "Judge",
+   "until": "2027-01-02"
   },
   "73": {
    "id": "blue_no_acid",
@@ -604,13 +612,19 @@
    "id": "not_that_one",
    "text": "afa04e60d9c136d5",
    "bench": "5193800084f3dcbf",
-   "says": "same"
+   "says": "differs",
+   "differs": "magnesium's label \"like iron in acid\" is written; the bench has no such label",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
   },
   "76": {
    "id": "three_metals",
    "text": "66ee6ae836327b07",
    "bench": "ba8f2dea79af61fd",
-   "says": "same"
+   "says": "differs",
+   "differs": "no burner is written; a burner stands there",
+   "owner": "Puzzle",
+   "until": "2027-01-05"
   },
   "77": {
    "id": "copper_round",
