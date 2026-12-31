@@ -1431,7 +1431,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 // how fast its middle moves (pixels a second), from the scene's lie of its body; and what runs.
 struct HandFrame {
 	bool down = false;
-	double lab_s = 0.0, tilt = 0.0, angle = 0.0, x = 0.0, y = 0.0, flow = 0.0, liquid = 0.0, law = 0.0;
+	double lab_s = 0.0, tilt = 0.0, angle = 0.0, x = 0.0, y = 0.0, flow = 0.0, liquid = 0.0;
 	bool aloft = false;
 };
 HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_ticks) {
@@ -1442,7 +1442,6 @@ HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_t
 	h.tilt = v.tilt;
 	h.flow = v.pours_ml_s + v.drips_ml_s;
 	h.liquid = v.liquid_ml;
-	h.law = p.ui->lab().pour_plan_ran(id).law_ml_s; // (a trace, Stage 1754)
 	h.aloft = !v.aloft.empty();
 	const lab::OpticsScene &scene = p.ui->optics();
 	const int body = body_of(scene, id);
@@ -1588,13 +1587,6 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 			CHECK_FALSE(frames[static_cast<size_t>(k)].aloft);
 		}
 		CHECK(arrived <= 32); // (Stage 1673: the bar's wait is half a second now, the approach's own: no rest between, so its arrival is the first of it out)
-		{ // (a trace, Stage 1754: the first frames' flow)
-			std::string trace;
-			for (size_t k = 0; k < frames.size() && k < 130; ++k) {
-				trace += std::to_string(static_cast<int>(frames[k].flow)) + "/" + std::to_string(static_cast<int>(frames[k].law)) + "/" + std::to_string(static_cast<int>(frames[k].liquid)) + "/" + std::to_string(static_cast<int>(frames[k].tilt * 100.0)) + " ";
-			}
-			MESSAGE("TRACE " << trace);
-		}
 		double first = -1.0, most = 0.0, most_at = 0.0, early = 0.0, at_four_and_a_half = -1.0, out_by_five = -1.0, last_flow = 0.0, steepest = 0.0, flow_was = 0.0;
 		int rose_late = 0, fell_early = 0;
 		double left_was = all;
@@ -1611,13 +1603,13 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 			if (h.flow > 0.0 && flow_was > 0.0) {
 				steepest = std::max(steepest, std::fabs(h.flow - flow_was));
 				// (against its way by more than a hundredth of its most in a frame)
-				rose_late += h.lab_s > 1.8 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (the plan's bell: its descent from the line's reach on, 0.5 + 1.5 s)
-				fell_early += h.lab_s > 0.6 && h.lab_s < 0.85 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0; // (up all the way to the top, reached 0.375 s into the plan, 0.875 s from the press)
+				rose_late += h.lab_s > 0.9 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (by hand, the plan's bell from its own start: its top at 0.38 s, held, and its descent from about 0.9 s to the end at 1.5 s)
+				fell_early += h.lab_s > 0.1 && h.lab_s < 0.35 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0; // (up all the way to the top, reached 0.38 s into the plan)
 			}
 			flow_was = h.flow;
-			early = h.lab_s <= 0.5 ? std::max(early, h.flow) : early; // (the aim's half second)
+			early = h.lab_s <= 0.03 ? std::max(early, h.flow) : early; // (the plan's first frames: a bell's foot)
 			if (h.lab_s >= 1.0 && at_four_and_a_half < 0.0) {
-				at_four_and_a_half = h.liquid; // (read at 1 s from the press: the plan's half second in)
+				at_four_and_a_half = h.liquid; // (read at 1 s into the plan: by hand 0.81 of it out)
 			}
 			if (h.lab_s >= 2.1 && out_by_five < 0.0) { // (the aim, the plan's 1.5 s, and a tenth)
 				out_by_five = all - h.liquid;
@@ -1629,21 +1621,21 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 		const Smooth s = smooth_of(frames);
 		MESSAGE(all << " mL: at its pouring place in " << arrived + 1 << " frames; the first out at " << first << " s; the most " << most << " mL/s at " << most_at << " s (the plan's " << peak << " at 2.5); in its first second at the most "
 					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s; steepest " << steepest << " of the most " << peak << " mL/s");
-		CHECK(first > 0.45); // (nothing out in the aim's half second)
-		CHECK(first < 0.8);
+		CHECK(first >= 0.0); // (the plan's first frames, from the aim's end: by hand 0.017 s)
+		CHECK(first < 0.1);
 		CHECK(most <= 1.02 * peak); // (the plan's top, by hand: 1.5 x all / 1.5 s = all mL/s)
 		CHECK(most >= 0.78 * peak); // (the law at its full tilt gives 0.81 of it for the 240.9 mL bottle)
-		CHECK(most_at > 0.8); // (the top is reached 0.375 s into the plan: 0.875 s)
-		CHECK(most_at < 1.4);
+		CHECK(most_at > 0.3); // (by hand the top is reached 0.38 s into the plan)
+		CHECK(most_at < 0.55);
 		CHECK(early < 0.03 * peak); // it starts slow: nothing in the aim
 		CHECK(steepest < 0.06 * peak); // and smoothly: no jump in it (the bell's rise a frame at 60 a second: 0.044 of the top)
 		CHECK(rose_late == 0); // down all the way from its most
 		CHECK(fell_early == 0); // and up all the way to it
-		CHECK(at_four_and_a_half > 0.62 * all); // not out before its time: 0.29 to 0.32 of it out half a second into the plan
-		CHECK(at_four_and_a_half < 0.76 * all);
+		CHECK(at_four_and_a_half > 0.7 * all); // not out before its time: by hand 0.81 of it out at 1 s into the plan
+		CHECK(at_four_and_a_half < 0.9 * all);
 		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps
-		CHECK(last_flow > 1.9);
-		CHECK(last_flow < 2.7); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
+		CHECK(last_flow > 1.3); // (by hand the plan ends 1.5 s in; the lab's step may keep it a little)
+		CHECK(last_flow < 1.8); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were

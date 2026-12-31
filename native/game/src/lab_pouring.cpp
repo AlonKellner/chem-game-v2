@@ -3909,7 +3909,7 @@ auto Lab::Impl::film_holds(const Item &x, double runs_ml_s) const -> bool {
 Lab::PlanRan Lab::pour_plan_ran(const std::string &id) const {
 	for (const Item &item : impl_->items) {
 		if (item.id == id) {
-			return PlanRan{ item.planned_m3 * 1e6, item.forced_m3 * 1e6, item.law_last_ml_s };
+			return PlanRan{ item.planned_m3 * 1e6, item.forced_m3 * 1e6, item.law_last_ml_s, item.over_last_ml_s };
 		}
 	}
 	return PlanRan{};
@@ -3991,7 +3991,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.head_cm = mixture > 0.0 ? plain.head : 0.0;
 		if (plain.head > 0.0 && mixture > 0.0 && lets_go(plain.head)) {
 			const double over = std::max(mixture - plain.lip_holds, 0.0);
-			p.law_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / sim->step_seconds());
+			p.over_ml_s = over / sim->step_seconds();
+			p.law_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), p.over_ml_s);
 			p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s, over / sim->step_seconds()) : p.law_ml_s; // (Stage 1754: the plan's flow, no more than stands over the lip)
 			p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6;
 			carries(); // (Stage 316: the slice it takes from the top)
@@ -4023,7 +4024,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		if (sediment > 0.0) { // (Stage 1167: its bed's pores keep theirs)
 			over = std::min(over, std::max(wet - bed_keeps_m3(x) * 1e6, 0.0));
 		}
-		p.law_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
+		p.over_ml_s = over / sim->step_seconds();
+		p.law_ml_s = std::min(contents::over_brim(brim, p.turn, head), p.over_ml_s);
 		p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s, over / sim->step_seconds()) : p.law_ml_s;
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)
@@ -4229,6 +4231,7 @@ auto Lab::Impl::set_pours() -> void {
 			lands = aired(x, out, from, x.pours_into);
 			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does
 			x.law_last_ml_s = p.law_ml_s;
+			x.over_last_ml_s = p.over_ml_s;
 			if (x.plan_ml_s >= 0.0) { // (Stage 1754) what the plan ran past what the law gave at this tilt, counted
 				x.planned_m3 += p.runs_ml_s * 1e-6 * sim->step_seconds();
 				x.forced_m3 += std::max(p.runs_ml_s - p.law_ml_s, 0.0) * 1e-6 * sim->step_seconds();
