@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1793.0 (2026-12-31, Stage 1793; cool the water first, then add the grains)
+
+- "Where a crystal starts": the hints and the explanation say that the cup is cooled before the saltpetre goes in, for warm
+  water dissolves the grains. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
 ## 0.1791.0 (2026-12-31, Stage 1791; the hints say what to stir)
 
 - "Cooling for a change": the second hint says still water grows crystals slowly, the third to stir the cup and not the bath.
