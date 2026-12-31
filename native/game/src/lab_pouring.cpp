@@ -3985,7 +3985,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		}
 		// (Stage 1754) a hand's pour is told the line: a step moves at most what is above it, however long the step, so that none goes beyond
 		if (x.plan_keep_m3 >= 0.0 && p.liquid > 0.0) {
-			const double most = std::max(liquid_m3(x) - x.plan_keep_m3, 0.0) / sim->step_seconds();
+			const double most = std::max(liquid_m3(x) - x.plan_keep_m3 - x.owed_m3, 0.0) / sim->step_seconds(); // (what a drop in the making is owed is still in the vessel: it leaves with the drop)
 			if (p.liquid > most) {
 				p.runs_ml_s *= most / p.liquid;
 				p.liquid = most;
