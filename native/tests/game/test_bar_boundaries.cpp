@@ -926,7 +926,7 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	p.reach(850.0f, 700.0f, 0.1, 0.1); // [1754: parked 0.7 s: past the 0.5 s the target sets in, the pour is at empty; Judge 2026-12-31]
 	const float col = 854.0f; // (the new press's bar: its layers' column)
 	// (halfway up the one layer's slot: the bar's two slots, the layer and the air, are 150 px each, from the foot at 686)
-	const float aim = 686.0f - 75.0f;
+	const float aim = 686.0f - 135.0f; // (nine tenths of the layer's slot: above what is still in after 0.7 s at the foot)
 	p.reach(col + 11.0f, aim, 0.5, 0.3);
 	const double at_aim = held_by(*p.ui, "beaker");
 	for (int k = 0; k < 60 * 20; ++k) {
