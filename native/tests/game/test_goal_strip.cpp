@@ -366,8 +366,8 @@ TEST_CASE("goal strip: a player's zoom, pan or grab ends a double click's easing
 	frames(*ui, 30);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("goals:warm", x, y));
-	for (const char *how : { "zoom", "pan" }) {
-		ui->zoom(960.0f, 540.0f, 1.0f); // away from the vessel, so the double click has somewhere to go
+	for (const char *how : { "zoom", "zoom out", "pan" }) {
+		ui->zoom(960.0f, 540.0f, std::string(how) == "zoom out" ? 4.0f : 1.0f); // (a zoom out from well above the grid's floor has no pull to pay) away from the vessel, so the double click has somewhere to go
 		frames(*ui, 40);
 		ui->pan(400.0f, 0.0f);
 		frames(*ui, 40);
@@ -384,7 +384,9 @@ TEST_CASE("goal strip: a player's zoom, pan or grab ends a double click's easing
 		frames(*ui, 3);
 		REQUIRE_MESSAGE(!(ui->view() == moving), how << ": the double click's ease did not start (nothing to cancel)");
 		if (std::string(how) == "zoom") {
-			ui->zoom(960.0f, 540.0f, 0.5f);
+			ui->zoom(960.0f, 540.0f, 1.3f); // (Stage 1669: a zoom in; a zoom out is pulled onto the grid over a quarter second, an ease of its own)
+		} else if (std::string(how) == "zoom out") {
+			ui->zoom(960.0f, 540.0f, 0.8f); // (held by main: a zoom out above the grid's floor ends the ease too)
 		} else {
 			ui->pan(30.0f, 0.0f);
 		}

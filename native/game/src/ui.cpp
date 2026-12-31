@@ -689,9 +689,9 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	impl->refresh();
 	if (!resumed) {
 		impl->show_as_made(); // (Stage 302)
-		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
+		impl->vw = impl->opening_view(); // (Stage 290) what is placed, in view from the first frame
 	}
-	impl->sound_opening = impl->default_view().scale; // (Stage 978) the ears at ears_m at its opening view (a resumed one's too)
+	impl->sound_opening = impl->opening_view().scale; // (Stage 978) the ears at ears_m at its opening view (a resumed one's too)
 	if (!told.empty()) {
 		impl->message = told;
 	}
@@ -1348,7 +1348,7 @@ void Ui::frame(double seconds) {
 	}
 	// (Stage 586) the last batch still with the thread, nothing on the screen moving by itself: this frame's time is that
 	// batch's, and nothing waits (isopycnic's step outlasts a frame: every other frame waited some 10 ms for it)
-	if (m.unwaited && m.threaded && m.in_flight && !m.alongside.on && !m.replaying && !m.side_by && m.lab && !m.shown_scene && !m.paused && m.clock_speed() == m.owed_speed && seconds > 0.0 && m.kept_s + seconds <= Impl::KEPT_MOST_S && m.at_rest() && !m.batch_done()) {
+	if (m.unwaited && m.threaded && m.in_flight && !m.alongside.on && !m.replaying && !m.side_by && m.lab && !m.shown_scene && !m.paused && m.clock_speed() == m.owed_speed && seconds > 0.0 && m.kept_s + seconds <= Impl::KEPT_MOST_S && m.at_rest() && !m.batch_done() && !m.view_owed.any()) { // (Stage 1669: a view that is owed is paid by a frame that runs, not kept)
 		m.keep_frame(seconds);
 		return;
 	}
@@ -1489,6 +1489,7 @@ void Ui::frame(double seconds) {
 			}
 			m.frame_threaded(owed, longest, asked, seconds);
 			m.clock += seconds;
+			m.view_owed_pay(); // (Stage 1669) what the view owes is paid here too: the Godot host's frames all come this way
 			if (!m.in_flight) {
 				m.refresh();
 				m.follow();
@@ -1604,6 +1605,7 @@ void Ui::frame(double seconds) {
 		m.achieved = 0.0;
 	}
 	m.clock += seconds > 0.0 ? seconds : 0.0;
+	m.view_owed_pay(); // (Stage 1669) the screen's clock, not the lab's
 	m.refresh();
 	m.follow();
 	m.framed(seconds, cut); // (Stage 200)
@@ -2614,7 +2616,21 @@ void Ui::zoom(float x, float y, float factor) {
 	if (!(factor > 0.0f) || !std::isfinite(factor) || !m.room_at(x, y)) {
 		return; // (over a panel, the screen's own: not the room's)
 	}
-	m.set_view(view_zoomed(m.vw, Impl::VIEW_ROOM, x, y, factor));
+	// (Stage 1669) the scale answers the wheel; a zoom out's pull onto the grid is owed and paid over the frames after, a zoom in
+	// (or a pan) drops what is owed: the hand wins
+	ViewOwed owed = factor < 1.0f ? m.view_owed : ViewOwed{};
+	if (owed.ds != 0.0f) {
+		owed = ViewOwed{}; // (a "fit" still gliding is the wheel's to answer: its scale and its place both; a pull has no scale owed)
+	}
+	View pull = view_owed_left(owed); // (in: what is owed already; out: what this zoom adds)
+	const View zoomed = view_zoomed(m.vw, Impl::VIEW_ROOM, x, y, factor, m.view_limit(), &pull);
+	m.set_view(zoomed);
+	if (factor < 1.0f) {
+		m.view_owed = owed;
+		if (pull.x != 0.0f || pull.y != 0.0f) {
+			view_owe(m.view_owed, pull, m.screen_ms());
+		}
+	}
 }
 
 void Ui::pan(float dx, float dy) {
@@ -2666,7 +2682,7 @@ void Ui::pan(float dx, float dy) {
 		dy /= Impl::SIDE_SCALE;
 	}
 	if (std::isfinite(dx) && std::isfinite(dy)) {
-		m.set_view(view_panned(m.vw, Impl::VIEW_ROOM, dx, dy));
+		m.set_view(view_panned_limited(m.vw, Impl::VIEW_ROOM, dx, dy, m.view_limit()));
 	}
 }
 
@@ -2676,7 +2692,7 @@ void Ui::reset_view() {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->recorded("o", {}); // (Stage 200)
-	impl_->set_view(impl_->default_view()); // (Stage 290: what is placed, fitted; the room whole is whole_view's)
+	impl_->set_view(impl_->opening_view()); // (Stage 1669: a puzzle's is the fit; Stage 290: what is placed, fitted; the room whole is whole_view's)
 }
 
 void Ui::whole_view() {

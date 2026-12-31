@@ -1766,7 +1766,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		button(view_rect(), "whole", false, 15); // back to all of the bench (Stage 42)
 	}
 	if (fit_button_shown()) {
-		button(fit_rect(), "fit", false, 15); // back to the experiment's first view
+		button(fit_rect(), "fit", false, 15); // to what is placed, close (Stage 1669: fit_view)
 	}
 	paint_shadow(); // (Stage 300) a pair's toggle, in the room's other corner
 	if (view_button_shown() || fit_button_shown()) {

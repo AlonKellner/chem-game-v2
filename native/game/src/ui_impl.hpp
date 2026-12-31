@@ -223,6 +223,7 @@ constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 // extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
 // it is painted over the card, as a floating card is
 constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
+constexpr float NEXT_LABEL_CLEAR = 24.0f; // (Stage 1669: what a vessel's label rises over its top, kept under the opening view's room)
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
 constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
@@ -1211,13 +1212,23 @@ struct Ui::Impl {
 	// load; clock_ms stays the machine's, for what a frame's work costs (the steps' budget, the probes' rays)
 	double screen_ms() const { return clock * 1000.0; }
 	bool view_moving() const { return screen_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
-	void set_view(const View &v);
+	void set_view(const View &v, bool keep_owed = false); // (Stage 1669: a view set by a hand drops what is owed)
+	ViewOwed view_owed; // (Stage 1669) what the view still owes: a zoom out's pull onto the grid, the way to "fit"
+	void view_owed_pay(); // paid by the screen's clock, a frame at a time
 	// (Stage 290, the user's word) what is placed in the room (every item on the bench, on, under or in another, a
 	// circuit's part; every tubing's path), the layout's rectangle round their bodies as drawn; none where nothing is
 	std::optional<Rect> placed_bounds() const;
 	// an experiment's first view: what is placed, fitted (FIT_MARGIN, no closer than FIT_MOST), or the bench's middle at
-	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
+	// EMPTY_SCALE; Home's and Ctrl/Cmd+0's (Stage 1669: no wider than the level's grid shows; the top bar's "fit" is fit_view's)
 	View default_view() const;
+	// (Stage 1669, the user, play note 4, 2026-12-27: "fit should be closer") the top bar's "fit": what is placed, a twentieth of
+	// its size more on every side (FIT_CLOSE), no closer than FIT_MOST, never wider than the level's bounds; the opening view when nothing is placed
+	View fit_view() const;
+	std::optional<Rect> fit_box() const; // (what a fit takes in: what is placed, and the squares a lesson's step asks the hand to reach)
+	View opening_view() const; // (Stage 1669, the user, 2026-12-29) a puzzle's opening: the fit, in the room the screen's panels leave; Home's too
+	// (Stage 1669, the user, play note 4, 2026-12-27) the level's bounds: the bench's grid with its front's BENCH_SHOWN px,
+	// and what is placed past it; the farthest zoom out shows no more than this, whole
+	ViewRoom view_limit() const;
 	void reveal(const std::string &name); // (Stage 290: ui_a11y.cpp) the keys' focus brought into the view
 	int item_shown_at(float x, float y) const { // (Stage 290) the item a press at the screen's point takes (item_at's: the layout's)
 		to_layout(x, y);
@@ -4309,12 +4320,12 @@ struct Ui::Impl {
 	void paint_gear(int k);
 	bool gear_press(float x, float y);
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
-	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
+	// zoomed (Stage 42: the top bar's), "fit" (Stage 1669: the view fit closer, fit_view) where the view is not it
 	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
 	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
-	bool fit_button_shown() const { return vw != default_view(); }
+	bool fit_button_shown() const { const View f = fit_view(); return std::fabs(vw.scale - f.scale) > 0.001f || std::fabs(vw.x - f.x) > 0.01f || std::fabs(vw.y - f.y) > 0.01f; } // (Stage 1669: whenever the view is not the fit already)
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")

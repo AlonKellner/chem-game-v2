@@ -281,6 +281,26 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1767.0 (2026-12-31, Stage 1767; a pass ends the review's rounds)
+
+- `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`. Tooling alone. After two passes in a row `make review` buys no third read of a stage, and no second read of its
+  final version after one that passed, but for a reason, which is kept. The locks are as they were: nothing lands unread. `make ask` names the majors that were
+  found on a pass and left. `make review-long` tells the open branches past 8 reviews or a day since their first. gravimetric's step 14 is
+  owed 1.964 G instructions until 2027-01-05 (Stage 1752's; the Judge).
+
+## 0.1763.3 (2026-12-27, Stage 1669; fit closer, and no zoom out past the grid)
+
+- `docs/TDD_1669_FIT_CLOSER.md` (the user, play note 4, 2026-12-27). The top bar's `fit` fits what is placed, and a lesson step's
+  squares, with a twentieth of its size on each side (`fit_view`, `FIT_CLOSE`; the first view keeps its quarter), never wider than
+  the grid, and is shown whenever the view is not the fit already (the first view too). The farthest zoom out is the level's
+  grid (`view_least`, `Impl::view_limit`): one floor for the wheel, a zoom in from the whole room and the first view of a wide
+  bench; a zoom in is exactly about the pointer, a zoom out is about it too and pulled onto the grid near the farthest, the
+  pull owed and paid over a quarter second of the screen's clock (the fit button goes home the same way); a pan or a zoom
+  in drops it (GAME_SPEC §13.1); the pan is the room's as before. The way from a vessel under the tap to its fill bar is the bar's
+  (`tap_stand_frame`): a hand going straight from a small vessel to its bar keeps it.
+  Puzzles 1, 5 and 26 open in the Godot host at their fit (1.71x, 4x, 1.82x where main opened at 1.26x, 4x, 1.34x), read frame by frame
+  and shown in stills; a puzzle opened after the view was changed in another opens at its own fit (a case).
+
 ## 0.1763.2 (2026-12-30, Stage 1761; three puzzles of thin and strong acids)
 
 - **Three puzzles of acids** (`docs/TDD_1761_THREE_ACID_PUZZLES.md`; walk-throughs 46, 47 and 50): Ten times thinner (a step of pH is ten times
