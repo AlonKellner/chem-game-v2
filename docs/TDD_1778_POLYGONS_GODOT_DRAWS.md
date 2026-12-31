@@ -51,6 +51,12 @@ passes on base: drawable: DL1 fires on a polygon that crosses itself and on a sl
 
 passes on base: drawable: of a turned span cut by the view at random places, every piece drawn can be cut into triangles, and what is not drawn is under an eighth of a pixel a corner (Stage 1778): it holds the bound, which base does not have
 
+## Every experiment, every frame
+
+`chem_tool smooth ID --dry` over the 109 experiments: 643,179 frames, 5,057,193 polygons, none refused (run 52959267603; three of the plays
+draw no polygon). It ran with the first limit, 0.25 px² a piece; the final one draws fewer pieces and no others. No other painter makes
+the fault there.
+
 ## Not claimed
 
 The user's own frame was not caught: the log had no points. The error is the same, and this painter makes it in an ordinary pour near
