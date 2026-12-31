@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1767; a pass ends the review's rounds)
-
-- `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`. Tooling alone. After two passes in a row `make review` buys no third read of a stage, and no second read of its
-  final version after one that passed, but for a reason, which is kept. The locks are as they were: nothing lands unread. `make ask` names the majors that were
-  found on a pass and left. `make review-long` tells the open branches past 8 reviews or a day since their first. gravimetric's step 14 is
-  owed 1.964 G instructions until 2027-01-05 (Stage 1752's; the Judge).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -283,6 +276,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1767.0 (2026-12-31, Stage 1767; a pass ends the review's rounds)
+
+- `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`. Tooling alone. After two passes in a row `make review` buys no third read of a stage, and no second read of its
+  final version after one that passed, but for a reason, which is kept. The locks are as they were: nothing lands unread. `make ask` names the majors that were
+  found on a pass and left. `make review-long` tells the open branches past 8 reviews or a day since their first. gravimetric's step 14 is
+  owed 1.964 G instructions until 2027-01-05 (Stage 1752's; the Judge).
 
 ## 0.1763.3 (2026-12-27, Stage 1669; fit closer, and no zoom out past the grid)
 
