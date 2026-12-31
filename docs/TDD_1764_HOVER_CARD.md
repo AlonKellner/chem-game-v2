@@ -25,12 +25,11 @@ The Judge's four points (approved) are the rules below. The wait was main's 0.2 
 | `balloon.10` (step 15 of the demo lesson) | 15 frames | 33 | the balloon's card after the hand rests |
 | `booknotes.18..22` (focus card readings; burner knobs; layers on a card's bar; the vessel's card back after leaving) | 15 frames each (9 places) | 33 in eight; the pointer low on the same vessel's liquid, its card already up, stays 15 (Judge) | each card's text once the pointer rests |
 | `booknotes` (keys' burner card, Stage 1749) | 20 frames after `focus()` | 20 (a key shows its card at once, rule 5) | the knob pressed before the hover's wait |
-| `card_hand.1` | pause 0.5 s | 0.7 s; two waypoints round the neighbour, the way back over the vessel in 0.5 s (a hand off both card and vessel is the 0.2 s grace); rule 4 now watched by `hover card: from a card's body onto a neighbour it covers` | the card steady, no flicker |
-| `dropper.11` | none (card at once on main's 0.2 s) | `wait 0.6` after the move | the card's reading at the mark |
+| `card_hand.1` | pause 0.5 s | 0.7 s; two waypoints round the neighbour, the way back 0.9 s in all (main's calm pace: along the card's top, down its edge nearest the vessel, across where card and vessel stand side by side; the card holds); rule 4 now watched by `hover card: from a card's body onto a neighbour it covers` | the card steady, no flicker |
+| `dropper.11` / `dropper.664` (one test: HandPlayer `move` ends 4 frames after arriving; a person then waits) | the answer to `move` (card at once on main's 0.2 s) | `move`, then `wait 0.6` | the dropper's reading at the mark; ruling wanted in the ask, `move` unchanged; the by-hand help and GAME_SPEC "By hand" now say a card needs a rest |
 | `hover_outline.4` | 20 frames | 33 | a chosen vessel keeps its full outline with a card up |
 | `puzzle_next_1670.15` | 30 frames | 36 | the next puzzle's name card |
 | `reference_body.14` | 15 frames | 33 | the reference tab's card |
-| `dropper.664` (HandPlayer `move` ends 4 frames after arriving; a person then waits) | the answer to `move` | `move` then `wait 0.6` | the dropper's reading; ruled on, not mended: a hand moves, then waits |
 | `ui.4` (Stage 22, nothing of the lab over the optical pass) | the pointer left where it was | the first pass with the pointer off the bench; a second with it left on the beaker, its ring on it | nothing else crosses what stands, before the card's rest |
 
 ## Fail-first
@@ -46,6 +45,7 @@ passes on base: hover outline: a chosen vessel keeps its full outline with the p
 passes on base: puzzle next: on a zoomed view a vessel carried over its place is dropped where the pointer is, not at the raw screen point (Stage 1670): main's test with a longer wait or the pointer moved off; it guards what it did, and passes on main as here
 passes on base: reference body: the tab covers the room: a burner card's knob and the tree's items under it are not the room's (Stage 1649): main's test with a longer wait or the pointer moved off; it guards what it did, and passes on main as here
 passes on base: ui: nothing of the lab is drawn over the optical pass: on the bench only names, outlines and highlights cross what stands there (Stage 22): main's test with a longer wait or the pointer moved off; it guards what it did, and passes on main as here
+passes on base: dropper: at a person's pace: standing at its mark by instruments, its readout gives its spread "(+-0.10)" and no class (Stage 1664): main's test with a longer wait; it guards what it did, and passes on main as here
 
 ## Open (named, not built)
 Rule 4 asked that a card be placed so it covers no neighbour where there is room. Not built: the bench's cards (about 570 px wide) cover a neighbour on the tightest shipped benches whichever side they stand; the controls exception above is what keeps them reachable. The Judge to say whether a placement stage is wanted.

@@ -276,8 +276,14 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 	hand.glide(placed.x + placed.w - 24.0f, placed.y + 30.0f, 0.6, 10.0f); // (a corner of the card's text over no neighbour: where one lies under the card it wins the pointer, Stage 1764)
 	hand.pause(0.4);
 	phase = "back over the vessel";
-	hand.glide(vx, placed.y + 24.0f, 0.2); // (along the card's top, over no neighbour, then down onto the vessel: a hand off the card and off the vessel is a card's grace, 0.2 s, Stage 1764)
-	hand.glide(vx, vy + 10.0f, 0.3, 20.0f, 12.0f);
+	// a person who has read the card goes calmly back, 0.8 s in all (main's pace): along the card, over no neighbour, to the
+	// edge nearest the vessel, then across at the height where card and vessel stand side by side, so the hand is off both
+	// only for the gap itself (Stage 1764)
+	const float edge_x = vx < placed.x ? placed.x + 10.0f : placed.x + placed.w - 10.0f;
+	const float across_y = std::min(std::max(vy + 10.0f, placed.y + 30.0f), placed.y + placed.h - 30.0f);
+	hand.glide(edge_x, placed.y + 24.0f, 0.4); // (along the card's top: no neighbour lies under it there)
+	hand.glide(edge_x, across_y, 0.2); // (down the edge nearest the vessel)
+	hand.glide(vx, vy + 10.0f, 0.3, 20.0f, 12.0f); // (across, where card and vessel stand side by side)
 	hand.pause(0.3);
 	phase = "up the vessel and off its top";
 	const size_t up_from = seen.size();

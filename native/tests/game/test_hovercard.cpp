@@ -221,5 +221,5 @@ TEST_CASE("hover card: a card is left with the pointer still moving over the emp
 		ui->frame(1.0 / 60.0);
 		gone_at = card_of(*ui, "beaker") ? gone_at : f;
 	}
-	CHECK_MESSAGE((gone_at > 0 && gone_at <= 20), "the card went at frame " << gone_at << " of a hand moving off");
+	CHECK_MESSAGE((gone_at > 0 && gone_at <= 14), "the card went at frame " << gone_at << " of a hand moving off");
 }
