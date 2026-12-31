@@ -498,7 +498,15 @@ TEST_CASE("drops: at a person's pace each drop is heard once, as it is seen to l
 		if (!heard.empty() && !seen.empty() && heard.back() < seen.back() && seen.back() >= frames - 2) {
 			seen.pop_back(); // (the last lands as the test ends)
 		}
-		MESSAGE(r.what << ": " << seen.size() << " drops seen to land, " << heard.size() << " heard, from frame " << from);
+		std::ostringstream told;
+		for (const int k : seen) {
+			told << " s" << k;
+		}
+		for (const int k : heard) {
+			told << " h" << k << "(" << loud[static_cast<size_t>(k) - 1] << ">" << loud[static_cast<size_t>(k)] << ")";
+		}
+		MESSAGE(told.str());
+		MESSAGE(std::string(r.what) << ": " << seen.size() << " drops seen to land, " << heard.size() << " heard, from frame " << from);
 		CHECK(seen.size() >= 2);
 		CHECK(heard.size() == seen.size());
 		for (size_t i = 0; i < std::min(heard.size(), seen.size()); ++i) {

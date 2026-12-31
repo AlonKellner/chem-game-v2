@@ -560,6 +560,10 @@ double Ui::volume() const {
 	return impl_->pref_volume;
 }
 
+uint64_t Ui::drops_heard() const {
+	return impl_->mixer.drops_made();
+}
+
 bool Ui::muted() const {
 	return impl_->pref_mute;
 }

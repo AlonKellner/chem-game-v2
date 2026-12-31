@@ -12,6 +12,7 @@
 #include <array>
 #include <functional>
 #include <cmath>
+#include <fstream>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -1586,4 +1587,73 @@ TEST_CASE("sound: a drop rings once, when it lands and not before, by its own sp
 	m.set_scene(Scene{{fizzing(0.0)}, {}, {}, {}});
 	render(m, 4.0);
 	CHECK(m.drops_made() == 0);
+}
+
+TEST_CASE("sound: at a person's pace the sound lands each drop in the frame the lab does, one for one: a pipette over a beaker, a burette, a lip, at 1x and at 2x (Stage 1796)") {
+	struct Row {
+		std::string what, bench, from;
+		std::vector<std::string> steps;
+	};
+	const Row rows[] = {
+		{ "a pipette", "data/puzzles/hold_salt.json", "pipette", { R"({"do": "fill", "item": "pipette", "from": "cup_1"})", R"({"do": "attach", "item": "pipette", "to": "cup_2"})" } },
+		{ "a burette", "data/benches/titration.json", "burette", { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})", R"({"do": "pour", "from": "base", "to": "burette", "ml": 40})", R"({"do": "attach", "item": "burette", "to": "flask"})", R"({"do": "cap", "item": "burette", "to": 0.02})" } },
+		{ "a lip", "data/benches/demo.json", "acid", { R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 30})", R"({"do": "hold", "item": "acid", "over": "beaker"})" } },
+	};
+	for (const Row &r : rows) {
+		for (const double speed : { 1.0, 2.0 }) {
+			const std::string what = r.what + " at " + std::to_string(speed);
+			CAPTURE(what);
+			std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + r.bench);
+			std::ostringstream text;
+			text << in.rdbuf();
+			std::string why;
+			auto ui = lab::Ui::open(text.str(), why);
+			REQUIRE_MESSAGE(ui != nullptr, why);
+			const auto from = [&]() -> lab::ItemView {
+				for (const lab::ItemView &v : ui->lab().view().items) {
+					if (v.id == r.from) {
+						return v;
+					}
+				}
+				return {};
+			};
+			for (const std::string &s : r.steps) {
+				REQUIRE_MESSAGE(ui->lab().command(s, why), why);
+			}
+			for (double rate = 0.6; r.from == "acid" && rate < 1.0; rate += 0.001) { // (turned until its lip lets go)
+				REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate) + "}", why), why);
+				ui->frame(1.0 / 60.0);
+				if (from().drips_ml_s > 0.0 || from().pours_ml_s > 0.0) {
+					break;
+				}
+			}
+			if (speed > 1.0) {
+				ui->key(lab::Ui::KeyText, ']'); // (the clock's key: 2x)
+			}
+			std::vector<float> out(2 * 800);
+			std::vector<int64_t> lands; // each drop the lab has in the air, once: when it lands on the clock
+			std::vector<uint64_t> heard; // by each frame, how many the sound has landed
+			std::vector<int64_t> clock;
+			for (int k = 0; k < 480; ++k) {
+				ui->frame(1.0 / 60.0);
+				ui->sound(out.data(), 800, RATE);
+				heard.push_back(ui->drops_heard());
+				clock.push_back(ui->lab().view().ticks);
+				for (const lab::ItemView::Aloft &a : from().aloft) {
+					const int64_t at = clock.back() + std::llround((a.falls_s - a.began_s) * 6.0e7);
+					if (a.drop && std::none_of(lands.begin(), lands.end(), [&](int64_t l) { return std::llabs(l - at) < 1000; })) {
+						lands.push_back(at);
+					}
+				}
+			}
+			const auto down = [&](size_t k) { return static_cast<uint64_t>(std::count_if(lands.begin(), lands.end(), [&](int64_t l) { return l <= clock[k]; })); };
+			MESSAGE(what << ": " << down(479) << " drops landed, " << heard.back() << " heard");
+			CHECK(down(479) >= 2);
+			int off = 0;
+			for (size_t k = 1; k + 1 < heard.size(); ++k) { // (never before the frame before it is down in, nor after the one after)
+				off += heard[k] < down(k - 1) || heard[k] > down(k + 1) ? 1 : 0;
+			}
+			CHECK(off == 0);
+		}
+	}
 }
