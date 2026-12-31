@@ -2159,7 +2159,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
 			const Lab::PlanRan ran = seen().pour_plan_ran(v->id);
-			pour_flow_now = plan_flow(held, lab_seconds, tilt >= 0.999 ? ran.law_ml_s : 0.0, ran.over_ml_s);
+			pour_flow_now = plan_flow(held, lab_seconds, tilt >= 0.999 ? ran.law_ml_s : 0.0);
 			const double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt);
 			aim_tilt = want >= 0.0 ? want : 1.0; // (a flow past what 150 degrees gives: the full tilt, the rest the lab's to move over)
 			if (ramp_s <= 0.0) {
