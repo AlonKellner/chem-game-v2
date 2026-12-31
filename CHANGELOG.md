@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1778; every polygon drawn is one Godot can draw)
+
+- `docs/TDD_1778_POLYGONS_GODOT_DRAWS.md`. The user's play said "Invalid polygon data, triangulation failed": the outline of a tilted
+  vessel, cut by the view's edge, could leave a sliver of a pixel's fraction that Godot refuses. Such a sliver is no longer drawn, and
+  every polygon of every frame is held to Godot's own rule (DL1).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
