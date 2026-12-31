@@ -3814,7 +3814,10 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		// (its law at another tilt: the item as it is but for its tilt, its lip let go)
 		Item turned = item;
 		turned.runs = true;
+		int asked = 0; // (Stage 1754: tilts asked, each a table of the vessel's volumes: at most MOST_ASKED a frame)
+		constexpr int MOST_ASKED = 5; // (two asks a frame, and the pour's four steps own: sixteen)
 		const auto runs_at = [&](double tilt) {
+			++asked;
 			turned.tilt = tilt;
 			turned.plan_ml_s = turned.plan_keep_m3 = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
@@ -3837,6 +3840,9 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 				hi_known = true;
 				for (;;) { // down until it lets no more run
 					const double at = hi - step;
+					if (asked >= MOST_ASKED) { // (Stage 1754: the rest next frame; the tilt stands where it was)
+						return near;
+					}
 					if (!(at > 0.0)) {
 						break;
 					}
@@ -3857,6 +3863,9 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 				lo_known = true;
 				for (;;) { // up until it lets more run
 					const double at = lo + step;
+					if (asked >= MOST_ASKED) { // (Stage 1754: the rest next frame; the tilt stands where it was)
+						return near;
+					}
 					if (!(at < 1.0)) {
 						break;
 					}
@@ -3881,6 +3890,13 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		}
 		int kept = 0; // which end was kept last: -1 the low, +1 the high
 		for (int i = 0; i < 80 && hi - lo > TILT_WITHIN; ++i) {
+			if (asked >= MOST_ASKED && !(lo_known && f_lo < 0.0 && f_hi > 0.0)) {
+				return near > 0.0 && near < 1.0 ? near : hi; // (no two ends built to cross between: where it stood)
+			}
+			if (asked >= MOST_ASKED) {
+				// (Stage 1754, the user's pace: tables a frame are capped, the rest next frame; the tilt now stands where the two nearest built ones put it)
+				return std::clamp((lo * f_hi - hi * f_lo) / (f_hi - f_lo), lo, hi);
+			}
 			double mid = 0.5 * (lo + hi);
 			if (lo_known && f_lo < 0.0) {
 				const double cut = (lo * f_hi - hi * f_lo) / (f_hi - f_lo);
