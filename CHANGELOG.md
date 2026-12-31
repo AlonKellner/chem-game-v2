@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1781; every vessel goal's label is seen)
-
-- `docs/TDD_1781_GOAL_LABELS_SEEN.md`. A goal label is placed clear of the checklist and the help card: over its own vessel's mouth, else its short
-  form (the tab) there or beside it, never over another's mouth, and a balloon wears one. four_clear_cups showed two of five goals with no label; a check (GL1) now holds all
-  80 opening views to it.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1786.1 (2026-12-31, Stage 1781; every vessel goal's label is seen)
+
+- `docs/TDD_1781_GOAL_LABELS_SEEN.md`. A goal label is placed clear of the checklist and the help card: over its own vessel's mouth, else its short
+  form (the tab) there or beside it, never over another's mouth, and a balloon wears one. four_clear_cups showed two of five goals with no label; a check (GL1) now holds all
+  80 opening views to it.
 
 ## 0.1786.0 (2026-12-31, Stage 1786; no review before landing, and every changed test line ruled on)
 
