@@ -1647,7 +1647,18 @@ TEST_CASE("sound: at a person's pace the sound lands each drop in the frame the 
 				}
 			}
 			const auto down = [&](size_t k) { return static_cast<uint64_t>(std::count_if(lands.begin(), lands.end(), [&](int64_t l) { return l <= clock[k]; })); };
-			MESSAGE(what << ": " << down(479) << " drops landed, " << heard.back() << " heard");
+			// each drop's gap: the frame the sound lands it in less the frame the lab does
+			int late = 0, early = 0;
+			for (uint64_t n = 1; n <= std::min(down(479), heard.back()); ++n) {
+				size_t is_down = 0, is_heard = 0;
+				for (; down(is_down) < n; ++is_down) {
+				}
+				for (; heard[is_heard] < n; ++is_heard) {
+				}
+				late = std::max(late, static_cast<int>(is_heard) - static_cast<int>(is_down));
+				early = std::max(early, static_cast<int>(is_down) - static_cast<int>(is_heard));
+			}
+			MESSAGE(what << ": " << down(479) << " drops landed, " << heard.back() << " heard; at most " << late << " frames late, " << early << " early");
 			CHECK(down(479) >= 2);
 			int off = 0;
 			for (size_t k = 1; k + 1 < heard.size(); ++k) { // (never before the frame before it is down in, nor after the one after)

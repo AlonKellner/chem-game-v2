@@ -501,6 +501,12 @@ TEST_CASE("drops: at a person's pace each drop is heard once, as it is seen to l
 			seen.pop_back(); // (the last lands as the test ends)
 		}
 		MESSAGE(std::string(r.what) << ": " << seen.size() << " drops seen to land, " << heard.size() << " heard, from frame " << from);
+		int late = 0, early = 0;
+		for (size_t i = 0; i < std::min(heard.size(), seen.size()); ++i) {
+			late = std::max(late, heard[i] - seen[i]);
+			early = std::max(early, seen[i] - heard[i]);
+		}
+		MESSAGE(std::string(r.what) << ": out of the speakers at most " << late << " frames late, " << early << " early");
 		CHECK(seen.size() >= 2);
 		CHECK(heard.size() == seen.size());
 		for (size_t i = 0; i < std::min(heard.size(), seen.size()); ++i) {
