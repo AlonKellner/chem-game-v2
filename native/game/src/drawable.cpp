@@ -90,7 +90,7 @@ bool cut_is_drawn(const float *xy, int n) {
 		const double bx = static_cast<double>(xy[2 * k + 2]) - xy[0], by = static_cast<double>(xy[2 * k + 3]) - xy[1];
 		area += 0.5 * (ax * by - ay * bx);
 	}
-	return n >= 3 && std::fabs(area) >= CUT_LEAST_PX2;
+	return n >= 3 && std::fabs(area) >= CUT_LEAST_PX2 * n;
 }
 
 std::string check_DL1(const DrawList &list) {

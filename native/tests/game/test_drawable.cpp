@@ -61,6 +61,11 @@ TEST_CASE("drawable: DL1 fires on a polygon that crosses itself and on a sliver 
 	const std::vector<float> sliver = { 1501.14722f, 1040.0f, 1501.21545f, 1039.83606f, 1501.60913f, 1040.0f };
 	CHECK_FALSE(lab::check_DL1(one_polygon(sliver)).empty());
 	CHECK_FALSE(lab::cut_is_drawn(sliver.data(), 3));
+	// pieces a play drew before the mend: a beaker tilted over another, its outline cut by the view's foot (the next case, place 3, frame 3)
+	for (const std::vector<float> &played : { std::vector<float>{ 1100.9102f, 1079.9012f, 1102.0675f, 1080.0f, 1100.9017f, 1080.0f }, std::vector<float>{ 1145.6976f, 1079.9685f, 1146.6976f, 1079.9746f, 1146.6975f, 1080.0f, 1145.6974f, 1080.0f } }) {
+		CHECK_FALSE(lab::check_DL1(one_polygon(played)).empty());
+		CHECK_FALSE(lab::cut_is_drawn(played.data(), static_cast<int>(played.size() / 2)));
+	}
 	std::vector<float> near_origin = sliver; // (the same piece at the screen's corner is cut well: it is the rounding)
 	for (size_t k = 0; k < near_origin.size(); k += 2) {
 		near_origin[k] -= 1501.0f;
@@ -114,7 +119,7 @@ TEST_CASE("drawable: a beaker tilted over another, its outline cut by the view's
 	CHECK_MESSAGE(refused == 0, first);
 }
 
-TEST_CASE("drawable: of a turned span cut by the view at random places, every piece drawn can be cut into triangles, and what is not drawn is under a quarter of a pixel (Stage 1778)") {
+TEST_CASE("drawable: of a turned span cut by the view at random places, every piece drawn can be cut into triangles, and what is not drawn is under an eighth of a pixel a corner (Stage 1778)") {
 	// the outline's own arithmetic (Ui::Impl::paint_focus_outline): a span one pixel high, turned about a lip, cut by the view's four sides
 	uint64_t seed = 1778;
 	const auto next = [&seed](float from, float to) {
@@ -164,7 +169,7 @@ TEST_CASE("drawable: of a turned span cut by the view at random places, every pi
 			++small;
 		}
 	}
-	MESSAGE(cut << " pieces cut by the view, " << small << " not drawn (under " << lab::CUT_LEAST_PX2 << " px2), " << would << " that Godot would refuse, " << refused << " of them drawn");
+	MESSAGE(cut << " pieces cut by the view, " << small << " not drawn (under " << lab::CUT_LEAST_PX2 << " px2 a corner), " << would << " that Godot would refuse, " << refused << " of them drawn");
 	CHECK(cut > 10000);
 	CHECK(would > 0); // (the fault is there to be found)
 	CHECK(refused == 0);

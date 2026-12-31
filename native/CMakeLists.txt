@@ -528,6 +528,11 @@ add_custom_command(
 # whatever links it, itself or through chem_capi (whose own archive does not take them).
 add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_BALLOON_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
+# (Stage 1778, GAME_SPEC §18 DL1) Godot's rule for a polygon, to the last bit: its areas summed as Godot's own build sums them, a product
+# rounded before it is added (fused, 7,069 of 300,000 pieces were answered otherwise)
+if(NOT MSVC)
+    set_source_files_properties(game/src/drawable.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+endif()
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
 # are not), so a sampler's call trees name the source's functions. A tree of its own (native/build-prof): never a
