@@ -4293,14 +4293,20 @@ struct Ui::Impl {
 	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
 	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
 	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
-	// (Stage 1754, the exception Judge named, until the solids stage: 2026-12-31) a hand's pour of a vessel with no liquid in it, only powder, keeps the pace
+	// (Stage 1754, the exception Judge named, until the solids stage: 2026-12-31) a hand's pour of a vessel with solid in it, once no liquid is leaving it (and the plan is over), keeps the pace
 	// Stage 1673 gave it (2x the lab's clock): the plan is of liquid, and 1.5 s is the liquid's; a dry pour poured at that pace on main, and is not to take longer
 	double dry_pace() const {
 		if (!pouring || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 			return 1.0;
 		}
 		const ItemView &it = view.items[static_cast<size_t>(drag)];
-		return it.liquid_ml <= 0.0 && it.solid_ml > 0.0 ? 2.0 : 1.0;
+		if (it.solid_ml <= 0.0) {
+			return 1.0;
+		}
+		// (no liquid at all in it, or the plan over and none of it leaving any more: while liquid flows the clock is 1x, the user's rule of 2026-12-30)
+		const bool plan_over = hand == Hand::Pours && plan_t0 >= 0.0 && pour_since - plan_t0 >= PLAN_S;
+		const bool leaving = it.pours_ml_s + it.drips_ml_s > 0.0 || !it.aloft.empty();
+		return it.liquid_ml <= 0.0 || (plan_over && !leaving) ? 2.0 : 1.0;
 	}
 	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * dry_pace() : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
