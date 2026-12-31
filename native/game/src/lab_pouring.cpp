@@ -3909,7 +3909,7 @@ auto Lab::Impl::film_holds(const Item &x, double runs_ml_s) const -> bool {
 Lab::PlanRan Lab::pour_plan_ran(const std::string &id) const {
 	for (const Item &item : impl_->items) {
 		if (item.id == id) {
-			return PlanRan{ item.planned_m3 * 1e6, item.forced_m3 * 1e6, item.law_last_ml_s, item.over_last_ml_s };
+			return PlanRan{ item.planned_m3 * 1e6, item.forced_m3 * 1e6, item.law_last_ml_s, item.owed_m3 * 1e6 };
 		}
 	}
 	return PlanRan{};
@@ -4239,7 +4239,6 @@ auto Lab::Impl::set_pours() -> void {
 			lands = aired(x, out, from, x.pours_into);
 			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does
 			x.law_last_ml_s = p.law_ml_s;
-			x.over_last_ml_s = p.over_ml_s;
 			if (x.plan_ml_s >= 0.0) { // (Stage 1754) what the plan ran past what the law gave at this tilt, counted
 				x.planned_m3 += p.runs_ml_s * 1e-6 * sim->step_seconds();
 				x.forced_m3 += std::max(p.runs_ml_s - p.law_ml_s, 0.0) * 1e-6 * sim->step_seconds();

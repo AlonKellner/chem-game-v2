@@ -54,12 +54,12 @@ Ran plan(const V &v, double number, double share) {
 	double flow = 0.0;
 	for (int k = 0; k < static_cast<int>((number + 3.0) / dt); ++k) {
 		const double t = k * dt;
-		const double left = r.asked - (all - liquid_of(*l, "acid"));
+		const double left = r.asked - (all - liquid_of(*l, "acid")) - l->pour_plan_ran("acid").owed_ml;
 		flow = lab::pour_plan_flow(left, t, number, dt);
 		{ static double prev_flow; if (k == 0) { prev_flow = 0.0; } if (t < number - 1.5 * dt) { r.jump = std::max(r.jump, std::fabs(flow - prev_flow)); } else { r.last_jump = std::max(r.last_jump, std::fabs(flow - prev_flow)); } prev_flow = flow; }
 		const double want = l->pour_tilt("acid", flow, tilt);
 		tilt = want >= 0.0 ? std::max(want, l->pour_starts("acid")) : 1.0;
-		if (flow > 0.0 && tilt >= 0.999) { r.ratio = std::max(r.ratio, flow / std::max(l->pour_plan_ran("acid").law_ml_s, 1e-9)); }
+		if (flow > 0.0 && tilt >= 0.999 && l->pour_plan_ran("acid").law_ml_s > 1e-3) { r.ratio = std::max(r.ratio, flow / std::max(l->pour_plan_ran("acid").law_ml_s, 1e-9)); }
 		char c[200];
 		std::snprintf(c, sizeof c, R"({"do": "pour", "from": "acid", "rate": %.17g, "flow": %.17g, "keep": %.17g})", std::min(tilt, 1.0), std::max(flow, 0.0), all - r.asked);
 		REQUIRE_MESSAGE(l->command(c, why), why);

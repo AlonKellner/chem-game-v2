@@ -1448,7 +1448,6 @@ struct HandFrame {
 	bool down = false;
 	double lab_s = 0.0, tilt = 0.0, angle = 0.0, x = 0.0, y = 0.0, flow = 0.0, liquid = 0.0;
 	bool aloft = false;
-	double law = 0.0, over = 0.0;
 };
 HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_ticks) {
 	HandFrame h;
@@ -1459,8 +1458,6 @@ HandFrame hand_frame(Player &p, const std::string &id, bool down, int64_t from_t
 	h.flow = v.pours_ml_s + v.drips_ml_s;
 	h.liquid = v.liquid_ml;
 	h.aloft = !v.aloft.empty();
-	h.law = p.ui->lab().pour_plan_ran(id).law_ml_s;
-	h.over = p.ui->lab().pour_plan_ran(id).over_ml_s;
 	const lab::OpticsScene &scene = p.ui->optics();
 	const int body = body_of(scene, id);
 	if (body >= 0) {

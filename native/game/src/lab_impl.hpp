@@ -552,7 +552,7 @@ struct Item : Air {
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
 	// (Stage 1754, GAME_SPEC §13 A pour's plan) a hand's pour whose flow is the plan's: the mL a second the frame's command gave (below 0:
 	// the lip's own law); what ran over what the law gave at the tilt it was at, and what ran in all, while it was (m^3; not saved)
-	double plan_ml_s = -1.0, plan_keep_m3 = -1.0, forced_m3 = 0.0, planned_m3 = 0.0, law_last_ml_s = 0.0, over_last_ml_s = 0.0;	bool stirred = false;
+	double plan_ml_s = -1.0, plan_keep_m3 = -1.0, forced_m3 = 0.0, planned_m3 = 0.0, law_last_ml_s = 0.0;	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
 	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
 	// for (worked out again when the vessel holds something else; saved with the rest, so a lab loaded goes on
