@@ -126,6 +126,16 @@ const std::vector<Balance> &balances() {
 	return data().balances;
 }
 
+const Balance *finest_balance(double load_g) {
+	const Balance *best = nullptr;
+	for (const Balance &b : data().balances) {
+		if (load_g <= b.capacity_g && (best == nullptr || b.readability_g < best->readability_g)) {
+			best = &b;
+		}
+	}
+	return best;
+}
+
 const Balance *balance(std::string_view name) {
 	for (const Balance &b : data().balances) {
 		if (b.name == name) {

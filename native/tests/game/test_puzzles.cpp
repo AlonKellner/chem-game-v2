@@ -269,6 +269,8 @@ TEST_CASE("puzzles: a beaker pressed and carried at a person's pace, held down, 
 			}
 		};
 		frames(10);
+		ui->whole_view(); // (Stage 1669: the puzzle opens at its fit, close on the things; the free square is looked for on the bench whole)
+		frames(40);
 		lab::hand::Point at{ 960.0f, 1000.0f };
 		uint32_t nth = 0;
 		const auto go = [&](float x, float y, bool down) {

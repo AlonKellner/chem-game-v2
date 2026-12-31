@@ -3,6 +3,8 @@
 // goals handed in) a bench's handed-in game goals on the HUD: a chip each, stacked in the room's top-left corner, its
 // target sign, its name, its way (a bar, or counted by terms where the bench keeps what a term reads, or a box) and its
 // state in words. A press opens Storage at its slot: Storage stays the one road a thing is handed in by.
+#include <cstring>
+#include "lab/names.hpp"
 #include "ui_impl.hpp"
 
 #include <algorithm>
@@ -29,8 +31,9 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 	return out;
 }
 
-constexpr uint32_t TRACK = 0x3a4048ffu, STEEL = 0x8fa6bdffu, SIGN_BLUE = 0x8fb8e0ffu, TICK_BOX = 0x1a8a3affu;
-constexpr float ROW_TEXT_X = 42.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 70.0f; // the row's words start 42 px in; its bar and box take the last 70
+constexpr uint32_t LOOK_BLUE = 0x1f6ba5ffu, LOOK_GREEN = 0x1d8a3affu, LOOK_RED = 0xc0262cffu, LOOK_ORANGE = 0xe8832aff, LOOK_INK = 0x1e1e1effu, LOOK_TRACK = 0xd9e5f0ffu;
+constexpr uint32_t SIGN_BLUE = 0x8fb8e0ffu;
+constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW_TAB = 40.0f; // the words start 48 px in (the tab, 40, and 8); the tail (the percent, "done" or "lost") takes the last 64
 
 } // namespace
 
@@ -94,6 +97,60 @@ auto Ui::Impl::goal_chip_w() const -> float {
 	return std::max(GOAL_CHIP_W, std::ceil(ROW_TEXT_X + most + ROW_TAIL));
 }
 
+// (Stage 1758) a term's name as the player reads it: no " (g)" unit after it (the value says its own) and no phase mark
+// ("(s)", "(l)", "(aq)", "(g)") inside it
+auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
+	std::string w = term_name(t);
+	for (bool cut = true; cut;) { // trailing " (unit)" groups
+		cut = false;
+		if (!w.empty() && w.back() == ')') {
+			const size_t open = w.rfind(" (");
+			if (open != std::string::npos && w.find(')', open) == w.size() - 1) {
+				w.erase(open);
+				cut = true;
+			}
+		}
+	}
+	for (const char *mark : { "(aq)", "(s)", "(l)", "(g)" }) {
+		for (size_t at; (at = w.find(mark)) != std::string::npos;) {
+			w.erase(at, std::strlen(mark));
+		}
+	}
+	// the substance by its name where data/names.json has one ("water", not "H2O"); the formula stays where it has none
+	if (const SubstanceName *n = name_of(t.quantity.what); n != nullptr && !t.quantity.what.empty()) {
+		std::string head = what_name(t.quantity.what);
+		for (const char *mark : { "(aq)", "(s)", "(l)", "(g)" }) {
+			for (size_t at; (at = head.find(mark)) != std::string::npos;) {
+				head.erase(at, std::strlen(mark));
+			}
+		}
+		if (!head.empty() && w.compare(0, head.size(), head) == 0) {
+			w = n->first() + w.substr(head.size());
+		}
+	}
+	if (w.size() > 7 && w.compare(w.size() - 7, 7, " amount") == 0) {
+		w.erase(w.size() - 7); // ("chloride ion amount": the unit says amount)
+	}
+	return w;
+}
+
+// (Stage 1758) THE SHARE: the way a goal stands as a whole percent, never 100 while it is open. Where a term has no way
+// to go (a box, a piece of gear, a limit it began within) it counts 0 or 100 in `progress`; none where
+//  the bench keeps what its terms read (a moving figure would tell), or where nothing is there to judge yet.
+auto Ui::Impl::goal_share(const Goal &g) const -> std::optional<int> {
+	if (g.met || (g.lost && lost_shown()) || !goal_judged(g) || goal_plain(g) || goal_counted(g, goal_held(g))) {
+		return std::nullopt;
+	}
+	int met_terms = 0;
+	return std::min(99, static_cast<int>(std::floor(goal_way(g, met_terms) * 100.0f)));
+}
+
+// (Stage 1758, review) the strength the row's percent eases toward: from the way's first 1 %
+auto Ui::Impl::chip_share_to(const Goal &g) const -> float {
+	int n = 0;
+	return goal_share(g) && goal_way(g, n) >= 0.01f ? 1.0f : 0.0f;
+}
+
 // whether the bench keeps what a goal's terms read from a player (§13.10, Stage 1517's classes): then it is counted by
 // terms met, never shown as an amount
 auto Ui::Impl::goal_counted(const Goal &g, const std::string &held) const -> bool {
@@ -107,6 +164,12 @@ auto Ui::Impl::goal_counted(const Goal &g, const std::string &held) const -> boo
 		const std::string kept = secret_class(t.quantity);
 		return !kept.empty() && view.limits.hides(held, kept);
 	});
+}
+
+// (Stage 1760, GAME_SPEC §13.5 "A label of the player's") a secret bench's goal that asks for a name: its terms say the name, and
+// what the thing is made of, so the slot and the label's ring tell its own words and its state alone
+auto Ui::Impl::goal_asks_name(const Goal &g) const -> bool {
+	return view.secret && std::any_of(g.terms.begin(), g.terms.end(), [](const GoalTerm &t) { return t.quantity.what == "labelled"; });
 }
 
 auto Ui::Impl::goal_held(const Goal &g) const -> std::string {
@@ -211,6 +274,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.id = g->id;
 			c.fill = goal_way(*g, n);
 			c.met = g->met ? 1.0f : 0.0f;
+			c.share = chip_share_to(*g);
 			goal_chips.push_back(c);
 		}
 		goal_lost_eased.clear(); // (Stage 1644) this bench's own, at once, for every game goal the screen can draw
@@ -243,6 +307,8 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		const float way = goal_way(*g, n);
 		const float fill_step = std::clamp((way - c.fill) * k, -dt / 0.5f, dt / 0.5f);
 		c.fill = std::fabs(way - c.fill) < 0.002f ? way : c.fill + fill_step;
+		const float share_to = chip_share_to(*g);
+		c.share = share_to > c.share ? std::min(share_to, c.share + dt / 0.25f) : std::max(share_to, c.share - dt / 0.25f); // (Stage 1758) one fades as the other comes (SM1)
 		const float met_to = g->met ? 1.0f : 0.0f;
 		c.met = met_to > c.met ? std::min(met_to, c.met + dt / 0.25f) : std::max(met_to, c.met - dt / 0.25f);
 		next.push_back(c);
@@ -322,6 +388,11 @@ auto Ui::Impl::goal_hover_now() const -> std::string {
 			return goals[k]->id;
 		}
 	}
+	for (const HudLabel &l : hud_labels) { // (Stage 1772) the label on the bench lights its row as the row lights it
+		if (!l.goal.empty() && hud_label(l.name) == &l && l.alpha > 0.5f && l.rect().has(pointer_screen_x, pointer_screen_y)) {
+			return l.goal;
+		}
+	}
 	return std::string();
 }
 
@@ -341,7 +412,7 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		int n = 0;
-		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f)) {
+		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f) || goal_chips[k].share != chip_share_to(*goals[k])) {
 			return true;
 		}
 	}
@@ -369,6 +440,116 @@ auto Ui::Impl::goal_strip_told() const -> bool {
 	return !goal_chips.empty() && kb_shown && !menu && spoil_shown() == nullptr && left_notes.pinned != Drawer::Storage;
 }
 
+// (Stage 1772, the user's pick "C") THE GOAL'S LOOK, one drawing for the checklist's row and the bench's label (the
+// label adds only its arrow): a coloured tab with the target sign and #n, a white field with the words, the share at its
+// right ("done" met, "lost" lost) and the lower edge filling up, in segments where the bench counts its terms. Met: a
+// green tab with a tick; lost: red with a cross; lit (the pointer on the row or its label): an orange edge. Every change
+// is a share eased by the caller (SM1), so the colours, signs and words crossfade here.
+auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
+	const Rect &r = k.r;
+	const float a = k.alpha, mid_y = r.y + r.h / 2.0f;
+	const float sz = k.text_size;
+	const uint32_t open_colour = mix(LOOK_BLUE, LOOK_GREEN, k.met);
+	const uint32_t c = mix(open_colour, LOOK_RED, k.lost);
+	if (k.arrow) {
+		polygon({ r.cx() - 8.0f, r.y + r.h, r.cx() + 8.0f, r.y + r.h, r.cx(), r.y + r.h + 8.0f }, faded(c, a));
+	}
+	rect_fill(r, faded(0xffffffffu, a));
+	// the lower edge: its track, and what has been done
+	const Rect track{ r.x + k.tab + 1.0f, r.y + r.h - 5.0f, r.w - k.tab - 2.0f, 4.0f };
+	if (k.terms > 1) {
+		const float n = static_cast<float>(k.terms), gap = 2.0f, seg = (track.w - gap * (n - 1.0f)) / n;
+		for (std::size_t t = 0; t < k.terms; ++t) {
+			const Rect s{ track.x + static_cast<float>(t) * (seg + gap), track.y, seg, track.h };
+			rect_fill(s, faded(LOOK_TRACK, a));
+			const float own = std::clamp(k.fill * n - static_cast<float>(t), 0.0f, 1.0f);
+			if (own > 0.0f) {
+				rect_fill(Rect{ s.x, s.y, s.w * own, s.h }, faded(c, a));
+			}
+		}
+	} else {
+		rect_fill(track, faded(LOOK_TRACK, a));
+		if (k.fill > 0.0f) {
+			rect_fill(Rect{ track.x, track.y, track.w * std::clamp(k.fill, 0.0f, 1.0f), track.h }, faded(c, a));
+		}
+	}
+	rect_fill(Rect{ r.x, r.y, k.tab, r.h }, faded(c, a));
+	rounded_outline(r, faded(mix(c, LOOK_ORANGE, k.lit), a), 1.0f, 2.0f); // (square, as its fill: both say radius 1)
+	// its sign: the target, giving way to the tick (met) or the cross (lost)
+	const float sx = r.x + 13.0f, sr = r.h * 0.26f;
+	const float target = (1.0f - k.met) * (1.0f - k.lost);
+	if (target > 0.0f) {
+		circle(sx, mid_y, sr, faded(0xffffffffu, a * target));
+		circle(sx, mid_y, sr - 1.8f, faded(c, a * target));
+		circle(sx, mid_y, sr * 0.45f, faded(0xffffffffu, a * target));
+	}
+	if (k.met > 0.0f && k.lost < 1.0f) {
+		const float u = sr * 0.9f; const uint32_t w = faded(0xffffffffu, a * k.met * (1.0f - k.lost));
+		line(sx - u, mid_y, sx - u * 0.3f, mid_y + u * 0.7f, w, 2.4f);
+		line(sx - u * 0.3f, mid_y + u * 0.7f, sx + u, mid_y - u * 0.7f, w, 2.4f);
+	}
+	if (k.lost > 0.0f) {
+		const float u = sr * 0.7f; const uint32_t w = faded(0xffffffffu, a * k.lost);
+		line(sx - u, mid_y - u, sx + u, mid_y + u, w, 2.4f);
+		line(sx + u, mid_y - u, sx - u, mid_y + u, w, 2.4f);
+	}
+	if (k.number > 0) { // (none in author mode, where the strip has no rows)
+		text(r.x + 24.0f, mid_y + sz * 0.33f, "#" + std::to_string(k.number), faded(0xffffffffu, a), sz - 1.0f);
+	}
+	text(r.x + k.tab + 8.0f, mid_y + sz * 0.33f, k.words, faded(LOOK_INK, a), sz);
+	// its tail: the share, or the word that replaces it
+	const auto tail = [&](const std::string &s, float share) {
+		if (share > 0.0f) {
+			text(r.x + r.w - 8.0f - static_cast<float>(typeset::width(s, sz - 1.0f)), mid_y + sz * 0.33f, s, faded(c, a * share), sz - 1.0f);
+		}
+	};
+	tail("done", k.met);
+	tail("lost", k.lost * (1.0f - k.met));
+	if (k.share > 0.0f) {
+		tail(std::to_string(std::min(99, static_cast<int>(std::floor(k.fill * 100.0f)))) + " %", k.share * (1.0f - k.met) * (1.0f - k.lost));
+	}
+}
+
+// (Stage 1772) how far a goal's row and label are lit by the pointer on either: the eased hover share
+auto Ui::Impl::goal_lit(const std::string &id) const -> float {
+	return (id == goal_hover_id ? goal_hover_a : 0.0f) > (id == goal_hover_prev ? goal_hover_prev_a : 0.0f) ? goal_hover_a : (id == goal_hover_prev ? goal_hover_prev_a : 0.0f);
+}
+
+auto Ui::Impl::goal_has_row(const Goal &g) const -> bool {
+	const std::vector<const Goal *> goals = strip_goals();
+	for (std::size_t i = 0; i < goal_chips.size() && i < goals.size(); ++i) {
+		if (goals[i]->id == g.id) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// (Stage 1772) a goal's look as the bench's label wears it: from the chip that eases it, or at rest where it has none
+auto Ui::Impl::goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const -> GoalLook {
+	GoalLook k;
+	k.r = r;
+	k.alpha = alpha;
+	k.text_size = text_size;
+	k.tab = tab;
+	k.number = goal_number(g);
+	k.words = goal_words(g);
+	k.lit = goal_lit(g.id);
+	k.lost = lost_eased(g);
+	const std::vector<const Goal *> goals = strip_goals();
+	for (std::size_t i = 0; i < goal_chips.size() && i < goals.size(); ++i) {
+		if (goals[i]->id == g.id) {
+			k.fill = goal_chips[i].fill;
+			k.met = goal_chips[i].met;
+			k.share = goal_chips[i].share;
+		}
+	}
+	if (!goal_plain(g) && goal_counted(g, goal_held(g)) && !g.terms.empty()) {
+		k.terms = g.terms.size();
+	}
+	return k;
+}
+
 auto Ui::Impl::paint_goal_strip() -> void {
 	// (Stage 1644) why a goal is lost, FIRST and on its own guards: with no chip standing -- puzzle 2a, whose goals are
 	// all on their vessels' labels -- the strip has nothing to paint and the reason still belongs at its corner
@@ -382,53 +563,22 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		const Goal &g = *goals[k];
 		const GoalChip &c = goal_chips[k];
 		const Rect r = goal_chip_rect(k);
-		inset_box(r, a, INSET_FILL, mix(INSET_EDGE, GOOD, c.met));
-		// (Stage 1722) its #n, the pill its target wears on the bench (a vessel's label, a place, a bar)
-		const float mid_y = r.y + r.h / 2.0f;
-		circle(r.x + 14.0f, mid_y, 8.0f, faded(SIGN_BLUE, a));
-		circle(r.x + 28.0f, mid_y, 8.0f, faded(SIGN_BLUE, a));
-		rect_fill(Rect{ r.x + 14.0f, mid_y - 8.0f, 14.0f, 16.0f }, faded(SIGN_BLUE, a));
-		circle(r.x + 14.0f, mid_y, 7.0f, faded(INSET_FILL, a));
-		circle(r.x + 28.0f, mid_y, 7.0f, faded(INSET_FILL, a));
-		rect_fill(Rect{ r.x + 14.0f, mid_y - 7.0f, 14.0f, 14.0f }, faded(INSET_FILL, a));
-		text(r.x + (k + 1 < 10 ? 10.0f : 7.0f), mid_y + 4.0f, "#" + std::to_string(k + 1), faded(SIGN_BLUE, a), 11);
-		std::string words = goal_words(g);
-		text(r.x + ROW_TEXT_X, mid_y + 5.0f, words, faded(INK, a), 13);
-		// its way, small at the right: a bar, or a segment a term where the bench keeps what they read; met: a tick box; lost: a cross box
-		const Rect bar{ r.x + r.w - 62.0f, mid_y - 2.0f, 40.0f, 4.0f };
-		// (Stage 1644) LOST: the bar drains and dims (`goal_progress` sets a lost goal's progress to 0, so `goal_way` reads
-		// empty and the fill eases down to nothing, dimmed as it goes)
-		const uint32_t fill_colour = faded(mix(mix(STEEL, GOOD, c.met), DIM, lost_eased(g)), a);
-		const std::string held = goal_held(g);
-		if (!goal_plain(g) && goal_counted(g, held) && !g.terms.empty()) {
-			const float n = static_cast<float>(g.terms.size()), gap = 2.0f, seg = (bar.w - gap * (n - 1.0f)) / n;
-			for (std::size_t t = 0; t < g.terms.size(); ++t) {
-				const Rect s{ bar.x + static_cast<float>(t) * (seg + gap), bar.y, seg, bar.h };
-				rect_fill(s, faded(TRACK, a));
-				const float own = std::clamp(c.fill * n - static_cast<float>(t), 0.0f, 1.0f); // (segments fill in turn)
-				if (own > 0.0f) {
-					rect_fill(Rect{ s.x, s.y, s.w * own, s.h }, fill_colour);
-				}
-			}
-		} else {
-			rect_fill(bar, faded(TRACK, a));
-			if (c.fill > 0.0f) {
-				rect_fill(Rect{ bar.x, bar.y, bar.w * c.fill, bar.h }, fill_colour);
-			}
+		GoalLook look;
+		look.r = r;
+		look.alpha = a;
+		look.text_size = ROW_TEXT_SIZE;
+		look.tab = ROW_TAB;
+		look.number = static_cast<int>(k + 1);
+		look.words = goal_words(g);
+		look.fill = c.fill;
+		look.met = c.met;
+		look.share = c.share;
+		look.lost = lost_eased(g);
+		look.lit = goal_lit(g.id);
+		if (!goal_plain(g) && goal_counted(g, goal_held(g)) && !g.terms.empty()) {
+			look.terms = g.terms.size();
 		}
-		const Rect box{ r.x + r.w - 18.0f, mid_y - 7.0f, 14.0f, 14.0f };
-		if (c.met > 0.0f) {
-			rect_fill(box, faded(TICK_BOX, a * c.met));
-			line(box.x + 3.0f, box.y + 7.0f, box.x + 6.0f, box.y + 10.0f, faded(0xffffffffu, a * c.met), 2.0f);
-			line(box.x + 6.0f, box.y + 10.0f, box.x + 11.0f, box.y + 3.0f, faded(0xffffffffu, a * c.met), 2.0f);
-		}
-		if (const float lost = lost_eased(g); lost > 0.0f) {
-			// (Stage 1644, inbox q1793) a box with a cross where met draws its tick, and the word beside it: colour is never alone
-			rect_fill(box, faded(BAD, a * lost));
-			line(box.x + 3.0f, box.y + 3.0f, box.x + 11.0f, box.y + 11.0f, faded(0xffffffffu, a * lost), 2.0f);
-			line(box.x + 11.0f, box.y + 3.0f, box.x + 3.0f, box.y + 11.0f, faded(0xffffffffu, a * lost), 2.0f);
-			text(bar.x + 6.0f, mid_y + 4.0f, "lost", faded(BAD, a * lost), 11);
-		}
+		paint_goal_look(look);
 	}
 	// (Stage 1722) the hover card: the goal's whole name (and its label where the row cut it), its state, beside its row;
 	// the one a pointer has left is still fading out as the next comes in
@@ -459,8 +609,9 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				for (const std::string &l : wrapped(goal_words(g), 44)) {
 					lines.push_back(l);
 				}
+				// (Stage 1758) a line a term: its name, what it asks with its unit once, and what is there now beside it
+				const std::string held = goal_held(g);
 				for (const GoalTerm &t : g.terms) {
-					const std::string &w = term_name(t);
 					const Comparison &c = t.comparison;
 					std::string limit = std::string(op_name(c.op)) + " " + shown(t.quantity, c.a);
 					if (yes_no(t.quantity)) { // (the review) a thing that is or is not: "yes", not "at least 1.00"
@@ -469,19 +620,19 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					if ((c.op == Comparison::Between || c.op == Comparison::Outside) && !yes_no(t.quantity)) {
 						limit += " and " + shown(t.quantity, c.b);
 					}
-					for (const std::string &l : wrapped(w + ": " + limit, 44)) {
+					std::string now; // (the review) none where the bench hides live values (`card_values: false`)
+					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
+						now = "now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
+					}
+					std::vector<std::string> own = wrapped(term_plain(t) + ": " + limit, 44);
+					if (!now.empty() && !own.empty() && own.back().size() + 2 + now.size() <= 44) {
+						own.back() += ", " + now; // beside the limit where it fits; else a line of its own (no comma left at a line's end)
+					} else if (!now.empty()) {
+						own.push_back(now);
+					}
+					for (const std::string &l : own) {
 						lines.push_back(l);
 					}
-				}
-				const std::string held = goal_held(g);
-				std::string now; // (the review) none where the bench hides live values (`card_values: false`)
-				for (const GoalTerm &t : g.terms) {
-					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
-						now += (now.empty() ? "now " : ", ") + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v)) + " " + term_name(t);
-					}
-				}
-				for (const std::string &l : wrapped(now, 44)) {
-					lines.push_back(l);
 				}
 			}
 			lines.push_back(std::string("#") + std::to_string(k + 1) + ": " + goal_state(g, true));
