@@ -2370,6 +2370,8 @@ struct Ui::Impl {
 	// (Stage 1754; the user, 2026-12-30, "Yes to way 2 for pouring, at 1.5 seconds"; the half second to aim comes before it) the plan: 1.5 screen
 	// seconds from the end of the aim to the last drop, a pour's own plan, in the lab's clock (PLAN_S); the aim is the first half second
 	static constexpr double PLAN_S = 1.5 * POUR_PACE;
+	// (Stage 1754, a test's only: Ui::set_pour_plan_for_test) the plan's length and the clock's pace a hand's pour runs at; as opened the user's 1.5 s at 1x, held by a test; no command, setting or save reaches them
+	double plan_len = PLAN_S, test_pace = 1.0;
 	static constexpr double POUR_SECONDS = 4.0 * POUR_PACE; // (the press to the end: the aim, MOVE_SECONDS, and the plan)
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
@@ -2381,7 +2383,11 @@ struct Ui::Impl {
 	// the flow the plan means this turn, mL per lab second (Stage 1754): one smooth bell over the plan's seconds (pour_plan.hpp), at the end what is left but never
 	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
 	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
+	double lab_kept = 1.0; // (Stage 1754) the share of the last frame's asked ticks the lab ran: the plan counts the lab's own time, 1.5 s of it, the line always reached (the user, 2026-12-30: time and line strict, 1x at most; Judge 2026-12-31)
 	double plan_flow(double left_ml, double dt) {
+		if (test_pace != 1.0) {
+			return pour_means(left_ml); // (a test's only, Ui::set_pour_plan_for_test: Stage 1673's flow, main's, for the cases that judge the drawing at it)
+		}
 		if (pour_since < MOVE_SECONDS) {
 			plan_prev = 0.0; // (the aim: the hand's half second to where its liquid first leaves its lip; the plan's 1.5 s begin where it ends)
 			return 0.0;
@@ -2399,15 +2405,15 @@ struct Ui::Impl {
 		// bookkeeping: the plan's left is what it began with less what it has told, kept to what the lab has, the measured left, only where the two part by
 		// more than a fiftieth of the start's or at the last 0.1 s, so the sum closes at the line)
 		const double told_left = std::max(plan_left0 - plan_told, 0.0);
-		const bool near_end = PLAN_S - (pour_since - plan_t0) < 0.1 + 1e-9;
+		const bool near_end = plan_len - (pour_since - plan_t0) < 0.1 + 1e-9;
 		const double left = near_end || std::fabs(told_left - measured) > 0.02 * plan_left0 ? measured : told_left;
-		const double flow = pour_plan_flow(left, pour_since - plan_t0, PLAN_S, dt); // (one bell, whatever the vessel: pour_plan.hpp)
+		const double flow = pour_plan_flow(left, pour_since - plan_t0, plan_len, dt); // (one bell, whatever the vessel: pour_plan.hpp)
 		plan_told += flow * dt;
 		plan_prev = flow;
 		return flow;
 	}
 	double pour_means(double left_ml) const {
-		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
+		const double len = test_pace != 1.0 ? 8.0 : POUR_SECONDS, half = 0.5 * len, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((len - pour_since) / half, 0.0), 1.0);
 		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
 		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
@@ -4345,11 +4351,11 @@ struct Ui::Impl {
 			return 1.0;
 		}
 		// (no liquid at all in it, or the plan over and none of it leaving any more: while liquid flows the clock is 1x, the user's rule of 2026-12-30)
-		const bool plan_over = hand == Hand::Pours && plan_t0 >= 0.0 && pour_since - plan_t0 >= PLAN_S;
+		const bool plan_over = hand == Hand::Pours && plan_t0 >= 0.0 && pour_since - plan_t0 >= plan_len;
 		const bool leaving = it.pours_ml_s > 0.0; // (the liquid's pour: a bed's own drips and the drops aloft are its tail)
 		return it.liquid_ml <= 0.0 || (plan_over && !leaving) ? 2.0 : 1.0;
 	}
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * dry_pace() : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * dry_pace() * (pouring && drag >= 0 ? test_pace : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}

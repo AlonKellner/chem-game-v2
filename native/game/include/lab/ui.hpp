@@ -186,6 +186,8 @@ public:
 	// runs the clock slower, never the picture. 0 (as opened): no budget, every step a frame asks is run (up to
 	// twenty seconds' worth). The steps are the same steps however they fall into frames (D1).
 	void set_budget(double ms);
+	// (Stage 1754) for tests only: the length of a hand's pour plan (lab seconds; the user's is 1.5) and the clock's pace while it pours (1x). 0, 0: as opened
+	void set_pour_plan_for_test(double plan_seconds, double pace);
 	// (Stage 164, GAME_SPEC §13.1) The lab's steps on a thread of their own: a frame asks its steps of it and
 	// returns, and the screen is painted (draw(), optics()) while they run; anything else asked of the screen waits
 	// for them first, so a frame's steps are run for whoever looks. The same steps (D1). Under a budget the steps

@@ -2161,12 +2161,13 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			ramp_due = true; // (Stage 1673: the plan begins a tenth of the way in: the follower is eased to it as at the first approach)
 		}
 	} else if (hand == Hand::Pours) {
-		pour_since += lab_seconds;
+		const double plan_dt = lab_seconds * lab_kept; // (Stage 1754) the plan counts the lab's time that ran, not the screen's
+		pour_since += plan_dt;
 		if (lab_seconds > 0.0 && liquid) {
 			// to the tilt its law gives the rate the hand means now, never back while it is held to empty it; (Stage 345)
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
-			pour_flow_now = plan_flow(held - seen().pour_plan_ran(v->id).owed_ml, lab_seconds); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
+			pour_flow_now = plan_flow(held - seen().pour_plan_ran(v->id).owed_ml, plan_dt); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
 			const double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt);
 			aim_tilt = want >= 0.0 ? want : 1.0; // (a flow past what 150 degrees gives: the full tilt, the rest the lab's to move over)
 			if (ramp_s <= 0.0) {

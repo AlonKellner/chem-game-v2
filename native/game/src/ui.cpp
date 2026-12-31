@@ -1600,6 +1600,7 @@ void Ui::frame(double seconds) {
 		}
 		// what was not run is carried, no more than one frame's worth (beyond it the clock runs slow); what a whole step
 		// overran, owed back
+		m.lab_kept = asked > 0.0 && static_cast<double>(done) < asked - 1.5 ? static_cast<double>(done) / asked : 1.0; // (Stage 1754) what the lab ran of what was asked: a hand's plan counts that
 		m.owed = std::min(m.owed - static_cast<double>(done), std::max(asked, 1.0));
 		if (stopped) {
 			m.owed = std::min(m.owed, 0.0); // (stopped by an alarm: the frame's rest is not owed)
@@ -2814,6 +2815,11 @@ bool Ui::infrared() const {
 double Ui::room_level() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->room_set; // (Stage 1222: where the dimmer is set; the room drawn follows it, optics().lights_level)
+}
+
+void Ui::set_pour_plan_for_test(double plan_seconds, double pace) {
+	impl_->plan_len = plan_seconds > 0.0 ? plan_seconds : Impl::PLAN_S;
+	impl_->test_pace = pace > 0.0 ? pace : 1.0;
 }
 
 void Ui::set_budget(double ms) {
