@@ -261,7 +261,14 @@ repository.
 
 (Stage 1786, `docs/TDD_1786_REVIEWED_AFTER_LANDING.md`; the user, 2026-12-31) No stage needs a review before it lands. `make ask` lists each line of main's tests
 that the stage changes or takes out (`tools/changed_tests.py`, no model), and it lands once the Judge has ruled on each: `make inbox-rule ID= PLACE= RULING=allowed WORDS=`,
-`no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`. What follows of who needs a review before landing is how it was until then; the rest holds where one is made.
+`no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`; (Stage 1788)
+`reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
+
+(Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
+a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
+the trial is judged by on 2027-01-09. `make claim REPAIR=F12 TOPIC=` claims a repair, whose landing closes the finding; `python3 -I tools/review_landed.py refute F12 'why'` is Watch's or the Judge's.
+
+What follows of who needs a review before landing is how it was until then; the rest holds where one is made.
 
 (The user, 2026-12-26, `docs/TDD_1591_REVIEW_GATE.md`.) A stage written by a cheaper model is signed and landed only with a passing
 review of its commit by Opus or Fable. `make review` (committed, its gate passed, the last findings
@@ -275,8 +282,8 @@ only moved or reworded: `RULING=no_less WHY=`, refused where a number or a wait 
 stage; `make review` and `make ask` want it. A case that passes there is mended, or has its line in the TDD: `passes on base: <the
 case's name>: <the reason>`. `make review-audit` (Stage 1632; Stage 1702,
 `docs/TDD_1702_THE_WIDER_AUDIT.md`): the day's audit by Fable, of everything that makes landings, the reviews among it; a stage that builds
-one of its decisions says so in its document's head ("audit 2026-12-29, decision 1"); `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): twenty
-unreviewed Opus stages read after they land, blocking nothing. `tools/review/`: `required.json` who needs one
+one of its decisions says so in its document's head ("audit 2026-12-29, decision 1"); `make review-card`: what the reviews cost and were worth. `make review-shadow [SHOW=1]` (Stage 1642): unreviewed
+Opus stages read after they landed, blocking nothing: ended at 17 by Stage 1788, whose review reads every stage. `tools/review/`: `required.json` who needs one
 (the user's file), `routing.json` who reviews what, `prompt_vN.md` what the reviewer is told. (Stage 1668) What judges is compared with main: a test the
 stage added itself, never on main, may go where the reviewer says no cover is lost. The inbox goes past it with a reason
 alone: `make inbox-decide ... REVIEW_OVERRIDE='why'`. (Stage 1734, `docs/TDD_1734_FABLE_READS_THE_FINAL_VERSION.md`; the user,

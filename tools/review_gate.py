@@ -379,7 +379,7 @@ def places_at(branch, sha, routing=None):
     """(Stage 1696) What of BRANCH's ruled places stands at SHA: review_rulings.standing."""
     import review_rulings
     try:
-        places = review_rulings.load(branch)
+        places = [p for p in review_rulings.load(branch) if not p.get("listed")]  # (Stage 1788: those are not_ruled's, by their own keys)
     except ValueError as e:
         raise Unknown(str(e))
     lines = lambda at, f: [line.strip() for line in git("show", f"{at}:{f}", ok=(0, 128)).splitlines()]
@@ -415,7 +415,8 @@ def ask_again(numbers, at, commit, why):
     sha, branch = full("HEAD"), git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1))
     if len(why.strip()) < review_rulings.WHY_LEAST:
         raise Unknown(f"WHY says how the mend answers the refusal ({review_rulings.WHY_LEAST} letters or more)")
-    stand = {p["n"] for p, holds in places_at(branch, sha) if holds}
+    now, kept = changed_tests_of(sha), review_rulings.load(branch)
+    stand = {p["n"] for p, holds in places_at(branch, sha) if holds} | {q["n"] for p in now if (q := had_of(p, now, kept))}
     if gone := [n for n in numbers if n not in stand]:
         raise Unknown(f"place {', '.join(map(str, gone))} of {branch or 'no branch'} does not stand at {sha[:9]}: its text changed, and make review asks of it itself")
     try:
@@ -429,7 +430,8 @@ def ask_again(numbers, at, commit, why):
 
 
 RULE_EACH = "For each place: make inbox-rule ID=<this> PLACE=n RULING=allowed WORDS='the user's words, as recorded', or RULING=refused WHY='...', or, for a test only moved or reworded, " \
-            "RULING=no_less WHY='what it checked before, what it checks now, why nothing is lost'; or, where it judges more strictly now, RULING=stricter WHY= (the same three)"
+            "RULING=no_less WHY='what it checked before, what it checks now, why nothing is lost'; or, where it judges more strictly now, RULING=stricter WHY= (the same three); or, " \
+            "where it is looser and that is plainly reasonable, RULING=reasonable WHY='the old, the new, what no longer fails, why that is plain'"
 
 
 def ask_ruling(branch, new):
@@ -438,7 +440,7 @@ def ask_ruling(branch, new):
     import review_rulings
     return review_rulings.pend(branch, new, lambda put: inbox.ask(
         f"RULING asked: {branch}, {len(put)} place{'' if len(put) == 1 else 's'} that judge{'s' if len(put) == 1 else ''} less strictly than before. "
-        "Allowed by the user's own recorded word alone (or no_less, where it only moved or was reworded); the stage does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)),
+        "Allowed by the user's own recorded word alone (or no_less, where it only moved or was reworded; or reasonable, where that is plain); the stage does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)),
         question=RULE_EACH, kind="judge", cwd=REPO))
 
 
@@ -882,6 +884,18 @@ def places_rules():
     return rules("places.json") if git("ls-tree", "--name-only", MAIN, "--", f"{DIR}/places.json") else None
 
 
+def patterns_gone(tip):
+    """(Stage 1788) The patterns of main's places.json that TIP's has no more, in words; "" where none."""
+    had = places_rules()
+    if had is None or not git("diff", "--name-only", git("merge-base", MAIN, tip), tip, "--", f"{DIR}/places.json"):
+        return ""
+    try:
+        has = json.loads(git("show", f"{tip}:{DIR}/places.json"))
+    except (Unknown, ValueError):
+        return "every pattern"
+    return ", ".join(p for k, ps in had.items() if isinstance(ps, list) for p in ps if p not in (has.get(k) or []))
+
+
 def changed_tests_of(tip):
     """(Stage 1786) What the stage at TIP changes of what main tests: [{file, line, was, now, hunk, basis, why}], by a program alone."""
     import changed_tests
@@ -889,12 +903,23 @@ def changed_tests_of(tip):
     listed = places_rules()
     if listed is None:
         return []
-    diff = git("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", git("merge-base", MAIN, tip), tip)
-    out, short = [], lambda lines: lines[:changed_tests.SHOWN] + ([f"(and {len(lines) - changed_tests.SHOWN} more lines)"] if len(lines) > changed_tests.SHOWN else [])
+    diff = git("diff", "-U0", "--full-index", "--no-renames", "--no-color", "--no-ext-diff", git("merge-base", MAIN, tip), tip)
+    out, seen, short = [], {}, lambda lines: lines[:changed_tests.SHOWN] + ([f"(and {len(lines) - changed_tests.SHOWN} more lines)"] if len(lines) > changed_tests.SHOWN else [])
     for p in changed_tests.places(diff, listed, lambda file, line: bool(JUDGING.search(line))):
-        key = review_rulings.key(p["file"], p["was"], p["now"])  # (of the whole text, however much is kept)
-        out.append({**p, **({"was": short(p["was"]), "now": short(p["now"])} if p.get("record") else {}), "hunk": key, "basis": "main", "listed": True})
+        text = review_rulings.key(p["file"], p["was"], p["now"])  # (of the whole text, however much is kept)
+        # (Stage 1788) one ruling is of one place: the case git says it stands in, and which of several alike there, are in its key
+        at = (p["file"], p.pop("in"), text)
+        seen[at] = seen.get(at, 0) + 1
+        key = review_rulings.key(p["file"], [at[1], str(seen[at]), *p["was"]], p["now"])
+        out.append({**p, "text": text, **({"was": short(p["was"]), "now": short(p["now"])} if p.get("record") else {}), "hunk": key, "basis": "main", "listed": True})
     return out
+
+
+def had_of(p, now, places):
+    """(Stage 1788) What of PLACES, a branch's rulings, is of the place P, one of NOW; None where none is. One ruled on before its case was in its key
+    counts where its text stands once."""
+    old = lambda q: q["hunk"] == p["text"] and "text" not in q and sum(x["text"] == p["text"] for x in now) == 1
+    return next((q for q in places if q["hunk"] == p["hunk"]), None) or next((q for q in places if old(q)), None)
 
 
 def not_ruled(branch, tip, asking=False):
@@ -905,12 +930,12 @@ def not_ruled(branch, tip, asking=False):
     if not now:
         return ""
     try:
-        had = {p["hunk"]: p for p in review_rulings.load(branch)}
+        places = review_rulings.load(branch)
     except ValueError as e:
         raise Unknown(str(e))
     said = {"new": [], "pending": [], "refused": []}
     for p in now:
-        ruling = had[p["hunk"]]["ruling"] if p["hunk"] in had else "new"
+        ruling = (had_of(p, now, places) or {"ruling": "new"})["ruling"]
         if ruling in said:
             said[ruling].append(f"{p['file']}:{p['line']}")
     some = lambda at: ", ".join(at[:4]) + (f" and {len(at) - 4} more" if len(at) > 4 else "")
@@ -928,7 +953,9 @@ def ask_changed(branch, tip):
     import review_rulings
     if not live():
         return None
-    new = changed_tests_of(tip)
+    now = changed_tests_of(tip)
+    places = review_rulings.load(branch) if now else []
+    new = [p for p in now if not had_of(p, now, places)]
     return review_rulings.pend(branch, new, lambda put: inbox.ask(
         f"RULING asked: {branch} changes {len(put)} place{'' if len(put) == 1 else 's'} of what main tests, listed by a program that does not say which way. "
         "It does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)), question=RULE_EACH, kind="judge", cwd=REPO)) if new else None
@@ -948,6 +975,8 @@ def lock(entry, tip=None, signing="", asking=False):
         if by_user or float(entry.get("at") or time.time()) < live_since():
             return ""
         branch = entry.get("branch") or git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1))
+        if gone := patterns_gone(tip):
+            return f"it takes {gone} out of {DIR}/places.json, which says what is listed before a landing: the user alone signs that"
         if places_rules() and float(entry.get("at") or time.time()) >= live_since(f"{DIR}/places.json"):
             if why := not_ruled(branch, tip, asking):  # (Stage 1786: before any override too)
                 return why
