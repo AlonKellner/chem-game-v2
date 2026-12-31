@@ -1,0 +1,62 @@
+{
+	"format": "chem-play/1",
+	"steps": [
+		{
+			"do": {
+				"do": "place",
+				"item": "beaker",
+				"at": [
+					26,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "acid",
+				"at": [
+					18,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "acid",
+				"to": "beaker",
+				"ml": 150
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "burner",
+				"at": [
+					26,
+					26
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "beaker"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1.0
+			}
+		},
+		{
+			"frames": 300,
+			"mark": "heat5s",
+			"shot": "heat-5s"
+		}
+	]
+}

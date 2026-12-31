@@ -1239,9 +1239,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		const float x = at.x, y = at.y;
 		const bool on_right = x + 0.5f * w >= e.cx();
 		line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
-		if (!bar_only) {
-			floating_card(Rect{ x, y, w, h });
-		}
+		floating_card(Rect{ x, y, w, h }, bar_only ? 0.0f : 1.0f); // (Stage 1798: the bar alone has no card seen; its place stays drawn, unseen, as its room)
 		hud_cards.emplace_back(i, Rect{ x, y, w, h });
 		if (g != nullptr && g->capacity() > 0.0) {
 			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the

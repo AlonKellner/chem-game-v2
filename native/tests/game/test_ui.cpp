@@ -2509,6 +2509,14 @@ float bar_writing(const lab::DrawList &d, const std::string &says) {
 			return c.y;
 		}
 	}
+	// (Stage 1798) the volumes at the boundaries and the brim's "max" are now tags over the liquid, plain text in a box
+	if (says.find(" mL") != std::string::npos && says.find("after") == std::string::npos && says.find("left") == std::string::npos) {
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == says) {
+				return c.y;
+			}
+		}
+	}
 	return std::nanf("");
 }
 
