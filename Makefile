@@ -1034,6 +1034,8 @@ prism-shots: native
 run play-ready: export SLOTS_FIRST := 1
 # (Stage 988) and every job it asks for, none other starting while it builds
 run play-ready: export SLOTS_USER := 1
+# (Stage 1797) while it sleeps nobody plays: it says so here (tools/playing.py)
+run: export LAB_ASLEEP_DIR := $(HOME)/Library/Caches/chem-game-v2/asleep
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)

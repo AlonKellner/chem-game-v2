@@ -117,6 +117,27 @@ def program(pid):
         return ""
 
 
+class Bsd(ctypes.Structure):
+    """(macOS) proc_pidinfo's PROC_PIDTBSDINFO: when a process started is its last two."""
+    _fields_ = [("before", ctypes.c_char * 120), ("start_s", ctypes.c_uint64), ("start_us", ctypes.c_uint64)]
+
+
+def started(pid):
+    """(Stage 1797) When PID started, seconds since 1970; None where it is gone or not ours to read."""
+    if sys.platform == "darwin":
+        b = Bsd()
+        n = libproc().proc_pidinfo(int(pid), 3, ctypes.c_uint64(0), ctypes.byref(b), ctypes.sizeof(b))
+        return b.start_s + b.start_us / 1e6 if n == ctypes.sizeof(b) else None
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            ticks = int(f.read().rsplit(")", 1)[1].split()[19])
+        with open("/proc/stat") as f:
+            boot = next(int(l.split()[1]) for l in f if l.startswith("btime "))
+        return boot + ticks / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError, StopIteration):
+        return None
+
+
 def command(pid):
     """PID's command line, else its program."""
     try:
@@ -254,8 +275,8 @@ def ninjas(pid):
     return [p for p in under(pid) if os.path.basename(program(p)) == "ninja"]
 
 
-def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.Popen, pauses=True, again=None):
-    """CMD run and watched: (its return code, its Watch). AGAIN (Stage 1602): asked at each look while ninja runs under it; the
+def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.Popen, pauses=True, again=None, stop=None):
+    """CMD run and watched: (its return code, its Watch). STOP (Stage 1797): asked at each look; once true CMD is ended. AGAIN (Stage 1602): asked at each look while ninja runs under it; the
     (command, environment) it gives is started in CMD's place once ninja has stopped: what ninja had made stays made."""
     p = popen(cmd, env=env)
     w = Watch(p, name, most_gb, pauses=pauses)
@@ -267,6 +288,10 @@ def run_job(cmd, env=None, name="", most_gb=None, look_s=None, popen=subprocess.
                 pass
             if w.look() is not None:
                 return CAPPED, w
+            if stop and stop():
+                w.resume()
+                end_tree(p.pid)
+                return p.wait(), w
             if again and w.since is None and (at := ninjas(p.pid)) and (new := again()):
                 signalled(at, signal.SIGINT)  # (ninja alone: it ends its compilers and takes away what they half made)
                 if p.wait() == 0:
