@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1797.1 (2026-12-31, Stage 1796; each drop heard as it lands)
+
+- Every drop is heard once, at the moment it is seen to land, by its own size and speed: a pipette, a burette, a dropper or
+  a vessel's lip. Before, the sound ticked drops of its own at the tip's rate, out of step with the ones drawn, and only six
+  in ten of them. A stream is heard while it lands, not while it leaves (`docs/TDD_1796_DROPS_IN_STEP.md`).
+
 ## 0.1797.0 (2026-12-31, Stage 1797; a game asleep is nobody playing)
 
 - `docs/TDD_1797_ASLEEP_IS_AWAY.md`. A game started by `make run` tells this Mac's tools while it sleeps, so tests, builds and

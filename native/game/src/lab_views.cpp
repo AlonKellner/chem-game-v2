@@ -371,6 +371,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.leaving = cell_layer(item.pours_into >= 0 && !item.inverted ? item.cell : lowest_cell(item));
 	}
 	v.lands_into = item.lands_into;
+	for (const Air *from : { static_cast<const Air *>(&item), &item.foot }) { // (Stage 1796) its drops' landings, for the sound
+		const auto add = [&](const Air::Fell &f) { v.drop_falls.push_back(ItemView::Fall{ f.left, f.at, f.m3 * 1e6, f.m_s, f.into }); };
+		std::for_each(from->fell.begin(), from->fell.end(), add);
+		for (const Air::Aloft &a : from->aloft) {
+			if (a.drop && !a.solid) {
+				add(falling(a, lands_in(*from)));
+			}
+		}
+	}
 	// (Stage 716, GAME_SPEC §11 What comes in) what has landed in it, from which, and how soon its liquid blends it
 	if (item.kind == Kind::Vessel) {
 		v.landed_ml = item.landed_m3 * 1e6;

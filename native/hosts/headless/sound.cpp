@@ -44,8 +44,6 @@ lab::sound::Source source_of(const json &j) {
 	s.jet_ml_s = j.value("jet_ml_s", 0.0);
 	s.jet_m_s = j.value("jet_m_s", 0.0);
 	s.jet_fall_m = j.value("jet_fall_m", 0.0);
-	s.drops_per_s = j.value("drops_per_s", 0.0);
-	s.drop_radius_m = j.value("drop_radius_m", 0.0);
 	s.subcooled_k = j.value("subcooled_k", 0.0);
 	s.steam_rise_m = j.value("steam_rise_m", 0.0);
 	s.steam_void = j.value("steam_void", 0.0);
@@ -99,8 +97,6 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 	s.jet_ml_s = mix(a.jet_ml_s, b.jet_ml_s);
 	s.jet_m_s = mix(a.jet_m_s, b.jet_m_s);
 	s.jet_fall_m = mix(a.jet_fall_m, b.jet_fall_m);
-	s.drops_per_s = mix(a.drops_per_s, b.drops_per_s);
-	s.drop_radius_m = mix(a.drop_radius_m, b.drop_radius_m);
 	s.subcooled_k = mix(a.subcooled_k, b.subcooled_k);
 	s.steam_rise_m = mix(a.steam_rise_m, b.steam_rise_m);
 	s.steam_void = mix(a.steam_void, b.steam_void);
@@ -209,6 +205,13 @@ int sound(int argc, char **argv) {
 			const double at = k.value("t", 0.0);
 			if (at >= t && at < t + 1.0 / 60.0) {
 				scene.releases.push_back(lab::sound::Release{ k.value("id", "vessel"), k.value("pa", 0.0), k.value("seconds", 0.0) });
+			}
+		}
+		// (Stage 1796) the drops landing in this frame: {"t", "id", "radius_m", "m_s"}
+		for (const json &k : scenes.value("drops", json::array())) {
+			const double at = k.value("t", 0.0);
+			if (at >= t && at < t + 1.0 / 60.0) {
+				scene.drops.push_back(lab::sound::Drop{ k.value("id", "vessel"), k.value("radius_m", 0.0), k.value("m_s", 0.0), at - t });
 			}
 		}
 		// (Stage 1359) the clock's speed in this frame: the last "speeds" key at or before it
