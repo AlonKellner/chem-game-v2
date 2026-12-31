@@ -584,6 +584,9 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 			on_control = true;
 		}
 	}
+	if (slot_card.open && slot_card.item == hud_hover && showing_card(slot_card.item) && (slot_card.at.has(x, y) || slot_card.way.has(x, y))) {
+		on_control = true; // (Stage 1773) the second card's rows are controls: a neighbour under it does not take the pointer
+	}
 	if (!on_control && under >= 0 && under < supply_base && under != hud_hover) {
 		want = under;
 		found = true;
@@ -607,6 +610,10 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 		if (BurnerCard c; burner_card(k, c)) {
 			cards.emplace_back(k, c.card);
 		}
+	}
+	if (slot_card.open && slot_card.item == hud_hover && showing_card(slot_card.item)) {
+		cards.emplace_back(slot_card.item, slot_card.at);
+		cards.emplace_back(slot_card.item, slot_card.way);
 	}
 	for (size_t n = 0; !on_panel && !found && n < cards.size(); ++n) {
 		const auto &[k, r] = cards[n];
@@ -657,6 +664,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 		hud_pending_layer = layer;
 	}
 	hud_hover_settle();
+	slot_card_follow(x, y);
 }
 
 // (Stage 779) the thing the pointer has rested on CARD_REST_S (nothing: HOVER_SWITCH_S) becomes the one whose card is shown
@@ -668,6 +676,143 @@ auto Ui::Impl::hud_hover_settle() -> void {
 	hud_pending = HUD_NONE;
 	hud_layer_of = hud_pending_layer >= 0 && hud_hover >= 0 ? hud_hover : -1;
 	hud_layer = hud_layer_of >= 0 ? hud_pending_layer : -1;
+}
+
+// (Stage 1773, S3) the second card. The pointer on a slot of the hovered card's layers' column: the slot's layer is pending; rested on it
+// SLOT_REST_S (the same from slot to slot) its card opens beside it. It stays while the pointer is on the card or on the way from the slot to it
+void Ui::Impl::slot_card_follow(float x, float y) {
+	const auto bar_it = std::find_if(hud_bars.begin(), hud_bars.end(), [&](const std::pair<int, Bar> &b) { return hud_hover >= 0 && b.first == hud_hover; });
+	int layer = -1;
+	float slot_y = 0.0f;
+	if (bar_it != hud_bars.end()) {
+		const Bar &bar = bar_it->second;
+		const auto held = slot_layers.find(hud_hover);
+		if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot) {
+			const float slot_px = bar.px / static_cast<float>(held->second.size());
+			const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held->second.size()) - 1);
+			layer = held->second[static_cast<size_t>(s)];
+			slot_y = bar.foot - (static_cast<float>(s) + 0.5f) * slot_px;
+		}
+	}
+	if (layer >= 0) {
+		if (slot_card.open && slot_card.item == hud_hover && slot_card.layer == layer) {
+			slot_pend_item = -1; // (on its own slot: nothing to wait for)
+			return;
+		}
+		if (slot_pend_item != hud_hover || slot_pend_layer != layer) {
+			slot_pend_item = hud_hover;
+			slot_pend_layer = layer;
+			slot_pend_y = slot_y;
+			slot_pend_since = clock;
+			slot_rest_x = x;
+			slot_rest_y = y;
+		} else if ((x - slot_rest_x) * (x - slot_rest_x) + (y - slot_rest_y) * (y - slot_rest_y) > CARD_STRAY_PX * CARD_STRAY_PX) {
+			slot_pend_since = clock;
+			slot_rest_x = x;
+			slot_rest_y = y;
+		}
+		return;
+	}
+	slot_pend_item = -1;
+	if (slot_card.open && (slot_card.item != hud_hover || !(slot_card.at.has(x, y) || slot_card.way.has(x, y)))) {
+		slot_card.open = false;
+		slot_card.rows.clear();
+	}
+}
+
+auto Ui::Impl::slot_card_settle() -> void {
+	if (slot_pend_item < 0) {
+		return;
+	}
+	if (slot_pend_item != hud_hover) {
+		slot_pend_item = -1;
+		return;
+	}
+	if (clock - slot_pend_since >= SLOT_REST_S) {
+		slot_card.open = true;
+		slot_card.item = slot_pend_item;
+		slot_card.layer = slot_pend_layer;
+		slot_card.slot_y = slot_pend_y;
+		slot_pend_item = -1;
+	}
+}
+
+auto Ui::Impl::slot_card_press(float x, float y) -> bool {
+	if (!slot_card.open || !slot_card.at.has(x, y)) {
+		return false;
+	}
+	for (const auto &[species, r] : slot_card.rows) {
+		if (r.has(x, y)) {
+			open_page(species); // (a compound's page at once, in the sidebar)
+			return true;
+		}
+	}
+	return true; // (on the card, between its rows: taken, so nothing under it is pressed)
+}
+
+auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
+	slot_card.rows.clear();
+	if (!slot_card.open || slot_card.item != i || hud_hover != i) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const auto bar_it = std::find_if(hud_bars.begin(), hud_bars.end(), [&](const std::pair<int, Bar> &b) { return b.first == i; });
+	if (bar_it == hud_bars.end()) {
+		return;
+	}
+	const Bar &bar = bar_it->second;
+	const bool one = v.layers.size() <= 1;
+	const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::clamp<int>(slot_card.layer, 0, static_cast<int>(v.layers.size()) - 1))] : nullptr;
+	std::vector<SubstanceView> in;
+	if (!view.instruments) {
+		for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
+			if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
+				in.push_back(c);
+			}
+		}
+	}
+	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+	const std::string title = one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(slot_card.layer + 1)) + text_of(" of %.0f", static_cast<double>(v.layers.size())) + (slot_card.layer == 0 ? ", the top" : slot_card.layer + 1 == static_cast<int>(v.layers.size()) ? ", the bottom" : "");
+	constexpr size_t MOST_ROWS = 8;
+	constexpr float ROW_H = 24.0f, PAD = 12.0f;
+	std::vector<std::pair<std::string, std::string>> rows; // species, words
+	for (const SubstanceView &c : in) {
+		if (rows.size() == MOST_ROWS) {
+			break;
+		}
+		cards::Content of;
+		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
+		rows.emplace_back(c.species, (known ? of.label : c.species) + "  " + c.formula);
+	}
+	size_t widest = title.size();
+	for (const auto &r : rows) {
+		widest = std::max(widest, r.second.size());
+	}
+	const float w = std::clamp(2.0f * PAD + 7.4f * static_cast<float>(std::min<size_t>(widest, 36)), 170.0f, 320.0f);
+	const float h = 2.0f * PAD + ROW_H + ROW_H * static_cast<float>(rows.size());
+	const float room = card_room(1880.0f);
+	const bool right = first.x + first.w + 4.0f + w <= room;
+	const float x = right ? first.x + first.w + 4.0f : std::max(48.0f, first.x - 4.0f - w);
+	const float y = std::clamp(slot_card.slot_y - h / 2.0f, 72.0f, 1064.0f - h);
+	slot_card.at = Rect{ x, y, w, h };
+	const float col_l = bar.left + BAR_W, col_r = bar.left + BAR_FULL + 6.0f;
+	const float way_l = std::min(col_l, x), way_r = std::max(col_r, x + w), reach = 14.0f;
+	const float way_t = std::min(slot_card.slot_y - reach, y), way_b = std::max(slot_card.slot_y + reach, y + h);
+	slot_card.way = Rect{ way_l, way_t, way_r - way_l, way_b - way_t }; // (the box about the slot and the card: a hand crosses it on any line)
+	floating_card(slot_card.at);
+	const size_t most = static_cast<size_t>((w - 2.0f * PAD) / 7.4f);
+	const auto fit = [](const std::string &t, size_t n) { return t.size() > n ? t.substr(0, n - 1) + "." : t; };
+	bold(x + PAD, y + PAD + 17.0f, fit(title, most), INK, 15);
+	float ty = y + PAD + ROW_H;
+	for (const auto &[species, words] : rows) {
+		const Rect r{ x + 4.0f, ty, w - 8.0f, ROW_H };
+		if (r.has(screen_px, screen_py)) {
+			rect_fill(r, rgba(60, 62, 66));
+		}
+		text(x + PAD, ty + 17.0f, fit(words, most), cards::ACCENT, 15);
+		slot_card.rows.emplace_back(species, r);
+		ty += ROW_H;
+	}
 }
 
 // (Stage 1665) the layer in the slot at height y of a bar's layers' column, as `paint_bar` last drew its slots (the bed's, each
@@ -713,6 +858,7 @@ auto Ui::Impl::layer_at_ml(const ItemView &v, double ml) const -> int {
 
 auto Ui::Impl::paint_focus_card() -> void {
 	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
+	slot_card_settle();
 	hud_cards.clear();
 	hud_bars.clear();
 	for (const int i : hud_items()) {
@@ -844,6 +990,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			const double held = v.held_ml();
 			paint_bar(bar, std::min(held, bar.capacity), text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, hud_layer_of == i ? hud_layer : -1);
 			hud_bars.emplace_back(i, bar);
+			paint_slot_card(i, Rect{ x, y, w, h });
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);

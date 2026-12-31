@@ -1342,6 +1342,24 @@ struct Ui::Impl {
 	int hud_pending = HUD_NONE, hud_pending_layer = -1;
 	double hud_pending_since = 0.0;
 	void hud_hover_settle();
+	// (Stage 1773, S3) the second card: a bar's layers' column, rested on SLOT_REST_S, opens beside that slot a card of the layer's title and its
+	// compounds, each a link to its page; it stays while the pointer is on it or on its way from the slot; a neighbour does not take the pointer from it
+	static constexpr double SLOT_REST_S = 0.2;
+	struct SlotCard {
+		int item = -1, layer = -1;
+		float slot_y = 0.0f; // the slot's centre on the screen
+		Rect at; // where it was drawn last
+		Rect way; // the hull of the slot's column and the card, a slot high: the pointer's way to it
+		std::vector<std::pair<std::string, Rect>> rows; // the species each row links to, where drawn
+		bool open = false;
+	} slot_card;
+	int slot_pend_item = -1, slot_pend_layer = -1;
+	float slot_pend_y = 0.0f, slot_rest_x = 0.0f, slot_rest_y = 0.0f;
+	double slot_pend_since = 0.0;
+	void slot_card_follow(float x, float y);
+	void slot_card_settle();
+	bool slot_card_press(float x, float y);
+	void paint_slot_card(int i, const Rect &first);
 	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)

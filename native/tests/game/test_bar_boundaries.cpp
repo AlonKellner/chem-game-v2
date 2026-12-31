@@ -2158,3 +2158,31 @@ TEST_CASE("pour rails: aimed at an edge of the mL rail, the target's line in the
 	}
 	CHECK_MESSAGE(held >= 4, "edges held in the layers column: ", held);
 }
+
+// (Stage 1773, S3) the second card: a slot of the layers' column rested on 0.2 s opens beside it a card of its compounds, each a link: the hand goes from the slot to
+// a row and presses it, and the compound's page is open
+TEST_CASE("bar boundaries: at a person's pace, a slot rested on opens its compounds' card, the hand reaches its row and a press opens the page (Stage 1773)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f, bx = 0.0f, foot = 0.0f, top = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.8);
+	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
+	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
+	const float px = foot - top, col = bx + 36.0f;
+	p.reach(col, foot - px / 6.0f, 0.5, 0.1);
+	float cx = 0.0f, cy = 0.0f;
+	CHECK_FALSE_MESSAGE(p.ui->locate("slot-card:card", cx, cy), "not yet: 0.2 s of rest first");
+	p.reach(col, foot - px / 6.0f, 0.01, 0.3);
+	REQUIRE_MESSAGE(p.ui->locate("slot-card:card", cx, cy), "the card stands once the slot is rested on");
+	float rx = 0.0f, ry = 0.0f;
+	REQUIRE_MESSAGE(p.ui->locate("slot-card:0", rx, ry), "its first compound's row");
+	CHECK_MESSAGE(cx > col, "beside the slot, right of the bar");
+	p.reach(rx, ry, 0.6, 0.2); // (the way from the slot to the row: the card stays)
+	REQUIRE_MESSAGE(p.ui->locate("slot-card:0", rx, ry), "the card stays while the hand crosses to its row");
+	CHECK(p.ui->compendium_page().empty());
+	p.ui->pointer(rx, ry, true);
+	p.frame();
+	p.ui->pointer(rx, ry, false);
+	p.frame();
+	CHECK_MESSAGE(!p.ui->compendium_page().empty(), "a press on a compound opens its page");
+}

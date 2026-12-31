@@ -886,6 +886,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
+		if (down && !m.down && m.drag < 0 && !m.menu && m.slot_card_press(names_x, names_y)) { // (Stage 1773) a compound on the second card: its page
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		// (Stage 1254, §13.26) a press on a name or its card pins the card; anywhere else lets the cards go and goes on
 		if (down && !m.down && m.names_press(names_x, names_y, m.drag < 0 && !m.menu)) {
 			m.down = down;
@@ -3557,6 +3563,26 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		const double open = std::atof(std::string(rest.substr(at + 1)).c_str());
 		x = r.x + r.w * static_cast<float>(open);
+		y = r.cy();
+		covers(r);
+		return true;
+	}
+	if (after("slot-card:", rest)) { // (Stage 1773) the second card: "slot-card:card" its middle, "slot-card:<n>" its nth compound's row, where drawn
+		if (!m.slot_card.open) {
+			return false;
+		}
+		if (rest == "card") {
+			x = m.slot_card.at.cx();
+			y = m.slot_card.at.cy();
+			covers(m.slot_card.at);
+			return true;
+		}
+		const size_t n = static_cast<size_t>(std::atoi(std::string(rest).c_str()));
+		if (n >= m.slot_card.rows.size()) {
+			return false;
+		}
+		const Rect &r = m.slot_card.rows[n].second;
+		x = r.cx();
 		y = r.cy();
 		covers(r);
 		return true;
