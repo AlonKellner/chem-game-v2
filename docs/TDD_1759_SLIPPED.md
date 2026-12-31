@@ -242,3 +242,26 @@ held close-up; two of this stage's own cases failed. Not taken (the Judge, 2026-
 (2026-12-30 21:24:40Z, "Yes to A: take the let-go's 5.8 %, the one pixel in frame 506 and the close-up frame 854 as they
 are"): at 47.4 % and no more, in the close-up record written after 1739 and 1759 land. Until: a body slipped all at once
 has its edges traced first (on the host, by the picture's own neighbour, not the next sample's six pixels).
+
+## On 1739's final tip (5ea161cefd, 2026-12-31)
+Merged with Flow's let-go at its final code (73ea7cd06) and the 506 mark. tear.7's frames 508 and 509 are out of its
+known-wrong list (test and ledger) and held to 20 % again: the case passes on a runner every pixel (LAB_SPARSE=1, run
+52863273924).
+
+The GPU carry, the Mac's, the game closed: `carried_gpu` holds its record. `carried_over_gpu` fails one figure, past
+both's jump share over another body 4.16 against 3.55 recorded; with `LAB_SLIP=0` the same tree reads 4.13, so the slip
+does not move it: the record was stale before this stage (1737's owed GPU records), and it is left for that. `poured_gpu`
+has no record; the GPU's close-up reads 732 at 28.6 % and 854 at 27.3 % (O50), figures the user has not seen, so none is
+written here.
+
+The cost, the same rule (six turns, all counted, limits +1.4 % whole and +5 % near), run twice with the machine's load at
+9 to 12 (other sessions' work):
+
+| run | whole, each pair | mean | near, each pair | mean (most) |
+|---|---|---|---|---|
+| 1 | +13.96 +10.95 −1.16 −0.73 +1.91 +2.09 | **+4.50 %** | +14.36 +12.08 −0.84 −0.62 +2.89 +2.21 | **+5.01 %** (+14.36) |
+| 2 | −1.42 −2.31 +0.12 −3.53 +7.22 −12.35 | **−2.04 %** | +1.23 −2.01 +0.81 −2.51 +6.54 −12.44 | **−1.40 %** (+6.54) |
+
+A pair swings by up to 12 % either way under that load, eight times the limit, so neither run decides: run 1 fails it,
+run 2 passes it, and the earlier quiet run (above, 3fe2167d55) read +0.40 % and +0.57 %. Since then only 1739's let-go and
+the 506 mark came in, neither of which touches the slipped path. A third run waits for a quiet machine (load under 3).
