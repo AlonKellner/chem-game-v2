@@ -129,3 +129,41 @@ TEST_CASE("goal labels: the check fires on a label taken away, and on one set un
 	}
 	CHECK_MESSAGE(!goal_label_faults(bench, under).empty(), "a label under the checklist is not found");
 }
+
+TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still told, clear of the cabinet, the checklist and each other (Stage 1781, GL1)") {
+	for (const char *pz : { "carry_safely", "four_clear_cups" }) {
+		const nlohmann::json bench = nlohmann::json::parse(pupil::read(std::string("data/puzzles/") + pz + ".json"));
+		const std::unique_ptr<lab::Ui> ui = opened(pz);
+		size_t closed = 0;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			closed += e.name.rfind("label:", 0) == 0 && e.name.find(":goal") != std::string::npos ? 1 : 0;
+		}
+		REQUIRE(ui->press("booknote:supplies"));
+		for (int i = 0; i < 90; ++i) {
+			ui->frame(1.0 / 60.0);
+		}
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		std::vector<Box> labels;
+		Box cabinet{ 0, 0, 0, 0 };
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name == "cabinet") {
+				cabinet = Box{ e.x, e.y, e.w, e.h };
+			} else if (e.name.rfind("label:", 0) == 0 && !e.label.empty()) {
+				labels.push_back(Box{ e.x, e.y, e.w, e.h });
+			}
+		}
+		REQUIRE(cabinet.w > 0);
+		size_t goal_labels = 0;
+		for (const lab::a11y::Element &e : tree) {
+			goal_labels += e.name.rfind("label:", 0) == 0 && e.name.find(":goal") != std::string::npos ? 1 : 0;
+		}
+		CHECK_MESSAGE(goal_labels == closed, pz << ": " << goal_labels << " goal labels told with the cabinet open, " << closed << " without");
+		for (size_t a = 0; a < labels.size(); ++a) {
+			CHECK_MESSAGE(!meets(labels[a], cabinet), pz << ": a label lies under the cabinet");
+			for (size_t b = a + 1; b < labels.size(); ++b) {
+				CHECK_MESSAGE(!meets(labels[a], labels[b]), pz << ": two labels lie on each other");
+			}
+		}
+		CHECK(goal_label_faults(bench, tree).empty());
+	}
+}

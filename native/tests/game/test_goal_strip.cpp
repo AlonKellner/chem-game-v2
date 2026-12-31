@@ -723,7 +723,7 @@ TEST_CASE("goal look: the pointer over a goal's label that an open panel covers 
 		}
 		++covered; // (the panel lies over where a label stood: the pointer there lights no row)
 		ui->pointer(bx, by, false);
-		frames(*ui, 30);
+		frames(*ui, settle == 2 ? 1 : 30); // (one frame: the label has moved 25 px of its 342, still under the pointer and the panel)
 		CHECK_MESSAGE(!row_lit(*ui), "the pointer at " << bx << "," << by << " on the panel over a label lit a row");
 		ui->pointer(900.0f, 900.0f, false);
 		frames(*ui, 30);

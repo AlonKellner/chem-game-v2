@@ -12,20 +12,22 @@ under the checklist. Balloons wore no label at all (`kind == "balloon"` was left
 ## Change
 1. `Ui::Impl::label_keep_clear()` (ui_labels.cpp): the checklist's rows as one rectangle, the help tab or card, the open
    drawers and the other regions `label_covered` hides a label for. Placing keeps a stack off them (a leader may pass behind).
-2. Where no tier over its mouth is free, a label goes ASIDE: anywhere in the view, nearest its mouth, its leader slanting to it
-   (the leader already slants while a label eases), before it is given up: first clear of the other vessels' mouths, then anywhere. The slanting leader's strip is kept for it, as a stack's own, and the line-through-a-stack test reads the slant.
+2. Where no tier over its mouth is free, a label goes ASIDE: first clear of the other vessels' mouths, then anywhere in the view,
+   nearest its mouth, its leader slanting to it (the leader already slants while a label eases). A stack put aside gives up the
+   straight-line rule (its leader may cross another label): it is told, not hidden. With the Supplies cabinet open in carry_safely
+   the labels stand at 830, 1182 and 582 (they stood at 40, 265, 617); with it open in four_clear_cups all five stand right of it.
 3. A balloon wears its goal labels as a vessel does.
 
 ## Tests
 `native/tests/game/test_goal_labels_seen.cpp`: GL1 over all 80 opening views (135 goals) and its self-test.
+With the cabinet open (carry_safely, four_clear_cups) every goal label told without it is told, clear of the cabinet and of each other.
 GL1: a vessel with n goals has n goal labels told; a goal with an item has a goal label of that item told, inside 1920x1080, meeting neither a checklist row nor the help tab.
 The self-test: the check fires on a label taken away and on one set under the checklist.
 
 ## Moved tests
-`goal look: the pointer over a goal's label that an open panel covers lights no row (Stage 1772)`: with the Supplies cabinet open the
-labels now stand aside from it (ours: 65 -> 607, 290 -> 958, 641 -> 1310), so the case no longer looks for a label's tab gone; it
-reads where a label stood under the cabinet's rectangle (the cabinet element's) and that the pointer there lights no row. The
-pointer at 641, now on the moved label, lights its row, as it should.
+`goal look: the pointer over a goal's label that an open panel covers lights no row (Stage 1772)`: with the cabinet open the labels
+stand aside from it, so the case runs twice: one frame after the press (a label still easing under the cabinet, the pointer at its
+old place) and settled (the pointer where a label stood under the cabinet). The pointer lights no row in both.
 
 ## Fail-first
 fails on base: the opening-view case (four_clear_cups: soda, saltpetre not told, water under the checklist; empty_flask, balloon_full: no label)

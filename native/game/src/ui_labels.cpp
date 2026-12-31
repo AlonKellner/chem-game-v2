@@ -252,10 +252,8 @@ auto Ui::Impl::follow_labels() -> void {
 					if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
 						return false; // on a stack
 					}
-					// its line through a stack: straight down, or slanting from the stack's middle to the mouth when put aside
-					const float l0 = aside ? std::min(c, v.ax) : v.ax, l1 = aside ? std::max(c, v.ax) : v.ax;
-					if (l1 > o.x - HELD / 2 && l0 < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
-						return false;
+					if (!aside && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y + o.h > foot && o.y < v.ay) {
+						return false; // its line through a stack (a stack put aside gives up the straight line: it is told before it is hidden)
 					}
 				}
 				if (stage == 1) { // not over another vessel's mouth: its label would be read as that vessel's
@@ -265,7 +263,7 @@ auto Ui::Impl::follow_labels() -> void {
 						}
 					}
 				}
-				return std::none_of(lines.begin(), lines.end(), [&](const Line &n) {
+				return aside || std::none_of(lines.begin(), lines.end(), [&](const Line &n) {
 					return n.x > r.x - HELD / 2 && n.x < r.x + r.w + HELD / 2 && n.to > r.y && n.from < r.y + r.h;
 				});
 			};
@@ -320,9 +318,6 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 		placed.push_back(Rect{ x - half, foot - tall, wide, tall });
 		lines.push_back(Line{ v.ax, foot, v.ay });
-		if (aside) { // the leader slants from the stack to the mouth: the strip it crosses is kept for it, as a stack's own
-			placed.push_back(Rect{ std::min(x, v.ax), foot, std::max(std::abs(x - v.ax), 1.0f), std::max(v.ay - foot, 1.0f) });
-		}
 		float under = foot;
 		for (HudLabel &l : v.labels) {
 			// each over the line, however narrow
