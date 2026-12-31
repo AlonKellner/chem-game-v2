@@ -469,6 +469,9 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		} else if (k == 5) {
 			infrared = !infrared;
 			message = infrared ? "infrared: the room as an 8-14 um camera sees it (5 K under the room to 95 K over it)" : "infrared: off";
+		} else if (k == 6) {
+			card_facts = !card_facts;
+			message = card_facts ? "facts: a vessel's card tells its reading and rows again" : "facts: off, a vessel's card holds its layers bar alone";
 		} else {
 			debug_open = false;
 		}
@@ -579,7 +582,7 @@ auto Ui::Impl::paint_debug() -> void {
 	outline(DEBUG, GLASS, 1);
 	text(DEBUG.x + 20, DEBUG.y + 36, "inside the selected item", INK, 20);
 	for (int k = 0; k < DEBUG_BUTTON_COUNT; ++k) {
-		button(debug_rect(k), DEBUG_BUTTONS[k], k == 5 && infrared, 15);
+		button(debug_rect(k), DEBUG_BUTTONS[k], (k == 5 && infrared) || (k == 6 && card_facts), 15);
 	}
 	const std::vector<Line> lines = debug_lines();
 	float y = DEBUG.y + 116;
