@@ -301,7 +301,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return std::nullopt;
 	}
-	if (of_level(table_of(view.table), q)) { // (Stage 1783)
+	if (q.item.empty() && of_level(table_of(view.table), q)) { // (Stage 1783) (a vessel named: its own table reads it, the view's is not asked)
 		double g = 0.0;
 		for (const ItemView &i : view.items) {
 			g += i.kind == "vessel" && i.place != "cabinet" && i.place != "trash" ? grams(i, q.what) : 0.0;
