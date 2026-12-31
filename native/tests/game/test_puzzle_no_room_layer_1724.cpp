@@ -137,3 +137,31 @@ TEST_CASE("puzzle 4: a hand that rests 0 to 30 frames at the bar's foot before i
 		CHECK_MESSAGE(grams_in(*h.ui, "cup_b", "water") > 69.0, "rest ", rest, " frames: the water is in B");
 	}
 }
+
+TEST_CASE("PROBE puzzle 4 rest 0 per frame (Stage 1754, temporary)") {
+	Hand h;
+	constexpr float kLayers = 1222.0f;
+	float bar_x = 0.0f, bar_y = 0.0f;
+	REQUIRE(h.ui->locate("pourbar", bar_x, bar_y));
+	const float foot = bar_y + 150.0f;
+	float boundary = -1.0f;
+	for (const lab::DrawCommand &c : h.ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f) {
+			const float y = c.y + 0.5f;
+			if (y < foot - 3.0f && y > foot - 300.0f && y > boundary) {
+				boundary = y;
+			}
+		}
+	}
+	for (int k = 0; k < 60 * 6; ++k) {
+		const float t = std::min(1.0f, static_cast<float>(k) / 30.0f);
+		h.ui->pointer(kLayers, foot + (boundary - foot) * t + static_cast<float>(k % 3) - 1.0f, true);
+		h.ui->frame(1.0 / 60.0);
+		h.ui->draw();
+		if (k % 6 == 0 || (k > 100 && k < 200 && k % 2 == 0)) {
+			double la = -1.0;
+			for (const lab::ItemView &v : h.ui->lab().view().items) { if (v.id == "cup_a") { la = v.liquid_ml; } }
+			std::printf("PROBE k %3d A liquid %.4f mL, A water %.4f g, A chalk %.4f g, B water %.4f g, B chalk %.4f g\n", k, la, grams_in(*h.ui, "cup_a", "water"), grams_in(*h.ui, "cup_a", "calcium_carbonate"), grams_in(*h.ui, "cup_b", "water"), grams_in(*h.ui, "cup_b", "calcium_carbonate"));
+		}
+	}
+}
