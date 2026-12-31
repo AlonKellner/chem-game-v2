@@ -2042,6 +2042,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
 		plan_t0 = -1.0;
+		pour_flow_now = 0.0;
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
@@ -2148,6 +2149,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
 			plan_t0 = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
+			pour_flow_now = 0.0; // (the last plan's flow is not this one's: the aim's first turn told the old 218 mL/s for a frame)
 			pour_ml = held;
 			pour_to = bar_ml;
 			ramp_due = true; // (Stage 1673: the plan begins a tenth of the way in: the follower is eased to it as at the first approach)

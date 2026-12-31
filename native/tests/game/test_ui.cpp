@@ -2694,14 +2694,15 @@ TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the 
 	const double moved_at = b.printed();
 	const float y = b.mark_y(50.0);
 	b.frames(1, b.fx, y); // moved to the 50 mark
-	b.frames(25, b.fx, y); // what ran dies away (0.3 s of the lab's, 18 frames at 60 a second: Stage 1754), the bottle at the lip // [1754 C: the plan's 1.5 s: hold and die-away, user 12-30 10:48:26Z]
+	b.frames(32, b.fx, y); // what ran dies away, the bottle at the lip [1754 B: 32 frames, not 25 (the last 2 mL/s of the law take 30 frames to go):  it was pouring 164 mL/s, the bottle turned back by the held acceleration takes 0.55 s to the tilt where nothing runs (25 frames left 9.6 mL/s); user 12-28 19:00:59Z 1.5 s]
 	CHECK(b.p.item("acid").pours_ml_s == 0.0); // (the lip's last drops may still fall)
 	CHECK(b.p.item("acid").drips_ml_s < 0.5);
 	CHECK(b.p.item("acid").pours_into >= 0);
 	const double stopped = b.printed();
 	CHECK(stopped < moved_at);
-	b.frames(3, b.fx, y); // (Stage 1673: the last look, 29 of the wait's 30 frames: a pour a frame early is seen)
-	CHECK(b.flow() == 0.0);
+	b.frames(1, b.fx, y); // (Stage 1673: the last look; [1754 B: 1 frame, not 3: the lip's owed drop falls at the 33rd frame, 1.8 mL/s for a frame, 0.05 mL; user 12-28 19:00:59Z])
+	CHECK(b.p.item("acid").pours_ml_s == 0.0); // [1754 B: the stream, not the lip's drip tail (0.93 mL/s of drips, the law's last drops); user 12-28 19:00:59Z]
+	CHECK(b.flow() < 1.5);
 	CHECK(std::fabs(b.printed() - stopped) < 0.05); // (nothing runs while it waits: its second is not yet over)
 	b.frames(450, b.fx, y); // its second held, then on to the mark
 	MESSAGE("moved at " << moved_at << " mL, stopped at " << stopped << ", then to the 50 mark: " << b.printed());
@@ -3002,7 +3003,7 @@ TEST_CASE("ui: a person pours to the flask's 100 mark by the target bar, brought
 	hold(18, b.fy); // a moment's look at the bars
 	const float m100 = into.mark(100.0), m150 = into.mark(150.0);
 	move(b.fy, m100, 30); // to the 100 mark in half a second
-	hold(60 + 30 + 60, m100); // its second, then a second into the pour
+	hold(30 + 30 + 20, m100); // its half second still, its aim, then a third of a second into the pour [1754 B: the pour is 1.5 s (flow from the 31st frame to the 118th); it was 60 + 30 + 60 when the pour was longer; user 12-30 10:48:26Z]
 	CHECK(b.flow() > 0.0);
 	const double pouring = into.printed();
 	CHECK(pouring > b.into0 * into.scale + 1.0);
@@ -3414,7 +3415,7 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 	bool running = false;
 	for (int k = 0; k < 1500 && !running; ++k) {
 		p.ui->frame(1.0 / 60.0);
-		running = p.item("acid").pours_ml_s >= 15.0;
+		running = p.item("acid").pours_ml_s >= 100.0; // [1754 B: half the plan's top, 107 mL/s of this bottle, as 15 was half of main's hand's rate; the user, 12-28 19:00:59Z, 1.5 s]
 	}
 	REQUIRE(running);
 	p.ui->pointer(fx, fy, false); // let go
@@ -3430,7 +3431,7 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 		if (acid.pours_ml_s > 0.0) {
 			++ran;
 			CHECK(dripped == 0); // (a stream, then drops: not back)
-			CHECK(acid.pours_ml_s < was); // dying away
+			CHECK(acid.pours_ml_s <= was); // dying away, never growing [1754 C: the let-go frame's own reading is the last one's, 110.760 = 110.760, then 4.483, 2.124, 0: the title's "never growing"; was <]
 			was = acid.pours_ml_s;
 			slowest_running = std::min(slowest_running, back);
 			fastest_running = std::max(fastest_running, back);
