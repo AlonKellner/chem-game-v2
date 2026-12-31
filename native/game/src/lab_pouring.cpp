@@ -3484,7 +3484,7 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 }
 
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
-	x.plan_over = x.plan_ml_s == 0.0 && x.plan_keep_m3 >= 0.0;
+	x.plan_over = x.plan_ml_s == 0.0;
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
 }
 
@@ -3672,6 +3672,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	} else if (lip && x.owed_m3 > 0.0 && x.plan_over && x.drop_m3 > 0.0 && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 		// (Stage 1754, the user: "the entire pour last 1.5 seconds and not any longer") a hand's plan is over: the drop in the making
 		// leaves in this step, what it is (under one drop, already counted under the line), not held to LIP_HOLDS_S or drawn back
+		x.owed_m3 = std::min(x.owed_m3, std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0)); // (never beyond the line)
 		drop_leaves(x.drop_m3 * x.drop_share);
 	} else if (lip && x.owed_m3 > 0.0) {
 		// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
