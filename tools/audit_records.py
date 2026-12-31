@@ -174,6 +174,7 @@ TABLES = {
     "ci_gates.tsv": "7 days of the trains' full gates: runs, runner-minutes by kind of job, waits", "ci_failures.tsv": "the tests that failed in most of CI's runs, 3 days",
     "slots.tsv": "this machine, 3 days: runs, waits and refusals by kind (tools/slots.py)", "alarms.tsv": "the error ledger, 7 days, by kind (tools/errors.py)",
     "no_less.txt": "7 days' rulings of the Judge that a test moved or reworded judges no less than before (tools/review_rulings.py): what stood, what stands, the reason",
+    "stricter.txt": "7 days' rulings of the Judge that a test was made tighter (Stage 1786), with the old and the new figure: read three at most against the code, and put one that is looser in any respect under no_less as not holding",
     "playtest.tsv": "the sign-off requests that say they come of Playtest's findings, all that are kept", "prompts.tsv": "the sizes of what a session reads before its work: prompts, rules, handovers, memory"}
 
 
@@ -182,6 +183,7 @@ def make(name, root, tree, projects, lands, asks, broke, said_of, now):
     return {"fixes.tsv": lambda: fixes(lands, said_of, broke), "sessions.txt": lambda: sessions(root), "ci_gates.tsv": lambda: gates(cache, now),
             "ci_failures.tsv": lambda: failures(cache, now), "slots.tsv": lambda: slots(cache, now), "alarms.tsv": lambda: alarms(cache, now),
             "no_less.txt": lambda: "".join(review_rulings.no_less(now - 7 * DAY, now)),
+            "stricter.txt": lambda: "".join(review_rulings.no_less(now - 7 * DAY, now, "stricter")),
             "playtest.tsv": lambda: playtest(asks, lands), "prompts.tsv": lambda: prompts(root, tree, projects)}[name]()
 
 
