@@ -25,6 +25,15 @@ The pour takes 1.5 s of the lab's clock after the 0.5 s aim, with the clock at 1
 - `HAND_POUR_PACE` out of test_ui.cpp (four places), test_clock.cpp, test_over_brim.cpp (a factor of 1).
 - New: `plan pour: ...` and `plan pour: the natural time ...` (test_plan_pour.cpp); the rests case in test_puzzle_no_room_layer_1724.cpp (Fl-4: rests 0 to 30 frames by 2, under 0.02 g of chalk in B).
 
+## The lab's law, the clock, and what is known worse (added at the gate)
+
+- **The plan's end lets the owed drop go** (lab_pouring.cpp): once the plan is over (`flow 0` or its end told), a drop still owed at the lip leaves in one piece (the lip film, 0.0145 mL, is under a drop, 0.0713 mL), so the last liquid is out at the plan's end and not a second later (`LIP_HOLDS_S`). It leaves no more than the room over the line.
+- **A bed stops at the line**: `by_hand`'s solids are capped at what of the bed stands over the line once the liquid is at it (puzzle 4: the chalk of cup A no longer follows the water; rests 0 to 30 frames at the bar's foot bring under 0.02 g, ledger Fl-4).
+- **Evaporation**: a beaker's liquid drifts down some 1e-5 mL/s after the flow is 0; the plan test counts what leaves the flask's side for 0.4 s past the plan.
+- **ui.23's clock**: the test's `lab_s` starts at the end of the aim, 4 to 6 frames before the lip's first drop (0.067 s a beaker, 0.1 s a crucible), so the last drop is read from the first liquid out (1.4987 s, 1.4812 s: 1.5 s and a frame at most), and the second bound from the press is 0.5 + 0.1 + 1.5 + a frame; the top of the bell is read 1.10 s from the first liquid out (0.375 to 1.125 s).
+- **Main's 2x clock for powder** (`Impl::dry_pace`, until the solids stage, which ends it; the user's rule of 2026-12-30T09:03:48Z, "1x while pouring", has this one named exception): a vessel with solid in it runs the lab's clock 2x when it holds no liquid, or the plan is over and no liquid pours (`pours_ml_s` 0). Measured by `test_dry_pace_1754.cpp`, g left at 6 s / 12 s, main then tip: dry salt, chalk, quartz 0/0 then 0/0 (last grain 6.4 s then 5.8 s); 3 g salt under 2 g water .0022/0 then 0/0; a 45 g heap .0002/0 then .0002/0 (last grain 7.6 s then 8.7 s, less at 3 s: .29 then .033); **1 g chalk under 40 mL water .0002/0 then .0026/.0009: KNOWN WORSE than main** (a bed's last grains trickle at 1x with liquid dribbling), and 3 frames of each wet row run over 1x where the clock flips between two drops. The solids stage puts chalk under water's bound back to main's. Known worse, named in the ask.
+- The bed rows (a line inside a wet bed, a slush) are not in this stage: a wet bed does not leave a 250 mL beaker held over a flask at the full tilt, which is the user's complaint of 2026-12-31T11:24:44Z (the first row of the solids stage, "lastbits").
+
 ## Not done in this stage
 - Fl-3 (a press 30 to 50 frames after a let-go does nothing at a height): ledger row stays, 2027-01-08.
 - Stills of a full cylinder at the bell's peak beside a full beaker's: for the ask.
