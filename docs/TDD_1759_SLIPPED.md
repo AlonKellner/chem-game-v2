@@ -273,3 +273,25 @@ let-go), under what O42 allows at 512 (1.5 × (512 + (913 − 512) / 8) + 4 tile
 the trace and not the play: `OpticsFrames::slip_every`, the CPU's alone, counts every carried pixel slipped and traces it
 at once, so its count is the carried picture's size (4,755 a frame at most), however softly the body turns. Fired at in
 39 of 39 frames. O42 is unchanged.
+
+## The cost on 1739's final tip: the deciding runs (2026-12-31)
+Limits unchanged (the user's 1.4 %): the whole play at most +1.4 %, the near marks at most +5 %. `pass-times` on poured,
+six turns a run, the tree against `LAB_SLIP=0`, a pair's figure its marks' frame-weighted mean; all ten CPU slots and the
+GPU lock held through each run, the load stamped at every turn. Terms set by the Judge before each run was read:
+
+- Runs 1 and 2 (load 9 to 12, no slots held): void for their load (whole +4.50 % and −2.04 %).
+- Run 3 (load 5.6 to 6.5): void, its load over the term then set (under 3), one the run's own Godot cannot meet (whole +1.08 %).
+- Run 4 (load 5.1 to 6.1): void, its pairs 8.9 points apart against a term of 4 (whole +1.05 %). The Judge then dropped
+  the spread term (pairs swing by about 4 on their own, so a close six is luck) and the load's own spread (it measured the
+  1-minute average's climb after a quiet start, not a disturbance; a pair's two sides run one after the other), while no
+  figure of the next runs had been read.
+- Runs 5, 5 again, 6 and 7 count, all 24 pairs (load under 7.0 at every turn):
+
+| run | load | whole, each pair | near, each pair |
+|---|---|---|---|
+| 5 | 5.55-6.93 | −1.06 −12.37 +1.94 +1.26 +4.34 −0.23 | −1.59 −11.77 +3.16 −0.44 +3.93 +0.39 |
+| 5 again | 2.77-4.56 | +0.02 −1.81 +0.07 +1.09 +0.39 +1.08 | +0.19 −1.67 +1.50 +1.71 −0.94 +0.21 |
+| 6 | 4.24-5.21 | +0.01 +2.64 −6.83 +5.99 −0.08 +0.37 | +1.32 +2.14 −5.62 +7.76 +0.69 +0.53 |
+| 7 | 3.05-4.71 | +0.30 +0.82 +1.53 +0.17 +0.76 +2.53 | +0.97 +1.13 +1.46 +0.97 +0.39 +3.88 |
+
+The mean of the 24: whole **+0.12 %** (standard error 0.72), near **+0.43 %** (0.73): both within their limits.
