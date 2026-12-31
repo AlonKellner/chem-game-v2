@@ -24,5 +24,6 @@ ten of them heard. The lab has each drop: when it left, how long it falls, how m
 | Test | Where |
 |---|---|
 | at a person's pace each drop heard once within a frame of its landing: pipette, burette, lip | `test_drops_lab.cpp` |
+| the sound lands as many drops as the lab, frame by frame: the same three, at 1x and 2x | `test_sound.cpp` |
 | one ring a drop, not before it lands, energy as its speed squared; none saved up from 10x | `test_sound.cpp` |
 | changed: Stage 725's and 1182's cases gave the mixer a rate of drops; they give it drops | `test_sound.cpp` |

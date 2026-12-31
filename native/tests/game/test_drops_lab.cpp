@@ -484,10 +484,12 @@ TEST_CASE("drops: at a person's pace each drop is heard once, as it is seen to l
 				seen.push_back(k);
 			}
 		}
-		// what is heard anew: louder by half than the frame before (a drop that lands late in a frame grows into the next)
+		// what is heard anew: louder by half than the frame before, and a tenth of the loudest (the room's echo of a drop is some
+		// 2 % of it; one that lands late in a frame grows into the next)
+		const double least = 0.1 * *std::max_element(loud.begin(), loud.end());
 		std::vector<int> heard;
 		for (int k = 1; k < frames; ++k) {
-			if (loud[static_cast<size_t>(k)] > 1.5 * loud[static_cast<size_t>(k) - 1] && loud[static_cast<size_t>(k)] > 1.0e-7 && (heard.empty() || k - heard.back() > 2)) {
+			if (loud[static_cast<size_t>(k)] > 1.5 * loud[static_cast<size_t>(k) - 1] && loud[static_cast<size_t>(k)] > least && (heard.empty() || k - heard.back() > 2)) {
 				heard.push_back(k);
 			}
 		}
@@ -498,14 +500,6 @@ TEST_CASE("drops: at a person's pace each drop is heard once, as it is seen to l
 		if (!heard.empty() && !seen.empty() && heard.back() < seen.back() && seen.back() >= frames - 2) {
 			seen.pop_back(); // (the last lands as the test ends)
 		}
-		std::ostringstream told;
-		for (const int k : seen) {
-			told << " s" << k;
-		}
-		for (const int k : heard) {
-			told << " h" << k << "(" << loud[static_cast<size_t>(k) - 1] << ">" << loud[static_cast<size_t>(k)] << ")";
-		}
-		MESSAGE(told.str());
 		MESSAGE(std::string(r.what) << ": " << seen.size() << " drops seen to land, " << heard.size() << " heard, from frame " << from);
 		CHECK(seen.size() >= 2);
 		CHECK(heard.size() == seen.size());
