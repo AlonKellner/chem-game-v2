@@ -189,6 +189,7 @@ TEST_CASE("secret card: once the bench is solved, the card tells its species and
 		return all;
 	};
 	const std::string before = all_of();
+	REQUIRE_MESSAGE(!before.empty(), "no card was read before the solve");
 	const bool told_before = contains(before, R"(liquid [0-9.]+ mL, [0-9.]+ g)") || contains(before, R"(H2O\(l\))");
 	CHECK_MESSAGE(!told_before, before);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "submit", "item": "cup", "slot": 1})", why), why);
@@ -200,5 +201,5 @@ TEST_CASE("secret card: once the bench is solved, the card tells its species and
 	REQUIRE(reach::locate(*ui, "item:other", x, y));
 	const std::string after = all_of();
 	CHECK_MESSAGE(contains(after, R"(liquid [0-9.]+ mL, [0-9.]+ g)"), after); // (its rows and its bar's mL, back)
-	CHECK_MESSAGE(contains(after, R"([0-9] mL)"), after);
+	CHECK_MESSAGE(contains(after, R"((^| )[0-9.]+ mL \|)"), after); // (a whole entry: the bar's own mL, not "max 50 mL" nor the row's)
 }

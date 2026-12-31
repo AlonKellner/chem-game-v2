@@ -14,12 +14,14 @@ The pour's and the fill's bars (`paint_bar`'s other callers: "N mL left", "N mL 
 
 ## Tests
 `test_secret_card.cpp`: over every puzzle bench with "secret", each vessel whose bench keeps something, the pointer resting at five heights on it: no species `(aq|l|s|g)`, no level row, no gram beyond `told_of`'s "g in it", no mL beyond its marks' reading, outside the bench's own label of the vessel; the bar's words are read too. A bench keeping contents and volume with a bed under the liquid: no mL in the bar, and "g in it" told. And a bench that keeps nothing still tells its species.
+Case 3 (a bed under the liquid; the bar writes no mL, "g in it" told) and case 4 (once the bench is solved: the rows and the bar's mL come back) are the other two. The faint bar (a vessel carried over another, before any press) hides its mL by its own item too (the review's major, mended).
 `secret*` and `booknotes*` pass (the walk-throughs relied on none of the rows).
 
 ## Fail-first
 fails on base: secret card: over every secret bench, a vessel's card tells nothing of what its bench keeps of it (e.g. who_goes_first black: solids, gas and mass rows with mL and g).
+fails on base: the bed case (3) and the solved case (4): both fail on main, each by a row or mL the bench keeps.
 passes on base: secret card: the same vessel on a bench that keeps nothing tells its rows (Stage 1776): it is the control, pinning that a bench keeping nothing still tells its species, so the fix does not blank every card
 
 ## Not covered
-Nothing about the solved state: case 4 (`once the bench is solved`) submits the goal and reads the rows back.
 The hand plays of `rust_tells`, `heavier_water`, `same_room`, `full_or_not` (`play.py --hand`, `screen`, `here`) told no species and no kept mL on the card.
+The faint bar's hiding (a vessel carried over another) has no case of its own; it is by the same flag, and the hand plays did not carry a vessel.

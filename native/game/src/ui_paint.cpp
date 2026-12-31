@@ -747,7 +747,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		}
 		if (faint_last && !pour) { // (the last pair stands while it eases out)
 			faint_paint = true;
+			bar_hides_mL = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(faint_last->item)].id, "volume"); // (Stage 1776: the faint bar writes a bed's and a surface's mL only where the bench tells the volume)
 			paint_bar(*faint_last, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false);
+			bar_hides_mL = false;
 			faint_paint = false;
 		}
 		// (the press that kept it: its pair 62 % to whole, the target's in, over VEIL_EASE_S)
