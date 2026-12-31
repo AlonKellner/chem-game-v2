@@ -846,7 +846,25 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 			lowest = std::max(lowest, o.y + o.h);
 			leftmost = std::min(leftmost, o.x);
 		}
-		const float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
+		// (Stage 1790) the start is a truly empty place: 12 px under the lowest vessel or label (its foot labels stand there), else 12 px left of the leftmost
+		float low_all = lowest, left_all = leftmost;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("label:", 0) == 0 && e.w > 0.0f) {
+				low_all = std::max(low_all, e.y + e.h);
+				left_all = std::min(left_all, e.x);
+			}
+		}
+		float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
+		if (low_all + 12.0f <= 1040.0f) {
+			sy = low_all + 12.0f;
+		} else {
+			sx = std::max(30.0f, left_all - 12.0f);
+		}
+		for (const lab::a11y::Element &e : ui->elements()) { // nothing drawn at the start
+			if ((e.name.rfind("label:", 0) == 0 || e.name.rfind("item:", 0) == 0) && e.w > 0.0f) {
+				REQUIRE_MESSAGE(!(sx >= e.x && sx <= e.x + e.w && sy >= e.y && sy <= e.y + e.h), "something lies at the marquee's start: " << e.name);
+			}
+		}
 		if (k == 1) {
 			std::string dump;
 			for (const Box &o : flat) {

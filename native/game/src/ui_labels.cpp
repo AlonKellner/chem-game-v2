@@ -212,14 +212,11 @@ auto Ui::Impl::follow_labels() -> void {
 		const Rect r = on_screen(i == drag ? taken(drawn(i)) : seen(i));
 		w.ax = r.cx();
 		w.ay = r.y + r.h; // (Stage 1790) the vessel's FOOT: its labels stand under it, the arrow pointing up
-		if (v.place == "on") { // a funnel on a flask: the flask's foot
-			for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
-				const ItemView &cv = view.items[static_cast<size_t>(j)];
-				if (j == i || cv.kind != "vessel" || (cv.place != "bench" && cv.place != "under") || !visible(j) || hidden(j)) {
-					continue;
-				}
-				const Rect cr = on_screen(seen(j));
-				if (r.cx() >= cr.x && r.cx() <= cr.x + cr.w && cr.y <= r.y + r.h + 20.0f && cr.y + cr.h > w.ay) {
+		if (v.place == "on" && v.on >= 0 && v.on < static_cast<int>(view.items.size())) { // a funnel on a flask: the flask's foot (the lab's own `on`)
+			const ItemView &cv = view.items[static_cast<size_t>(v.on)];
+			if (cv.kind == "vessel" && visible(v.on) && !hidden(v.on)) {
+				const Rect cr = on_screen(seen(v.on));
+				if (cr.y + cr.h > w.ay) {
 					w.ay = cr.y + cr.h;
 					w.carrier = cv.id;
 				}
@@ -255,7 +252,7 @@ auto Ui::Impl::follow_labels() -> void {
 	// (Stage 1790) the places of the bench's controls (a balance, a burner, a stand...: whatever is not a vessel): a label
 	// under a foot leaves them free, found from their own rectangles, so that a press on one is never on a label
 	// (the pointer resting on a control must not be inside a label's chip ring: a label stands a ring's reach clear of it)
-	constexpr float RING_REACH = 60.0f;
+	constexpr float RING_REACH = 30.0f;
 	std::vector<Rect> controls;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &mv = view.items[static_cast<size_t>(i)];
