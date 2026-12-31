@@ -627,8 +627,7 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			// the strip stands in the room's top-left corner (goal_strip_y() is 76) and the bench's own labels are
 			// down at the vessels, so a word above 200 is the chip's. 2a's three vessel labels draw "lost" as well,
 			// and without this the reading was the strongest "lost" ANYWHERE in the frame -- the reviewer's point.
-			// (Stage 1772) and in the strip's own column (x under 364): with a lost label wider by its tail, another label climbs to the room's top (the placing rule, the 01-05 row) and its "lost" is a label's, not the chip's
-			const bool of_chip = c.y < 200.0f && c.x < 364.0f;
+			const bool of_chip = c.y < 200.0f;
 			if (s == "lost" && of_chip) {
 				word = std::max(word, a);
 			}

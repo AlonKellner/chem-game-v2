@@ -130,7 +130,12 @@ auto Ui::Impl::follow_labels() -> void {
 						const bool lost = g.lost && lost_shown();
 						w.labels.back().lost = lost;
 						// (Stage 1772) the tail's 52 px only while it has something to say (a share over 0, done, lost); the width eases to it (SM1, below)
-						if (!g.met && !lost && chip_share_to(g) <= 0.0f) {
+						// where the goal has a row, its eased shares say how much of the tail is wanted (one look, one pace); with none (author mode) the goal's own state does
+						if (goal_has_row(g)) {
+							const GoalLook row = goal_look_of(g, Rect{}, 1.0f, TEXT, GOAL_TAB);
+							const float wanted = std::max({ row.met, row.lost, row.share });
+							w.labels.back().w -= GOAL_TAIL * (1.0f - std::min(1.0f, wanted));
+						} else if (!g.met && !lost && chip_share_to(g) <= 0.0f) {
 							w.labels.back().w -= GOAL_TAIL;
 						}
 						w.labels.back().lost_says = g.lost_says;
@@ -361,8 +366,10 @@ auto Ui::Impl::paint_labels() -> void {
 			for (const Goal &g : view.goals) {
 				if (g.id == l.goal) {
 					GoalLook k = goal_look_of(g, r, l.alpha, TEXT, GOAL_TAB);
-					k.met = l.tick; // the label's own eased share, which stands where the strip has no chip (author mode)
-					k.lost = l.lost_share;
+					if (!goal_has_row(g)) { // the label's own eased share stands where the strip has no chip (author mode); with a row, the row's (Stage 1772: one look, one pace)
+						k.met = l.tick;
+						k.lost = l.lost_share;
+					}
 					k.number = goal_number(g);
 					k.arrow = t.shape == labels::Shape::ArrowTag;
 					k.words = label_text(t, l.text.substr(l.text.find(' ') == std::string::npos || l.text[0] != '#' ? 0 : l.text.find(' ') + 1));

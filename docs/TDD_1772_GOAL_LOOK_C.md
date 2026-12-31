@@ -9,7 +9,7 @@ The user's pick (Judge, 2027-01-02 picture `goal_look_C.png`). A goal is drawn b
 3. A goal label under the pointer lights its row (`goal_hover_now`), and the other way.
 4. The old pill, bar, tick box and the label's second line "lost" are gone.
 5. Rows stand 5 px apart (was 2; Judge's ask, 22 px high, a 27 px pitch).
-6. The label's 52 px tail is there only while it has something to say (a share over 0, done, lost): the width eases to it (SM1), so a plain goal's label is no wider than main's. Why: the count below.
+6. The label's 52 px tail is there only while it has something to say (a share over 0, done, lost), 3 px wider than main's label at most for a plain goal (text + 69 against text + 66). Where the goal has a row, the row's eased shares (met, lost, share) say how much of the tail is wanted and the label's look takes them too: row and label are one look at one pace (Judge, request 2098; before, the label's own faster `tick` and `lost_share` overwrote the row's). With no row (the author mode) the label's own shares stand, as before. Why: the count below.
 
 ## Count (Judge's ask, every puzzle's opening view at 1920x1080 after the ease; native, remote runs)
 Main (e808865bf): 80 puzzles, 239 labels, 3 overlapping pairs, 1 label under the checklist by more than a fifth of its width.
@@ -27,7 +27,7 @@ Main (e808865bf): 80 puzzles, 239 labels, 3 overlapping pairs, 1 label under the
 Main's `CHECK(chip.edge_radius == chip.radius)` and `CHECK(widest > 352)` stand as on main (the row's outline is drawn with radius 1, as its fill; one made bench more, its label of 40 wide letters, makes the list grow). Two probes read the new geometry more loosely than main read the old and are named for the ruling: `puzzle 2a` lost mark (reads the red share of the 40x22 tab, no longer a separate red cross) and the lost-line probe `c.x < 364` (was 300: the row ends at 12 + 352).
 Text starts at 48 px (was 42); the row's width is 48 + text + 64; the fill bar read is the lower edge.
 
-Also moved: `at a person's pace: nothing of a lost goal appears or vanishes in one frame` (test_puzzle_2a.cpp) reads the chip's "lost" word by `y < 200`; with a lost label wider by its tail the acid's label climbs to the room's top (the placing rule, the 01-05 row, Judge's find on the stills), so the reading now also asks the strip's own column (`x < 364`). The chip's reading is as before; a climbed label's word is not the chip's.
+Also moved: `at a person's pace: nothing of a lost goal appears or vanishes in one frame` (test_puzzle_2a.cpp) reads, besides the chip's "lost" as on main (`y < 200`, letter for letter), a bench label's own "lost" outside it, held to 0.14 a frame (newly watched). With the label on the row's share, a label that climbs to the room's top fades at the row's pace and the chip's 0.12 holds.
 
 ## Fail-first
 fails on base: goal look: the row of the checklist and the label on the bench are one drawing: a blue tab with its #n, a white field, a lower edge that fills up
@@ -38,7 +38,7 @@ fails on base: goal strip: every shipped puzzle's every goal row shows its label
 fails on base: at a person's pace: the goal row's box eases its lost mark (the case that holds the box's crossfade; formerly the pill), and never crosses in one frame (Stage 1644)
 passes on base: at a person's pace: a lost goal's bar stays empty while its bars heal (Stage 1644): it guards that a lost goal's fill stays empty, which look C keeps (the lower edge stays empty); it reads the draw list's text order, not the geometry
 passes on base: puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722): it guards the order of the rows and that a person's goal has no slot, which look C does not touch; main's test, edited only to look for the beaker after the gear
-passes on base: at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644): it guards that the chip's word and the corner's reason fade, never jump, which look C keeps; the stage moves only where it reads (the chip's by its column, x under 364, as main read it; a bench label's own "lost" newly held to its ease, 0.14 a frame), so on main without the stage's tail it passes, and with the tail unmended it failed (puzzle_2a.12 on a42a42d7c, the gate's run 52914261800)
+passes on base: at a person's pace: nothing of a lost goal appears or vanishes in one frame (Stage 1644): it guards that the chip's word and the corner's reason fade, never jump, which look C keeps; the chip's reading is main's; a bench label's own "lost" is newly held to 0.14 a frame; on main without the stage's tail it passes, and with the label's own faster share unmended it failed (puzzle_2a.12 on a42a42d7c, run 52914261800)
 fails on base: goal look: a met goal's tab is green and says done; the pointer on a row, or on the goal's label on the bench, makes the row's edge orange (Stage 1772)
 
 ## Left over from 1764

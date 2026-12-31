@@ -516,6 +516,16 @@ auto Ui::Impl::goal_lit(const std::string &id) const -> float {
 }
 
 // (Stage 1772) a goal's look as the bench's label wears it: from the chip that eases it, or at rest where it has none
+auto Ui::Impl::goal_has_row(const Goal &g) const -> bool {
+	const std::vector<const Goal *> goals = strip_goals();
+	for (std::size_t i = 0; i < goal_chips.size() && i < goals.size(); ++i) {
+		if (goals[i]->id == g.id) {
+			return true;
+		}
+	}
+	return false;
+}
+
 auto Ui::Impl::goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const -> GoalLook {
 	GoalLook k;
 	k.r = r;
