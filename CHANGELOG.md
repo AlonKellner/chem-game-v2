@@ -283,6 +283,21 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1780.3 (2026-12-31, Stage 1778; every polygon drawn is one Godot can draw)
+
+- `docs/TDD_1778_POLYGONS_GODOT_DRAWS.md`. The user's play said "Invalid polygon data, triangulation failed": the outline of a tilted
+  vessel, cut by the view's edge, could leave a sliver of a pixel's fraction that Godot refuses. Such a sliver is no longer drawn, and
+  every polygon of every frame is held to Godot's own rule (DL1).
+
+## 0.1780.2 (2026-12-31, Stage 1779; a wait worth waiting, and slack in the swap)
+
+- `docs/TDD_1779_REAL_WAIT_AND_SLACK.md`. "Wait before you pour" has 9 g of coarse salt in place of 3 g of fine: about 100 s of stirring,
+  about 28 minutes left alone (before: seconds, either way). "The swap" has 5 % more salt and chalk, its goals as they were. "Clean sand, from a small jug" is now "Rinse, and rinse again". No record moves.
+
+## 0.1780.1 (2026-12-31, Stage 1777; make_solids says the solid stays in the flask)
+
+- `docs/TDD_1777_MAKE_SOLIDS_WORDS.md`. The last hint and the explanation of puzzle 55a say that a pair poured through a funnel leaves its solid in the flask, to be tipped into the funnel after the liquid. Words only; no digest moves.
+
 ## 0.1780.0 (2026-12-31, Stage 1780; the carried play's graphics-card record held over every kept reading)
 
 - `docs/TDD_1780_CARRIED_HELD_OVER.md`. Main's carry hold broke on set down's worst frame (frame 535), which reads 14.3 %

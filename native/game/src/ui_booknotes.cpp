@@ -10,6 +10,7 @@
 // panel's. Where it is open it is shown that far to the left: a point of the screen over it moved into its space
 // (to_panel), a point of its space onto the screen (from_panel), the draw list's commands on their way to the host
 // (onto_screen)
+#include "lab/drawable.hpp"
 #include "lab/mixtures.hpp"
 #include "ui_impl.hpp"
 
@@ -1670,6 +1671,9 @@ void Ui::Impl::paint_focus_outline() {
 			for (size_t k = 0; k < n; ++k) {
 				xy[2 * k] = pts[k][0];
 				xy[2 * k + 1] = pts[k][1];
+			}
+			if (cut_at_draw && !cut_is_drawn(xy, static_cast<int>(n))) { // (Stage 1778: a sliver the cut left, which Godot may refuse)
+				return;
 			}
 			polygon(xy, 2 * n, colour);
 		};
