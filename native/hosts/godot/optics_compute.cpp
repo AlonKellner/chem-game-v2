@@ -44,7 +44,7 @@ layout(set = 0, binding = 5, rgba32f) uniform restrict image2D key_image;
 layout(set = 0, binding = 6, rgba32f) uniform restrict image2D prox_image;
 layout(set = 0, binding = 7, rgba32f) uniform restrict image2D aux_image;
 layout(set = 0, binding = 8, rgba8) uniform restrict image2D shown_image;
-layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[16]; } ask_buffer;
+layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[18]; } ask_buffer;
 layout(set = 0, binding = 10, rgba32f) uniform restrict image2D anim_image; // (Stage 233: PixelState's anim)
 layout(set = 0, binding = 12, rgba32f) uniform restrict image2D tap_image; // (and its tap)
 layout(set = 0, binding = 11, std430) restrict readonly buffer WallBuffer { vec4 v[]; } wall_buffer;
@@ -607,7 +607,8 @@ void main() {
 		if (was.aux.w == 0.0 && !(was.aux.y > 0.0)) {
 			return; // (the wall's, or never stepped: nothing of the body's to carry)
 		}
-		if (carry_reshaped > 0.0 && !carry_behind(float(params.stamp) - floor(abs(was.aux.w)))) {
+		float waited = float(params.stamp) - floor(abs(was.aux.w));
+		if (carry_reshaped > 0.0 && !carry_behind(waited)) {
 			return; // (Stage 1429: reshaped, and stepped since its outline stood a pixel away: it goes on as it is)
 		}
 		PixelState s = carried_state(was, carry_key);
@@ -618,6 +619,9 @@ void main() {
 		vec4 here_seen = imageLoad(anchor_seen, at);
 		if (carry_reshaped > 0.0 || (carry_over && (OPTICS_URGENT_ALL != 0 || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))))) { // (Stage 1429: or reshaped)
 			s.key.w = CARRIED_APART;
+		}
+		if (OPTICS_SLIP != 0 && carry_slipped(waited)) {
+			s.key.w = CARRIED_BEHIND; // (Stage 1759: slipped from its turned body: traced at once)
 		}
 		imageStore(hist_image, at, s.hist);
 		imageStore(key_image, at, s.key);
@@ -1195,13 +1199,14 @@ void pixel_main() {
 		// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the one that
 		// stood at its place: among its own, by their count (the totals' last pair and the count kept of them, the
 		// exposure's pass)
-		bool urgent = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && (carried_over_another(q) || carried_reshaped(q)); // (Stage 1429: or reshaped)
-		uint before = atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
+		bool slipped = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_BEHIND; // (Stage 1759: slipped from its turned body)
+		bool urgent = slipped || (OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && (carried_over_another(q) || carried_reshaped(q))); // (Stage 1429: or reshaped)
+		uint before = atomicAdd(ask_buffer.total[slipped ? 17 - params.parity : urgent ? 14 - params.parity : 8 - params.parity], 1u); // (Stage 1759: one slipped by its own count, the totals' ninth pair)
 		moved_told = true;
 		// (Stage 1429) one behind its reshaped body: traced at once (a neighbour's picture through a lens that grew is what
 		// stood here before)
-		float stride = urgent && carried_reshaped(q) ? 1.0 : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
-		if (!(urgent && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) {
+		float stride = urgent && carried_reshaped(q) ? 1.0 : slipped ? slipped_stride(float(before)) : urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
+		if (!(urgent && !slipped && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) { // (Stage 1759: a slipped one on its tile's turn, as the moved one it was)
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;
 			}
@@ -1594,6 +1599,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_MOVED_A_FRAME") != nullptr ? godot::String("#define OPTICS_MOVED_A_FRAME_ASKED ") + godot::String(std::getenv("LAB_MOVED_A_FRAME")) + godot::String("\n") : godot::String()) + // (Stage 583: a study's)
 						godot::String("#define OPTICS_URGENT_ALL ") + godot::String(std::getenv("LAB_URGENT_ALL") != nullptr ? std::getenv("LAB_URGENT_ALL") : "0") + godot::String("\n") + // (Stage 583: 1, every carried pixel over another in the class, its picture changed or not)
 						godot::String("#define OPTICS_URGENT_TURNS ") + godot::String(std::getenv("LAB_URGENT_TURNS") != nullptr ? std::getenv("LAB_URGENT_TURNS") : "2") + godot::String("\n") + // (Stage 583: 0, for a comparison: with the others whose rays moved)
+						godot::String("#define OPTICS_SLIP ") + godot::String(std::getenv("LAB_SLIP") != nullptr ? std::getenv("LAB_SLIP") : "1") + godot::String("\n") + // (Stage 1759: 0, for a timing's comparison: no turned carry's pixel marked slipped, OpticsFrames::slip(false)'s)
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "2") + godot::String("\n") + // (Stage 464: 0, for timing: none; Stage 537: 1, as they were, after their lean step)
 						godot::String("#define OPTICS_LAY ") + godot::String(std::getenv("LAB_LAY") != nullptr ? std::getenv("LAB_LAY") : "1") + godot::String("\n") + // (Stage 553: 0, for timing: a level that moves has every pixel of its vessel coloured again)
 						godot::String("#define OPTICS_FIRST_TURNS ") + godot::String(std::getenv("LAB_FIRST_TURNS") != nullptr ? std::getenv("LAB_FIRST_TURNS") : "1") + godot::String("\n") + // (Stage 534: 0, for timing: a change after a quiet time coloured in one frame)
@@ -1856,9 +1862,9 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!asked_.is_valid()) {
 		godot::PackedByteArray zero;
-		zero.resize(64); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
+		zero.resize(72); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another; Stage 1759: a pair, the slipped)
 		zero.fill(0);
-		asked_ = rd_->storage_buffer_create(64, zero);
+		asked_ = rd_->storage_buffer_create(72, zero);
 	}
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
@@ -2294,6 +2300,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (8 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (10 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (14 - parity_)), 4); // (Stage 583)
+		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (17 - parity_)), 4); // (Stage 1759)
 	}
 	if (unkept_ != unkept_sent_) {
 		// (Stage 382) how many pixels have no record in the pool: their full steps' stride (unkept_turn)
@@ -2579,9 +2586,9 @@ void OpticsCompute::run(double budget, bool again) {
 		}
 		// (Stage 534) what of the frame's pixels was not as it was: changed (coloured again in turns), moved or arrived (traced
 		// in turns), and the count kept of the changed, which their stride is by
-		const godot::PackedByteArray totals = rd_->buffer_get_data(asked_, 0, 64);
-		uint32_t total[16] = {};
-		std::memcpy(total, totals.ptr(), sizeof total);
+		const godot::PackedByteArray totals = rd_->buffer_get_data(asked_, 0, 72); // (Stage 1759: and the slipped ones' pair)
+		uint32_t total[18] = {};
+		std::memcpy(total, totals.ptr(), std::min(sizeof total, static_cast<size_t>(totals.size())));
 		if (rest) {
 			// (Stage 550) the screen's tiles: how many the screen's pass will leave alone while their squares stand, how many the
 			// lean pass left alone this frame, how many have bare wall in them that the air may move
@@ -2596,7 +2603,7 @@ void OpticsCompute::run(double budget, bool again) {
 			}
 			std::printf("PQ f%d tiles %d rest %d lean %d bare %d bare not at rest %d corners %d\n", frame_, static_cast<int>(held.size() / 16), rests, leans, bares, walls, int(corners_due));
 		}
-		std::printf("PW f%d changed %u moved %u kept %u (moved kept %u; over another %u, kept %u)\n", frame_, total[10 - parity_], total[8 - parity_], total[11], total[12], total[14 - parity_], total[15]);
+		std::printf("PW f%d changed %u moved %u kept %u (moved kept %u; over another %u, kept %u; slipped %u)\n", frame_, total[10 - parity_], total[8 - parity_], total[11], total[12], total[14 - parity_], total[15], total[17 - parity_]);
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
 	}
