@@ -4,7 +4,8 @@
 
 - `docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md`. Tooling alone. After two passes in a row `make review` buys no third read of a stage, and no second read of its
   final version after one that passed, but for a reason, which is kept. The locks are as they were: nothing lands unread. `make ask` names the majors that were
-  found on a pass and left. `make review-long` tells the open branches past 8 reviews or a day since their first.
+  found on a pass and left. `make review-long` tells the open branches past 8 reviews or a day since their first. gravimetric's step 14 is
+  owed 1.964 G instructions until 2027-01-05 (Stage 1752's; the Judge).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

@@ -26,6 +26,12 @@ that commit and leave the rest to a stage of its own, or give the `WHY`. A mend 
 The audit would have a mend of the final's majors read by Opus alone. The user's rule wants Fable's read of what lands, so such a mend needs the `WHY` for both reads;
 this was not changed here.
 
+## A pace row, by the Judge's word (2026-12-31)
+
+Main's daily hold found gravimetric's step 14 over its limit: 1.960 G instructions, the limit 1.956 G (1.25 of its record). It is narrowed to Stage 1752, which added about
+0.3 %: the holds before it read 1.952 to 1.955 G. No record is raised. `data/pace.json` has it as owed, by Watch, mended by 2027-01-05, up to 1.964 G; dearer than that still fails
+(tried on `check_pace.held`: 1.960 and 1.9639 G are owed, 1.966 G is a miss). `make pace-hold` does not play this experiment; the daily hold does.
+
 ## The rule on six stages that have landed
 
 Each stage's reads replayed in their order, with main as it was before its land:
