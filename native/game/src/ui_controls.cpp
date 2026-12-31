@@ -1550,6 +1550,7 @@ double approach_speed(double u) {
 	const double w = 1.0 - u;
 	return 12.0 * u * w * w;
 }
+// (Stage 1739, the review: the plain returns keep main's curve, I_u(3, 2); the let-go's way back is its own held-acceleration ease, which uses neither)
 double return_share(double u) {
 	return u * u * u * (4.0 - 3.0 * u);
 }
@@ -1565,12 +1566,44 @@ double carried_speed(double u) {
 	const double w = 1.0 - u;
 	return w * w - 2.0 * u * w;
 }
+// (Stage 1739; Judge) the most the approach's acceleration reaches over a way `d` in `len` seconds, with a speed `v0` carried in: d times the share's
+// second derivative over len squared, and v0 times the carried speed's second derivative over len
+double approach_peak(double d, double v0, double len) {
+	double peak = 0.0;
+	for (int k = 0; k <= 200; ++k) {
+		const double u = k / 200.0, w = 1.0 - u;
+		peak = std::max(peak, std::fabs(d * 12.0 * w * (1.0 - 3.0 * u) / (len * len) + v0 * (6.0 * u - 4.0) / len));
+	}
+	return peak;
+}
+
+// (Stage 1739, Judge: the one law, for the turn and for the way to the hand) one step h of the held acceleration `acc` toward `to`, the slowing, once
+// begun, the one that reaches rest there exactly, v^2 / 2x: acc where it begins, and no speed left to cut as it arrives
+void ease_law(double &at, double &vel, double to, double acc, double h) {
+	const double x = to - at, d = x >= 0.0 ? 1.0 : -1.0, vd = vel * d, stop = vd * std::fabs(vd) / (2.0 * acc);
+	const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * acc) * d : acc * d;
+	at += vel * h + 0.5 * a * h * h;
+	vel += a * h;
+}
+
+// the seconds the ease needs to bring `at`, going `vel`, to rest at `to` (a limit past `cap` is told as `cap`)
+double ease_seconds(double at, double vel, double to, double acc, double cap) {
+	const double h = 1.0 / 240.0;
+	double t = 0.0;
+	while (t < cap && (std::fabs(to - at) >= 5.0e-4 || std::fabs(vel) >= 0.3 * acc * h * 4.0)) {
+		ease_law(at, vel, to, acc, h);
+		t += h;
+	}
+	return t;
+}
 
 } // namespace
 
-auto Ui::Impl::begin_move(Hand goal, double rate) -> void {
+auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	// from where it is and as fast as it turns and moves now (a share a screen second)
 	const bool by_lab = hand == Hand::Pours || hand == Hand::Back;
+	const bool from_ease = hand == Hand::Return && soft_move;
+	const bool was_approach = hand == Hand::Approach; // (Stage 1739; review: a release in the way back after a press goes on at the speed it has, no frame of stopping)
 	move_tilt_v = by_lab ? tilt_v * rate : move_v;
 	move_eased_v = by_lab ? 0.0 : move_ev;
 	hand = goal;
@@ -1579,7 +1612,23 @@ auto Ui::Impl::begin_move(Hand goal, double rate) -> void {
 	move_to = goal == Hand::Approach ? go_tilt : 0.0;
 	const double eased_to = goal == Hand::Approach ? 1.0 : 0.0;
 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
+	soft_move = soft;
 	move_long = MOVE_SECONDS * std::sqrt(way);
+	if (from_ease && !soft && goal == Hand::Approach) {
+		// (Stage 1739; Judge: one rule, from the speed at the press) an ordinary press in the let-go's way back: the shortest length for which the turn's and the hand's
+		// worst acceleration is at most a plain press's from rest (the whole way in MOVE_SECONDS) and a twentieth (the frames read a little over the curve's own peak; the bar is a tenth), no longer than POUR_AGAIN_SECONDS less the stream's start
+		const double plain_turn = approach_peak(go_tilt, 0.0, MOVE_SECONDS), plain_hand = approach_peak(1.0, 0.0, MOVE_SECONDS);
+		double len = move_long;
+		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 1.05 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 1.05 * plain_hand)) {
+			len += 0.01;
+		}
+		move_long = len;
+	}
+	go_hand = false;
+	soft_skip = soft && goal == Hand::Return && !was_approach && move_tilt_v >= 0.0; // (Stage 1739, the review: a bottle already turning upright goes on at its speed: no stop for a frame and then the old speed back)
+	if (soft) {
+		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
+	}
 	move_s = 0.0;
 }
 
@@ -1949,7 +1998,8 @@ auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
 		segment_ml = hand == Hand::Pours && runs_ml_s > STILL_ML_S ? pour_ml : -1.0;
 		return;
 	}
-	const bool stopped = hand == Hand::Return || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
+	// (Stage 1739; Judge: the state's meaning changed) the let-go's ease is Hand::Return from its first frame: stopped only once what runs is at most STILL_ML_S
+	const bool stopped = (hand == Hand::Return && (!soft_move || runs_ml_s <= STILL_ML_S)) || ((hand == Hand::Pours || hand == Hand::Waits) && runs_ml_s <= STILL_ML_S);
 	if (!stopped) {
 		return;
 	}
@@ -2043,7 +2093,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				reach_cm = lead_cm(drag); // (from the hand: what it will begin with)
 				reach_v = 0.0;
 			}
-			begin_move(Hand::Approach, rate);
+			// (Stage 1739; Judge: by time) pressed again in the let-go's way back: if the same ease brings the turn to the pouring tilt and the hand to the pouring
+			// place within POUR_AGAIN_SECONDS it does (slows, stops, goes forward again at the same acceleration); else it is an ordinary press
+			const bool in_ease = hand == Hand::Return && soft_move;
+			begin_move(Hand::Approach, rate, in_ease && std::max(ease_seconds(tilt, move_v, go_tilt, LETGO_TURN_ACCEL, 2.0), ease_seconds(eased, move_ev, 1.0, LETGO_HAND_ACCEL, 2.0)) <= POUR_AGAIN_SECONDS);
 		}
 	} else if (!held_here && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
@@ -2052,10 +2105,12 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_on = false;
 		back_since = 0.0;
 		back_tilt = tilt;
-		back_ml_s = hand == Hand::Pours || hand == Hand::Waits ? runs_ml_s : 0.0;
+		back_ml_s = runs_ml_s; // (Stage 1739: from an approach too: a press in the let-go's way back and a release in its first frames lets the rest of what runs die away on the ease again)
 		if (liquid && back_ml_s > 0.0) {
-			hand = Hand::Back;
-			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
+			// (Stage 1739, the user: "A, then C") one ease of the tilt to upright, from rest or from a speed already toward upright (a tipping
+			// speed is not carried), what runs weakening with the tilt by the pour law
+			tilt_v = std::min(tilt_v, 0.0);
+			begin_move(Hand::Return, rate, true);
 		} else {
 			begin_move(Hand::Return, rate);
 		}
@@ -2143,6 +2198,62 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			pour_since += lab_seconds; // (the five seconds are the lab's from the press)
 		}
 		move_s += seconds;
+		if (soft_move && soft_skip) {
+			soft_skip = false; // (the let-go's own frame: the bottle only stops; the ease begins, from rest, in the next)
+			move_ev = 0.0;
+		} else if (soft_move) {
+			// (Stage 1739, the user: "A, then C"; Judge: one law with one number) the turn at a held acceleration, the quickest way to rest at the
+			// target (the same acceleration to it and the same slowing after, a press inside it taking the same: slows, stops, goes forward again)
+			const double target = toward ? go_tilt : 0.0;
+			const int steps = 32;
+			const double h = seconds / steps;
+			// (the one law, for the turn and for the way to the hand: the held acceleration `acc`, the slowing, once begun, the one that reaches rest at the target exactly,
+			// v^2 / 2x: acc where it begins, and no speed left to cut as it arrives)
+			const auto ease_step = [h](double &at, double &vel, double to, double acc) { ease_law(at, vel, to, acc, h); };
+			const double eased_goal = toward ? 1.0 : 0.0; // (a press in the way back: the way to the hand turns round, to the pouring place)
+			const bool moves_hand = go_hand || toward;
+			// (Stage 1739, Judge: the whole way is one) the way to the hand begins in the first frame in which nothing leaves the lip, beside the turn
+			if (!toward && !go_hand && runs_ml_s <= 0.05) { // (STILL_ML_S: the lip's last drops are not a pour)
+				go_hand = true;
+				move_ev = 0.0;
+			}
+			const auto rested = [seconds](double at, double vel, double to, double acc) { return std::fabs(to - at) < 5.0e-4 && std::fabs(vel) < 0.3 * acc * seconds; };
+			const bool turn_rests = rested(tilt, move_v, target, LETGO_TURN_ACCEL), hand_rests = !moves_hand || rested(eased, move_ev, eased_goal, LETGO_HAND_ACCEL);
+			for (int k = 0; k < steps; ++k) { // (one that has come to rest stays at rest while the other goes on)
+				if (!turn_rests) {
+					ease_step(tilt, move_v, target, LETGO_TURN_ACCEL);
+				}
+				if (moves_hand && !hand_rests) {
+					ease_step(eased, move_ev, eased_goal, LETGO_HAND_ACCEL);
+				}
+			}
+			if (turn_rests) {
+				tilt = target;
+				move_v = 0.0;
+			}
+			if (moves_hand && hand_rests) {
+				eased = eased_goal;
+				move_ev = 0.0;
+			}
+			if (!moves_hand) {
+				move_ev = 0.0;
+			}
+			const bool turned = rested(tilt, move_v, target, LETGO_TURN_ACCEL);
+			const bool at_hand = go_hand && rested(eased, move_ev, 0.0, LETGO_HAND_ACCEL);
+			if (turned && toward && rested(eased, move_ev, eased_goal, LETGO_HAND_ACCEL)) {
+				tilt = target;
+				move_v = 0.0;
+				tilt_v = 0.0;
+				hand = bar_on ? Hand::Waits : Hand::Pours; // (it pours on from where its turn came to rest)
+				ramp_due = true;
+				wait_since = BACK_SECONDS;
+				back_ml_s = 0.0;
+			} else if (turned && at_hand) {
+				tilt = 0.0;
+				eased = 0.0;
+				move_v = move_ev = tilt_v = 0.0; // (in the hand, at rest: both came to rest at once or one after the other)
+			}
+		} else {
 		const double u = move_long > 0.0 ? std::min(move_s / move_long, 1.0) : 1.0;
 		const double share = toward ? approach_share(u) : return_share(u), pace = toward ? approach_speed(u) : return_speed(u);
 		const double eased_to = toward ? 1.0 : 0.0, along = move_long > 0.0 ? move_long : 1.0;
@@ -2161,6 +2272,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 				wait_since = BACK_SECONDS;
 				back_ml_s = 0.0;
 			}
+		}
 		}
 	}
 	if (hand != Hand::Pours) {

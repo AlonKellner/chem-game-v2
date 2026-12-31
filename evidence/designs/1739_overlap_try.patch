@@ -1,0 +1,146 @@
+diff --git a/native/game/src/ui_controls.cpp b/native/game/src/ui_controls.cpp
+index a5c1917547..0fcab4e1ea 100644
+--- a/native/game/src/ui_controls.cpp
++++ b/native/game/src/ui_controls.cpp
+@@ -1523,8 +1523,8 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
+ 	const double eased_to = goal == Hand::Approach ? 1.0 : 0.0;
+ 	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
+ 	soft_move = soft;
+-	move_long = (goal == Hand::Return && slow_return ? RETURN_SECONDS : MOVE_SECONDS) * std::sqrt(way);
+-	slow_return = false;
++	move_long = MOVE_SECONDS * std::sqrt(way);
++	go_hand = false;
+ 	soft_skip = soft && goal == Hand::Return;
+ 	if (soft) {
+ 		move_v = move_tilt_v; // (Stage 1739: its turning speed goes on as it is: only the acceleration is held)
+@@ -2037,27 +2037,54 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
+ 			const double target = toward ? go_tilt : 0.0;
+ 			const int steps = 32;
+ 			const double h = seconds / steps;
+-			for (int k = 0; k < steps; ++k) {
+-				const double x = target - tilt, d = x >= 0.0 ? 1.0 : -1.0, vd = move_v * d, stop = vd * std::fabs(vd) / (2.0 * LETGO_TURN_ACCEL);
+-				// (the slowing, once begun, is the one that reaches rest at the target exactly, v^2 / 2x: A where it begins, and no speed left to cut as it arrives)
+-				const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * LETGO_TURN_ACCEL) * d : LETGO_TURN_ACCEL * d;
+-				tilt += move_v * h + 0.5 * a * h * h;
+-				move_v += a * h;
++			// (the one law, for the turn and for the way to the hand: the held acceleration `acc`, the slowing, once begun, the one that reaches rest at the target exactly,
++			// v^2 / 2x: acc where it begins, and no speed left to cut as it arrives)
++			const auto ease_step = [h](double &at, double &vel, double to, double acc) {
++				const double x = to - at, d = x >= 0.0 ? 1.0 : -1.0, vd = vel * d, stop = vd * std::fabs(vd) / (2.0 * acc);
++				const double a = stop >= std::fabs(x) && vd > 0.0 ? -std::min(vd * vd / (2.0 * std::max(std::fabs(x), 1.0e-9)), 1.3 * acc) * d : acc * d;
++				at += vel * h + 0.5 * a * h * h;
++				vel += a * h;
++			};
++			// (Stage 1739, Judge: the whole way is one) the way to the hand begins in the first frame in which nothing leaves the lip, beside the turn
++			if (!toward && !go_hand && runs_ml_s <= 0.05) { // (STILL_ML_S: the lip's last drops are not a pour)
++				go_hand = true;
++				move_ev = 0.0;
+ 			}
+-			move_ev = 0.0;
+-			if (std::fabs(target - tilt) < 5.0e-4 && std::fabs(move_v) < 0.3 * LETGO_TURN_ACCEL * seconds) {
++			const auto rested = [seconds](double at, double vel, double to, double acc) { return std::fabs(to - at) < 5.0e-4 && std::fabs(vel) < 0.3 * acc * seconds; };
++			const bool turn_rests = rested(tilt, move_v, target, LETGO_TURN_ACCEL), hand_rests = !go_hand || rested(eased, move_ev, 0.0, LETGO_HAND_ACCEL);
++			for (int k = 0; k < steps; ++k) { // (one that has come to rest stays at rest while the other goes on)
++				if (!turn_rests) {
++					ease_step(tilt, move_v, target, LETGO_TURN_ACCEL);
++				}
++				if (go_hand && !hand_rests) {
++					ease_step(eased, move_ev, 0.0, LETGO_HAND_ACCEL);
++				}
++			}
++			if (turn_rests) {
+ 				tilt = target;
+ 				move_v = 0.0;
+-				if (toward) {
+-					tilt_v = 0.0;
+-					hand = bar_on ? Hand::Waits : Hand::Pours; // (it pours on from where its turn came to rest)
+-					ramp_due = true;
+-					wait_since = BACK_SECONDS;
+-					back_ml_s = 0.0;
+-				} else {
+-					slow_return = true; // (the bottle upright, its way to the hand is as slow as the screen reads smooth: RETURN_SECONDS)
+-					begin_move(Hand::Return, rate); // (upright: back to the hand)
+-				}
++			}
++			if (go_hand && hand_rests) {
++				eased = 0.0;
++				move_ev = 0.0;
++			}
++			if (!go_hand) {
++				move_ev = 0.0;
++			}
++			const bool turned = rested(tilt, move_v, target, LETGO_TURN_ACCEL);
++			const bool at_hand = go_hand && rested(eased, move_ev, 0.0, LETGO_HAND_ACCEL);
++			if (turned && toward) {
++				tilt = target;
++				move_v = 0.0;
++				tilt_v = 0.0;
++				hand = bar_on ? Hand::Waits : Hand::Pours; // (it pours on from where its turn came to rest)
++				ramp_due = true;
++				wait_since = BACK_SECONDS;
++				back_ml_s = 0.0;
++			} else if (turned && at_hand) {
++				tilt = 0.0;
++				eased = 0.0;
++				move_v = move_ev = tilt_v = 0.0; // (in the hand, at rest: both came to rest at once or one after the other)
+ 			}
+ 		} else {
+ 		const double u = move_long > 0.0 ? std::min(move_s / move_long, 1.0) : 1.0;
+diff --git a/native/game/src/ui_impl.hpp b/native/game/src/ui_impl.hpp
+index 062b7dc514..a4c083bc28 100644
+--- a/native/game/src/ui_impl.hpp
++++ b/native/game/src/ui_impl.hpp
+@@ -1,6 +1,7 @@
+ // The ui's own declarations, shared by its translation units (Stage 121: ui.cpp split by area; GAME_SPEC §13):
+ // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
+ #pragma once
++#include <cstdlib>
+ 
+ #include "lab/bar_monotone.hpp"
+ #include "lab/pour_range.hpp"
+@@ -2277,11 +2278,11 @@ struct Ui::Impl {
+ 	bool prev_down = false; // (Stage 1673) the last frame's button and aim over another vessel: the let-go's own frame is the first they change in
+ 	int prev_next = -1; // (a pour's frame near its mark runs one round: the share of its ticks)
+ 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
+-	static constexpr double RETURN_SECONDS = 1.3; // (Stage 1739: the way back to the hand, over a full way)
+ 	// (Stage 1739; Judge: one law with one number) the let-go's way back turns at a held acceleration, in tilt (1 = about 119 deg) a second squared: 12.4 is
+ 	// about 350 deg/s^2, the 100 deg upright in 1.07 s (the user's word, q1954: "1.1 s"; every frame under 10 at 60 and 45 fps); a press inside it
+ 	// takes the same (it slows, stops, goes forward again)
+ 	static constexpr double LETGO_TURN_ACCEL = 2.95;
++	static inline const double LETGO_HAND_ACCEL = std::getenv("HAND_ACCEL") != nullptr ? std::atof(std::getenv("HAND_ACCEL")) : 3.3; // PROBE: // (Stage 1739: the way to the hand, a share of the way a second squared: 4 / T^2, T 1.1 s, begun beside the turn)
+ 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
+ 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
+ 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
+@@ -2303,7 +2304,7 @@ struct Ui::Impl {
+ 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
+ 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
+ 	void begin_move(Hand goal, double rate, bool soft = false);
+-	bool soft_move = false, soft_skip = false, slow_return = false; // (Stage 1739: the move in hand is the let-go's ease)
++	bool soft_move = false, soft_skip = false, go_hand = false; // (Stage 1739: the move in hand is the let-go's ease)
+ 	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-04: "a full pour from any vessel with any liquid
+ 	// quantity should take 5 seconds of lab time until no liquid comes out ... starts slow, increases for 2.5 seconds,
+ 	// then decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button") The hand
+diff --git a/native/tests/game/test_ui.cpp b/native/tests/game/test_ui.cpp
+index 184ed48f5a..4904bfbe5b 100644
+--- a/native/tests/game/test_ui.cpp
++++ b/native/tests/game/test_ui.cpp
+@@ -2064,12 +2064,14 @@ TEST_CASE("ui: a hand's pour: the way back after a let-go and the still second b
+ 			for (int k = 0; k < 1500 && b.p.item("acid").liquid_ml > start - 100.0; ++k) {
+ 				frame(true);
+ 			}
+-			int back = 0;
+-			for (; back < 600; ++back) {
++			// (Stage 1739; Judge: the whole way, as the count was on main: from the let-go to the frame after which neither the angle nor the place changes again)
++			int back = 0, quiet = 0;
++			for (int f = 1; f <= 600 && quiet < 6; ++f) {
+ 				frame(false);
+-				if (frames.back().angle == 0.0) {
+-					break;
+-				}
++				const HandFrame &l = frames.back(), &o = frames[frames.size() - 2];
++				const bool still = l.angle == 0.0 && std::fabs(l.x - o.x) < 1e-6 && std::fabs(l.y - o.y) < 1e-6;
++				quiet = still ? quiet + 1 : 0;
++				back = still ? back : f;
+ 			}
+ 			MESSAGE("BACK " << (1.0 / dt) << " fps: the bottle is back in the hand " << back << " frames after the let-go");
+ 			CHECK(back <= back_base[which] + 2);

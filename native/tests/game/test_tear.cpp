@@ -484,7 +484,10 @@ TEST_CASE("tear: at a person's pace (data/plays/poured.json), a bottle turned ba
 	// frames 506 to 545) are each held to main's own share, main's counts written here at the step the test samples: every 2nd
 	// pixel here, every 6th on CI (LAB_SPARSE=3), where of the drain's frames over 20 % only 522 and 523 have more than O50's
 	// few torn (9 of 25 each, on main and 1737 alike, main with Stage 1742 the same)
+	// (Stage 1739; the user, 2026-12-30T12:47:41Z, "Yes to A for the let-go: land it with the two frames marked as known until the mend.")
+	// frames 508 (32 of 138) and 509 (50 of 241) of the righting, every 2nd pixel, are held to their own share until Stage 1759 mends them
+	// (the let-go's one ease moves the frames before the drain; the runner counts the same as this machine; every 6th pixel holds without them)
 	REQUIRE((sparse() == 1 || sparse() == 3));
-	const std::vector<Main> known_wrong = sparse() == 1 ? std::vector<Main>{ { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } } : std::vector<Main>{ { 522, 9, 25 }, { 523, 9, 25 } };
+	const std::vector<Main> known_wrong = sparse() == 1 ? std::vector<Main>{ { 508, 32, 138 }, { 509, 50, 241 }, { 516, 32, 109 }, { 517, 37, 122 }, { 518, 52, 147 }, { 519, 61, 177 }, { 520, 60, 209 }, { 521, 62, 223 }, { 522, 67, 252 }, { 524, 66, 289 } } : std::vector<Main>{ { 522, 9, 25 }, { 523, 9, 25 } };
 	poured_turn("upright far", known_wrong);
 }
