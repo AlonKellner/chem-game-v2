@@ -295,3 +295,5 @@ GPU lock held through each run, the load stamped at every turn. Terms set by the
 | 7 | 3.05-4.71 | +0.30 +0.82 +1.53 +0.17 +0.76 +2.53 | +0.97 +1.13 +1.46 +0.97 +0.39 +3.88 |
 
 The mean of the 24: whole **+0.12 %** (standard error 0.72), near **+0.43 %** (0.73): both within their limits.
+
+passes on base: ui: a let-go at the end of a pour to a mark, and one as the bar's wait dies away, keep the let-go's limits (Stage 1739): the case is Stage 1739's and judges its let-go, which main has had since 02:07Z (fae7b8c19); this stage only starts its loop at the let-go's own frame (the review's major), at the same limits, so main's let-go meets it too
