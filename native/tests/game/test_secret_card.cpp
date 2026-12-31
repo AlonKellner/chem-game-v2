@@ -202,11 +202,11 @@ TEST_CASE("secret card: once the bench is solved, the card tells its species and
 	REQUIRE(reach::locate(*ui, "item:other", x, y));
 	const std::string after = all_of();
 	CHECK_MESSAGE(contains(after, R"(liquid [0-9.]+ mL, [0-9.]+ g)"), after); // (its rows and its bar's mL, back)
-	CHECK_MESSAGE(contains(after, R"((^| )[0-9.]+ mL \|)"), after); // (a whole entry: the bar's own mL, not "max 50 mL" nor the row's)
+	CHECK_MESSAGE(contains(after, R"((^| \| )[0-9.]+ mL \|)"), after); // (a whole entry: the bar's own mL; "max 50 mL" is not one)
 }
 
 // (the review's major, the Judge 12-31) a vessel carried over another with no press: the faint pair stands; then the button held for the aim
-TEST_CASE("secret card: carried over another vessel, the faint bars and the aim write no mL of what is in the vessels (Stage 1776)") {
+TEST_CASE("secret card: carried over another vessel, the faint bars write no mL of what is in the vessels, the aim no species (Stage 1776)") {
 	std::string why;
 	const std::string bench = R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [{"hides": ["contents", "volume"]}]}, "items": [
 		{"id": "cup", "at": [2, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
@@ -258,7 +258,7 @@ TEST_CASE("secret card: carried over another vessel, the faint bars and the aim 
 	REQUIRE_MESSAGE(faint.find("max 50 mL") != std::string::npos, "the faint pair stands (its bar's max is written): ", faint);
 	CHECK_MESSAGE(!contains(faint, R"((^| \| )[0-9.]+ mL \|)"), faint); // (a whole entry "N mL": "max 50 mL" is the glass's own)
 	const std::string aim = run(true);
-	// (the aim's own line, "N mL left" / "N mL after", is the player's setting; what is IN the vessels is not written)
+	// (the aim's paint_bar calls still write the bar's own "N mL left" / "N mL after" and each surface's and bed's mL: left, said in the TDD; only species are checked here)
 	// (it shows "19 mL left" and "10 mL after": the pour's remaining and the target's total, which give the volumes away by themselves: told to the Judge, not built round)
 	CHECK_MESSAGE(!contains(aim, R"(\(aq\)|\(l\))"), aim);
 }
