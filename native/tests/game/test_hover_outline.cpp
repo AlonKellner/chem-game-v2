@@ -1,6 +1,7 @@
 // A vessel's outline in every direct interaction, its card only while it is hovered (GAME_SPEC §13.1 "In focus"; Stage 1749;
 // the user, 2026-12-27 and 2026-12-29, user_words.md: "the vessel's outline on hover, not only when selected; also while held,
 // and in focus ... the info card only while the pointer is over the vessel"). At a person's pace: the pointer comes by frames.
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 #include "reach.hpp"
@@ -1222,6 +1223,43 @@ TEST_CASE("hover outline: the hover card is painted over a lesson's guide, after
 			last_card = static_cast<long>(k);
 		}
 	}
+	const auto bars_of = [](const lab::DrawList &l) {
+		int n = 0;
+		for (const lab::DrawCommand &c : l.commands) {
+			n += c.type == lab::DrawCommand::Text && std::string(&l.text[static_cast<size_t>(c.first)]).rfind("max ", 0) == 0 ? 1 : 0;
+		}
+		return n;
+	};
+	std::unique_ptr<lab::Ui> plain = demo(); // the same hover with no lesson: its bars' maxima, once each
+	plain->set_card_facts(false);
+	float qx = 960.0f, qy = 200.0f;
+	walk(*plain, qx, qy, x, y);
+	frames(*plain, 40);
+	CHECK_MESSAGE(bars_of(d) == bars_of(plain->draw()), "the card is drawn once, not twice: " << bars_of(d) << " bars' maxima, " << bars_of(plain->draw()) << " with no lesson");
 	REQUIRE_MESSAGE(last_guide >= 0, "the lesson's frame is drawn");
 	CHECK_MESSAGE(last_card > last_guide, "the card's mL at " << last_card << " after the guide's last frame at " << last_guide);
+}
+
+TEST_CASE("the person's bars' words end before the next gear's icon and inside their pill (Stage 1773, found beside the card's still)") {
+	std::unique_ptr<lab::Ui> ui = demo();
+	float gx = 0.0f, gy = 0.0f;
+	REQUIRE(reach::locate(*ui, "gear:gloves", gx, gy));
+	const lab::DrawList &d = ui->draw();
+	int seen = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text) {
+			continue;
+		}
+		const std::string t(&d.text[static_cast<size_t>(c.first)]);
+		const float end = c.x + lab::typeset::width(t, c.h, lab::typeset::Face::Regular);
+		if (t == "eyes" || t == "body") {
+			++seen;
+			CHECK_MESSAGE(end <= gx - 10.0f - 2.0f, t << " ends at " << end << ", the next gear's icon begins at " << gx - 10.0f);
+		}
+		if (t == "hands" || t == "lungs") {
+			++seen;
+			CHECK_MESSAGE(end <= gx - 10.0f + 198.0f - 4.0f, t << " ends at " << end);
+		}
+	}
+	CHECK(seen == 4);
 }

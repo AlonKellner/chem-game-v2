@@ -4320,7 +4320,7 @@ struct Ui::Impl {
 	};
 	static constexpr GearPair GEAR[4] = { { "goggles", "eyes", "eyes", "your eyes' health" }, { "lab_coat", "body", "body", "your body's health" },
 		{ "gloves", "hands", "hands", "your hands' health" }, { "gas_mask", "lungs", "lungs", "your lungs' health" } };
-	static constexpr float GEAR_ICON = 20, PERSON_CELL = 186, PERSON_BAR = 128;
+	static constexpr float GEAR_ICON = 20, PERSON_CELL = 186, PERSON_BAR = 108; // (Stage 1773: 108, not 128: the word "hands" (39 px at 13) ended past the pill and "eyes" ran into the next gear)
 	static constexpr Rect SAFETY_PILL{ CLOCK_PILL.x - 12 - (16 + 2 * PERSON_CELL + 8), 10, 16 + 2 * PERSON_CELL + 8, 52 };
 	static constexpr Rect ROOM_PILL{ SAFETY_PILL.x - 12 - 186, 10, 186, 52 };
 	static Rect safety_rect() { return Rect{ SAFETY_PILL.x + 12, SAFETY_PILL.y, SAFETY_PILL.w - 20, 52 }; }

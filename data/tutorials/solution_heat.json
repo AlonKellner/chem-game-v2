@@ -75,7 +75,7 @@
 		{
 			"part": "Read the thermometers",
 			"title": "The white salt gives out heat",
-			"text": "Watch the left beaker's monitor, and point at the beaker to read its temperature.",
+			"text": "Watch the left beaker's monitor, and point at the beaker to read its temperature in the details panel on the right.",
 			"why": "Dissolving pulls the salt apart and wraps its ions in water. For the bare salt, the water binding to the copper ions gives out more energy than pulling the crystal apart takes: the reaction is exothermic, and the water warms. It turns blue as it does: the blue is water bound to the copper ion.",
 			"checks": [{"text": "the left beaker above 28 C", "when": {"item": "warm", "above_c": 28}}]
 		},

@@ -1819,10 +1819,12 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_menu();
 	if (tutorial && !menu) {
 		paint_guide();
-		// (Stage 1773) the hover cards stand over a lesson's arrows and frames: their commands again, last
-		const std::vector<DrawCommand> again(list.commands.begin() + static_cast<std::ptrdiff_t>(std::min(focus_cards_from, focus_cards_to)),
-											 list.commands.begin() + static_cast<std::ptrdiff_t>(std::min(focus_cards_to, list.commands.size())));
-		list.commands.insert(list.commands.end(), again.begin(), again.end());
+		// (Stage 1773) the hover cards stand over a lesson's arrows and frames: their commands moved to the end, once (drawn twice
+		// their fades would darken)
+		if (focus_cards_from < focus_cards_to && focus_cards_to <= list.commands.size()) {
+			const auto first = list.commands.begin() + static_cast<std::ptrdiff_t>(focus_cards_from);
+			std::rotate(first, list.commands.begin() + static_cast<std::ptrdiff_t>(focus_cards_to), list.commands.end());
+		}
 	}
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all
 	paint_keep(); // and the closing question over that

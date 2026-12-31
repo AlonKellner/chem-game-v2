@@ -7,7 +7,7 @@
 		{
 			"part": "A tenth, a hundredth, a thousandth",
 			"title": "5 mL of acid into 45 mL of water",
-			"text": "Pick up the acid bottle, then right-click the first beaker. Drag the menu's slider to about 5 mL, then click \"pour\". Point at the beaker: the readout shows its pH.",
+			"text": "Pick up the acid bottle, then right-click the first beaker. Drag the menu's slider to about 5 mL, then click \"pour\". Point at the beaker: the details panel on the right shows its pH.",
 			"why": "The bottle holds 1 M sulfuric acid. pH counts the hydrogen ions in powers of ten: pH 1 is a tenth of a mole of them in a litre, pH 2 a hundredth. Each H2SO4 gives two of them.",
 			"checks": [
 				{"text": "about 50 mL in the first beaker", "when": {"all": [{"item": "tenth", "liquid_above_ml": 49}, {"item": "tenth", "liquid_below_ml": 52}]}},

@@ -2366,3 +2366,56 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 	CHECK_MESSAGE(cards > 0, "no second card was reached: the test checked nothing (vessels " << vessels << ", with a bar " << barred << ", opened " << opened << ")");
 	CHECK_MESSAGE(lines > 0, "no line of a second card was measured");
 }
+
+// (Stage 1773) the secret bench's two halves: unsolved, the cards name no compound of the cup (and the title is none); solved (its
+// game goal met, `solved`), the second card names them: where `hides` alone was read, the solved bench stayed hidden
+TEST_CASE("a secret bench: its vessel's cards name no compound while unsolved, and name them once solved (Stage 1773)") {
+	nlohmann::json cup = { { "id", "cup" }, { "at", { 20, 12 } }, { "kind", "vessel" }, { "volume_ml", 250 }, { "wall", "glass" }, { "glassware", "beaker" }, { "wall_g", 80 },
+		{ "contents", { { "water", { { "g", 100 } } } } } };
+	nlohmann::json goal = { { "id", "g" }, { "name", "keep it wet" }, { "slot", 1 }, { "item", "cup" }, { "for_s", 20 },
+		{ "terms", { { { "quantity", { { "what", "water" }, { "measure", "g" } } }, { "compare", "at_least" }, { "value", 1 } } } } };
+	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "room", { { "celsius", 20 } } }, { "items", nlohmann::json::array({ cup }) },
+		{ "goals", nlohmann::json::array({ goal }) }, { "limits", { { "secret", true } } } };
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto look = [&]() { // the pointer walked to the cup, then to the middle of its bar, rested; every word drawn
+		float px = 5.0f, py = 5.0f, x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate("item:cup", x, y));
+		std::string said;
+		const auto step = [&](float tx, float ty, int n, int rest) {
+			for (int k = 1; k <= n + rest; ++k) {
+				const float s = static_cast<float>(std::min(k, n)) / static_cast<float>(n);
+				ui->pointer(px + (tx - px) * s, py + (ty - py) * s, false);
+				ui->frame(1.0 / 60.0);
+				ui->draw();
+			}
+			px = tx;
+			py = ty;
+		};
+		step(x, y, 30, 40);
+		float bx = 0.0f, foot = 0.0f, top = 0.0f;
+		REQUIRE_MESSAGE(ui->locate("card-bar:cup@0", bx, foot), "the cup's card stands");
+		REQUIRE(ui->locate("card-bar:cup@1", bx, top));
+		step(bx + 36.0f, foot - (foot - top) / 6.0f, 30, 40); // (a slot of the layers' column, rested on)
+		float sx = 0.0f, sy = 0.0f;
+		said += ui->locate("slot-card:card", sx, sy) ? "[second card]|" : "[no second card]|";
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				said += std::string(&d.text[static_cast<size_t>(c.first)]) + "|";
+			}
+		}
+		return said;
+	};
+	const std::string before = look();
+	CHECK_MESSAGE(before.find("H2O") == std::string::npos, "unsolved: " << before);
+	CHECK_MESSAGE(before.find("water") == std::string::npos, "unsolved: " << before);
+	for (int k = 0; k < 2000 && !ui->lab().view().solved; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(ui->lab().view().solved);
+	const std::string after = look();
+	CHECK_MESSAGE(after.find("H2O") != std::string::npos, "solved: " << after);
+}

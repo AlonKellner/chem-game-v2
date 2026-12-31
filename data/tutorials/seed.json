@@ -41,7 +41,7 @@
 		{
 			"part": "Watch",
 			"title": "A shower of crystals",
-			"text": "Point at the right beaker and watch its crystals: their number, their mass.",
+			"text": "Point at the right beaker and watch its crystals in the details panel on the right: their number, their mass.",
 			"why": "The stirrer knocks the seed about, and tiny fragments chip off it. Each is a crystal of its own and grows, and is chipped in turn: secondary nucleation. The more crystals there are, the faster the solution's excess goes onto them.",
 			"checks": [{"text": "0.3 g of crystals in the right beaker", "when": {"item": "stirred", "species": "copper_sulfate_pentahydrate", "above_g": 0.3}}]
 		},

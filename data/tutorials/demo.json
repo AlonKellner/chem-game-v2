@@ -115,7 +115,7 @@
 		},
 		{
 			"title": "Nearly boiling",
-			"text": "Point at the flask and watch its temperature climb past 95 C.",
+			"text": "Point at the flask and watch its temperature in the details panel on the right climb past 95 C.",
 			"why": "Even turned low, a Bunsen gives the flask some two hundred watts: it warms fast.",
 			"checks": [{"text": "the flask at 95 C or more", "when": {"item": "flask", "above_c": 95}}]
 		},
