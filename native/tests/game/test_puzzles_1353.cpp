@@ -218,6 +218,7 @@ TEST_CASE("puzzles: 28 needs both ways: boiled down alone, wherever the two filt
 	auto l = bench_of("data/puzzles/both_alone.json");
 	dissolved_hot(*l);
 	heat_to(*l, "cup", 65, 0.2);
+	must(*l, wait_s(60)); // (the glass cools before the ice, as in the written solution)
 	must(*l, stand_in("cup", "bath"));
 	must(*l, wait_s(300));
 	must(*l, tip("saltpetre_grain", "cup", "potassium_nitrate"));
