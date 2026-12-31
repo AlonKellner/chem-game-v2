@@ -282,6 +282,36 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1775.3 (2026-12-30, Stage 1765; the close-up carry record)
+
+- `docs/TDD_1765_CLOSE_UP_RECORD.md`. A bottle tilted, held and righted seen close (poured's near marks, twice the scale) is
+  held to O50 and a record of its own (`bench/carry/poured_near.json`, ctest `carry_record_poured_near`), as the far marks
+  are: no close-up frame shows more than 20 % of what a move changed from an earlier frame but three, each known wrong by
+  the user's word at its own share: 732 and 733 (tipping to pour, 22.22 and 21.43 %) and 854 (the turn from rest, 47.37 %).
+  A record that names its O50 frames holds their count, known ones counted (the close-up's 3, the slip's gain since 1759's
+  four-times starts tear none either way), and the slip's rule is held by the pass's own source, just under and past a
+  quarter pixel (`lab::optics_carry_slipped`).
+  The carried play on the graphics card is held to what it shows with the slip, the worst of three readings: the righting
+  torn 3.43 % in the mean (was 14.85), its worst frame 12.5 % (50), O50 broken in no frame (24); the pour 4.58 % (8.62), its
+  worst 13.79 % (31.25), no frame (13).
+  The slip turned off (`LAB_SLIP=0`, the carry study's too) fails both records by their shares.
+
+## 0.1775.2 (2026-12-30, Stage 1759; what turns slowly is not left behind)
+
+- `docs/TDD_1759_SLIPPED.md`. A turning vessel's pixels that its turn moves under half a pixel a frame, and that keep their
+  own pixel's state, no longer keep their old picture until their tile's turn: once one has slipped a quarter of a pixel
+  from its part (counting the frames its state waited, but no more than the frames its body has turned in a row, a pause in the hand starting the count again), it is
+  traced at once, on the CPU and the GPU alike, by a count of its own: at most 4096 in a frame, past that on its tile's turn. On
+  Flow's branches a righting that starts already moving (Stage 1739's let-go ease) then breaks O50 in no frame (35.4 % at
+  worst before, on its soft start); there one pixel waits 8 frames (O42's limit is 7), the start's own (two such frames
+  with the slip off); on 1739's present tip none. On main's own righting played
+  four times faster at its start, O50 still fails in one frame (508, 26.8 %; 4 frames without), the liquid's own lag.
+  `OpticsFrames::slip(false)` turns it off for a test's comparison.
+
+## 0.1775.1 (2026-12-31, Stage 1772; goal look C: one tab-and-edge drawing for the checklist and the bench label)
+
+- `docs/TDD_1772_GOAL_LOOK_C.md`. A goal's row and its bench label are one drawing: a blue tab with the target sign and #n, a white field, the percent at the right, the lower edge filling up; met is a green tab with a tick and "done", lost red with a cross, hovered an orange edge. The label's second line "lost" is gone.
+
 ## 0.1775.0 (2026-12-31, Stage 1775; two gesture scripts rest on the burner before its knob)
 
 - `docs/TDD_1775_GESTURES_REST.md`. Fix forward of Stage 1764: `burner_air_knob` and `burner_gas_knob` wait 0.6 s on the burner, as a person must for its card. Tooling alone.
