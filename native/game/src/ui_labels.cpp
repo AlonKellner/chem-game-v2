@@ -133,7 +133,7 @@ auto Ui::Impl::follow_labels() -> void {
 						// where the goal has a row, its eased shares say how much of the tail is wanted (one look, one pace); with none (author mode) the goal's own state does
 						if (goal_has_row(g)) {
 							const GoalLook row = goal_look_of(g, Rect{}, 1.0f, TEXT, GOAL_TAB);
-							const float wanted = std::max({ row.met, row.lost, row.share });
+							const float wanted = std::min(1.0f, row.met + row.lost + row.share); // a sum: as a percent's share falls and "done" rises at one rate it stays 1, the width never dips (the review's major)
 							w.labels.back().w -= GOAL_TAIL * (1.0f - std::min(1.0f, wanted));
 						} else if (!g.met && !lost && chip_share_to(g) <= 0.0f) {
 							w.labels.back().w -= GOAL_TAIL;

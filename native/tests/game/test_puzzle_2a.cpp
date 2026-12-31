@@ -646,7 +646,7 @@ TEST_CASE("at a person's pace: nothing of a lost goal appears or vanishes in one
 			++jumps;
 			MESSAGE("JUMP (" << std::string(phase) << "): the reason went " << was_reason << " to " << reason << " in one frame");
 		}
-		// (Stage 1772) a label's word eases at dt / FOCUS_FADE_S = 0.1333 a frame (the step is the ease's, not a reading's: limit 0.14), and from nothing its first frame is one step at most
+		// (Stage 1772) a label's word takes its row's shares (Stage 1772), eased at dt / 0.25 = 0.067 a frame; the limit 0.14 holds the old own ease (dt / 0.15 = 0.111) as well, and from nothing its first frame is one step at most
 		if (std::fabs(label - was_label) > 0.14f) {
 			++jumps;
 			MESSAGE("JUMP (" << std::string(phase) << "): a label's word \"lost\" went " << was_label << " to " << label << " in one frame");
