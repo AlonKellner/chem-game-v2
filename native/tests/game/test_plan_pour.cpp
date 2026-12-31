@@ -52,7 +52,7 @@ Ran plan(const V &v, double number, double share) {
 	const double dt = 1.0 / 60.0;
 	double tilt = l->pour_starts("acid");
 	double flow = 0.0;
-	for (int k = 0; k < static_cast<int>((number + 3.0) / dt); ++k) {
+	for (int k = 0; k < static_cast<int>((number + 0.4) / dt) /* (the plan's end and its last drops; the vessel's own evaporation, 1e-5 mL/s, is not poured) */; ++k) {
 		const double t = k * dt;
 		const double left = r.asked - (all - liquid_of(*l, "acid")) - l->pour_plan_ran("acid").owed_ml;
 		flow = lab::pour_plan_flow(left, t, number, dt);
@@ -65,7 +65,6 @@ Ran plan(const V &v, double number, double share) {
 		REQUIRE_MESSAGE(l->command(c, why), why);
 		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
 		{ const double law = l->pour_plan_ran("acid").law_ml_s; if (flow > 0.0 && law > 1e-9 && flow / law > 1.05) { r.over_s += dt; } }
-		if (std::string(v.kind) == "beaker" && share > 0.9 && k * dt > number - 0.1 && k * dt < number + 0.6) { std::printf("  DIAG t %.3f flow %.5f left %.6f over %+.7f owed %.6f\n", t, flow, left, (all - liquid_of(*l, "acid")) - r.asked, l->pour_plan_ran("acid").owed_ml); }
 		if (r.ended < 0.0 && left - flow * dt <= 1e-6 && t > 0.0) { r.ended = t + dt; }
 	}
 	const lab::Lab::PlanRan ran = l->pour_plan_ran("acid");

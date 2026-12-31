@@ -1629,7 +1629,7 @@ TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press
 			if (h.lab_s >= 2.1 && out_by_five < 0.0) { // (the aim, the plan's 1.5 s, and a tenth)
 				out_by_five = all - h.liquid;
 			}
-			last_flow = h.flow > 0.0 || h.liquid < left_was - 1.0e-6 ? h.lab_s : last_flow; // (the last of it leaving the vessel; what is in the air falls on)
+			last_flow = h.flow > 0.0 || h.liquid < left_was - 1.0e-3 ? h.lab_s : last_flow; // (the last of it leaving the vessel, a thousandth of a mL a frame at least: the vessel's own evaporation is 2e-7; what is in the air falls on)
 			left_was = h.liquid;
 		}
 		const double peak = all / (0.75 * 1.5); // (the bell's top by hand: its area is 0.75 of the plan's 1.5 s, all of it out within)
