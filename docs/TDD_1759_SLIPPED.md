@@ -110,7 +110,7 @@ the Judge asked; the quick start had none.
   with its first five frames at four times the frame, rendered with the slip and without (`slip(false)`): fewer frames
   broken with (1 against 4: the self-test, it fails without the mend) and a lower worst; the tilt ("tilt far", first four
   at 4×): O50 holds in every judged frame with the slip, its worst no worse than without (8.3 % both ways). O42 holds on every frame.
-  Since 1739's let-go (below, "tear.9 after 1739's let-go"): the slip's own promise, on both marks, and the tears no worse.
+  Since 1739's let-go (below, "tear.9 after 1739's let-go"): the slip's own promise, on both marks, none torn with the slip, and the slip's quarter pixel held.
 - After the review of d4cc16e08: `tear: a body's turns are counted in a row over the screen's frames one after another ... (Stage
   1759)` (test_next_body.cpp): a beaker turned five frames in a row counts 1 to 5; composed two frames at its last angle
   (to the bit: `0.05f` is not `0.01f · 5`) and turned again it counts 1, then 2; composed again within that frame, still 2,
@@ -323,5 +323,12 @@ tear.9 now holds the slip's promise: without the slip, the carried pixels it mar
 more behind their part) wait past the frame; with it, none waits in a frame whose slipped count is within the bound.
 The CPU counts them whether the slip is on or off (`OpticsFrames::behind`, `behind_waiting`, a study's count: a pixel's
 mark holds while it keeps the state its carry gave it, until it is traced; the GPU has no such count). The tears are
-checks of no harm, far righting and tilt: with the slip none worse than without. The close righting is left out for its
-time (1016 s); its readings are above.
+checks of no harm, far righting and tilt: with the slip none broken (the Judge's ruling on request 2089: "no worse" would
+pass a start that breaks both ways; the tilt had held 0 before), its worst no more than without. The slip's threshold, the
+quarter pixel, is held by its own check (`CARRY_SLIP_MOST`, read from the shader, equal to 0.25), since `behind_waiting`
+counts by the slip's own mark and cannot see a wrong one. The close righting is left out for its time (1016 s) and for
+its O42 wait (main's, above); its readings are above.
+
+The slip's visible gain, fewer torn frames, is held nowhere on the CPU since the let-go: both ways tear 0 frames at the
+4x start. Stage 1765's close-up record holds it (3 frames against 15, as the Judge's ruling gives them), and 1765 follows
+at once, from this stage's landed tip.
