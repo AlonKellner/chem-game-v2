@@ -77,6 +77,8 @@ copper oxide is on the paper after that pour; all of it goes at step 6. It now s
 - Plain water at 20 C in the litre beaker (1.02 mg a minute) is just over the 0.01 g balance's line; a little cooler, its slow
   drying is not told. In anything of 220 g or less it is.
 - A vessel over 620 g is judged by its heat alone.
+- A sign's panel shows the table's heat at 25 C (6.95 kJ/mol for ice), the rule uses the heat at the vessel's temperature (6.01 at 0 C):
+  the same data at two temperatures, no contradiction (the Judge, 2026-12-31: the panel stays).
 - An ice bath of 220 g or less with its glass still tells its steam where that is a fiftieth of its melting, as on main: the
   analytical balance reads it. So do six puzzles' baths for their first 5 s or so (195 to 205 g; next section).
 
