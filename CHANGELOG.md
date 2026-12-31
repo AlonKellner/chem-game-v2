@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1788; what landed is reviewed after main's full tests, and repairs come first)
-
-- `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`. Once main's full run and its verification have reported, everything landed since the last round is read, at most every
-  six hours. A session with an open blocker claims no new stage but its repair. The Judge may rule a test made looser `reasonable`, within bounds a program holds
-  (the user, 2026-12-31). The list of changed tests sees whole test files, ctest entries and tests switched off that it missed. Tooling only: nothing of the lab moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1788.0 (2026-12-31, Stage 1788; what landed is reviewed after main's full tests, and repairs come first)
+
+- `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`. Once main's full run and its verification have reported, everything landed since the last round is read, at most every
+  six hours. A session with an open blocker claims no new stage but its repair. The Judge may rule a test made looser `reasonable`, within bounds a program holds
+  (the user, 2026-12-31). The list of changed tests sees whole test files, ctest entries and tests switched off that it missed. Tooling only: nothing of the lab moves.
 
 ## 0.1786.1 (2026-12-31, Stage 1781; every vessel goal's label is seen)
 
