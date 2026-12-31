@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
-
-- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall
-  material). It stands the full flame, and the next cup's cold drops at once, so there is no waiting between cups; the
-  crust shows through it. The glass pan is let cool three minutes before the ice, and the hint says so.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1795.0 (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
+
+- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall
+  material). It stands the full flame, and the next cup's cold drops at once, so there is no waiting between cups; the
+  crust shows through it. The glass pan is let cool three minutes before the ice, and the hint says so.
 
 ## 0.1794.0 (2026-12-31, Stage 1794; an empty tip has no stream)
 
