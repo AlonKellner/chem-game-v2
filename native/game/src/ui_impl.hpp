@@ -3277,6 +3277,7 @@ struct Ui::Impl {
 	void follow_labels();
 	void paint_labels();
 	bool label_covered(const Rect &r) const; // under an open panel: not drawn, not told
+	std::vector<Rect> label_keep_clear() const; // (Stage 1781) what placing keeps a label clear of: the checklist, the help card, the drawers
 	const HudLabel *hud_label(std::string_view name) const; // one that is shown; none
 	// (Stage 1246) a focused label's ring of actions: the label's name, the chip pressed to be read ("counts",
 	// "progress"), how far it has faded in; a closed one fades out where it was

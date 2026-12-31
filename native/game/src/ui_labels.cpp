@@ -83,6 +83,34 @@ const Ui::Impl::HudLabel *Ui::Impl::hud_label(std::string_view name) const {
 
 // Each vessel's labels wanted now, placed level by level (the nearest the mouths first, so a stack goes up where it
 // would collide), then each label eased toward its place
+// (Stage 1781) the parts of the screen a label is kept clear of (GAME_SPEC §13.5): `label_covered`'s, and the checklist's rows
+auto Ui::Impl::label_keep_clear() const -> std::vector<Rect> {
+	std::vector<Rect> out;
+	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
+		if (drawer_shown(d)) {
+			out.push_back(panel_open(d));
+		}
+	}
+	for (const auto &[region, at] : a11y_regions()) {
+		if (region != "panel") {
+			out.push_back(at);
+		}
+	}
+	if (goal_strip_told() && !goal_chips.empty()) {
+		Rect all = goal_chip_rect(0);
+		for (std::size_t k = 1; k < goal_chips.size(); ++k) {
+			const Rect r = goal_chip_rect(k);
+			const float x1 = std::max(all.x + all.w, r.x + r.w), y1 = std::max(all.y + all.h, r.y + r.h);
+			all.x = std::min(all.x, r.x);
+			all.y = std::min(all.y, r.y);
+			all.w = x1 - all.x;
+			all.h = y1 - all.y;
+		}
+		out.push_back(all);
+	}
+	return out;
+}
+
 auto Ui::Impl::follow_labels() -> void {
 	struct Worn {
 		int item = 0;
@@ -99,7 +127,7 @@ auto Ui::Impl::follow_labels() -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const bool carried = i == drag && (carrying || moved);
-		if (v.kind != "vessel" || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
+		if ((v.kind != "vessel" && v.kind != "balloon") || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
 			continue;
 		}
 		Worn w{ i, 0.0f, 0.0f, carried, {} };
@@ -181,6 +209,10 @@ auto Ui::Impl::follow_labels() -> void {
 	struct Line {
 		float x, from, to; // a placed stack's line: down from its foot to its mouth
 	};
+	// (Stage 1781, the user's: every goal has a label on screen) what a label may not lie under, that placing knows
+	// of: the checklist, the help tab or card, the open drawers and the other panels `label_covered` hides a label for. A
+	// stack is put beside or above these as beside another stack, so a label is never given to the cover
+	const std::vector<Rect> fixed = label_keep_clear(); // (a line may pass behind these, a label may not stand on them)
 	std::vector<Rect> placed;
 	std::vector<Line> lines;
 	const float top = VIEWED.y + 4.0f, left = VIEWED.x + BOOKNOTE_W, right = VIEWED.x + VIEWED.w - BOOKNOTE_W;
@@ -193,19 +225,26 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 		const float half = wide / 2;
 		// its middle: the stack over its mouth, in the view, and short of the next mouth where there is room for that
-		const float lo = std::max(left + half, v.ax + HELD - half), most = std::min(right - half, v.ax - HELD + half);
+		float lo = std::max(left + half, v.ax + HELD - half), most = std::min(right - half, v.ax - HELD + half);
 		float hi = most;
 		if (k + 1 < vessels.size()) {
 			hi = std::min(hi, std::max(vessels[k + 1].ax - HELD / 2, v.ax + HELD) - half);
 		}
 		hi = hi < lo ? std::max(lo, most) : hi;
 		const float home = std::clamp(v.ax, lo, hi);
-		float foot = std::max(v.ay - LEAD, top + tall), x = home;
+		const float foot0 = std::max(v.ay - LEAD, top + tall);
+		float foot = foot0, x = home;
+		bool aside = false; // (Stage 1781) no free tier over its mouth: put aside, its leader slanting to the mouth
 		for (;;) {
 			const auto clear = [&](float c) {
 				const Rect r{ c - half, foot - tall, wide, tall };
 				if (c < lo - 0.01f || c > hi + 0.01f) {
 					return false;
+				}
+				for (const Rect &o : fixed) {
+					if (r.x < o.x + o.w - 0.01f && o.x < r.x + r.w - 0.01f && r.y < o.y + o.h - 0.01f && o.y < r.y + r.h - 0.01f) {
+						return false; // on the checklist, a card, a drawer
+					}
 				}
 				for (const Rect &o : placed) {
 					const bool across = r.x < o.x + o.w + APART - 0.01f && o.x < r.x + r.w + APART - 0.01f;
@@ -233,6 +272,10 @@ auto Ui::Impl::follow_labels() -> void {
 				try_at(o.x - APART - half);
 				try_at(o.x + o.w + APART + half);
 			}
+			for (const Rect &o : fixed) {
+				try_at(o.x - APART - half);
+				try_at(o.x + o.w + APART + half);
+			}
 			for (const Line &n : lines) {
 				try_at(n.x - HELD / 2 - half);
 				try_at(n.x + HELD / 2 + half);
@@ -246,8 +289,20 @@ auto Ui::Impl::follow_labels() -> void {
 					up = std::max(up, o.y - APART);
 				}
 			}
-			if (up >= foot - 0.01f) { // (no room under the top bar: left over its vessel)
-				x = home;
+			for (const Rect &o : fixed) { // (Stage 1781) over a card or the checklist, to the first tier clear of its bottom or above its top
+				if (o.y - 1.0f < foot - 0.01f && o.y + o.h > foot - tall + 0.01f) {
+					up = std::max(up, o.y - 1.0f);
+				}
+			}
+			if (up >= foot - 0.01f) {
+				if (!aside) { // (Stage 1781) a label is not given up: beside the checklist or a card, anywhere in the view, nearest its mouth, the leader slanting
+					aside = true;
+					lo = left + half;
+					hi = right - half;
+					foot = foot0;
+					continue;
+				}
+				x = home; // (no room at all: left over its vessel)
 				break;
 			}
 			foot = up;
@@ -257,7 +312,7 @@ auto Ui::Impl::follow_labels() -> void {
 		float under = foot;
 		for (HudLabel &l : v.labels) {
 			// each over the line, however narrow
-			const float reach = std::max(0.0f, l.w / 2 - HELD);
+			const float reach = aside ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
 			l.dx = std::clamp(x, v.ax - reach, v.ax + reach) - v.ax;
 			l.dy = under - v.ay;
 			l.ax = v.ax;
