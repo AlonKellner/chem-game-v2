@@ -25,7 +25,7 @@ The Judge's four points (approved) are the rules below. The wait was main's 0.2 
 | `balloon.10` (step 15 of the demo lesson) | 15 frames | 33 | the balloon's card after the hand rests |
 | `booknotes.18..22` (focus card readings; burner knobs; layers on a card's bar; the vessel's card back after leaving) | 15 frames each (9 places) | 33 in eight; the pointer low on the same vessel's liquid, its card already up, stays 15 (Judge) | each card's text once the pointer rests |
 | `booknotes` (keys' burner card, Stage 1749) | 20 frames after `focus()` | 20 (a key shows its card at once, rule 5) | the knob pressed before the hover's wait |
-| `card_hand.1` | pause 0.5 s | 0.7 s; two waypoints round the neighbour; rule 4 now watched by `hover card: from a card's body onto a neighbour it covers` | the card steady, no flicker |
+| `card_hand.1` | pause 0.5 s | 0.7 s; two waypoints round the neighbour, the way back over the vessel in 0.5 s (a hand off both card and vessel is the 0.2 s grace); rule 4 now watched by `hover card: from a card's body onto a neighbour it covers` | the card steady, no flicker |
 | `dropper.11` | none (card at once on main's 0.2 s) | `wait 0.6` after the move | the card's reading at the mark |
 | `hover_outline.4` | 20 frames | 33 | a chosen vessel keeps its full outline with a card up |
 | `puzzle_next_1670.15` | 30 frames | 36 | the next puzzle's name card |
@@ -35,6 +35,7 @@ The Judge's four points (approved) are the rules below. The wait was main's 0.2 
 
 ## Fail-first
 fails on base: hover card: the outline stands within 0.1 s of the pointer coming onto a vessel, its card not before 0.5 s of rest; hover card: a straight sweep along the shelf outlines each vessel as it passes and shows no card; hover card: a shake of 6 px at rest does not restart the wait, a stray past it does; hover card: from a card's body onto a neighbour it covers: the neighbour is outlined within 7 frames, the first card gone, the neighbour's own after its rest
+passes on base: hover card: a card is left with the pointer still moving over the empty bench: it goes within 0.2 s of leaving, not while the hand moves (Stage 1764): it guards main's own 0.2 s grace on leaving, which the stray rule must not lengthen; main passes it
 passes on base: balloon: after step 15 of the demo lesson, with the balloon handed in and the burner's card up, a pointer move compares no balloon shape (Stage 1647): main's test with a longer wait or the pointer moved off; it guards what it did, and passes on main as here
 passes on base: booknotes: the focus card's readings are its own vessel's, told at its level; the pointer on its liquid tells what is in it, never the air over it (Stage 779): main's test with a longer wait or the pointer moved off; it guards what it did, and passes on main as here
 passes on base: booknotes: a burner chosen is turned by its card's knobs: pressed, the pointer carried round the knob's centre, gas and air follow it (Stage 779): main's test with a longer wait or the pointer moved off; it guards what it did, and passes on main as here
