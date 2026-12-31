@@ -75,8 +75,8 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 }
 
 auto Ui::Impl::view_limit() const -> ViewRoom {
-	if (view.cols <= 0 || view.rows <= 0) {
-		return ViewRoom{}; // (no bench yet: no bounds)
+	if (view.cols <= 0 || view.rows <= 0 || whole_room) {
+		return ViewRoom{}; // (no bench yet: no bounds; Stage 1769: a play at the room's scales)
 	}
 	float l = BENCH.x, t = BENCH.y, r = BENCH.x + static_cast<float>(view.cols) * square(), b = BENCH.y + static_cast<float>(view.rows) * square() + BENCH_SHOWN;
 	if (const std::optional<Rect> placed = placed_bounds()) {

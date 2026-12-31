@@ -146,6 +146,8 @@ private:
 	int presses_ = 0; // (Stage 262) of the step's "until" or "arrows_to"
 	int waited_ = 0; // (Stage 187) frames given for the view's rest before the step's first
 	std::vector<Step> steps_;
+	bool whole_room_ = false; // (Stage 1769) the play's "whole_room": its views as before the level's bounds (Stage 1669)
+	bool begun_ = false;
 	size_t at_ = 0;
 	int frame_ = 0; // of the step
 	float x_ = 960.0f, y_ = 20.0f; // the pointer

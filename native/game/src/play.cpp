@@ -361,6 +361,7 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 		return false;
 	}
 	Play play;
+	play.whole_room_ = j.value("whole_room", false);
 	for (const json &s : j["steps"]) {
 		Step step;
 		if (!s.is_object()) {
@@ -458,6 +459,10 @@ bool Play::next(Ui &ui, double seconds) {
 	if (over()) {
 		mark_.clear();
 		return false;
+	}
+	if (!begun_) {
+		begun_ = true;
+		ui.set_whole_room(whole_room_);
 	}
 	const Step &step = steps_[at_];
 	shot_.clear();
