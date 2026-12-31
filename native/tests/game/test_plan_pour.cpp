@@ -33,7 +33,7 @@ double liquid_of(lab::Lab &l, const char *id) {
 
 // a plan of `number` seconds that pours `keep` share of what is in the vessel, the tilt the law needs at the flow of each step's middle: what ran, and how much of it past the law
 struct Ran {
-	double asked = 0.0, poured = 0.0, forced = 0.0, ratio = 0.0, ended = -1.0;
+	double asked = 0.0, poured = 0.0, forced = 0.0, ratio = 0.0, ended = -1.0, over_s = 0.0, jump = 0.0;
 };
 
 Ran plan(const V &v, double number, double share) {
@@ -57,9 +57,7 @@ Ran plan(const V &v, double number, double share) {
 		const double t = k * dt;
 		const double left = r.asked - (all - liquid_of(*l, "acid"));
 		const double tau = number - t;
-		// what the law lets out at full tilt: read from the last step once the hand is there, else nothing holds the plan back
-		const double law_max = tilt >= 0.999 && l->pour_plan_ran("acid").law_ml_s > 0.0 ? l->pour_plan_ran("acid").law_ml_s : 1e9;
-		const double peak = std::min(top, law_max); // the law shapes the plan
+		const double peak = top; // the plan is one bell whatever the vessel: the law does not shape it (the Judge, 2026-12-31)
 		if (left <= 1e-9) {
 			flow = 0.0;
 		} else if (tau <= dt) {
@@ -68,6 +66,7 @@ Ran plan(const V &v, double number, double share) {
 			flow = std::min({ flow + rise * dt, 2.0 * left / tau, std::max(peak, 0.0) });
 			flow = std::max(flow, std::min(left / tau, 2.0 * left / tau)); // strict: never less than what the line needs
 		}
+		{ static double prev_flow; if (k == 0) { prev_flow = 0.0; } r.jump = std::max(r.jump, std::fabs(flow - prev_flow)); prev_flow = flow; }
 		const double want = l->pour_tilt("acid", flow, tilt);
 		tilt = want >= 0.0 ? std::max(want, l->pour_starts("acid")) : 1.0;
 		if (flow > 0.0 && tilt >= 0.999) { r.ratio = std::max(r.ratio, flow / std::max(l->pour_plan_ran("acid").law_ml_s, 1e-9)); }
@@ -75,10 +74,7 @@ Ran plan(const V &v, double number, double share) {
 		std::snprintf(c, sizeof c, R"({"do": "pour", "from": "acid", "rate": %.17g, "flow": %.17g})", std::min(tilt, 1.0), std::max(flow, 0.0));
 		REQUIRE_MESSAGE(l->command(c, why), why);
 		REQUIRE_MESSAGE(l->run(lab::STEP_TICKS, why), why);
-		{ // (TRACE, to remove: the step's law, what stood over the lip, the flow asked, the tilt)
-			const lab::Lab::PlanRan q = l->pour_plan_ran("acid");
-			std::printf("TRACE %-18s k %3d left %8.3f asked %8.2f law %8.2f over %8.2f tilt %.4f starts %.4f\n", v.kind, k, left, flow, q.law_ml_s, q.over_ml_s, tilt, l->pour_starts("acid"));
-		}
+		{ const double law = l->pour_plan_ran("acid").law_ml_s; if (flow > 0.0 && law > 1e-9 && flow / law > 1.05) { r.over_s += dt; } }
 		if (r.ended < 0.0 && left - flow * dt <= 1e-6 && t > 0.0) { r.ended = t + dt; }
 	}
 	const lab::Lab::PlanRan ran = l->pour_plan_ran("acid");
@@ -90,11 +86,11 @@ Ran plan(const V &v, double number, double share) {
 
 TEST_CASE("plan pour: the lab moves what the plan gives each step, no more than stands over the lip (Stage 1754)") {
 	for (const V &v : VESSELS) {
-		for (const double share : { 0.95 }) {
+		for (const double share : { 0.95, 0.5, 0.1 }) {
 			const Ran r = plan(v, 1.5, share);
 			CAPTURE(v.kind);
 			CAPTURE(share);
-			std::printf("PLAN %-20s share %.2f asked %.3f poured %.3f (%+.3f) forced %.3f mL (%.1f %%) max flow/law %.2f ended %.2f s\n", v.kind, share, r.asked, r.poured, r.poured - r.asked, r.forced, 100.0 * r.forced / r.asked, r.ratio, r.ended);
+			std::printf("PLAN %-20s share %.2f asked %.3f poured %.3f (%+.3f) forced %.3f mL (%.1f %%) max k %.2f for %.2f s ended %.2f s steepest step %.1f mL/s\n", v.kind, share, r.asked, r.poured, r.poured - r.asked, r.forced, 100.0 * r.forced / r.asked, r.ratio, r.over_s, r.ended, r.jump);
 		}
 	}
 }

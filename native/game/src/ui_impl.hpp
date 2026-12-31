@@ -2349,7 +2349,7 @@ struct Ui::Impl {
 	// full tilt (`law_max`, 0 or less: unknown yet), never so little that the line is not met at the plan's end (twice what is left over the time left
 	// is the most the descent can take), and at the end all that is left; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
 	double plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0;
-	double plan_flow(double left_ml, double dt, double law_max) {
+	double plan_flow(double left_ml, double dt, double /*law_max*/) {
 		if (pour_since < MOVE_SECONDS) {
 			plan_prev = 0.0; // (the aim: the hand's half second to where its liquid first leaves its lip; the plan's 1.5 s begin where it ends)
 			return 0.0;
@@ -2366,11 +2366,8 @@ struct Ui::Impl {
 		} else if (tau <= dt) {
 			flow = left / dt;
 		} else {
-			const double peak = law_max > 0.0 ? std::min(top, law_max) : top;
+			const double peak = top; // (one bell whatever the vessel: the law does not shape it; what it allows less than the bell asks is the plan's factor over the stream, the Judge, 2026-12-31)
 			flow = std::min({ plan_prev + rise * dt, 2.0 * left / tau, std::max(peak, 0.0) });
-			if (law_max > 0.0 && plan_prev > flow) { // (the law's ceiling takes hold when the hand's tilt is full: the flow comes down to it at the bell's own slope, never in a step)
-				flow = std::min({ plan_prev - rise * dt > flow ? plan_prev - rise * dt : flow, 2.0 * left / tau });
-			}
 			flow = std::max(flow, std::min({ left / tau, 2.0 * left / tau, plan_prev + rise * dt })); // (what meets the line, but never a step: it climbs no faster than the bell)
 			flow = std::min(flow, left / dt); // (never more than is left in the frame: the line is held at any flow, at a layer's boundary too)
 		}
