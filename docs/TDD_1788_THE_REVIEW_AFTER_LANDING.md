@@ -33,6 +33,7 @@ GAME_SPEC.md or docs/DATA_SOURCES.md; and any place whose test cannot be told. A
 `SHOW_FIRST.md`): its ask's SUMMARY begins `LOOK:`. It is read as any other, but only a crash, a lost save, a secret given away or a puzzle that cannot
 be solved holds its session. The rest is kept in the ledger, marked, told to nobody and left out of the stops. One that touches `native/core`, `tools/`
 or `data/sources.json` is no look stage, whatever its ask says.
+`make ask` refuses one whose gate has not passed (main's known failures aside, as for any ask), and INCOMPLETE does not excuse that.
 
 ## The first read: Stage 1786
 

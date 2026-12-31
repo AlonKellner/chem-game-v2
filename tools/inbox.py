@@ -700,6 +700,8 @@ def self_test_1627():
             assert code == 1 and "still runs" in said and not requests(), said
             code, said = asks("Stage 5: y. Branch gate passed.", "--incomplete", "in a hurry")  # (request 1760's words)
             assert code == 1 and "Branch gate passed" in said and "does not excuse" in said and not requests(), said
+            code, said = asks("LOOK: y.", "--incomplete", "by SHOW_FIRST.md")
+            assert code == 1 and "once its gate passed" in said and not requests(), said
             code, said = asks("Stage 5: y.", "--incomplete", "main is red, and this mends it")
             assert code == 0 and "still runs on abc" in requests()[0]["summary"], said
             n = requests()[0]["id"]
@@ -1068,6 +1070,10 @@ def main(argv):
                 if false:
                     print(f"!! ask: it says {false!r}, and {gate['said']}. A gate that passed is named by its run or its commit\n"
                           "inbox: not asked: INCOMPLETE does not excuse a claim that does not hold", file=sys.stderr)
+                    return 1
+                if args.summary.lstrip().startswith("LOOK:"):  # (Stage 1788; the inbox's SHOW_FIRST.md, 2) all else of a look may wait, its gate not
+                    print(f"!! ask: {gate['said']}\ninbox: not asked: a look stage is asked once its gate passed (main's known failures aside); INCOMPLETE does not excuse that",
+                          file=sys.stderr)
                     return 1
                 lacks = [*lacks, gate["said"]]
             if lacks and not args.incomplete:
