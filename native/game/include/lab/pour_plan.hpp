@@ -23,7 +23,10 @@ inline double pour_plan_flow(double left_ml, double elapsed, double plan_s, doub
 	}
 	const double tau = plan_s - elapsed;
 	constexpr double SHORT = 1e-6; // (the last step takes what is left to the line and no more: a remainder stays short, never over: the user's rule)
-	if (tau <= dt) {
+	if (tau <= 1e-6 * dt) {
+		return 0.0; // (the plan is over: the command ends with its last frame; what the lab has not yet taken out of the vessel is not asked again)
+	}
+	if (tau <= dt * (1.0 + 1e-6)) {
 		return left_ml * (1.0 - SHORT) / dt;
 	}
 	constexpr int SLICES = 96;
