@@ -15,7 +15,7 @@
 		{"id": "jug_water", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [39, 22], "label": "water: 1.00 g in each mL"}
 	],
 	"goals": [
-		{"id": "salt", "name": "the salt water in its jug", "slot": 1, "item": "jug_salt", "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 90}, {"quantity": {"what": "chloride_ion", "measure": "mol"}, "compare": "at_least", "value": 0.17}]},
+		{"id": "salt", "name": "the salt water in its jug", "slot": 1, "item": "jug_salt", "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 88}, {"quantity": {"what": "chloride_ion", "measure": "mol"}, "compare": "at_least", "value": 0.17}]},
 		{"id": "water", "name": "the water in its jug", "slot": 2, "item": "jug_water", "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 90}, {"quantity": {"what": "chloride_ion", "measure": "mol"}, "compare": "at_most", "value": 1e-06}]}
 	]
 }
