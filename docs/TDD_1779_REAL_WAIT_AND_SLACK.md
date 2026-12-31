@@ -4,13 +4,13 @@
 not even required. Perhaps we should have more salt to make the dissolving slower and the stirring required? [...] Ideally the wait will be more than a
 minute, making a speedup attractive"; ""9 The Swap" is too tight, it should be slightly more forgiving, perhaps 5% more salt and chalk".
 
-**What changes.** Data only: two benches (`wait_pour`, `swap`), the hints of the first, the written texts and the design row. No code.
+**What changes.** Data only: two benches (`wait_pour`, `swap`), the hints of the first, the title of place 10, the written texts and the design row. No code.
 
 | Puzzle (place on the screen) | Before | Now |
 |---|---|---|
 | `wait_pour` (7) salt | 3 g in a million grains | 9 g in 3000 grains (3 mg each: coarse salt; its label says so) |
 | `wait_pour` water | 40 g | 45 g |
-| `wait_pour` sodium that may stay | 2 mmol, 4 % of the salt | 5 mmol, 3 % of the salt |
+| `wait_pour` sodium that may stay | 2 mmol: 0.12 g of salt, 4 % of it, 1.56 mL of its brine | 5 mmol: 0.29 g of salt, 3 % of it, 1.45 mL of its (stronger) brine |
 | `swap` (9) salt, chalk | 3 g, 1 g | 3.15 g, 1.05 g; the goals as they were |
 
 ## Measured by hand play (`chem_tool play --hand`), in the lab's time
@@ -39,12 +39,19 @@ alone, no way wins. A line aimed on the bar at 1 or 3 mL left took the chalk ove
 
 One pour alone still leaves too much in the cup: emptying a vessel with a solid in it is the user's own next note, a stage of its own.
 
+## Place 10's title
+
+"Clean sand, from a small jug" is now **"Rinse, and rinse again"** (`small_jug`; its id and number stand). The user, 2026-12-31T12:37:56Z: it "should be named
+more to hint at the solution, maybe mention "rinsing" or something". It names the rinsing and that once is not enough; that the rinses must be small is
+left to be found. The other two offered: "One rinse is not enough", "What a rinse leaves behind". Its tap and sink come in a later stage.
+
 ## Tests (`native/tests/game/test_puzzles.cpp`)
 
 - 6: stirred a minute, over 0.1 g of the salt still lies there, and after two and a half none; ten minutes unstirred, over 1 g; the cup holds under 50 mL.
-- 8: two three-second pours a cup, with solid left behind, meet both goals. On the old amounts they miss.
+- 8: two three-second pours a cup, with some of each solid left behind, meet both goals. On the old amounts they miss.
 - The walk-throughs' own ways and tempting ways (Stage 1253) stand unchanged.
 
 ## Records
 
-No record holds a puzzle's bench.
+No record of an experiment holds a puzzle's bench. `docs/roadmap/puzzles_written.json` keeps a mark of each puzzle's text and bench: 6, 8 and 9 are
+stamped again.

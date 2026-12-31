@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-31, Stage 1779; a wait worth waiting, and slack in the swap)
 
 - `docs/TDD_1779_REAL_WAIT_AND_SLACK.md`. "Wait before you pour" has 9 g of coarse salt in place of 3 g of fine: about 100 s of stirring,
-  about 28 minutes left alone (before: seconds, either way). "The swap" has 5 % more salt and chalk, its goals as they were. No record moves.
+  about 28 minutes left alone (before: seconds, either way). "The swap" has 5 % more salt and chalk, its goals as they were. "Clean sand, from a small jug" is now "Rinse, and rinse again". No record moves.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

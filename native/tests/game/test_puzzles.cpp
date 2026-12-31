@@ -687,6 +687,8 @@ TEST_CASE("puzzles: 8, the swap forgives a sloppy hand: two short pours a cup le
 	must(*l, wait_s(120));
 	const double left = grams_in(*l, "salt_in_acid", "sodium_chloride");
 	CHECK_MESSAGE(left > 0.02, "left in the salt's cup: " << left << " g"); // the hand is a sloppy one
+	const double chalk_left = grams_in(*l, "chalk_in_water", "calcium_carbonate");
+	CHECK_MESSAGE(chalk_left > 0.005, "left in the chalk's cup: " << chalk_left << " g");
 	CHECK(all_met(*l));
 }
 

@@ -280,7 +280,7 @@ Both clear.
 
 **Run:** both.
 
-### 9. Clean sand, from a small jug (R) (the user's 8)
+### 9. Rinse, and rinse again (R) (the user's 8)
 **Asked:** the sand, with less than 1 % of its salt left on it. *Bench: 20 g of sand wet with strong salt water, in a small dish that holds only
 15 mL more; a water tap; a funnel with paper; a flask.*
 **First:** water from the tap, as much as the dish will take, stir, wait, pour off. The sand's bar stops near 33 % salt. The wet sand still
@@ -293,7 +293,7 @@ rinses.
 
 **Run:** Chem's Stage 1167 (a branch, 2026-12-24): 20 g of fine sand keeps about 7.5 mL in its pores, and each 15 mL rinse poured off left a
 third of the salt (0.74, 0.25, 0.083, 0.028 g). Built (Year1's Stage 1762, 2026-12-30)
-with a jug of 75 mL and not the tap: left running, a tap rinses the sand clean by itself in 20 s, over the brim. The dish is the 30 mL porcelain
+with a jug of 75 mL and not the tap (its title until Stage 1779: "Clean sand, from a small jug"): left running, a tap rinses the sand clean by itself in 20 s, over the brim. The dish is the 30 mL porcelain
 crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %.
 
 ### 10. The wrong one kept (R)
