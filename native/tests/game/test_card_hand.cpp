@@ -272,9 +272,11 @@ TEST_CASE("card hand: a vessel of two layers hovered, its card steady in place a
 	hand.pause(0.6);
 	const size_t bottom_to = seen.size();
 	phase = "over the card's text";
-	hand.glide(placed.x + placed.w - 60.0f, placed.y + placed.h * 0.5f, 0.6, 10.0f);
+	hand.glide(bx, placed.y + 24.0f, 0.5); // (up the bar and out by the card's top, over no neighbour: a neighbour under the card wins the pointer, Stage 1764)
+	hand.glide(placed.x + placed.w - 24.0f, placed.y + 30.0f, 0.6, 10.0f); // (a corner of the card's text over no neighbour: where one lies under the card it wins the pointer, Stage 1764)
 	hand.pause(0.4);
 	phase = "back over the vessel";
+	hand.glide(vx, placed.y + 24.0f, 0.6); // (along the card's top, over no neighbour, then down onto the vessel)
 	hand.glide(vx, vy + 10.0f, 0.8, 20.0f, 12.0f);
 	hand.pause(0.3);
 	phase = "up the vessel and off its top";

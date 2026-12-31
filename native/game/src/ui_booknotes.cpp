@@ -553,11 +553,22 @@ auto Ui::Impl::hud_items() const -> std::vector<int> {
 // to it, nor another's flashed up on the way; the layer told is the last one pointed at (on the bar or in the glass),
 // kept while its card is
 auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
+	// (Stage 1764) the pointer on a burner's card or within reach of one of its knobs (the dials reach out of the card)
+	const auto on_burner_card = [&](const BurnerCard &c, float reach) {
+		const auto near = [&](float kx) { return (x - kx) * (x - kx) + (y - c.knob_y) * (y - c.knob_y) <= reach * reach; };
+		return Rect{ c.card.x - 12.0f, c.card.y - 12.0f, c.card.w + 24.0f, c.card.h + 24.0f }.has(x, y) || near(c.gas_x) || near(c.air_x);
+	};
 	int want = hud_hover, layer = -1; // (what the pointer is with now, and the layer it points at there)
 	bool found = false;
 	const bool on_panel = on_tables(x, y); // (Stage 1714: what lies under the tables' open panel, a card or a thing, is not under the pointer)
 	// (Stage 773) what was drawn last counts only while its item still has a card: a screen not painted since (a text
 	// player's, a person's play) else holds a card gone since, a burner's over the balance a vessel was set on
+	if (hud_hover < 0 && hud_pending < 0) { // (Stage 1764: the keys' card, the pointer moving onto it: its own, at once, to reach its knob)
+		BurnerCard kc;
+		if (const int ki = keys_item(); ki >= 0 && burner_card(ki, kc) && on_burner_card(kc, KNOB_REACH)) {
+			hud_hover = ki;
+		}
+	}
 	const std::vector<int> shown = hud_items();
 	const auto showing_card = [&](int k) { return std::find(shown.begin(), shown.end(), k) != shown.end(); };
 	// (Stage 1764: a thing under the pointer is asked before any card: where a card covers a neighbour, the neighbour wins the pointer)
@@ -566,10 +577,10 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	// (a card's own controls, a bar's layers and a burner's knobs, are reached through whatever lies under them: the card's body gives way)
 	bool on_control = knob_turning && valve_drag >= 0;
 	for (const auto &[k, bar] : hud_bars) {
-		on_control = on_control || (showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y));
+		on_control = on_control || (showing_card(k) && Rect{ bar.left - 28.0f, bar.top(), BAR_FULL + 34.0f, bar.px }.has(x, y)); // (a reach to the bar over what lies beside it)
 	}
 	for (const int k : shown) {
-		if (BurnerCard c; burner_card(k, c) && Rect{ c.card.x - 12.0f, c.card.y - 12.0f, c.card.w + 24.0f, c.card.h + 24.0f }.has(x, y)) {
+		if (BurnerCard c; burner_card(k, c) && on_burner_card(c, KNOB_REACH)) {
 			on_control = true;
 		}
 	}
@@ -978,6 +989,8 @@ auto Ui::Impl::knob_press(float x, float y) -> bool {
 	valve_drag = c.burner;
 	collar_drag = air && !gas;
 	knob_turning = true;
+	hud_hover = c.burner; // (Stage 1764: a knob pressed is the card's whatever the rest: the card stays while it turns)
+	hud_pending = HUD_NONE;
 	turn_knob(x, y);
 	return true;
 }
@@ -1384,6 +1397,19 @@ std::vector<int> Ui::Impl::focus_chosen() const {
 int Ui::Impl::hovered_item() const {
 	// (Stage 1749, review: whichever moved last decides) a key that moved the focus takes the outline and the card at once, the pointer
 	// back as soon as it really moves (kb_still_px: the pointer where the keys last put it; Stage 1712 reads it the same way for the notes)
+	const int keys = keys_item();
+	const bool pointer_rests = note_px == kb_still_px && note_py == kb_still_py;
+	if (keys >= 0 && pointer_rests) {
+		return keys;
+	}
+	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover)) {
+		return hud_hover;
+	}
+	return -1; // (the pointer moved after the keys: what it is on decides, even nothing)
+}
+
+// (Stage 1764) the vessel the keys are on and shown, or -1
+int Ui::Impl::keys_item() const {
 	int keys = -1;
 	if (kb_shown && !kb_focus.empty()) {
 		if (kb_focus.rfind("item:", 0) == 0) {
@@ -1394,14 +1420,7 @@ int Ui::Impl::hovered_item() const {
 		}
 		keys = keys >= 0 && keys < supply_base && keys < static_cast<int>(view.items.size()) && visible(keys) ? keys : -1;
 	}
-	const bool pointer_rests = note_px == kb_still_px && note_py == kb_still_py;
-	if (keys >= 0 && pointer_rests) {
-		return keys;
-	}
-	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size()) && visible(hud_hover)) {
-		return hud_hover;
-	}
-	return -1; // (the pointer moved after the keys: what it is on decides, even nothing)
+	return keys;
 }
 
 // (Stage 1764) the vessel the hover outline is on: the pointer's thing at once, the keys' as hovered_item() reads them

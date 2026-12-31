@@ -674,7 +674,7 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 	CHECK(all.find("(aq)") == std::string::npos);
 	// the pointer on its liquid (low in it): what is in that liquid, the acid's ions with it, and nothing of the air's
 	ui->pointer(x, y + 30.0f, false);
-	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+	for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	const std::string liquid = card_now();
@@ -694,7 +694,7 @@ TEST_CASE("booknotes: the focus card's readings are its own vessel's, told at it
 		}
 		REQUIRE(card_now().empty());
 		ui->pointer(x, top, false);
-		for (int k = 0; k < 15; ++k) {
+		for (int k = 0; k < 33; ++k) {
 			ui->frame(1.0 / 60.0);
 		}
 	}
@@ -955,7 +955,7 @@ TEST_CASE("booknotes: the pointer down a card's bar tells each layer's own, top 
 		REQUIRE(card_now().empty());
 		ui->pointer(x, y, false); // (the card is the hovered vessel's, back at its whole level, Stage 1749)
 	}
-	for (int k = 0; k < 15; ++k) { // (a quarter second's rest: a card follows the pointer once it rests, Stage 779's hover intent)
+	for (int k = 0; k < 33; ++k) { // (a rest past the card's half second: a card follows the pointer once it rests, Stage 779's hover intent)
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK(card_now().find("in 2 layers") != std::string::npos);

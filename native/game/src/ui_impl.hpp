@@ -3219,6 +3219,7 @@ struct Ui::Impl {
 	double focus_at = -1.0e9;
 	static constexpr float HOVER_LEVEL = 0.55f;
 	int outlined_item() const; // (Stage 1764) hovered_item() with the pointer's thing at once: the hover outline's
+	int keys_item() const; // (Stage 1764) the vessel the keys are on and shown
 	int hovered_item() const; // the vessel under the pointer, once it has stayed (hud_hover), else the one the keys are on; -1 none
 	void focus_targets(std::map<int, float> &out) const; // every vessel in a direct interaction, by its outline level
 	// (Stage 1245, GAME_SPEC §13.10) a vessel's HUD labels (ui_labels.cpp), in the screen's pixels at every zoom: each
