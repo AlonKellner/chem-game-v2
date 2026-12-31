@@ -1326,7 +1326,7 @@ void Ui::frame(double seconds) {
 	// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
 	// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
 	// so that the warning of a budget's hold-back does not flash at every pour
-	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? 1.0;
+	const double pace = 1.0; // (Stage 1754: no pace of a hand's pour any more)
 	if (m.achieved_for > 0.0 && pace != m.achieved_for) {
 		m.achieved *= pace / m.achieved_for;
 	}
