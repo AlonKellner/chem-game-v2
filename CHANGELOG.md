@@ -12,6 +12,7 @@
   The carried play on the graphics card is held to what it shows with the slip, the worst of three readings: the righting
   torn 3.43 % in the mean (was 14.85), its worst frame 12.5 % (50), O50 broken in no frame (24); the pour 4.58 % (8.62), its
   worst 13.79 % (31.25), no frame (13).
+  The slip turned off (`LAB_SLIP=0`, the carry study's too) fails both records by their shares.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

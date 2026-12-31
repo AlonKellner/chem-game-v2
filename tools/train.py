@@ -2226,6 +2226,7 @@ RECORD_ENTRIES = (
     (re.compile(r"^bench/sessions/demo\."), (r"^lab_tests\.(demo_record|table_set)\.",)),
     (re.compile(r"^bench/carry/carried(_over)?\.json$"), (r"^(carry_record|carry_record_over)$",)),
     (re.compile(r"^bench/carry/poured\.json$"), (r"^carry_record_poured$",)), # (Stage 1737)
+    (re.compile(r"^bench/carry/poured_near\.json$"), (r"^carry_record_poured_near$",)), # (Stage 1765)
     (re.compile(r"^bench/carry/[^/]+_gpu\.json$"), ()),
     (re.compile(r"^bench/smooth/[^/]+\.json$"), ()),
     (re.compile(r"^bench/o4/screenshots\.json$"), ()),

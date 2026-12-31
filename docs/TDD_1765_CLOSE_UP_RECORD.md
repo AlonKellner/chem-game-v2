@@ -52,14 +52,27 @@ first: the same run checked with no record ("no record"), and with main's `KNOWN
 
 1759's train failed on tear.9 once 1739's let-go made its four-times starts tear 0 frames both ways; the Judge set it to
 hold the slip's own promise instead. So the slip's visible gain, fewer torn frames, is held nowhere on the CPU at those
-starts, and this record holds it: the Judge told the user it would (frames over 20 % no more than the 3 read with the
-slip, where main broke more before the fix).
+starts. Whether these records hold it was read with the slip turned off (`LAB_SLIP=0`, which `chem_tool study carry` now
+honours as the Godot host does), each against its record (1765's final review asked):
+
+- the close-up record (CPU, step 6): FAILS. Tilt near's frame 732 reads 24.1 % (its known row lets 22.22 % be), and held
+  near's mean 7.64 % (recorded 6.72) and its share over another body 22.69 % (19.09). The frames over 20 % are the same
+  three either way (732, 733, 854): main's eleven (Stage 1737: 732 and 733, and upright near 866 to 877) came down to
+  three with 1739's let-go, not with the slip. The slip's gain in the close-up is in how torn, not in how many frames.
+- `carried_gpu` (the graphics card, below): FAILS. Upright torn 4.21 % in the mean (recorded 3.43) and 18.75 % at worst
+  (12.5); pour 6.28 % (4.58) and 33.33 % (13.79), over another body 14.4 (13.03). O50 breaks in no upright or pour frame
+  with the slip off either: Stage 1769's 4 upright frames before 1759 are not shown to be the slip's.
+
+So a change that turned the slip off fails both records, by their shares.
 
 - `tools/carry_record.py`: a record that names its O50 frames (`o50_frames`) holds their count, known ones counted: a
   known row lets its frames be, but no more of them. The close-up record names 3 (`all`: 732, 733, 854; tilt near 2,
-  upright near 1), so a fourth frame over 20 % fails even where a known row's frames would let it be. Poured's far record
-  names its own (3) and is held the same. Its self-test: a third tilt near frame let be by `tilt_near_732` fails; fewer
-  passes. Records that name none are held by O50 alone, as before.
+  upright near 1). On today's rows it adds nothing to `held`, which already fails any frame no known row lets be, each row
+  a frame of its own and a run listing a frame once a mark: it guards against a row spanning several frames, as a future
+  one may (its self-test reaches it by a frame listed twice, which no run writes: a third tilt near frame let be by
+  `tilt_near_732` fails; fewer passes). Poured's far record names 3, a count gone stale: 522 and 523 (upright far) lost
+  their known rows in Stage 1739 and no longer break O50 (`carry_record_poured` passes, run 52904800252), so the far count
+  lets nothing through that `held` would not fail. Records that name none are held by O50 alone, as before.
 - `tear: a carried pixel is marked slipped from a quarter pixel behind ... (Stage 1765)` (test_tear.cpp): the slip's rule
   by the pass's own source (`lab::optics_carry_slipped`, the shader's `carry_slipped`), each figure worked by hand just
   under and just past the quarter: a slip of 0.24 in its first frame is not marked, 0.26 is; 0.13 waited one frame is
@@ -71,7 +84,8 @@ slip, where main broke more before the fix).
   as without: main's, to be studied by 2027-01-05), limits "no righting tears" to the four-times start and names frame
   854; tear.10's name, `optics_scene.hpp`'s `slipped_a_frame` and TDD_1759 say the far righting does not reach 4096 and
   the close-up does (8,630 slipped in a frame; 14,864 marked at frame 854). No known_wrongs row for the O42 wait: a row
-  is the user's word on a test's limit, and the close righting runs in no test.
+  is the user's word on a test's limit, and no test checks O42 on the close righting: `carry_record_poured_near` steps
+  upright near at the play's pace (its wait 9 frames there) but `chem_tool study carry` never calls `check_O42`.
 
 passes on base: tear: past their bound a frame, the slipped pixels wait their turns by a count of their own, none in the urgent ones', and O42 holds the frame to the bound: the far righting at four times the frame does not reach 4096 (the close-up does), so the bound is set lower for the case (Stage 1759): Stage 1759's own case, on main since its land; this stage only rewords its name (the far righting does not reach 4096, the close-up does), as 1759's final review asked. It judges nothing new.
 
