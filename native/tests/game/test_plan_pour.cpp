@@ -156,7 +156,7 @@ Bed bed(double water_g, double chalk_g, double keep_share) {
 		if (x.id == "acid") {
 			b.solid_left = x.solid_ml;
 			b.liquid_left = x.liquid_ml;
-			b.over = x.held_ml() - keep;
+			b.over = x.solid_ml + x.liquid_ml - keep; // (as it stands: its solids and its liquid)
 		}
 	}
 	return b;
