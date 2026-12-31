@@ -1486,7 +1486,8 @@ void Ui::frame(double seconds) {
 		m.owed += asked;
 		// (Stage 200) a replay's frame that was cut short runs the ticks it ran
 		m.mid_ticks = static_cast<int64_t>(std::floor(m.owed + 1e-3)); // (Stage 1673: a later turn's place is of the ticks owed, not of those a cut frame ran: the replay's too)
-		const auto owed = std::min(m.mid_ticks, m.replay_cut >= 0 ? m.replay_cut : INT64_MAX); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
+		const int64_t paid = m.pouring && m.hand == Impl::Hand::Pours ? std::max<int64_t>(static_cast<int64_t>(std::ceil(1.5 * asked)), 1) : INT64_MAX; // (Stage 1754: a hand's pour repays a lost frame over two frames, at 1.5 times the clock at most: the running total never passes real time)
+		const auto owed = std::min({ m.mid_ticks, paid, m.replay_cut >= 0 ? m.replay_cut : INT64_MAX }); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
 		if (m.threaded) {
 			// (Stage 164) the steps asked of the stepping thread: collected, with what the screen makes of them, at the
 			// next thing asked of the screen. The picture made meanwhile is of the lab as these steps began: its view

@@ -2031,8 +2031,8 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 		double fake_a = 0.0, fake_b = 0.0;
 		int arm_in = -1; // (reads left before the throw: -1 none)
 		int threw_at = -1, frame_now = -1;
-		thrower.p.ui->set_budget(4.0);
-		twin.p.ui->set_budget(4.0);
+		thrower.p.ui->set_budget(8.0); // [1754 B: the plan's pour runs four steps of 1/240 s a frame, a budget of 4 ms holds three of them (750000 ticks) in the twin as in the thrower: nothing left to repay a lost frame with; at 8 ms the frame holds its four and the thrower's repayment has the room it had on main]
+		twin.p.ui->set_budget(8.0);
 		thrower.p.ui->set_clock([&] {
 			if (arm_in == 0) {
 				arm_in = -1;
@@ -2080,6 +2080,7 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 			MESSAGE("THROW at read " << skip << ", frame " << k << " after: thrower " << da << " ticks, twin " << db << ", tilt " << thrower.p.item("acid").tilt << " / " << twin.p.item("acid").tilt);
 			sum_a += da;
 			sum_b += db;
+			CHECK_MESSAGE(sum_a <= (k + 2) * lab::STEP_TICKS, "the thrower's running total passed real time: ", sum_a, " ticks in ", k + 2, " frames"); // [1754 mend 3: the running total never passes real time (Judge, 2026-12-31)]
 			CHECK(da > 0);
 			CHECK(da >= db - db / 10);
 			// (the frames right after the throw repay what the thrown frame did not run, a frame's worth at most carried, over two frames at most:
