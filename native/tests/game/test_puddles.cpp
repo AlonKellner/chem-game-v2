@@ -370,7 +370,7 @@ TEST_CASE("puddles: a beaker standing a square over the floor and filled past it
 	MESSAGE("a stream from its foot drawn " << falls << " frames, down to the plate " << reaches << ", one body with the rivulet over it from its wall to the plate " << joined << "; the puddle " << pool.w << " by " << pool.h << " px");
 	CHECK(falls > 30);
 	CHECK(reaches > 30);
-	CHECK(joined > 60); // (Stage 1754: the plan's 90 frames less the bell's climb of 22; it guards that a drop that falls joins the puddle smoothly, frame after frame)
+	CHECK(joined > 60); // (Stage 1754: the plan's 90 frames less the bell's climb of 22; it guards that a drop that falls joins the puddle smoothly, frame after frame) // [1754 B: frames of the 1.5 s plan, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 	// the puddle: on the plate, its height its thickness (no lens: its middle's height over its length's few rim pixels)
 	REQUIRE(pool.body >= 0);
 	const lab::LabView::PuddleView p = ui->lab().view().puddles.at(0);
