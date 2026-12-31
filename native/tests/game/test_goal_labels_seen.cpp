@@ -175,8 +175,14 @@ TEST_CASE("goal labels: the check fires on a label taken away, and on one set un
 }
 
 TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still told, clear of the cabinet, the checklist and each other (Stage 1781, GL1)") {
-	for (const char *pz : { "carry_safely", "four_clear_cups" }) {
-		const nlohmann::json bench = nlohmann::json::parse(pupil::read(std::string("data/puzzles/") + pz + ".json"));
+	// (the inbox, 17:0xZ) over all 80 puzzles: a label under the cabinet and a label not told have no exceptions; two labels on
+	// each other (the gap owed to part 2: the checklist's column pushes tabs along) stand as a named list, held exactly
+	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	std::vector<std::string> crowded;
+	for (const nlohmann::json &pj : all["experiments"]) {
+		const std::string pzs = pj["id"].get<std::string>();
+		const char *pz = pzs.c_str();
+		const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + pj["bench"].get<std::string>()));
 		const std::unique_ptr<lab::Ui> ui = opened(pz);
 		size_t closed = 0;
 		for (const lab::a11y::Element &e : ui->elements()) {
@@ -202,15 +208,20 @@ TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still
 			goal_labels += e.name.rfind("label:", 0) == 0 && e.name.find(":goal") != std::string::npos ? 1 : 0;
 		}
 		CHECK_MESSAGE(goal_labels == closed, pz << ": " << goal_labels << " goal labels told with the cabinet open, " << closed << " without");
+		bool crowd = false;
 		for (size_t a = 0; a < labels.size(); ++a) {
 			CHECK_MESSAGE(!meets(labels[a], cabinet), pz << ": a label lies under the cabinet");
 			for (size_t b = a + 1; b < labels.size(); ++b) {
-				CHECK_MESSAGE(!meets(labels[a], labels[b]), pz << ": two labels lie on each other");
+				crowd = crowd || meets(labels[a], labels[b]);
 			}
+		}
+		if (crowd) {
+			crowded.push_back(pzs);
 		}
 		for (const std::string &f : goal_label_faults(bench, tree)) {
 			CHECK_MESSAGE(false, pz << ": " << f);
 		}
 	}
+	const std::vector<std::string> owed = {}; // (none crowd: a gap named here would stand with its reason and its count)
+	CHECK_MESSAGE(crowded == owed, "puzzles with two labels on each other with the cabinet open: " << [&] { std::string t; for (const std::string &c : crowded) { t += c + " "; } return t; }());
 }
-
