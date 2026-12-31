@@ -4100,6 +4100,97 @@
 				"seconds": 10
 			}
 		],
+		"ten_times": [
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "glass",
+				"ml": 10
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 90
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			}
+		],
+		"ten_thousand_times": [
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "cup_1",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 99
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup_1",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_1",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "cup",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 99
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "cup",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			}
+		],
 		"green": [
 			{
 				"do": "pour",
@@ -4226,6 +4317,92 @@
 			{
 				"do": "wait",
 				"seconds": 30
+			}
+		],
+		"rust_tells": [
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t1",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t1",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t2",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t2",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t3",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t3",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "t4",
+				"ml": 3
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t4",
+				"species": "iron_iii_hydroxide",
+				"g": 0.01
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "jug_strong",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "jug_vinegar",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "jug_vinegar",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "jug_strong",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
 			}
 		],
 		"rust_clean": [
@@ -5109,6 +5286,264 @@
 			{
 				"do": "wait",
 				"seconds": 300
+			}
+		],
+		"only_red": [
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "dust",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "dust",
+				"on": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "dust"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.15
+			},
+			{
+				"do": "wait_until",
+				"item": "dust",
+				"above_c": 88,
+				"timeout": 1200
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "stir",
+				"vessel": "dust",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "hold",
+				"item": "dust",
+				"over": "funnel"
+			},
+			{
+				"do": "pour",
+				"from": "dust",
+				"rate": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "dust",
+				"rate": 0
+			},
+			{
+				"do": "unpour",
+				"item": "dust"
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			}
+		],
+		"blue_from_red": [
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "crucible"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "stir",
+				"vessel": "acid",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "crucible",
+				"to": "acid",
+				"all": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "acid"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.15
+			},
+			{
+				"do": "wait_until",
+				"item": "acid",
+				"above_c": 95,
+				"timeout": 1200
+			},
+			{
+				"do": "wait",
+				"seconds": 180
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait_until",
+				"item": "acid",
+				"below_c": 30,
+				"timeout": 7200
+			},
+			{
+				"do": "tip",
+				"from": "grain",
+				"to": "acid",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 900
+			},
+			{
+				"do": "stir",
+				"vessel": "acid",
+				"on": false
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "acid",
+				"to": "funnel",
+				"all": true,
+				"optional": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			}
+		],
+		"who_goes_first": [
+			{
+				"do": "tip",
+				"from": "dish",
+				"to": "cup_3",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_3",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 900
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_3",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "hold",
+				"item": "cup_3",
+				"over": "funnel"
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"rate": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"rate": 0
+			},
+			{
+				"do": "unpour",
+				"item": "cup_3"
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "relabel",
+				"item": "funnel",
+				"text": "copper"
 			}
 		],
 		"copper_from_blue": [

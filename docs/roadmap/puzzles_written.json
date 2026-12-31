@@ -8,119 +8,89 @@
    "until": "2027-01-05"
   },
   "31": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "42": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on calcium chloride (Stage 1200, Chem) and on heat-proof glass (heatglass, Mishap)",
    "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "46": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "47": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "49": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "50": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "53": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on the calculators on the screen, of which Stages 1432 and 1485 alone have landed",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "62a": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on iron burning in air: the kernel has no magnetite (Chem)",
    "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "62b": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "63": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
-  },
-  "63a": {
-   "reason": "no reason is on record: Year1's table is to give one",
-   "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "70": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "it waits on the fume hood (Stage 1329) and on tongs or a hot glove",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-19"
   },
   "M14-identify-the-powder": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M23-isolate-from-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M31-isolate-from-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M36-replicate-the-gas": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M42-identify-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M54-identify-the-acid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M61-identify-the-salt": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M62-replicate-the-gas": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M69-identify-the-metal": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M72-isolate-from-the-liquid": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   },
   "M72-replicate-the-gas": {
-   "reason": "no reason is on record: Year1's table is to give one",
+   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
-   "until": "2027-01-05"
+   "until": "2027-01-12"
   }
  },
  "shipped": {
@@ -428,6 +398,22 @@
    "bench": "9152a0d449a89b04",
    "says": "same"
   },
+  "46": {
+   "id": "ten_times",
+   "text": "991eb07b18c99396",
+   "bench": "7fb591e1e7b5bfa0",
+   "says": "differs",
+   "differs": "a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2026-12-30 (the glassware that exists)"
+  },
+  "47": {
+   "id": "ten_thousand_times",
+   "text": "9887e0cf53fd55e6",
+   "bench": "476826a33f39b948",
+   "says": "differs",
+   "differs": "the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
+   "allowed": "the Judge, 2026-12-30"
+  },
   "48": {
    "id": "green",
    "text": "f31d99300aa42f7a",
@@ -436,6 +422,12 @@
    "differs": "cups of 100 mL are written; two beakers of 250 mL stand there",
    "owner": "Puzzle",
    "until": "2027-01-05"
+  },
+  "50": {
+   "id": "rust_tells",
+   "text": "26f8a1c29c5203bd",
+   "bench": "eae83184593e50ff",
+   "says": "same"
   },
   "51": {
    "id": "rust_clean",
@@ -514,6 +506,30 @@
    "text": "f00bb0e4784d7a71",
    "bench": "28285cb7897f7dde",
    "says": "same"
+  },
+  "62b": {
+   "id": "only_red",
+   "text": "d1fa374af714c878",
+   "bench": "d73aa5197a3c9447",
+   "says": "differs",
+   "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
+   "allowed": "the Judge, 2026-12-30"
+  },
+  "63": {
+   "id": "blue_from_red",
+   "text": "0258ed077c5663b0",
+   "bench": "08572ce49bac5751",
+   "says": "differs",
+   "differs": "4 g of copper in a porcelain crucible for 1 g on a dish; no cold bath and no boiling down: 1 g gives no crystals and a beaker put into ice from the boil cracks; 30 g of water for a cup boiled dry",
+   "allowed": "the Judge, 2026-12-30 (3 g or more, a step cut; the water told in the ask)"
+  },
+  "63a": {
+   "id": "who_goes_first",
+   "text": "2b5b35c6e69b8106",
+   "bench": "28df642205fde904",
+   "says": "differs",
+   "differs": "asked: what acid leaves of the mixed powders, on the paper and named, for the red never dissolves; a flask under the funnel",
+   "allowed": "the Judge, 2026-12-30 (the table: Asked reworded)"
   },
   "64": {
    "id": "copper_from_blue",

@@ -48,10 +48,10 @@ double off_mark(const lab::Lab &l) {
 	REQUIRE(ml.has_value());
 	return ml.value_or(0.0);
 }
-// the balloon on FLASK, the burner under it at VALVE until the flask is at C
 double in_balloon(const lab::Lab &l, const char *what) {
 	return lab::measure(l.view(), lab::Quantity{ "balloon", what, "g" }).value_or(0.0);
 }
+// the balloon on FLASK, the burner under it at VALVE until the flask is at C
 void heated(lab::Lab &l, const char *flask, double valve, double c) {
 	must(l, { { "do", "attach" }, { "item", "balloon" }, { "to", flask } });
 	must(l, { { "do", "heat" }, { "burner", "burner" }, { "vessel", flask } });

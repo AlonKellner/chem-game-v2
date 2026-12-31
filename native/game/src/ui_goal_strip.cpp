@@ -165,6 +165,12 @@ auto Ui::Impl::goal_counted(const Goal &g, const std::string &held) const -> boo
 	});
 }
 
+// (Stage 1760, GAME_SPEC §13.5 "A label of the player's") a secret bench's goal that asks for a name: its terms say the name, and
+// what the thing is made of, so the slot and the label's ring tell its own words and its state alone
+auto Ui::Impl::goal_asks_name(const Goal &g) const -> bool {
+	return view.secret && std::any_of(g.terms.begin(), g.terms.end(), [](const GoalTerm &t) { return t.quantity.what == "labelled"; });
+}
+
 auto Ui::Impl::goal_held(const Goal &g) const -> std::string {
 	return !g.item.empty() ? g.item : g.slot > 0 ? held_in_slot(g.slot) : std::string();
 }

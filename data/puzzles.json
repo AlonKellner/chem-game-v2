@@ -871,6 +871,38 @@
 			"explain": "First: the dye in a little of each. All four are yellow. Then: the dye cannot see acid, but acid uses up base. Solved: one drop of caustic soda in each dyed tube. Where there is only water, the drop has nothing to undo and the tube turns blue. Where there is acid, the drop is used up and the tube stays yellow. Pour the two acid cups into the acid jug and the two water cups into the water jug. What a test cannot see, you can make it see."
 		},
 		{
+			"id": "ten_times",
+			"title": "Ten times thinner",
+			"number": 46,
+			"summary": "A cup of acid of pH 2.",
+			"kind": "I",
+			"section": "dye",
+			"bench": "puzzles/ten_times.json",
+			"tutorial": null,
+			"hints": [
+				"Pour some acid into the empty cup and add as much water. How far does the pH move?",
+				"Half as strong is only a third of a step. A whole step of pH is ten times: how much of the cup may be acid?",
+				"Measure 10 mL of the acid into the measuring glass and pour it into the cup. Then 90 mL of water into the same cup, and stir."
+			],
+			"explain": "First: water into the acid's own cup. It is nearly full, and half acid, half water moves the pH by only 0.3. Then: each step of pH is ten times. Solved: one part of acid in ten: 10 mL of acid and 90 mL of water, pH 2. pH counts by tens: one step thinner is ten times the volume."
+		},
+		{
+			"id": "ten_thousand_times",
+			"title": "Ten thousand times thinner",
+			"number": 47,
+			"summary": "A cup of acid of pH 4.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/ten_thousand_times.json",
+			"tutorial": null,
+			"hints": [
+				"How many steps of pH is it from the acid to pH 4, and how many times thinner is that? Try one drop of the acid in a full cup of water.",
+				"One drop is still too much for a cup, and no cup is big enough. But what you pour need not be the acid as it came.",
+				"Mix 1 mL of the acid with 99 mL of water in a spare cup, and stir. Then 1 mL of that with 99 mL of water in the cup, and stir."
+			],
+			"explain": "First: one drop of the acid in a full cup of water: pH 3.5, and a drop is the least a pour gives. Then: four steps of pH are ten thousand times, and no cup holds that much water. A cup can hold a hundred times. Solved: 1 mL of acid in 99 mL of water: pH 2. 1 mL of that in 99 mL of water: pH 4. Thin it in steps: each step multiplies."
+		},
+		{
 			"id": "green",
 			"title": "Green",
 			"number": 48,
@@ -885,6 +917,22 @@
 				"Put 1 mL of soda into 99 mL of water, stir, and add that to the yellow cup in the smallest pours, stirring, until it is clearly green. Hand it in then."
 			],
 			"explain": "First: caustic soda straight in. The smallest pour takes the cup to pH 11, blue. Then: thin what you pour. Solved: mix 1 mL of soda with 99 mL of water. Add it a drop at a time (the least a pour gives is one drop, 0.08 mL), stirring. The goal is pH 6.8 to 7.4, past the first tinge of green; about 9 to 12 drops (0.7 to 0.95 mL) get there. Hand it in soon: the cup takes up carbon dioxide from the air and drifts back down. When the step is too coarse, thin what you pour."
+		},
+		{
+			"id": "rust_tells",
+			"title": "Which acids eat rust?",
+			"number": 50,
+			"summary": "The two cups of strong acid into one jug, the two of vinegar into the other.",
+			"kind": "R",
+			"section": "strong_weak",
+			"bench": "puzzles/rust_tells.json",
+			"tutorial": null,
+			"hints": [
+				"Pour a little of each cup into its own tube and add a crumb of chalk. What does the chalk tell you, and what does it not?",
+				"Chalk only finds that a cup is acid, and all four are. There is one more powder to ask.",
+				"Pour a little of each cup into a fresh tube, add a pinch of rust to each, and wait. The two where the rust is gone are the strong acid."
+			],
+			"explain": "First: chalk in a little of each. All four fizz: all are acid. Then: chalk cannot tell acid from acid, so ask the rust. Solved: a pinch of rust in a little of each. In two it dissolves and leaves the water yellow; in two it lies red. The yellow ones are the strong acid. Acids differ in how hard they bite, and rust tells a strong acid from a weak one."
 		},
 		{
 			"id": "rust_clean",
@@ -1077,6 +1125,54 @@
 				"Tip the dust into the acid, put the burner under it until it boils, take the burner away, wait until the fizzing stops, and filter."
 			],
 			"explain": "First: water and paper keep both metals, and in cold acid the grey grains fizz so slowly that after an hour most of the iron is still there. Then: heat makes it quicker. Solved: put the dust in the acid, heat it until it boils, and stop. The iron fizzes away, giving off hydrogen, within a couple of minutes, and the water turns pale green. The red grains lie untouched. Filter: 0.50 g of copper, no iron. Acid eats some metals and not others; heat makes it quicker."
+		},
+		{
+			"id": "only_red",
+			"title": "Only the red",
+			"number": "62b",
+			"summary": "The copper that is still metal, without the black.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/only_red.json",
+			"tutorial": null,
+			"hints": [
+				"Try the paper on the powder as it is, then with water. Does either one keep the red and let the black go?",
+				"In the last puzzle acid left copper alone. Does it leave the black alone too? Try it, warm.",
+				"Pour the thin acid onto the powder, stir, warm it on the burner turned low (a full flame can crack the glass) until the black has gone and the water is blue, take the burner away, then stir it up and pour it all through the paper."
+			],
+			"explain": "First: the paper keeps both, dry or with water. Then: acid left copper alone, but the black is not copper any more. Solved: in warm acid the black goes and the water turns blue, while the red lies untouched. Filter: 1.0 g of red copper. Burn the dry powder first, and most of the red turns black too: too little is left. The black is not copper any more: acid takes it, and leaves the metal."
+		},
+		{
+			"id": "blue_from_red",
+			"title": "Blue from red copper",
+			"number": 63,
+			"summary": "Blue crystals, at least 2 g.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/blue_from_red.json",
+			"tutorial": null,
+			"hints": [
+				"Tip a little of the copper into the acid and warm it. Nothing happens, as before. What did the acid take in the last puzzle?",
+				"Acid takes the black, not the red. The black is copper that has joined with the air. The bench has a flame.",
+				"Heat the dry copper in its crucible with the burner full on for ten minutes, until it is black. Let it cool, tip it into the acid and stir. Turn the burner low, for a full flame cracks a glass cup, and warm the acid until the black has gone. Take the burner away, let it cool, still stirred, with the pinch of blue crystals in it, and pour it through the paper."
+			],
+			"explain": "First: copper in the acid does nothing, warm or cold. Then: the acid takes black copper powder, so something must turn the red black, and the bench has only the fire. Solved: ten minutes over a full flame turn the copper black: it has joined with the oxygen of the air. Warm acid takes the black and the water turns deep blue. Hot, that water holds all of it; cool, it cannot, and blue crystals come, about 9 g. If it boiled dry over a low flame to a white powder, some acid is left in it, and that spits when water meets it: let it cool, and add the water on the bench a little at a time. The blue comes back. Copper burnt in air is no longer a metal. Acid takes what it has become."
+		},
+		{
+			"id": "who_goes_first",
+			"title": "Who goes first",
+			"number": "63a",
+			"summary": "What acid leaves of the mixed powders, on the paper, and its name on the funnel's label.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/who_goes_first.json",
+			"tutorial": null,
+			"hints": [
+				"Try each powder alone, each in its own small cup of warm acid. What does each do?",
+				"Alone, both go. Together, something red is left. It went in as black: what put it back out, and what is it now? The table of the metals' willingness may help.",
+				"Tip the mixed powders into the big cup of warm acid, stir, and wait until the fizzing stops. Stir it up, pour it through the paper, and write on the funnel's label what the red is: copper."
+			],
+			"explain": "First: each alone in its own acid, and both go: the black makes the water blue, the iron fizzes and turns it pale green. Together the iron fizzes away, but a red dust is left where the black was, and it will not go. Then: the black went in as blue, as it did alone. What came back out is red copper, a metal, and what put it out is the iron, which went in. Solved: filter off the red and label it copper. A metal that goes in more willingly puts a less willing one back out."
 		},
 		{
 			"id": "copper_from_blue",
