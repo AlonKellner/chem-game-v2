@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-31, Stage 1764; the outline at once, the card after a rest)
+
+- The ring on the thing under the pointer comes that frame; its card comes after 0.5 s of rest (a stray over 6 px begins the wait again); another thing under the pointer drops the old card that frame, and a neighbour under a card wins the pointer except on the card's bar and knobs. A key that puts the pointer on a thing shows its card at once. Tests that waited 0.2 s for a card now wait 0.5 s (`docs/TDD_1764_HOVER_CARD.md`).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
