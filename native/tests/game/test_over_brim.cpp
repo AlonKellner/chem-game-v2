@@ -893,6 +893,7 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 	REQUIRE(at != std::string::npos);
 	text.replace(at, 16, "\"volume_ml\": 50 ");
 	auto ui = lab::Ui::open(text, why);
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case at the end]
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -976,6 +977,7 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 	REQUIRE(at != std::string::npos);
 	text.replace(at, 16, "\"volume_ml\": 50 ");
 	auto ui = lab::Ui::open(text, why);
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case at the end]
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
 	const auto put = [&](const std::string &what, const std::string &to) {
