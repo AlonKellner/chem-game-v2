@@ -13,7 +13,7 @@ The user's pick (Judge, 2027-01-02 picture `goal_look_C.png`). A goal is drawn b
 
 ## Count (Judge's ask, every puzzle's opening view at 1920x1080 after the ease; native, remote runs)
 Main (e808865bf): 80 puzzles, 239 labels, 3 overlapping pairs, 1 label under the checklist by more than a fifth of its width.
-1772 before the tail's cure (c5fc37b76): the same 3 pairs, 2 under the checklist (carry_safely one more). The tail's cure is the answer; its own count is run on the final tip.
+1772 before the tail's cure (c5fc37b76): the same 3 pairs, 2 under the checklist (carry_safely one more). With the tail's cure (412dc4eec): 239 labels, the same 3 overlapping pairs, 1 under the checklist: equal to main in both. Stills of the built game (1920x1080) beside the mock: `pictures/p1772/a_` to `e_`. The `zz count` test that made these counts was temporary and is not in the tree.
 
 ## Parts
 | part | what | test |
