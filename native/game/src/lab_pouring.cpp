@@ -87,6 +87,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.inverted = inverted;
 	x.tilt = x.cap = 0.0;
 	x.plan_ml_s = x.plan_keep_m3 = -1.0;
+	x.plan_ended = false;
 	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
@@ -112,6 +113,7 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.inverted = false;
 	x.tilt = x.cap = 0.0;
 	x.plan_ml_s = x.plan_keep_m3 = -1.0;
+	x.plan_ended = false;
 	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
@@ -3484,7 +3486,7 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 }
 
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
-	x.plan_over = x.plan_ml_s == 0.0;
+	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
 	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
 }

@@ -2211,7 +2211,9 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			}
 			x.tilt = rate;
 			// (Stage 1754) the flow the plan means over the frame this command begins, mL a second (none: the lip's law)
+			const bool planned_before = x.plan_ml_s > 0.0 || x.plan_ended;
 			x.plan_ml_s = c.contains("flow") ? std::max(number(c, "flow", 0.0), 0.0) : -1.0;
+			x.plan_ended = x.plan_ml_s == 0.0 || (x.plan_ml_s < 0.0 && planned_before);
 			// (and the line: mL to be left in the vessel at the most, a step moves no more than what is above it; none: no line)
 			x.plan_keep_m3 = c.contains("keep") ? std::max(number(c, "keep", 0.0), 0.0) * 1e-6 : -1.0;
 			return true;

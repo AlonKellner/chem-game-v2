@@ -68,7 +68,7 @@ Ran plan(const V &v, double number, double share) {
 		if (r.ended < 0.0 && left - flow * dt <= 1e-6 && t > 0.0) { r.ended = t + dt; }
 	}
 	const lab::Lab::PlanRan ran = l->pour_plan_ran("acid");
-	r.poured = all - liquid_of(*l, "acid");
+	r.poured = liquid_of(*l, "flask"); // (what came into the flask: the vessel's own evaporation, 1e-5 mL/s, is not poured)
 	r.forced = ran.past_law_ml;
 	return r;
 }
