@@ -16,3 +16,4 @@ On base (e054327b46): gaps 1 to 27 pour all (held 0.0 mL) where the pair is draw
 
 ## Changed test lines
 `test_faint_bars.cpp` title and the after-let-go checks: before, 1 to 27 all / 30 to 50 nothing (main's edge at 30 had moved to all after Stage 1754); now by what is drawn, as above. No record and no limit moved.
+`test_bar_boundaries.cpp` two cases ("a second pour of the same vessel reads the layers it then has" and "a press in the middle of the screen stands both pairs whole about it"): the let-go before the new press was 3 frames, and the new press (850, 700) and (850, 500) fell inside the last pair still drawn, so it was a press on that pair, at its height. Before: 3 frames; now 22, after which the pair has gone (it fades over about 18 frames), the press still before the vessel is back in the hand (about 40). What each case checks is unchanged.
