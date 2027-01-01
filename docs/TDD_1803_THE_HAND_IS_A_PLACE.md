@@ -24,8 +24,9 @@ was rigged to reaches it. Where it came from is remembered only as the WAY BACK,
 
 - `take_into_hand`: the HEAT of the burner it was over is cut first (the flame is left burning, with nothing over it;
   the rig's RECORD stands -- see "The rig's record is the picture's" below), then
-  `leave_bath` takes it properly out of what it stood in -- the mouths disconnected, the bath reshaped, the walls
-  forgotten, the rods split -- and the square it stood on is copied onto it so the hand starts where the thing was.
+  `leave_bath_exchange` takes away what the bath GIVES it -- the mouths disconnected, the faces it touched, the walls
+  forgotten -- while where it stands is kept until it is really elsewhere, and the square it stood on is copied onto it
+  so the hand starts where the thing was.
 - `out_of_hand`: if the hand carried it anywhere at all, it is put down there, as any lifted vessel is. If the hand
   never moved -- let go over nothing valid -- it goes back: stood again in the vessel it came out of, and rigged again
   to the burner it came off. If the old place is taken by then, it is put down beside it and the bench says so.
