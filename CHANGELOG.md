@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1841.0 (2027-01-01, Stage 1841; the goals under one vessel read down in the list's order)
+
+- `docs/TDD_1841_GOALS_READ_DOWN.md`. Several goals under one cup stand 1, 2, 3 downward, as in the list; they stood 3, 2, 1.
+
 ## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
 
 - `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
