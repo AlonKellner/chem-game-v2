@@ -45,6 +45,9 @@ struct Crack {
 	double width = 1e-4, length = 0.02, discharge = 0.61, grows_s = 0.3;
 };
 const Crack &crack();
+// (Stage 1820) what a wall of thickness t lets go as a crack of length 2a runs through it where it was stretched to its
+// strength: pi sigma^2 a^2 t / E (Griffith 1921, a through crack in a thin plate), J
+double crack_released_j(double young, double strength, double thickness, double length);
 double warn_share();
 
 // a material's conductivity (W/m K), density (kg/m^3) and heat capacity (J/kg K): its own, else its species' (its

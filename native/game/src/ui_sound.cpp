@@ -232,7 +232,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		return 0.0;
 	}();
-	const auto strike = [&](int i, double pa_s, double contact_s, double at, bool stops = false) {
+	const auto strike = [&](int i, double pa_s, double contact_s, double at, sound::Cause cause, const std::string &by = "", bool stops = false) {
 		if (i < 0 || view.items[static_cast<size_t>(i)].kind != "vessel" || view.items[static_cast<size_t>(i)].glassware.empty()) {
 			return;
 		}
@@ -242,6 +242,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
+		k.cause = cause; // (Stage 1820) whose energy it is, and of what
+		k.by = by;
 		if (stops) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down at hand_m_s (Stage 1810: one struck where it stands does not stop)
 			k.knock_pa = sound::knock_pa(v.nominal_ml * 1e-6, d.hand_m_s, contact_s, &k.knock_s);
 		}
@@ -278,7 +280,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 				out.drops.push_back(sound::Drop{ u.id, radius_m, f.m_s, lab_s * sound_speed() / std::max(clock_speed(), 1e-9) });
 				sounds[static_cast<size_t>(in)] = 1;
 			} else {
-				strike(in, sound::grain_pa_s(f.ml * (v.liquid_kg_m3 > 0.0 ? v.liquid_kg_m3 : 1000.0) * 1e-3, f.m_s), d.contact_soft_s, 0.0);
+				strike(in, sound::grain_pa_s(f.ml * (v.liquid_kg_m3 > 0.0 ? v.liquid_kg_m3 : 1000.0) * 1e-3, f.m_s), d.contact_soft_s, 0.0, sound::Cause::Landing);
 			}
 		}
 	}
@@ -316,8 +318,11 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const double whole = lab::set_down_g(v), g = whole > 0.0 ? whole : d.set_down_g;
 		const double contact = sound::touch_s(g * 1e-3, d.hand_m_s, in >= 0 ? sound::Ground::glass : on_metal ? sound::Ground::steel : sound::Ground::wood);
 		const double blow = sound::grain_pa_s(g, d.hand_m_s);
-		strike(i, blow, contact, -1.0, true);
-		strike(in, blow, contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)
+		strike(i, blow, contact, -1.0, sound::Cause::Motion, v.id, true);
+		if (mixer.auditing()) {
+			out.spent.push_back(sound::Spent{ v.id, sound::Cause::Motion, 0.5 * g * 1e-3 * d.hand_m_s * d.hand_m_s });
+		}
+		strike(in, blow, contact, -1.0, sound::Cause::Motion, v.id); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)
 	}
 	sound_landings = std::move(landing_now);
 	const auto shut_before = sound_shut; // (Stage 959: as it was the frame before)
@@ -414,7 +419,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		const auto was = sound_shut.find(v.id);
 		if (was != sound_shut.end() && !was->second && v.shut) {
-			strike(static_cast<int>(i), d.strike_pa_s, d.contact_soft_s, 1.0);
+			// (Stage 1820) a screwed cap's blow is its own momentum's, as any small thing's: no stopper's driven home
+			strike(static_cast<int>(i), v.screwed ? sound::grain_pa_s(d.cap_g, d.pull_m_s) : d.strike_pa_s, d.contact_soft_s, 1.0, sound::Cause::Push);
 		}
 		sound_shut[v.id] = v.shut;
 		sound_gas[v.id] = { v.pressure_kpa, v.gas_ml }; // (Stage 959)
@@ -423,7 +429,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		for (size_t e = std::min(sound_events, view.events.size()); e < view.events.size(); ++e) {
 			for (size_t i = 0; i < count; ++i) {
 				if (view.events[e].rfind("the " + view.items[i].id + " burst", 0) == 0) {
-					strike(static_cast<int>(i), d.burst_pa_s, d.contact_glass_s, 1.0);
+					strike(static_cast<int>(i), d.burst_pa_s, d.contact_glass_s, 1.0, sound::Cause::Break);
 				}
 				if (view.events[e].rfind("the " + view.items[i].id + " cracked", 0) == 0) {
 					sound_cracks[view.items[i].id] = { -1.0, 0 }; // (Stage 894) heard below, where it cracked
@@ -495,9 +501,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 	for (size_t i = 0; i < count; ++i) {
 		sound_screwed[view.items[i].id] = view.items[i].screwed;
 	}
-	// (Stage 894) glass cracking: as it cracks, a click and its wall's modes struck where it cracked, by a burst's blow as
-	// the root of its crack's share of its wall's round there (a crack's energy as its length); as its crack grows, its
-	// ticks
+	// (Stage 894) glass cracking: as it cracks, a click and its wall's modes struck where it cracked; as its
+	// crack grows, its ticks
 	for (size_t i = 0; i < count; ++i) {
 		const ItemView &v = view.items[i];
 		if (v.kind != "vessel" || !v.cracked || v.glassware.empty()) {
@@ -508,16 +513,18 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			continue;
 		}
 		const double at = std::clamp(v.crack_cm / g->height, 0.0, 1.0);
-		const double round_m = 2.0 * PI * std::max(g->radius_outside(std::clamp(v.crack_cm, 0.0, g->height)), 0.1) * 1e-2;
-		const double pa_s = d.burst_pa_s * std::sqrt(std::min(shock::crack().length / round_m, 1.0));
+		// (Stage 1820) its blow as the momentum the strain it lets go gives the glass it runs through (a square of its
+		// length): half m v^2 of it all it lets go. (It was a burst's by its length, some thirty times what the crack had)
+		const double kg = shock::crack().length * shock::crack().length * std::max(v.wall_mm, 1.0) * 1e-3 * d.glass_kg_m3;
+		const double pa_s = sound::grain_pa_s(kg * 1e3, std::sqrt(2.0 * crack_j(v) / kg));
 		const auto heard = sound_cracks.find(v.id);
 		if (heard == sound_cracks.end()) {
 			continue;
 		}
 		auto &[cracked_at, ticked] = heard->second;
 		if (cracked_at < 0.0) { // (its crack's event this frame)
-			strike(static_cast<int>(i), pa_s, d.contact_glass_s, at);
-			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa, d.crack_click_s });
+			strike(static_cast<int>(i), pa_s, d.contact_glass_s, at, sound::Cause::Break);
+			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa, d.crack_click_s, sound::Cause::Break });
 			cracked_at = clock;
 		}
 		// its ticks spread over its growth on the screen's clock (as its picture's crack grows, however fast the lab runs),
@@ -525,9 +532,12 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const double grown = shock::crack().grows_s > 0.0 ? (clock - cracked_at) / shock::crack().grows_s : 1.0;
 		const int ticks = std::min(static_cast<int>(std::floor(std::clamp(grown, 0.0, 1.0) * d.crack_ticks + 1e-9)), d.crack_ticks);
 		for (; ticked < ticks; ++ticked) {
-			strike(static_cast<int>(i), pa_s * d.crack_tick, d.contact_glass_s, at);
-			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa * d.crack_tick, d.crack_click_s });
+			strike(static_cast<int>(i), pa_s * d.crack_tick, d.contact_glass_s, at, sound::Cause::Break);
+			out.pops.push_back(sound::Pop{ v.id, d.crack_click_pa * d.crack_tick, d.crack_click_s, sound::Cause::Break });
 		}
+	}
+	if (mixer.auditing()) {
+		sound_spent(out, shut_before, gas_before);
 	}
 	// (Stage 1182; the user, 2026-12-24: "Slowdown or speedup don't affect sound, but they should") its events as often as
 	// the clock makes them: at 10x ten times as many bubbles, in slow motion fewer, each at its own pitch; past
@@ -556,6 +566,14 @@ void Ui::sound(float *lr, int frames, int rate) {
 
 double Ui::volume() const {
 	return impl_->pref_volume;
+}
+
+void Ui::audit_sound() {
+	impl_->mixer.audit();
+}
+
+std::vector<sound::Share> Ui::sound_account() const {
+	return impl_->mixer.account();
 }
 
 uint64_t Ui::drops_heard() const {

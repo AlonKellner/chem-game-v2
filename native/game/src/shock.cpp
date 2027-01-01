@@ -108,6 +108,10 @@ double strength(const Material &m, const chem::SpeciesTable &table) {
 	return rated_strength(*rated, effusivity(props(*rated, table)), water_effusivity(table, rated_kelvin()));
 }
 
+double crack_released_j(double young, double strength, double thickness, double length) {
+	return young > 0.0 ? PI * strength * strength * 0.25 * length * length * std::max(thickness, 0.0) / young : 0.0;
+}
+
 double stiffness(const Material &m) {
 	return m.poisson < 1.0 ? m.young * m.expansion / (1.0 - m.poisson) : 0.0;
 }
