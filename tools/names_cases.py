@@ -33,6 +33,7 @@ SEED = 1819
 LEAST_ROWS = 5  # a name's own rows (the Judge, 2026-12-31), a near miss among those beside it
 # The limits, set before any number was read (the Judge, 2026-12-31): no sourced row named wrongly; 95 % of the held rows.
 HELD_LEAST = 0.95
+VAGUE = "mixture"  # never another right name unless a taste (the Judge, 2027-01-01): it must not win by saying nothing
 LEARNT_BY_HEART = 0.05  # held this far under the open rows: said in the ask
 
 
@@ -92,9 +93,14 @@ def middle(v):
 
 
 def bench_rows():
+    """The benches' different compositions. A bench with a secret gives none: a row would tell its answer, and a hidden
+    vessel has no title from its contents."""
     known, seen, left = species(), {}, collections.Counter()
     for path in sorted(glob.glob(os.path.join(DATA, "puzzles", "*.json")) + glob.glob(os.path.join(DATA, "benches", "*.json"))):
-        for item in read(path).get("items", []):
+        bench = read(path)
+        if (bench.get("limits") or {}).get("secret"):
+            continue
+        for item in bench.get("items", []):
             g = {}
             for s, amount in (item.get("contents") or {}).items():
                 if "g" in amount:
@@ -112,6 +118,11 @@ def bench_rows():
     return [{"g": {s: float("%.4g" % v) for s, v in g.items()}, "where": where} for g, where in seen.values()], left
 
 
+def secrets():
+    paths = glob.glob(os.path.join(DATA, "puzzles", "*.json")) + glob.glob(os.path.join(DATA, "benches", "*.json"))
+    return {os.path.splitext(os.path.basename(p))[0] for p in paths if (read(p).get("limits") or {}).get("secret")}
+
+
 def split(rows):
     """A quarter of each kind held out, by SEED: a row's side does not depend on the order of the file."""
     kept, held = [], []
@@ -123,7 +134,7 @@ def split(rows):
     return kept, held
 
 
-def faults(kept, held, names, known):
+def faults(kept, held, names, known, secret=frozenset()):
     """names: those with a logic of their own; any other ("zinc nitrate solution", "mixture", a pure substance's) is a general form."""
     rows, said = kept + held, []
     ids = collections.Counter(r.get("id") for r in rows)
@@ -149,6 +160,9 @@ def faults(kept, held, names, known):
         first = at.setdefault(key(r["g"]), r)
         if first is not r:
             said.append("%s: the composition of %s again" % (i, first["id"]))
+        if VAGUE in r.get("also", []) and not r.get("taste"):
+            said.append('%s: "%s" is right only as a first name or as a taste: it says nothing' % (i, VAGUE))
+        said += ["%s: stands on a bench with a secret (%s)" % (i, w) for w in r.get("where", []) if w.split("/")[0] in secret]
     for name in sorted(names):
         if own[name] < LEAST_ROWS:
             said.append('"%s": %d rows of its own, at least %d' % (name, own[name], LEAST_ROWS))
@@ -187,7 +201,8 @@ def report(kept, held, said, before=None):
     share = [m[0] / m[1] if m[1] else 1.0 for m in (a, b)]
     out.append("open rows: %d of %d right (%.1f %%); held rows: %d of %d (%.1f %%)" % (a[0], a[1], 100 * share[0], b[0], b[1], 100 * share[1]))
     first = sum(said.get(r["id"]) == r["name"] for r in kept + held)
-    out.append("by the row's first name, not another as right: %d of %d" % (first, a[1] + b[1]))
+    every = a[1] + b[1]
+    out.append("all rows: %.1f %% by their first name, %.1f %% by any accepted one (the limit is on the second)" % (100 * first / max(every, 1), 100 * (a[0] + b[0]) / max(every, 1)))
     fp, fn = a[2] + b[2], a[3] + b[3]
     old = (collections.Counter(), collections.Counter())
     if before is not None:
@@ -221,11 +236,13 @@ def self_test():
     def broken(change, words, names=names):
         bad = json.loads(json.dumps(rows))
         change(bad)
-        got = faults(bad, [], names, known)
+        got = faults(bad, [], names, known, {"riddle"})
         assert any(words in g for g in got), (words, got)
     broken(lambda b: b[0].pop("source"), "no source")
     broken(lambda b: b[0]["g"].update(nothing=1.0), "no species")
     broken(lambda b: b[0]["g"].update(salt=0.0), "above nought")
+    broken(lambda b: b[0].update(also=["mixture"]), "says nothing")
+    broken(lambda b: b[0].update(where=["riddle/cup"]), "a secret")
     broken(lambda b: b[1].update(id="r00"), "2 rows have this id")
     broken(lambda b: b[1].update(g=dict(b[0]["g"])), "again")
     broken(lambda b: b[9].pop("beside"), "which name")
@@ -279,7 +296,7 @@ def main():
         words, ok = report(kept["rows"], held["rows"], lines(a.score), lines(a.before) if a.before else None)
         print("\n".join(words))
         return 1 if a.gate and not ok else 0
-    said = faults(kept["rows"], held["rows"], set(kept["names"]), species())
+    said = faults(kept["rows"], held["rows"], set(kept["names"]), species(), secrets())
     print("\n".join(said) if said else "names_cases: %d rows, %d held, %d names" % (len(kept["rows"]), len(held["rows"]), len({r["name"] for r in kept["rows"] + held["rows"]})))
     return 1 if said else 0
 

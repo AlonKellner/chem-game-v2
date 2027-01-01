@@ -2,7 +2,7 @@
 
 ## Unreleased (2027-01-01, Stage 1819; compositions and the names common sense gives them)
 
-- `docs/TDD_1819_NAMES_CASES.md`. 491 compositions with their right titles, from labels, safety sheets, recipes, the benches and plain
+- `docs/TDD_1819_NAMES_CASES.md`. 484 compositions with their right titles, from labels, safety sheets, recipes, the benches and plain
   reasoning, a quarter of them kept aside: what the vessels' titles will be measured by. Nothing in the game changes.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
