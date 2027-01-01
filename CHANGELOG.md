@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1807; the room's side walls are painted black)
+
+- At the user's word (2026-12-31): the room cube's four side walls (left, right, ceiling, floor) are a matte black paint's,
+  0.047 flat across the visible (Marshall et al. 2014's flat black enamel, the black card's; `surfaces.room_black`), so a
+  little light still comes back from them. The front and back stay white and ruled, and the black cells along the
+  edges are gone. Glass reflects the room's six faces' mean, now 0.27 where it was 0.55. The Stage 33 room test says
+  so (a ray to a side wall comes to its black; the wall table's far left is the paint's 0.047, not 0).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
