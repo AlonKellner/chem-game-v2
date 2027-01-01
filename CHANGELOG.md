@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1845.0 (2027-01-01, Stage 1845; which atom came from which molecule)
+
+- `docs/TDD_1845_ATOM_SOURCES.md`. For every equation the game can tell which molecule each atom came from and where it goes: by rule,
+  checked over every reaction of the tables. Nothing on the screen changes yet; the coloured letters are the next stage.
+
 ## 0.1842.1 (2027-01-01, Stage 1835; a press again reads within a tenth of a plain press)
 
 - `docs/TDD_1835_A_PRESS_AGAIN_READS_PLAIN.md`. A press in the let-go's way back keeps 0.92 of a plain press's peaks and takes at most 0.66 s: ui.81 is mended, with its limit (1.1 x plain) and its 45 frames untouched. No record moves.
