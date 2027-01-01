@@ -1357,7 +1357,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	std::vector<Note> notes;
 	const auto note = [&](float y, const std::string &said, uint32_t colour) {
 		for (const Note &n : notes) {
-			if (std::fabs(n.y - y) < 14.0f) {
+			if (std::fabs(n.y - y) < (bar_tagged ? 20.0f : 14.0f)) {
 				return;
 			}
 		}
@@ -1366,7 +1366,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	note(ty, says, line == BAD ? BAD : BAR_WRITING); // (its line says whether it waits)
 	// (the user, 2026-12-09) its capacity as it is printed on it (250 on a 250 mL beaker), where its print has it
 	if (g->nominal_ml > 0.0) {
-		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), DIM);
+		note(bar.y_of(g->nominal_ml / bar.scale), bar_tagged ? text_of("%g", g->nominal_ml) : text_of("max %g mL", g->nominal_ml), DIM); // (Stage 1798: at the brim the figure alone)
 	}
 	for (auto it = bounds.rbegin(); it != bounds.rend() && !bar_hides_mL; ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
@@ -1383,10 +1383,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	for (const Note &n : notes) {
 		const size_t note_from = solid_from();
 		if (n.y != ty || bar_tagged) {
-			const float tw = static_cast<float>(lab::typeset::width(n.says, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
-			const Rect box{ left + 2.0f, n.y - 10.0f, tw, 20.0f }; // (from the column's left edge, over the liquid: the marks' numbers stay clear)
+			const float tw = std::min(BAR_W - 4.0f, static_cast<float>(lab::typeset::width(n.says, 12.0f, lab::typeset::Face::Bold)) + 8.0f);
+			const Rect box{ left + 2.0f, n.y - 10.0f, tw, 20.0f }; // (in the mL column, over the liquid: as wide as its widest tag)
 			inset_box(box);
-			bold(box.x + 6.0f, n.y + 5.0f, n.says, n.colour == DIM ? DIM : INK, 12);
+			bold(box.x + 4.0f, n.y + 5.0f, n.says, INK, 12);
 			continue;
 		}
 		float wx = out_x(BAR_LABELS, n.says, 13), wy = n.y;
@@ -1409,7 +1409,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 				continue; // (lines closer than two pixels: the longer ones alone)
 			}
 			edged_line(left, y, long_px, ink);
-			if (m.label >= 0.0) {
+			if (m.label >= 0.0 && !bar_tagged) { // (Stage 1798: the hover bar has no figures beside it)
 				const std::string number = text_of("%g", m.label);
 				edged_text(out_x(5, number, 12), y + 4, number, BAR_WRITING, 12);
 			}

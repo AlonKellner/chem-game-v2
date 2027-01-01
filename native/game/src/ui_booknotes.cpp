@@ -1240,7 +1240,9 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		const Rect at = card_slid(i, e, Rect{ right ? std::min(to_right, room - w) : std::clamp(to_left, CARD_LEAST_X, room - w), std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h), w, h });
 		const float x = at.x, y = at.y;
 		const bool on_right = x + 0.5f * w >= e.cx();
-		line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
+		if (!bar_only) {
+			line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader; Stage 1798: the bar alone has none)
+		}
 		floating_card(Rect{ x, y, w, h }, bar_only ? 0.0f : 1.0f); // (Stage 1798: the bar alone has no card seen; its place stays drawn, unseen, as its room)
 		hud_cards.emplace_back(i, Rect{ x, y, w, h });
 		if (g != nullptr && g->capacity() > 0.0) {
@@ -1277,8 +1279,21 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					}
 					const Title &t = layer_titles[static_cast<size_t>(held_by[s])];
 					const float cy = bar.foot - (static_cast<float>(s) + 0.5f) * slot_h, tw = std::min(TITLES_MOST, title_width(t, 15.0f) + 20.0f);
-					floating_card(Rect{ bar.left + BAR_FULL + TITLES_GAP, cy - 13.0f, tw, 26.0f });
-					paint_title(bar.left + BAR_FULL + TITLES_GAP + 10.0f, cy + 5.5f, t, INK, 15.0f);
+					// (the user, 2026-12-31: "each title should have its own tags") its volume and temperature above it
+					const LayerView *lv = v.layers.empty() ? nullptr : &v.layers[static_cast<size_t>(std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1))];
+					const bool hides_c = view.limits.withholds("celsius");
+					std::string tag = ml_hidden ? std::string() : text_of("%.0f mL", (lv != nullptr ? lv->liquid_ml + lv->solid_ml : held) * bar.scale);
+					if (!hides_c && !view.instruments) {
+						const double tc = lv != nullptr ? lv->celsius : v.celsius;
+						tag += (tag.empty() ? "" : "  ") + text_of("%.0f \xC2\xB0" "C", std::fabs(tc) < 0.5 ? 0.0 : tc);
+					}
+					if (!tag.empty()) {
+						const float gw = static_cast<float>(lab::typeset::width(tag, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
+						inset_box(Rect{ bar.left + BAR_FULL + TITLES_GAP, cy - 34.0f, gw, 20.0f });
+						bold(bar.left + BAR_FULL + TITLES_GAP + 6.0f, cy - 19.0f, tag, INK, 12);
+					}
+					floating_card(Rect{ bar.left + BAR_FULL + TITLES_GAP, cy - 10.0f, tw, 26.0f });
+					paint_title(bar.left + BAR_FULL + TITLES_GAP + 10.0f, cy + 8.5f, t, INK, 15.0f);
 				}
 			}
 			hud_bars.emplace_back(i, bar);
