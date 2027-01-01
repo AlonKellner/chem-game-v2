@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1839",
+ "kind": "check",
+ "made": 1798843755,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "version": 1,
+ "what": "check regex=^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "worktree": "mishap-tubecrack"
+}
