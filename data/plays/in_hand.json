@@ -69,6 +69,11 @@
 			"mark": "lift"
 		},
 		{
+			"to": "item:cup@0,-1.4",
+			"frames": 40,
+			"mark": "lift"
+		},
+		{
 			"rest": true,
 			"frames": 90,
 			"mark": "lift",
@@ -131,26 +136,21 @@
 			"frames": 30
 		},
 		{
-			"to": "item:cup",
-			"frames": 30,
+			"to": "item:bath",
+			"frames": 40,
+			"mark": "back"
+		},
+		{
+			"to": "item:bath",
+			"frames": 10,
 			"button": "click",
-			"mark": "let go"
-		},
-		{
-			"key": "escape",
-			"frames": 20,
-			"mark": "let go"
-		},
-		{
-			"to": "item:cup",
-			"frames": 20,
-			"mark": "let go"
+			"mark": "back"
 		},
 		{
 			"rest": true,
-			"frames": 150,
-			"mark": "let go",
-			"shot": "inhand-6-let-go-over-nothing"
+			"frames": 120,
+			"mark": "back",
+			"shot": "inhand-6-let-go-over-the-bath-the-chips-ask"
 		},
 		{
 			"frames": 30
