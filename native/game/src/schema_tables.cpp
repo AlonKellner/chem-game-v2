@@ -325,6 +325,7 @@ const Object &goal_quantity() {
 		.keys = {
 			K("what", STRING).req().d("the quantity, or a species"),
 			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)"),
+			K("item", STRING).d("(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named"),
 		} };
 	return o;
 }
@@ -361,7 +362,7 @@ const Object &goal_sort() {
 			K("place", STRING).req().d("the rectangle they are put in: a mark of the bench with a \"size\""),
 			K("of", ARRAY).req().el(STRING).d("the vessels it counts"),
 			K("right", ARRAY).req().el(STRING).d("those of them that belong there; as many standing there are judged, once"),
-			K("left", NUMBER).d("a vessel holding under this share of its first liquid is not counted, 0 to 1 (none: every one is)"),
+			K("left", NUMBER).d("a vessel holding under this share of its first liquid is wrong there, whatever it was, 0 to 1 (none: no vessel is)"),
 		} };
 	return o;
 }
@@ -392,7 +393,7 @@ const Object &spoil() {
 			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
 			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
-			K("item", STRING).d("a vessel of the bench judged where it stands"),
+			K("item", STRING).d("a vessel of the bench judged where it stands, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
 			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;

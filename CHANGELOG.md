@@ -282,6 +282,30 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1842.1 (2027-01-01, Stage 1835; a press again reads within a tenth of a plain press)
+
+- `docs/TDD_1835_A_PRESS_AGAIN_READS_PLAIN.md`. A press in the let-go's way back keeps 0.92 of a plain press's peaks and takes at most 0.66 s: ui.81 is mended, with its limit (1.1 x plain) and its 45 frames untouched. No record moves.
+
+## 0.1842.0 (2027-01-01, Stage 1842; look B's numbers in one header)
+
+- `docs/TDD_1842_LOOK_B_CONSTANTS.md`. `lab/look_b.hpp` holds look B's one corner (2 px, a quarter of a height where that is less), the
+  icons' square, section and colours and the reactions' three colours (alike in lightness, within 0.01). Nothing on the screen reads it yet;
+  the painters of Stage 1836 and the menus' stage read it. No behaviour moves, no record.
+
+## 0.1841.0 (2027-01-01, Stage 1841; the goals under one vessel read down in the list's order)
+
+- `docs/TDD_1841_GOALS_READ_DOWN.md`. Several goals under one cup stand 1, 2, 3 downward, as in the list; they stood 3, 2, 1.
+
+## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
+
+- `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
+  again. Nothing is said while a further move can still win. A spoil may read every vessel there is, and a term its own.
+
+## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
+
+- `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under
+  half of its water left is wrong there, and says so. Before, a cup a square too low was not there, and three said nothing.
+
 ## 0.1834.0 (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
 
 - `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
