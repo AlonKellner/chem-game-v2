@@ -1664,10 +1664,10 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	move_long = MOVE_SECONDS * std::sqrt(way);
 	if (from_ease && !soft && goal == Hand::Approach) {
 		// (Stage 1739; Judge: one rule, from the speed at the press) an ordinary press in the let-go's way back: the shortest length for which the turn's and the hand's
-		// worst acceleration is at most a plain press's from rest (the whole way in MOVE_SECONDS) and a twentieth (the frames read a little over the curve's own peak; the bar is a tenth), no longer than POUR_AGAIN_SECONDS less the stream's start
+		// worst acceleration is at most 0.92 of a plain press's from rest (the whole way in MOVE_SECONDS): the turn's and the hand's peaks stand at the press together, so the frames' joint read is a tenth over the curve's own (Stage 1835; the bar is a tenth over a plain press), no longer than POUR_AGAIN_SECONDS less the stream's start
 		const double plain_turn = approach_peak(go_tilt, 0.0, MOVE_SECONDS), plain_hand = approach_peak(1.0, 0.0, MOVE_SECONDS);
 		double len = move_long;
-		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 1.05 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 1.05 * plain_hand)) {
+		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 0.92 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 0.92 * plain_hand)) {
 			len += 0.01;
 		}
 		move_long = len;

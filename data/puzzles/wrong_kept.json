@@ -184,5 +184,23 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "salt_gone",
+			"name": "the salt of both jars has gone into the water",
+			"hint": "Too little salt is left dry: of the two in the jar, which one should the liquid take?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 2.9
+				}
+			],
+			"for_s": 30
+		}
 	]
 }

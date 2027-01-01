@@ -1,0 +1,23 @@
+# tear.9 at nearby starts (Stage 1835, ui.81 mended, 2027-01-01): upright far, worst torn share per frame with / without the slip
+faster = times the frame the hand's first frames run at (the test: 4), quick = the first frames judged (the test: 5)
+NEAR faster 3 quick 4 with 0.08936170212765958 without 0.11914893617021277 broke 0/0
+NEAR faster 3 quick 5 with 0.08936170212765958 without 0.11914893617021277 broke 0/0
+NEAR faster 3 quick 6 with 0.10316139767054909 without 0.11914893617021277 broke 0/0
+NEAR faster 3.5 quick 4 with 0.0749063670411985 without 0.11235955056179775 broke 0/0
+NEAR faster 3.5 quick 5 with 0.07932489451476793 without 0.11235955056179775 broke 0/0
+NEAR faster 3.5 quick 6 with 0.07932489451476793 without 0.11235955056179775 broke 0/0
+NEAR faster 3.75 quick 4 with 0.10545454545454545 without 0.12363636363636364 broke 0/0
+NEAR faster 3.75 quick 5 with 0.11138613861386139 without 0.12363636363636364 broke 0/0
+NEAR faster 3.75 quick 6 with 0.11138613861386139 without 0.12363636363636364 broke 0/0
+NEAR faster 4 quick 4 with 0.11447811447811448 without 0.10101010101010101 broke 0/0
+NEAR faster 4 quick 5 with 0.11447811447811448 without 0.11356466876971609 broke 0/0
+NEAR faster 4 quick 6 with 0.11447811447811448 without 0.11356466876971609 broke 0/0
+NEAR faster 4.25 quick 4 with 0.125 without 0.11585365853658537 broke 0/0
+NEAR faster 4.25 quick 5 with 0.125 without 0.11585365853658537 broke 0/0
+NEAR faster 4.25 quick 6 with 0.125 without 0.11585365853658537 broke 0/0
+NEAR faster 4.5 quick 4 with 0.15384615384615385 without 0.14560439560439561 broke 0/0
+NEAR faster 4.5 quick 5 with 0.15384615384615385 without 0.14560439560439561 broke 0/0
+NEAR faster 4.5 quick 6 with 0.15384615384615385 without 0.14560439560439561 broke 0/0
+NEAR faster 5 quick 4 with 0.1377551020408163 without 0.14540816326530612 broke 0/0
+NEAR faster 5 quick 5 with 0.1377551020408163 without 0.14540816326530612 broke 0/0
+NEAR faster 5 quick 6 with 0.1377551020408163 without 0.14540816326530612 broke 0/0
