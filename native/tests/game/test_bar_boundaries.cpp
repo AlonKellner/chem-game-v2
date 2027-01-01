@@ -892,8 +892,8 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	}
 	const double one = held_by(*p.ui, "beaker");
 	REQUIRE_MESSAGE(one < 0.6 * before[0] + 0.6 * before.back() + 10.0, "the top layer is poured away: ", one, " mL left");
-	for (int k = 0; k < 3; ++k) {
-		p.ui->pointer(p.x, p.y, false); // (let go, and at once press again: a new pour before the vessel is back in hand)
+	for (int k = 0; k < 22; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and press again before the vessel is back in hand: 22 frames on, the last pair of bars has gone from the screen [Stage 1830: a press on it, drawn as it goes, is at its height]; at 3 frames the press at (850, 700) was on it)
 		p.ui->frame(1.0 / 60.0);
 		p.ui->draw();
 	}
@@ -1268,8 +1268,8 @@ TEST_CASE("bar target by side: at a person's pace, the target pair's words stand
 // (Stage 1685, Judge) the unshifted stack: a press in the middle of the screen (850, 500) stands the gap centred on it, both pairs whole
 TEST_CASE("bar target by side: at a person's pace, a press in the middle of the screen stands both pairs whole about it (Stage 1685)") {
 	Pouring p;
-	for (int k = 0; k < 3; ++k) {
-		p.ui->pointer(p.x, p.y, false); // (let go, and press again where the screen is open)
+	for (int k = 0; k < 22; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and press again where the screen is open: 22 frames on, the last pair of bars has gone from the screen [Stage 1830: a press on it, drawn as it goes, is at its height; at 3 frames the press at (850, 500) was on it])
 		p.ui->frame(1.0 / 60.0);
 		p.ui->draw();
 	}
@@ -3063,7 +3063,7 @@ TEST_CASE("at a person's pace, a vessel carried keeps its title in every frame, 
 	REQUIRE(p.ui->locate("item:beaker", vx, vy));
 	p.reach(vx, vy, 0.7, 0.3);
 	REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
-	const float dy0 = ty - vy;
+	(void)ty;
 	p.ui->pointer(p.x, p.y, true);
 	p.ui->frame(1.0 / 60.0);
 	p.ui->draw();
@@ -3091,7 +3091,6 @@ TEST_CASE("at a person's pace, a vessel carried keeps its title in every frame, 
 		float nx = 0.0f, ny = 0.0f;
 		REQUIRE_MESSAGE(p.ui->locate("vessel-title:beaker", nx, ny), "the title is there after the set-down, frame " << k);
 	}
-	(void)dy0;
 }
 
 // (Stage 1812, the inbox q2209) the title is held to the SEEN vessel in every frame, whichever way it is taken: pressed and dragged, or clicked, carried and clicked
@@ -3127,6 +3126,11 @@ TEST_CASE("at a person's pace, a title stays over the vessel seen, in every fram
 			p.y = vy + 1.5f * static_cast<float>(k);
 			step(!by_click);
 			follows(k, "carry");
+			if (k == 60) { // (Stage 1832, owed from 1812) the vessel MOVED: a take that failed would keep the title over a vessel that stayed, and pass
+				float sx = 0.0f, sy = 0.0f;
+				REQUIRE(p.ui->locate("seen:beaker", sx, sy));
+				CHECK_MESSAGE(std::hypot(sx - vx, sy - vy) > 100.0f, way << "the vessel seen did not move with the hand: " << (sx - vx) << "," << (sy - vy) << " from its start");
+			}
 		}
 		if (by_click) {
 			step(true);
