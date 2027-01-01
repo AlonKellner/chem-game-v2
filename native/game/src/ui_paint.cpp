@@ -437,7 +437,7 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 			// in its tile, under its picture (Stage 48; Stage 779, the mockup: its name alone, centred, as wide as the tile)
 			std::string name = label.substr(0, label.find("  "));
 			const size_t most = static_cast<size_t>((box->w - 8.0f) / 6.6f);
-			name = name.size() > most ? name.substr(0, most - 1) + "." : name;
+			name = name.size() > most ? typeset::start_of(name, most - 1) + "." : name;
 			bold(box->cx() - 3.3f * static_cast<float>(name.size()), box->y + box->h - 9, name, WALL_INK, 13);
 		}
 	} else {

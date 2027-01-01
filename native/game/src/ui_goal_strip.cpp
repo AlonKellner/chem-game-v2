@@ -1156,7 +1156,7 @@ auto Ui::Impl::paint_held_back() -> void {
 	std::string line = held_back_shown;
 	const size_t fits = static_cast<size_t>((BENCH.w - 64.0f) / 9.0f);
 	if (line.size() > fits) {
-		line.resize(fits - 1);
+		line = typeset::start_of(line, fits - 1);
 		if (const size_t sp = line.rfind(' '); sp != std::string::npos && sp > fits / 2) {
 			line.resize(sp);
 		}

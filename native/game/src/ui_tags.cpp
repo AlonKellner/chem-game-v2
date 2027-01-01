@@ -333,7 +333,7 @@ auto Ui::Impl::paint_parts_card() -> void {
 	const auto fit = [&](const std::string &s, float size, lab::typeset::Face f) {
 		std::string o = s;
 		while (o.size() > 1 && wide(o, size, f) > w - 2.0f * PAD) {
-			o.pop_back();
+			typeset::drop_last(o);
 		}
 		return o.size() < s.size() ? o + "." : o;
 	};
