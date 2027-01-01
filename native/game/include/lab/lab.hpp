@@ -809,13 +809,15 @@ struct GoalTerm {
 struct GoalSort {
 	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
 	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
-	double left = 0.0; // a vessel holding under this share of its first liquid is not counted
+	double left = 0.0; // a vessel holding under this share of its first liquid does not belong, whatever it was (Stage 1837: it counts, and is wrong)
 	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
 	bool judged = false; // for good, until the bench is begun again
 	std::vector<std::string> in{}; // the vessels it was judged by
-	std::vector<std::string> standing{}, low{}; // now: those counted there, and those there with too little left (derived)
+	std::vector<std::string> few{}; // (Stage 1837) those of `in` that had too little left
+	std::vector<std::string> standing{}, low{}; // now: those that stand there, and those of them with too little left (derived)
 	bool belongs(const std::string &id) const { return std::find(right.begin(), right.end(), id) != right.end(); }
-	size_t good() const { return static_cast<size_t>(std::count_if(in.begin(), in.end(), [this](const std::string &id) { return belongs(id); })); }
+	size_t good() const { return static_cast<size_t>(std::count_if(in.begin(), in.end(), [this](const std::string &id) { return fits(id); })); }
+	bool fits(const std::string &id) const { return belongs(id) && std::find(few.begin(), few.end(), id) == few.end(); } // (Stage 1837) as it was judged
 	bool passed() const { return judged && in.size() == right.size() && good() == right.size(); }
 	bool operator==(const GoalSort &) const = default;
 };

@@ -59,7 +59,7 @@
 			"wall": "glass",
 			"wall_g": 230,
 			"at": [
-				14,
+				12,
 				20
 			],
 			"celsius": 0.01,
@@ -82,7 +82,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				24,
+				18,
 				23
 			],
 			"label": "a pinch of saltpetre",
@@ -101,7 +101,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				29,
+				22,
 				15
 			],
 			"label": "funnel with paper"
@@ -114,7 +114,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				31,
+				24,
 				22
 			],
 			"label": "flask"
@@ -127,7 +127,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				35,
+				28,
 				15
 			],
 			"label": "funnel with paper"
@@ -140,7 +140,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				37,
+				30,
 				22
 			],
 			"label": "flask"
@@ -151,7 +151,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				46,
+				35,
 				26
 			]
 		}

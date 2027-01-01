@@ -1374,7 +1374,9 @@ struct Lab::Impl {
 	// ------------------------------------------------------------- signals (§13.3)
 
 	// a monitor's reading of one item, from what the view would show of it
+	static constexpr const char *ANY_VESSEL = "any"; // (Stage 1840) a spoil's "item": whichever vessel its terms all hold of
 	std::optional<double> reading(const Quantity &q) const;
+	double level_grams(SpeciesId s, bool stored) const; // (Stage 1783) in every vessel but what is thrown away, and (Stage 1840) with what is put away or without
 	std::optional<double> watch_reading(const Quantity &q) const; // (Stage 404)
 	bool item_read_view(const Quantity &q) const;
 	// the view a monitor read last, and of what at which step (a command between steps does not change the step: it
@@ -1426,7 +1428,7 @@ struct Lab::Impl {
 	static std::string said_fell(const std::string &what, bool solved); // (Stage 1644) why a safety goal is lost, in one place
 	bool all_goals_met() const; // (Stage 1644) every game goal met, as the last detection left them
 	// a goal's terms, read: a quantity of what is handed in, compared
-	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
+	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why, bool own_items = false) const; // (`own_items`: a spoil's, Stage 1840)
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;

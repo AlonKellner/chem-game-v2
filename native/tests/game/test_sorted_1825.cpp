@@ -123,19 +123,20 @@ TEST_CASE("sorting goal: three cups not all of its kind fail it for good, saying
 	CHECK_FALSE(goal(*bench(), "salt").lost);
 }
 
-TEST_CASE("sorting goal: a cup is counted by what it was, not by what it was mixed into; one with under three quarters of its first water is not counted, and says so (Stage 1825)") {
+TEST_CASE("sorting goal: a cup is known by what it was, not by what it was mixed into; one with under half of its first water counts there, says so, and is wrong as the third is put down (Stage 1825; Stage 1837)") {
 	auto l = bench();
 	must(*l, { { "do", "pour" }, { "from", "cup_2" }, { "to", "cup_1" }, { "ml", 3 } }); // water in the salt water, and 22 of 25 mL left of cup 2
-	must(*l, { { "do", "pour" }, { "from", "cup_5" }, { "to", "dish" }, { "ml", 12 } }); // 28 of 40 left: too little
+	must(*l, { { "do", "pour" }, { "from", "cup_5" }, { "to", "dish" }, { "ml", 26 } }); // under half of its 42 left: too little
 	put(*l, "cup_1", "place_salt", 0);
-	put(*l, "cup_3", "place_salt", 1);
 	put(*l, "cup_5", "place_salt", 2);
 	lab::Goal g = goal(*l, "salt");
-	CHECK(g.sort.standing == std::vector<std::string>{ "cup_1", "cup_3" });
-	CHECK(g.sort.low == std::vector<std::string>{ "cup_5" });
+	CHECK(g.sort.standing == std::vector<std::string>{ "cup_1", "cup_5" });
+	CHECK(g.sort.low == std::vector<std::string>{ "cup_5" }); // (said before the third is there)
 	CHECK_FALSE(g.sort.judged);
-	must(*l, { { "do", "pour" }, { "from", "dish" }, { "to", "cup_5" }, { "ml", 8 } }); // poured back: it counts
+	must(*l, { { "do", "pour" }, { "from", "dish" }, { "to", "cup_5" }, { "ml", 20 } }); // poured back: nothing to say of it
 	must(*l, { { "do", "wait" }, { "seconds", 1 } });
+	CHECK(goal(*l, "salt").sort.low.empty());
+	put(*l, "cup_3", "place_salt", 1);
 	CHECK(goal(*l, "salt").met);
 	put(*l, "cup_2", "place_water", 0);
 	CHECK(goal(*l, "water").sort.standing == std::vector<std::string>{ "cup_2" });
