@@ -47,3 +47,5 @@ closer, cup 2's stood some 700 px from its cup at the whole view, where on main 
 **Left out, named:** carry_safely (its distance is its mechanics, Stage 1727) and the thirteen benches with a funnel over a flask or a bath, whose
 rectangle is their stack's height: first_crystal, both_alone, red_out_of_black, clean_chalk, copper_from_blue, rust_clean, not_that_one, base_leaves,
 copper_round, salt_fire, copper_from_dust, chalk_off_rust, blue_no_acid.
+
+passes on base: secret log: at a person's pace: on each puzzle that hides anything, the reactions tab names nothing of a reaction run there until the puzzle is done, then names it whole (Stage 1514): main's puzzles are right already; the change closes the milder branch to all but the puzzles named in it (owed from Stage 1828), so that one which comes to keep only what forms fails there.
