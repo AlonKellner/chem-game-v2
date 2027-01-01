@@ -335,25 +335,30 @@ TEST_CASE("measured: malachite reflects as the USGS library's GDS801, through th
 	CHECK(peak + 380 <= 530);
 }
 
-TEST_CASE("measured: sand reflects as the USGS library's Grand Isle dune sand, through the model's own spectrum (Stage 1753)") {
-	// splib07a Record 13249, 'Sand GrndIsle1 no oil', absolute reflectance, each the channel at its wavelength (transcribed
-	// here apart from data/optics)
+TEST_CASE("measured: sand reflects as the USGS library's Ottawa quartz sand, each of its channels at its own wavelength (Stage 1811)") {
+	// splib07a Record 9302, 'Quartz GDS74 Sand Ottawa', Beckman (BECKc), absolute reflectance: the channel nearest each 50 nm,
+	// at its own wavelength (splib07a_Wavelengths_BECK_Beckman_0.2-3.0_microns), transcribed here apart from data/optics; the
+	// model's spectrum read straight between its nanometres there, within 0.003 (its rows every 10 nm, straight between)
 	const struct {
-		int nm;
+		double nm;
 		double reflectance;
-	} rows[] = { { 380, 0.13065 }, { 450, 0.18100 }, { 520, 0.22277 }, { 600, 0.26449 }, { 650, 0.27070 }, { 700, 0.27774 }, { 780, 0.29489 } };
+	} rows[] = { { 399.1, 0.33842 }, { 448.8, 0.38164 }, { 499.3, 0.40459 }, { 549.3, 0.44147 }, { 599.3, 0.46588 }, { 649.7, 0.48166 }, { 700.2, 0.50562 }, { 750.5, 0.52855 } };
 	const optics::Spectrum &s = optics::spectrum(builtin::quartz);
 	REQUIRE(optics::kind(builtin::quartz) == optics::Kind::Reflect);
 	for (const auto &row : rows) {
 		CAPTURE(row.nm);
-		CHECK(near(s[static_cast<size_t>(row.nm - 380)], row.reflectance, 1e-5));
+		const auto i = static_cast<size_t>(row.nm - 380.0);
+		const double f = row.nm - 380.0 - static_cast<double>(i);
+		CHECK(near(s[i] + f * (s[i + 1] - s[i]), row.reflectance, 0.003));
 	}
-	// tan: it rises from the blue to the red (its blue taken in, as an iron(III) stain's is), never past a third
+	// a pale sand, rising from the blue to the red (its blue a little taken in), under half of the light at 550 nm and past
+	// it in the red
 	for (size_t i = 10; i < s.size(); i += 10) {
 		CHECK(s[i] >= s[i - 10] - 0.005);
 	}
 	CHECK(s[400] - s[0] > 0.15);
-	CHECK(s[400] < 0.34);
+	CHECK(s[170] < 0.5);
+	CHECK(s[400] > 0.5);
 }
 
 // ---- the long-wave infrared, 8-14 um (GAME_SPEC §12.1, Stage 46): each value at its source's own conditions

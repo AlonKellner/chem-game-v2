@@ -1,49 +1,47 @@
-# Sand, a natural dune sand (Grand Isle, Louisiana): its diffuse reflectance, a fraction, every 10 nm (quartz's, Stage 1753).
-# USGS Spectral Library Version 7, splib07a Record 13249, 'Sand GrndIsle1 no oil', ASD FR spectrometer, AREF (absolute
-# reflectance), 350-2500 nm at 1 nm (Kokaly et al. 2017, USGS Data Series 1035, doi:10.3133/ds1035; data doi:10.5066/F7RR1WDJ;
-# public domain): "GrndIsle1 dune sand near DWO-06", "bright clean dune sand that appeared to be oil-free", taken 2010-06-09.
-# Read 2026-12-29 from the ScienceBase ASCII release: splib07a_Sand_GrndIsle1_no_oil_ASDFRa_AREF.txt with
-# splib07a_Wavelengths_ASD_0.35-2.5_microns_2151_ch.txt; each row the channel at its wavelength, as read.
-# 760 nm: the library deletes 759-769 nm (-1.23e34); straight between its 758 and 770 nm channels (interpolated, not measured).
+# Sand, a pure commercial quartz sand (Ottawa): its diffuse reflectance, a fraction, every 10 nm (quartz's, Stage 1811),
+# made by tools/quartz_sand_table.py. USGS Spectral Library Version 7, splib07a Record 9302, 'Quartz GDS74 Sand Ottawa',
+# Beckman spectrometer (BECKc), AREF (absolute reflectance), 0.2-3.0 um (Kokaly et al. 2017, USGS Data Series 1035,
+# doi:10.3133/ds1035; data doi:10.5066/F7RR1WDJ; public domain): "Pure commercial quartz sand". Each row the library's
+# channels straight between, at its wavelength.
 nm,reflectance
-380,0.13065
-390,0.13881
-400,0.14560
-410,0.15162
-420,0.15816
-430,0.16575
-440,0.17362
-450,0.18100
-460,0.18767
-470,0.19288
-480,0.19775
-490,0.20309
-500,0.20891
-510,0.21563
-520,0.22277
-530,0.22992
-540,0.23724
-550,0.24396
-560,0.24995
-570,0.25495
-580,0.25916
-590,0.26196
-600,0.26449
-610,0.26622
-620,0.26752
-630,0.26851
-640,0.26972
-650,0.27070
-660,0.27208
-670,0.27347
-680,0.27489
-690,0.27624
-700,0.27774
-710,0.27965
-720,0.28073
-730,0.28295
-740,0.28569
-750,0.28808
-760,0.29030
-770,0.29259
-780,0.29489
+380,0.31531
+390,0.32830
+400,0.34000
+410,0.34845
+420,0.35619
+430,0.36590
+440,0.37520
+450,0.38229
+460,0.38500
+470,0.38850
+480,0.39352
+490,0.39794
+500,0.40505
+510,0.41258
+520,0.42051
+530,0.42764
+540,0.43533
+550,0.44178
+560,0.44707
+570,0.45297
+580,0.45884
+590,0.46433
+600,0.46590
+610,0.46884
+620,0.47188
+630,0.47567
+640,0.47847
+650,0.48199
+660,0.48793
+670,0.49289
+680,0.49667
+690,0.50161
+700,0.50552
+710,0.50858
+720,0.51398
+730,0.51893
+740,0.52395
+750,0.52850
+760,0.53327
+770,0.53862
+780,0.54244

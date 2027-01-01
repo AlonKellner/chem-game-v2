@@ -4153,7 +4153,7 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   in its meltwater all but vanishes, a faint haze; out of it, white. Every bed past it (every precipitate's) is
   opaque, as before.
   (Stage 1753, `docs/TDD_1753_SAND_HAS_A_COLOUR.md`) Sand's grains reflect as a measured sand does (the USGS library's
-  Grand Isle dune sand, 0.13 at 380 nm rising to 0.29 at 780: tan, as quartz stained by a little iron(III) is, read from the spectrum's shape), not a white powder's
+  Ottawa quartz sand, a pure commercial sand, 0.32 at 380 nm rising to 0.54 at 780: pale and faintly warm; Stage 1811, the user's word: brighter than Stage 1753's Grand Isle dune sand, 0.13 to 0.29), not a white powder's
   0.85. Under water its row is made wet by the wet powders above (Kubelka and Munk's account of a wet soil, K/S = (1 − R)²/2R
   grown by the grains' transport scattering in air over that in water, R = 1 + K/S − √(K/S (K/S + 2))): 0.45 of its
   dry light, the drawn heap 0.46, held to it within a tenth (the law applied once; no measurement of wet sand).

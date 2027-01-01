@@ -207,10 +207,26 @@ TEST_CASE("wet powders: sand under water is darker than dry, as Kubelka and Munk
 	REQUIRE(dry.px > 3);
 	REQUIRE(wet.px > 3);
 	CHECK(wet.y / dry.y == doctest::Approx(law).epsilon(0.1));
-	// and tan both ways: yellow over blue, a little red (the sample under D65 alone: L* 56.4, a* 0.6, b* 11.2)
+	// and tan both ways: yellow over blue, a little red (Stage 1811: the Ottawa sample under D65 alone, L* 72.4, a* 1.1, b* 7.3;
+	// Stage 1753's Grand Isle sand L* 56.4, a* 0.6, b* 11.2)
 	CHECK(dry.lab.b > 3.0);
 	CHECK(dry.lab.a > 0.0);
 	CHECK(wet.lab.b > 3.0);
+}
+
+TEST_CASE("wet powders: dry quartz sand is drawn as much brighter than Stage 1753's Grand Isle sand as the two measured sands are, and darker wet than dry (Stage 1811)") {
+	// the user (2026-12-31): the dry sand brighter, as beach sands are. The law, set before any number was read: the samples
+	// under D65 alone, Y 0.4423 (Ottawa GDS74, data/optics/quartz_sand.csv) over 0.2430 (Grand Isle, Stage 1753's row), 1.820;
+	// the drawn dry heap's light over the light main drew it at before this stage (GRAND_ISLE, read from the Stage 1753
+	// test's message on main at 43d474737c, on the runners: 0.27227) by that ratio, within a fifth (the display's mapping and the pixel read)
+	constexpr double GRAND_ISLE = 0.27227, SAMPLES = 0.44228 / 0.24299;
+	const Heap dry = heap(R"({"quartz": {"g": 1, "particles": 1000000}})");
+	const Heap wet = heap(R"({"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 10}})");
+	MESSAGE("quartz sand dry: light " << dry.y << " (Stage 1753's " << GRAND_ISLE << ", " << dry.y / GRAND_ISLE << " of it; the samples' " << SAMPLES << "), wet " << wet.y);
+	REQUIRE(dry.px > 3);
+	REQUIRE(wet.px > 3);
+	CHECK(dry.y / GRAND_ISLE == doctest::Approx(SAMPLES).epsilon(0.2));
+	CHECK(wet.y < dry.y);
 }
 
 // (Stage 1753, GAME_SPEC §12, SM1) A heap's row is its dry one and its wet one by the share of its bed its liquid wets: the bulk
