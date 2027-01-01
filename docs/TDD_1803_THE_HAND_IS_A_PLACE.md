@@ -28,6 +28,7 @@ was rigged to reaches it. Where it came from is remembered only as the WAY BACK,
 - `out_of_hand`: put on another square or in another vessel meanwhile, it stays there. Given no place, it goes back:
   stood again in the vessel it came out of, rigged again over its burner, poured from or not. If the old place is taken
   by then, it is put down beside it and the bench says so.
+- What it is GIVEN while it is held (an oven, a burner, a balance) is its new place, and stays at the let-go.
 - `off_burner`: the burner whose vessel is really somewhere else lets go of it and stays where it is seen, under where the
   vessel stood. (Left as it was, it went back in one frame to the square it had before it was ever put under anything.)
 
@@ -115,8 +116,9 @@ crosses with it, and the loaded bench raises the held cup by the same nothing ov
 A sweep over every bench and puzzle the game ships lifts each vessel that stands in another straight out, lets it go
 where the hand found it, and weighs the lab both times. Only TWO of the two hundred benches ship a nest, so where there
 is none the case makes one -- the first pair the bench will take, at most thirty tries. The run: **200 benches and
-puzzles opened, 113 vessels standing in another (111 of them stood there by the case), 113 lifted out by the hand, 113
-back where they were**, and no species moved by a single unit of 1e-12 mol.
+puzzles opened, 111 vessels standing in another (109 of them stood there by the case), 109 lifted out by the hand, 109
+back where they were**, and no species moved by a single unit of 1e-12 mol. The two not lifted stand under bell jars the
+air holds down, and the case holds that `place` refuses them in the same words.
 
 ## Edges the rule has to answer for
 
@@ -124,7 +126,10 @@ back where they were**, and no species moved by a single unit of 1e-12 mol.
   vessel is not lifted: what `place` refuses there, in the same words. The screen asks once in a carry; refused, the vessel
   stays where it stands, and let go of it is back there, the hand empty.
 - **A drying oven** is a burner by its kind and stands on its own square whatever was in it: lifted out of it and put
-  elsewhere, a vessel leaves it there.
+  elsewhere, a vessel leaves it there, and cools as one taken out by the `place` command does. Put in while the hand holds
+  it, a dish has not changed its square: the set_down let go of the oven it had just been given, and nine experiments
+  (`separate`, `yield`, `copper_cycle`) waited for ever on a dish that never dried. Only the burner a vessel was LIFTED OFF
+  lets go of it now (`was_under`).
 - **The burner's place, taken.** Another vessel goes over the lamp while this one is held. Letting go puts it down and
   says the same sentence it says of a bath, so the stage adds one new text and not two.
 
@@ -148,10 +153,17 @@ back where they were**, and no species moved by a single unit of 1e-12 mol.
    finds it again when it is carried back -- the geometry doing the cutting and the rejoining without a rule of its own.
 5. **The burner's notice**: the same sentence, as the Judge allowed.
 
+## One lift, one set_down
+
+Two faults of this stage's own were a lift told again in the gesture's own frame, and the same lift written twice in the
+journal. Both came of the record being cut at the lift; each had a guard in the screen, and with the record kept the guards
+were taken out again: the rows pass without them. A case holds the property itself: a whole carry with a pour in it writes
+one lift and one set_down.
+
 ## Tests
 
 `native/tests/game/test_in_hand.cpp`, the first of them written before the mend and failing on it (`"cup" is not a thing on
-the bench a hand lifts`). The last six drive the pointer at a person's pace with every frame walked for SM1: off a lit
+the bench a hand lifts`). Six drive the pointer at a person's pace with every frame walked for SM1: off a lit
 burner and back; off it and down elsewhere; past a lit burner not its own; out of a bath, let go before it is clear,
 lifted out, and lifted again from the bench; and a game opened from a save with the hand full, over a burner and over a bath.
 

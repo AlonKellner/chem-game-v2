@@ -1266,6 +1266,9 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	}
 	flame.under = vessel;
 	flame.place = Place::Under;
+	if (Item &given = items[static_cast<size_t>(vessel)]; given.in_hand && given.was_under == burner) {
+		given.was_under = -1; // (Stage 1803) given back to it while it was held: a place of its own, not the one it was lifted off
+	}
 	set_burner(flame); // (Stage 514)
 	return true;
 }
@@ -2093,30 +2096,30 @@ bool Lab::Impl::take_into_hand(int at, std::string &why) {
 	return true;
 }
 
-// (Stage 1803) The burner recorded under AT, whose heat was cut when the hand took it, lets go of it: AT is really
+// (Stage 1803) The burner AT was lifted off (WAS's was_under), whose heat was cut when the hand took it, lets go of it: AT is really
 // somewhere else. The burner stays where it is seen, on the floor AT stood over (squares WAS), or beside what is there
 auto Lab::Impl::off_burner(int at, const Item &was) -> void {
-	for (size_t b = 0; b < items.size(); ++b) {
-		Item &flame = items[b];
-		if (flame.kind != Kind::Burner || flame.under != at) {
-			continue;
-		}
-		world().disconnect(flame.heats); // (cut at the lift already, but for a save from before this stage)
-		flame.heats = EdgeId{};
-		flame.under = -1;
-		if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
-			lay_soot(flame, nullptr);
-		}
-		// (Stage 85: an oven stands on its own square, whatever was in it)
-		const bool own = flame.oven && flame.home_col >= 0;
-		const int col = own ? flame.home_col : was.col + (was.w - flame.w) / 2, row = own ? flame.home_row : was.row + was.h - flame.h;
-		if ((own || was.col >= 0) && on_grid(col, row, flame.w, flame.h) && standing_in(col, row, flame.w, flame.h, static_cast<int>(b)) < 0) {
-			flame.place = Place::Bench;
-			flame.col = col;
-			flame.row = row;
-		} else {
-			set_beside(static_cast<int>(b), was);
-		}
+	// (that one alone: a burner or an oven it was given while it was held is where it stands now)
+	const int b = was.was_under;
+	if (b < 0 || b >= static_cast<int>(items.size()) || items[static_cast<size_t>(b)].kind != Kind::Burner || items[static_cast<size_t>(b)].under != at) {
+		return;
+	}
+	Item &flame = items[static_cast<size_t>(b)];
+	world().disconnect(flame.heats); // (cut at the lift already, but for a save from before this stage)
+	flame.heats = EdgeId{};
+	flame.under = -1;
+	if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
+		lay_soot(flame, nullptr);
+	}
+	// (Stage 85: an oven stands on its own square, whatever was in it)
+	const bool own = flame.oven && flame.home_col >= 0;
+	const int col = own ? flame.home_col : was.col + (was.w - flame.w) / 2, row = own ? flame.home_row : was.row + was.h - flame.h;
+	if ((own || was.col >= 0) && on_grid(col, row, flame.w, flame.h) && standing_in(col, row, flame.w, flame.h, b) < 0) {
+		flame.place = Place::Bench;
+		flame.col = col;
+		flame.row = row;
+	} else {
+		set_beside(b, was);
 	}
 }
 
@@ -2127,7 +2130,10 @@ auto Lab::Impl::off_burner(int at, const Item &was) -> void {
 auto Lab::Impl::out_of_hand(int at) -> void {
 	Item &x = items[static_cast<size_t>(at)];
 	const int back_in = x.was_in, back_under = x.was_under;
-	const bool moved = x.col != x.was_col || x.row != x.was_row;
+	bool moved = x.col != x.was_col || x.row != x.was_row;
+	for (size_t i = 0; i < items.size(); ++i) { // or given a burner, an oven or a balance of its own while it was held
+		moved = moved || (items[i].under == at && static_cast<int>(i) != back_under && !stands_under(items[i].kind));
+	}
 	Item was = x;
 	was.col = x.was_col;
 	was.row = x.was_row;

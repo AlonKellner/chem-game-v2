@@ -402,7 +402,7 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 	std::sort(files.begin(), files.end());
 	REQUIRE(files.size() >= 200); // (as Stage 1782 counts them: 120 benches and 80 puzzles)
 
-	int benches = 0, nested = 0, lifted = 0, back = 0, made = 0;
+	int benches = 0, nested = 0, lifted = 0, back = 0, made = 0, held_down = 0;
 	for (const std::string &f : files) {
 		json b = json::parse(pupil::read(f.substr(std::string(CHEM_REPO_ROOT).size() + 1)));
 		b.erase("goals"); // a goal met on the way is not this case's business
@@ -453,7 +453,13 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 			++nested;
 			const std::map<std::string, long long> before = all_matter(*lab);
 			if (!lab->command(json{ { "do", "lift" }, { "item", id } }.dump(), why)) {
+				// (a jar the air holds down keeps what is under it: `place` refuses it in the same words)
 				MESSAGE(name << ": \"" << id << "\" standing in \"" << outer << "\" is not lifted: " << why);
+				std::string placed;
+				CHECK_FALSE(lab->command(json{ { "do", "place" }, { "item", id }, { "at", { 0, 0 } } }.dump(), placed));
+				CHECK(why == placed);
+				CHECK(thing(lab->view(), outer)->chamber);
+				++held_down;
 				continue;
 			}
 			++lifted;
@@ -476,7 +482,7 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 			<< " of them stood there by this case), " << lifted << " lifted out by the hand, " << back << " back where they were");
 	CHECK(benches >= 200);
 	CHECK(nested >= 100); // the rule is read on a hundred benches and more, not on the two that ship a nest
-	CHECK(lifted == nested); // every one of them: the rule is general
+	CHECK(lifted + held_down == nested); // every one of them: the rule is general
 	CHECK(back == lifted);
 }
 
@@ -953,14 +959,13 @@ TEST_CASE("in hand: a whole carry with a pour in it tells the lab one lift and o
 	h.ui->take_journal();
 	const float bx = h.x, by = h.y;
 	h.glide(bx + 60.0f, by - 90.0f, 20, true);
-	h.frames(5, false);
+	h.frames(5, true);
 	REQUIRE(h.item("beaker").in_hand);
 	std::string why;
 	REQUIRE_MESSAGE(h.ui->lab().command(R"({"do": "pour", "from": "beaker", "to": "funnel", "ml": 5})", why), why);
-	h.frames(120, false);
+	h.frames(120, true);
 	CHECK(h.item("beaker").in_hand);
-	h.glide(bx, by, 20, false);
-	h.frames(2, true); // put down where it stood
+	h.glide(bx, by, 20, true); // and let go where it stood
 	h.frames(40, false);
 	CHECK_FALSE(h.item("beaker").in_hand);
 	CHECK(h.item("burner").under >= 0);
@@ -1004,15 +1009,61 @@ TEST_CASE("in hand: a vessel lifted out of a drying oven and put elsewhere leave
 		}
 	}
 	REQUIRE_FALSE(vessel.empty());
-	std::unique_ptr<lab::Lab> lab = bench(b.dump());
-	const lab::ItemView before = *thing(lab->view(), "oven");
-	command(*lab, json{ { "do", "heat" }, { "burner", "oven" }, { "vessel", vessel } }.dump());
-	command(*lab, json{ { "do", "lift" }, { "item", vessel } }.dump());
-	command(*lab, json{ { "do", "place" }, { "item", vessel }, { "at", { 2, 2 } } }.dump());
-	command(*lab, json{ { "do", "set_down" }, { "item", vessel } }.dump());
-	const lab::ItemView after = *thing(lab->view(), "oven");
-	CHECK(after.under < 0);
-	CHECK(after.place == "bench");
-	CHECK(after.col == before.col);
-	CHECK(after.row == before.row);
+	// out by the command and out by the hand: the same lab after, the vessel cooling the same
+	std::array<double, 2> celsius{};
+	for (const bool by_hand : { false, true }) {
+		CAPTURE(by_hand);
+		std::unique_ptr<lab::Lab> lab = bench(b.dump());
+		const lab::ItemView before = *thing(lab->view(), "oven");
+		command(*lab, json{ { "do", "heat" }, { "burner", "oven" }, { "vessel", vessel } }.dump());
+		command(*lab, R"({"do": "valve", "burner": "oven", "to": 1})");
+		command(*lab, R"({"do": "wait", "seconds": 900})");
+		const double hot = thing(lab->view(), vessel)->celsius;
+		if (by_hand) {
+			command(*lab, json{ { "do", "lift" }, { "item", vessel } }.dump());
+		}
+		command(*lab, json{ { "do", "place" }, { "item", vessel }, { "at", { 2, 2 } } }.dump());
+		if (by_hand) {
+			command(*lab, json{ { "do", "set_down" }, { "item", vessel } }.dump());
+		}
+		const lab::ItemView after = *thing(lab->view(), "oven");
+		CHECK(after.under < 0);
+		CHECK(after.place == "bench");
+		CHECK(after.col == before.col);
+		CHECK(after.row == before.row);
+		command(*lab, R"({"do": "wait", "seconds": 900})");
+		celsius[by_hand ? 1 : 0] = thing(lab->view(), vessel)->celsius;
+		MESSAGE("hot " << hot << " C, 900 s out of the oven " << celsius[by_hand ? 1 : 0] << " C");
+		CHECK(hot > 50.0);
+		CHECK(celsius[by_hand ? 1 : 0] < 0.5 * hot);
+	}
+	CHECK(celsius[1] == doctest::Approx(celsius[0]).epsilon(1e-3));
+}
+
+// (Stage 1803: the nine experiments of a drying oven failed on the runners: the dish was put in while the hand held it, had
+// not changed its square, and its set_down let go of the oven it had just been given)
+TEST_CASE("in hand: what a vessel is given while it is held stays when it is let go: an oven, a burner, the burner it was lifted off (Stage 1803)") {
+	const char *const b = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [10, 20], "contents": {"water": {"g": 20}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [24, 20]},
+		{"id": "oven", "kind": "oven", "celsius": 110, "conductance": 0.3, "at": [40, 20]}]})";
+	for (const std::string given : { "oven", "burner" }) {
+		for (const bool from_it : { false, true }) { // (from the bench; or lifted off it, and given back to it before it is let go)
+			CAPTURE(given);
+			CAPTURE(from_it);
+			std::unique_ptr<lab::Lab> lab = bench(b);
+			const std::string heat = json{ { "do", "heat" }, { "burner", given }, { "vessel", "dish" } }.dump();
+			if (from_it) {
+				command(*lab, heat);
+			}
+			command(*lab, R"({"do": "lift", "item": "dish"})");
+			command(*lab, heat);
+			command(*lab, R"({"do": "set_down", "item": "dish"})");
+			CHECK(thing(lab->view(), given)->under >= 0);
+			CHECK_FALSE(thing(lab->view(), "dish")->in_hand);
+			command(*lab, json{ { "do", "valve" }, { "burner", given }, { "to", 1 } }.dump());
+			command(*lab, R"({"do": "wait", "seconds": 60})");
+			CHECK(thing(lab->view(), "dish")->celsius > 21.0);
+		}
+	}
 }

@@ -11,7 +11,7 @@
   in its bath or over its burner, poured from or not; put somewhere else it stays there, and the burner stays burning where
   it stood. Its old place filled meanwhile, the bench says "put down beside ..., its place is taken". A cup carries a
   thermometer standing in it through a carry, a pour and a standing in the bath. A game saved with a full hand opens with
-  it full, and what it holds goes back the same way. A flame passes to its free shape as the vessel over it comes to the
+  what it held back where it was lifted from. What the air holds down under a pumped bell jar is not lifted. A flame passes to its free shape as the vessel over it comes to the
   hand, and back as it lands, where both were one frame; a beaker on a tripod clicked up and down stays where it stood.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
