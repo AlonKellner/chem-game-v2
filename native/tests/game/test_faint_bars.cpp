@@ -28,7 +28,7 @@ namespace {
 struct Held {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 880.0f, y = 600.0f;
-	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false, bool record = false, bool whole = true) {
+	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false, bool record = false, bool whole = true, bool lift = true) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
@@ -41,7 +41,7 @@ struct Held {
 			ui->frame(1.0 / 60.0);
 		}
 		lab::Play play;
-		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, )") + (puzzle ? R"({"to": "menu:puzzles", "button": "click"}, )" : "") + R"({"to": "experiment:)" + exp + R"(", "button": "click"}, )" + std::string(whole ? R"({"to": "view:whole", "frames": 20, "button": "click"}, )" : "") + R"({"to": "item:)" + from + R"(", "frames": 20, "button": "click"}, {"to": ")" + (to_green ? "item:" + to : "item:" + from) + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}]}", play, why), why);
+		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, )") + (puzzle ? R"({"to": "menu:puzzles", "button": "click"}, )" : "") + R"({"to": "experiment:)" + exp + R"(", "button": "click"}, )" + std::string(whole ? R"({"to": "view:whole", "frames": 20, "button": "click"}, )" : "") + (lift ? R"({"to": "item:)" + from + R"(", "frames": 20, "button": "click"}, {"to": ")" + (to_green ? "item:" + to : "item:" + from) + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}" : std::string(R"({"frames": 90})")) + "]}", play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			(void)ui->optics(); // (the host's: the scene made each frame, the bars' colours taken from it)
@@ -550,6 +550,34 @@ TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is 
 		}
 	}
 	REQUIRE_MESSAGE(!clear.empty(), "a bench label that no chip meets");
+	// (Judge 01-01) the tree leaves a ringed label out: the labels of the view before the lift (the held vessel's aside) must each be
+	// told here and whole, or lie under a chip; at most one (B) is missing
+	Held before(90, true, "pour_apart", "layers", "cup_c", true, false, false, false);
+	std::vector<std::pair<std::string, lab::a11y::Element>> was;
+	for (const lab::a11y::Element &e : before.ui->elements()) {
+		if (e.name.rfind("label:", 0) == 0 && e.name.rfind("label:layers:", 0) != 0 && e.w > 0.0f) {
+			was.emplace_back(e.name, e);
+		}
+	}
+	REQUIRE_MESSAGE(was.size() >= 6, "the view before the lift tells the plates, markers and goal labels: ", was.size());
+	int missing = 0;
+	for (const auto &[name, r] : was) {
+		bool told = false;
+		for (const std::string &c : clear) {
+			told = told || c == name;
+		}
+		bool under = false;
+		for (const lab::a11y::Element &c : h.ui->elements()) {
+			if (c.name.rfind("panel:", 0) == 0 && c.w > 0.0f) {
+				under = under || (r.x < c.x + c.w && c.x < r.x + r.w && r.y < c.y + c.h && c.y < r.y + r.h);
+			}
+		}
+		if (!told) {
+			CHECK_MESSAGE(under, name, " is gone and no chip lies on it");
+			++missing;
+		}
+	}
+	CHECK_MESSAGE(missing <= 1, "at most marker B is left out: ", missing);
 	// the label's card: the shape drawn on its own rectangle (a marker is its sign alone, with no words to measure)
 	const auto card_alpha = [](lab::Ui &ui, const std::string &name) {
 		float x = 0, y = 0, w = 0, h = 0;
