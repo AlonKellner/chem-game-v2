@@ -1496,6 +1496,9 @@
         "knobs": {
           "type": "object"
         },
+        "plan": {
+          "$ref": "#/$defs/item_s_plan"
+        },
         "sampled_from": {
           "type": "string"
         }
@@ -2124,6 +2127,27 @@
         "foot_exits",
         "foot_lands",
         "foot_into"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_plan": {
+      "type": "object",
+      "description": "item's plan",
+      "properties": {
+        "flow": {
+          "type": "string"
+        },
+        "keep": {
+          "type": "string"
+        },
+        "ended": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "flow",
+        "keep",
+        "ended"
       ],
       "additionalProperties": false
     },

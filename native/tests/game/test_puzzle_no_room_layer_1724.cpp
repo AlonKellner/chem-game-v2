@@ -99,3 +99,41 @@ TEST_CASE("puzzle 4: at a person's pace, the water layer poured off by the right
 	CHECK(met(*h.ui, "chalk_gone"));
 	CHECK_MESSAGE(met(*h.ui, "water_kept"), "B holds ", grams_in(*h.ui, "cup_b", "water"), " g of water and ", dragged, " g of chalk");
 }
+
+// (Stage 1754, ledger row Fl-4: a hand that rests k frames at the bar's foot before it aims, k = 0 to 30 in steps of 2, brings
+// under 0.02 g of chalk over with the water: the pour is one smooth bell to the line and stops there, whatever the rest)
+TEST_CASE("puzzle 4: a hand that rests 0 to 30 frames at the bar's foot before it aims brings under 0.02 g of chalk over (Stage 1754, ledger Fl-4)") {
+	for (int rest = 0; rest <= 30; rest += 2) {
+		Hand h;
+		constexpr float kLayers = 1222.0f;
+		float bar_x = 0.0f, bar_y = 0.0f;
+		REQUIRE(h.ui->locate("pourbar", bar_x, bar_y));
+		const float foot = bar_y + 150.0f;
+		float boundary = -1.0f;
+		for (const lab::DrawCommand &c : h.ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && std::fabs(c.x - 1206.9f) < 0.6f) {
+				const float y = c.y + 0.5f;
+				if (y < foot - 3.0f && y > foot - 300.0f && y > boundary) {
+					boundary = y;
+				}
+			}
+		}
+		REQUIRE_MESSAGE(boundary > 0.0f, "a boundary line of the layers' column in cup A's bar");
+		for (int k = 0; k < 60 * 40; ++k) {
+			const float t = k < rest ? 0.0f : std::min(1.0f, static_cast<float>(k - rest) / 30.0f);
+			h.ui->pointer(kLayers, foot + (boundary - foot) * t + static_cast<float>(k % 3) - 1.0f, true);
+			h.ui->frame(1.0 / 60.0);
+			if (k % 20 == 0) {
+				h.ui->draw();
+			}
+		}
+		h.ui->pointer(kLayers, boundary, false);
+		for (int k = 0; k < 60; ++k) {
+			h.ui->frame(1.0 / 60.0);
+		}
+		const double dragged = grams_in(*h.ui, "cup_b", "calcium_carbonate");
+		CHECK_MESSAGE(dragged < 0.02, "rest ", rest, " frames: chalk came over with the water: ", dragged, " g");
+		CHECK_MESSAGE(grams_in(*h.ui, "cup_a", "calcium_carbonate") > 0.9, "rest ", rest, " frames: the chalk stayed in A");
+		CHECK_MESSAGE(grams_in(*h.ui, "cup_b", "water") > 69.0, "rest ", rest, " frames: the water is in B");
+	}
+}

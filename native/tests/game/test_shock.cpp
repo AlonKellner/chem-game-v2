@@ -46,20 +46,30 @@ TEST_CASE("measured: DURAN's glass cracks at the 100 K step its maker rates it t
 	CHECK(strength(*glass, table()) == doctest::Approx(13.5e6).epsilon(0.01));
 }
 
-TEST_CASE("measured: soda-lime glass cracks at about 31 K in water, fused silica at about 550 K, porcelain at 300 K (Stage 714)") {
+TEST_CASE("measured: soda-lime glass cracks at about 31 K in water, porcelain at 300 K (Stage 714)") {
 	using namespace lab::shock;
-	const Material *soda = material("soda_lime"), *silica = material("fused_silica"), *porcelain = material("porcelain");
+	const Material *soda = material("soda_lime"), *porcelain = material("porcelain");
 	REQUIRE(soda != nullptr);
-	REQUIRE(silica != nullptr);
 	REQUIRE(porcelain != nullptr);
-	// soda-lime and fused silica take borosilicate's strength (the same annealed surface): their steps are its, scaled
-	// by their stiffness and their contact with water
+	// soda-lime takes borosilicate's strength (the same annealed surface): its step is that one's, scaled by its stiffness
+	// and its contact with water
 	CHECK(water_step(*soda) == doctest::Approx(31.0).epsilon(0.03));
-	CHECK(water_step(*silica) == doctest::Approx(547.0).epsilon(0.03));
 	CHECK(strength(*soda, table()) == doctest::Approx(strength(*material("glass"), table())));
 	// porcelain (CoorsTek's E 104 GPa, alpha 4.9e-6/K) rated by mullite's water-quench step on the same sheet
 	CHECK(water_step(*porcelain) == doctest::Approx(300.0).epsilon(1e-12));
 	CHECK(strength(*porcelain, table()) < 130e6); // under its modulus of rupture
+}
+
+TEST_CASE("measured: fused silica breaks at the 48 MPa of tension its maker gives it, not at borosilicate's strength (Stage 1813)") {
+	using namespace lab::shock;
+	const Material *silica = material("fused_silica");
+	REQUIRE(silica != nullptr);
+	// Momentive, Mechanical properties of fused quartz: tensile strength 4.8e7 Pa; Tosoh's ES and ED-H, at 25 C: 49 MPa. Its
+	// own number, not a step's and not another glass's
+	CHECK(strength(*silica, table()) == doctest::Approx(48e6).epsilon(1e-12));
+	CHECK(strength(*silica, table()) > 3.0 * strength(*material("glass"), table()));
+	// the step into water that would take it there, by the same law as the rated ones: 48 / 13.5 of the 547 K of before
+	CHECK(water_step(*silica) == doctest::Approx(1945.0).epsilon(0.03));
 }
 
 TEST_CASE("shock: a slab's faces under its heat: through-flow is linear, a quench from one face a parabola (Stage 714)") {

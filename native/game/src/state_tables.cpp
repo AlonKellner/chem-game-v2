@@ -783,6 +783,12 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "came_down" }, "(Stage 513) what came to lie in the step, each of its cloud's sizes its own: set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "attaches" }, "(Stage 1166) what share of its grains' meetings hold, read from its salt as its zones settle (a cache)"));
+	// (Stage 1754, GAME_SPEC §13 A pour's plan) the flow the plan means, its line and whether it has ended: kept by a pour until the hand's next command, so
+	// a lab saved mid-pour goes on as its copy does (a lab that never had a planned pour saves as before); what ran past the law is counted for the tests
+	f.push_back(some<Item>("plan", { num<Item>("flow", ITEM(plan_ml_s)).always().req(), num<Item>("keep", ITEM(plan_keep_m3)).always().req(), truth<Item>("ended", ITEM(plan_ended)).always().req() })
+			.when([](const Item &x) { return x.plan_ml_s >= 0.0 || x.plan_keep_m3 >= 0.0 || x.plan_ended; })
+			.since(1754));
+	f.push_back(derived<Item>({ "forced_m3", "planned_m3", "law_last_ml_s", "plan_room_m3", "plan_over" }, "(Stage 1754) what ran past the law is counted for the tests; the plan's room over its line and its end within a step are worked out in the step"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share", "landed_drops_m3", "landed_else_m3", "fell" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
@@ -1693,7 +1699,7 @@ Record<Goal> make_goal_record() {
 		truth<Goal>("kept", &Goal::kept, "kept").when([](const Goal &g) { return g.kept; }).since(1802),
 		truth<Goal>("reached", &Goal::reached, "reached").when([](const Goal &g) { return g.reached; }).since(1802),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
-		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load"),
+		derived<Goal>({ "progress", "shares" }, "(Stage 1227) how near it is and (Stage 1814) each term's share of it, worked out again from its terms' readings each step and after a load"),
 		// (Stage 1644) lost for good, and the lab's words for why: both made again every step by detect_goals from the
 		// terms' own `worst`, which IS saved -- a loaded bench remembers what reached the person and says so again
 		derived<Goal>({ "lost", "lost_says", "open_says" }, "(Stage 1644) made again each step from the terms' worst readings, which are saved") });

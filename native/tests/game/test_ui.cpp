@@ -1358,6 +1358,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 		p.ui->frame(1.0 / 60.0);
 	}
 	CHECK(p.item("flask").liquid_ml == 0.0);
+	const double all_acid = p.item("acid").liquid_ml;
 	p.ui->pointer(fx, fy, true); // held over the flask: to the pouring place, then tilting further each frame
 	for (int k = 0; k < 15; ++k) {
 		p.ui->frame(1.0 / 60.0);
@@ -1391,15 +1392,15 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 		CHECK(lie[5] < flask_y);
 		CHECK(lab::check_O1(scene) == "");
 	}
-	for (int k = 0; k < 75; ++k) { // (Stage 1673: three seconds of the lab's clock, at twice its speed)
+	for (int k = 0; k < 45; ++k) { // (Stage 1754: 0.77 s into the plan, its top at 0.375 s: 1.27 s from the press at 60 frames a second) // [1754 C: the plan's 1.5 s: hold and die-away, user 12-30 10:48:26Z]
 		p.ui->frame(1.0 / 60.0);
 	}
-	// three seconds held (Stage 172, 174: a hand's pace): its liquid over the lip and running, toward the most a pour
-	// of all of it in five seconds comes to (some 96 mL/s), the bottle short of its full tilt
+	// held 1.27 s (Stage 1754: the plan's 0.77 s): its liquid over the lip and running, at the most the plan's top, 1.5 times
+	// its mean, all of it over 1.5 s: all mL/s; the bottle short of its full tilt
 	CHECK(p.item("acid").tilt < 1.0);
 	CHECK(p.item("acid").head_cm > 0.0);
 	CHECK(p.item("acid").pours_ml_s > 10.0);
-	CHECK(p.item("acid").pours_ml_s < 105.0);
+	CHECK(p.item("acid").pours_ml_s <= 0.96 * all_acid); // (Stage 1754, group D: the plan's top is all / (0.75 x 1.5 s) = 0.889 x all; 8 % over it is 0.96 x all, as ui.23's bound: main's 105 was the 5 s plan's)
 	const double running_at = p.item("acid").pours_ml_s;
 	const double running = p.item("flask").liquid_ml;
 	CHECK(running > 5.0);
@@ -1408,7 +1409,8 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	for (int k = 0; k < 10; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast)
+	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast) (Stage 1754: 10 frames are 0.17 s of the 0.3 s it dies away
+	// over, as Stage 1739's 10 frames at twice the clock were of its 0.6 s: the same share of it)
 	CHECK(p.item("acid").tilt < held_at);
 	CHECK(p.item("acid").tilt > 0.5 * held_at);
 	CHECK(p.item("acid").pours_ml_s < running_at);
@@ -1544,7 +1546,7 @@ TEST_CASE("ui: where the hand's approach hands over to its pour no frame is a je
 	}
 }
 
-TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the press whatever is in it: to the pouring place in half a second of the screen's, fast and then slowing as its liquid comes to the lip; then the stream grows smoothly for two and a half seconds, to what empties it in that time, and dies away for two and a half, until nothing comes out; the vessel turns and moves without a jump in its speed, and never back while held; held still, its pour bar's second first (Stage 172, 174, 345)") {
+TEST_CASE("ui: a hand's pour takes two seconds of the lab's clock from the press whatever is in it: to the pouring place in half a second of the screen's, nothing out before it is there; then the plan's one and a half seconds: the stream climbs in a bell to one and a half times the mean flow, falls to the line and ends there, the vessel turning and moving without a jump in its speed and never back while held; held still, its pour bar's second first (Stage 172, 174, 345, 1754)") {
 	for (const double keep : { 0.0, 30.0 }) { // the bottle as it stands (some 240 mL), and with 30 mL left in it
 		CAPTURE(keep);
 		Player p;
@@ -1616,36 +1618,41 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 			if (h.flow > 0.0 && flow_was > 0.0) {
 				steepest = std::max(steepest, std::fabs(h.flow - flow_was));
 				// (against its way by more than a hundredth of its most in a frame)
-				rose_late += h.lab_s > 3.0 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0;
-				fell_early += h.lab_s > 0.9 && h.lab_s < 2.1 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0;
+				rose_late += h.lab_s > 1.2 && h.flow > flow_was + 0.01 * all / 2.5 ? 1 : 0; // (by hand, the plan's bell from its own start: up to 0.375 s, held to 1.125 s (what the lab lags is made up there, a little higher), and its descent to the end at 1.5 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+				fell_early += h.lab_s > 0.1 && h.lab_s < 0.35 && h.flow < flow_was - 0.01 * all / 2.5 ? 1 : 0; // (up all the way to the top, reached 0.38 s into the plan) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 			}
 			flow_was = h.flow;
-			early = h.lab_s <= 1.0 ? std::max(early, h.flow) : early;
-			if (h.lab_s >= 4.5 && at_four_and_a_half < 0.0) {
-				at_four_and_a_half = h.liquid;
+			early = h.lab_s <= 0.03 ? std::max(early, h.flow) : early; // (the plan's first frames: a bell's foot) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+			if (h.lab_s >= 1.0 && at_four_and_a_half < 0.0) { // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+				at_four_and_a_half = h.liquid; // (read at 1 s into the plan: by hand 0.81 of it out) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 			}
-			if (h.lab_s >= 5.0 && out_by_five < 0.0) {
+			if (h.lab_s >= 2.1 && out_by_five < 0.0) { // (the aim, the plan's 1.5 s, and a tenth) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 				out_by_five = all - h.liquid;
 			}
-			last_flow = out ? h.lab_s : last_flow;
+			last_flow = h.flow > 0.0 || h.liquid < left_was - 1.0e-3 ? h.lab_s : last_flow; // (the last of it leaving the vessel, a thousandth of a mL a frame at least: the vessel's own evaporation is 2e-7; what is in the air falls on) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 			left_was = h.liquid;
 		}
-		const double peak = all / 2.5; // what a smooth step up and down again must come to, to empty it in five seconds
+		const double peak = all / (0.75 * 1.5); // (the bell's top by hand: its area is 0.75 of the plan's 1.5 s, all of it out within) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		const Smooth s = smooth_of(frames);
 		MESSAGE(all << " mL: at its pouring place in " << arrived + 1 << " frames; the first out at " << first << " s; the most " << most << " mL/s at " << most_at << " s (the plan's " << peak << " at 2.5); in its first second at the most "
 					<< early << "; out by five seconds " << out_by_five << " mL; the last of it at " << last_flow << " s; its turning's speed changed by " << s.turning << " deg/s in a frame at the most, its middle's by " << s.moving << " px/s; steepest " << steepest << " of the most " << peak << " mL/s");
-		CHECK(first > 0.0);
-		CHECK(first < 0.8);
-		CHECK(most == doctest::Approx(peak).epsilon(0.08));
-		CHECK(most_at > 2.2);
-		CHECK(most_at < 2.8);
-		CHECK(early < 0.45 * peak); // it starts slow
-		CHECK(steepest < 0.05 * peak); // and smoothly: no jump in it
+		CHECK(first >= 0.0); // (the plan's first frames, from the aim's end: by hand 0.017 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(first < 0.12); // (the bell's foot: a 30 mL crucible's first frame out at 0.1 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(most <= 1.095 * peak); // [1754 E pending Judge: was 1.08; the plan's steepest reads 1.0907; user 2026-12-31T20:40:29Z "yes, land it"] // (the plan's top, by hand: all / (0.75 x 1.5 s); what the lab lags is made up a little higher) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(most >= 0.92 * peak); // (the plan wins over the law: 2.18 times it for the 240.9 mL bottle, Stage 1754) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(most_at - first > 0.35); // (by hand the top is reached 0.375 s into the plan and held to 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(most_at - first < 1.15); // (from the first liquid out, as the last is: the lab's clock here starts 4 to 6 frames before the lip's first drop; read 1.10 s from it) // (the bell climbs 0.375 s and falls 0.375 s: its top lies between 0.375 s and 1.125 s) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(early < 0.03 * peak); // it starts slow: nothing in the aim // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(steepest < 0.08 * peak); // and smoothly: no jump in it (the bell's rise a frame at 60 a second: 0.067 of the top) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(rose_late == 0); // down all the way from its most
 		CHECK(fell_early == 0); // and up all the way to it
-		CHECK(at_four_and_a_half > 0.001 * all); // not out before its time
-		CHECK(out_by_five > 0.995 * all); // and out by five seconds, but what its lip keeps
-		CHECK(last_flow < 5.7); // then nothing comes out but the lip's last few drops (its film: drops::, LIP_HOLDS_S)
+		CHECK(at_four_and_a_half > 0.2 * all); // not out before its time: by hand 0.72 of it out at 1 s into the plan, 0.28 left // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(at_four_and_a_half < 0.4 * all); // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(out_by_five > 0.995 * all); // and out by 2.1 s, but what its lip keeps // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		// (Judge, 2026-12-31: a second bound, from the press, named from its parts: the 0.5 s to the pouring place, the lip's 0.1 s to its first drop, the plan's 1.5 s and a frame; `pressed` is 0.5 s after the press) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(0.5 + last_flow <= 0.5 + 0.1 + 1.5 + 1.0 / 60.0 + 1.0e-6); // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(last_flow - first > 1.3); // (the pour runs 1.5 s from its first liquid out) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
+		CHECK(last_flow - first <= 1.5 + 1.0 / 60.0 + 1.0e-6); // (read from its first liquid out: the lab's clock here starts 4 to 6 frames before the lip's first drop) // (the user, 2026-12-28T19:00:59Z: "the entire pour last 1.5 seconds and not any longer"; 2026-12-30T09:11:03Z: "time and target line strictly enforced": at the plan's last step what is owed to a drop leaves) // [1754 E: ui.23 on the plan: 1.5 s, user 12-28 19:00:59Z, 12-30 10:48:26Z]
 		CHECK(p.item("acid").tilt < 1.0); // (let go: on its way back)
 		// no jump in how fast it turns or moves: at the most what its moves' own curves change by in a frame (the whole
 		// way, some 90 degrees, in half a second: 12 x 90 / 0.5^2 deg/s^2, 72 deg/s in a frame); the old hand's jumps were
@@ -1846,6 +1853,38 @@ TEST_CASE("ui: a hand's pour begun again, the mark moved mid-pour, is no jerk: t
 		MESSAGE((1.0 / dt) << " fps, the mark moved mid-pour at frame " << moved_at << " (" << before << " mL held then): its turning's speed changes by " << moved.turning << " deg/s and its middle's by " << moved.moving << " px/s a frame at the most");
 		CHECK(moved.turning < 10.0);
 		CHECK(moved.moving < 10.0);
+	}
+}
+
+TEST_CASE("ui: a hand's pour re-aimed, the mark moved mid-pour, runs no frame above what the plan before it ran, the new plan's flow told from the first frame (Stage 1754; Judge, 2026-12-31)") {
+	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
+		CAPTURE(dt);
+		BarPour b;
+		const float x = b.fx;
+		for (int k = 0; k < 900 && !(b.flow() > 5.0); ++k) {
+			b.p.ui->pointer(x, b.fy, true);
+			b.p.ui->frame(dt);
+		}
+		REQUIRE_MESSAGE(b.flow() > 5.0, "the pour began");
+		double before = 0.0;
+		for (int j = 0; j < 20; ++j) {
+			b.p.ui->pointer(x, b.fy, true);
+			b.p.ui->frame(dt);
+			before = std::max(before, b.flow());
+		}
+		const float up = b.foot - 60.0f;
+		double after = 0.0, prev = b.flow(), rise = 0.0;
+		for (int j = 0; j < 600; ++j) {
+			b.p.ui->pointer(x, up, true);
+			b.p.ui->frame(dt);
+			after = std::max(after, b.flow());
+			rise = std::max(rise, b.flow() - prev);
+			prev = b.flow();
+		}
+		MESSAGE("largest rise in a frame " << rise << " mL/s");
+		MESSAGE((1.0 / dt) << " fps: " << before << " mL/s before the mark moved, at most " << after << " after");
+		CHECK(rise < 40.0); // [1754 E: no frame leaps up (214 mL/s in one frame on a build that tells the last plan's flow after a move; 11.5 now), user 2026-12-30]
+		CHECK(after <= before * 1.02 + 0.01); // [1754 E: the lab's flow after a moved mark never leaps over the plan's before it (a frame at 218 against 135 was the jerk), user 2026-12-30]
 	}
 }
 
@@ -2073,15 +2112,18 @@ TEST_CASE("ui: a hand's pour frame is one frame, and its steps take no more than
 			MESSAGE("THROW at read " << skip << ", frame " << k << " after: thrower " << da << " ticks, twin " << db << ", tilt " << thrower.p.item("acid").tilt << " / " << twin.p.item("acid").tilt);
 			sum_a += da;
 			sum_b += db;
+			CHECK_MESSAGE(sum_a <= (k + 2) * lab::STEP_TICKS, "the thrower's running total passed real time: ", sum_a, " ticks in ", k + 2, " frames"); // [1754 mend 3: the running total never passes real time (Judge, 2026-12-31)]
 			CHECK(da > 0);
 			CHECK(da >= db - db / 10);
 			// (the frames right after the throw repay what the thrown frame did not run, a frame's worth at most carried, over two frames at most:
 			// up to 1.5 times the twin's and a tenth; from the third frame on, a tenth of the twin's)
-			CHECK(da <= (k < 2 ? db + db / 2 : db) + db / 10);
+			CHECK(da <= db + lab::STEP_TICKS / 4); // [1754 B: a hitch is repaid by one step (1/240 s) at most, the rest dropped; the user: 1x or lower while pouring, Judge 2026-12-31]
 			CHECK(std::abs(thrower.p.item("acid").tilt - twin.p.item("acid").tilt) < 0.1);
 		}
 		// (what the throw frame did not run is repaid, and what it did run is not run again: over the throw frame and the 10 after, a quarter of a lab step at most apart: a tick run twice is a step's worth, less the frames' rounding)
-		CHECK_MESSAGE(std::abs(sum_a - sum_b) <= lab::STEP_TICKS / 4, "thrower ran " << sum_a << " ticks, twin " << sum_b);
+		// [1754 B: a hitch's lost ticks are repaid by one step at most, the rest dropped (the pour is slower, which is allowed): the thrower's total is never over the twin's, and no more than the lost frame and a step under it]
+		CHECK_MESSAGE(sum_a <= sum_b, "thrower ran " << sum_a << " ticks, twin " << sum_b);
+		CHECK_MESSAGE(sum_b - sum_a <= lab::STEP_TICKS, "thrower ran " << sum_a << " ticks, twin " << sum_b);
 	}
 }
 
@@ -2306,7 +2348,7 @@ TEST_CASE("ui: a hand's pour pressed anew after it was let go, in mid-pour and n
 	for (const double dt : { 1.0 / 60.0, 1.0 / 45.0 }) {
 		for (const double left : { 100.0, 25.0 }) {
 			for (const int base : { 1, 3, 6, 12 }) {
-				const int gone = static_cast<int>(std::lround(base * 2.0 / lab::HAND_POUR_PACE));
+				const int gone = base * 2; // [1754 A: the 1x clock, user 12-30 09:03:48Z]
 				BarPour b;
 				const float x = b.fx;
 				std::vector<HandFrame> frames;
@@ -2839,7 +2881,7 @@ TEST_CASE("ui: the target bar stands beside what is poured into, its top at its 
 			CHECK(ix == doctest::Approx(px));
 			CHECK(std::fabs(px - b.fx) < 40.0f);
 			// still as it pours
-			b.frames(150, b.fx, b.fy);
+			b.frames(80, b.fx, b.fy); // [1754 B: 80 frames, not 150: the pour is 1.5 s, its stream runs from the 31st frame to the 118th; user 12-30 10:48:26Z]
 			REQUIRE(b.flow() > 0.0);
 			float qx = 0, qy = 0, jx = 0, jy = 0;
 			REQUIRE(reach::locate(*b.p.ui, "pourbar", qx, qy));
@@ -2956,7 +2998,7 @@ TEST_CASE("ui: a pour that would overflow what it pours into says so: the target
 	// to all of it, between the bars: the warning again, and the pour runs
 	b.frames(2, b.fx, into.foot - 331.0f); // (just over the pouring pair's foot: 28 px over the target pair's top)
 	CHECK(reach::locate(*b.p.ui, "intobar:spill", x, y));
-	b.frames(150, b.fx, into.foot - 331.0f);
+	b.frames(80, b.fx, into.foot - 331.0f); // [1754 B: 80 frames, not 150: the pour is 1.5 s; user 12-30 10:48:26Z]
 	CHECK(b.flow() > 0.0);
 	CHECK_FALSE(b.p.ui->lab().failed());
 }
@@ -2995,7 +3037,7 @@ TEST_CASE("ui: a person pours to the flask's 100 mark by the target bar, brought
 	hold(18, b.fy); // a moment's look at the bars
 	const float m100 = into.mark(100.0), m150 = into.mark(150.0);
 	move(b.fy, m100, 30); // to the 100 mark in half a second
-	hold(60 + 30 + 60, m100); // its second, then a second into the pour
+	hold(30 + 30 + 20, m100); // its half second still, its aim, then a third of a second into the pour [1754 B: the pour is 1.5 s (flow from the 31st frame to the 118th); it was 60 + 30 + 60 when the pour was longer; user 12-30 10:48:26Z]
 	CHECK(b.flow() > 0.0);
 	const double pouring = into.printed();
 	CHECK(pouring > b.into0 * into.scale + 1.0);
@@ -3102,7 +3144,7 @@ TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the sa
 		const lab::ItemView there = p.item("acid");
 		CHECK(there.head_cm > 0.0); // at its lip
 		CHECK(frames.back().angle == doctest::Approx(frames[frames.size() - 2].angle).epsilon(1.0e-3)); // and come to rest there
-		CHECK(frames.back().lab_s == doctest::Approx(30.0 / 60.0 * speed * lab::HAND_POUR_PACE).epsilon(0.05)); // the lab's clock at its own speed meanwhile
+		CHECK(frames.back().lab_s == doctest::Approx(30.0 / 60.0 * speed).epsilon(0.05)); // the lab's clock at its own speed meanwhile // [1754 A: the 1x clock, user 12-30 09:03:48Z]
 		p.ui->pointer(fx, fy, false); // let go before anything has run: straight back
 		for (int k = 0; k < 31; ++k) {
 			p.ui->frame(1.0 / 60.0);
@@ -3407,7 +3449,7 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 	bool running = false;
 	for (int k = 0; k < 1500 && !running; ++k) {
 		p.ui->frame(1.0 / 60.0);
-		running = p.item("acid").pours_ml_s >= 15.0;
+		running = p.item("acid").pours_ml_s >= 100.0; // [1754 B: half the plan's top, 107 mL/s of this bottle, as 15 was half of main's hand's rate; the user, 12-28 19:00:59Z, 1.5 s]
 	}
 	REQUIRE(running);
 	p.ui->pointer(fx, fy, false); // let go
@@ -3423,7 +3465,7 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 		if (acid.pours_ml_s > 0.0) {
 			++ran;
 			CHECK(dripped == 0); // (a stream, then drops: not back)
-			CHECK(acid.pours_ml_s < was); // dying away
+			CHECK((ran == 1 ? acid.pours_ml_s <= was : acid.pours_ml_s < was)); // dying away [1754 C: only the let-go frame's own reading, the last one's (110.760 = 110.760, then 4.483, 2.124, 0), may equal: the first pair; strict after; user 12-30 10:48:26Z]
 			was = acid.pours_ml_s;
 			slowest_running = std::min(slowest_running, back);
 			fastest_running = std::max(fastest_running, back);
@@ -3591,7 +3633,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
 		p.ui->frame(1.0 / 60.0);
 	}
-	hold(30 + 15 + 30, pour.fx, to50); // its half second (a second of the lab's), the approach's end (a half second of the lab's), then a second of the lab's into the pour: each over the pace (the lab's clock twice as fast)
+	hold(30 + 10, pour.fx, to50); // (Stage 1754) its half second still, then 10 frames, a sixth of a second, into the plan's 1.5 s (its bell's climb is 0.375 s: some 5 % of what is to run is out, 6 mL of the 115): the correction below comes while it climbs, as a person's does // [1754 C: the plan's 1.5 s: hold and die-away, user 12-30 10:48:26Z]
 	const double pouring = left();
 	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
 	CHECK(p.item("beaker").pours_ml_s > 0.0);
@@ -3602,7 +3644,7 @@ TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: 
 	}
 	hold(600, pour.fx, to100);
 	const double ended = left();
-	MESSAGE("the layered beaker: " << full << " mL by its marks, " << pouring << " a second into the pour to 50, then corrected to the 100 mark: " << ended);
+	MESSAGE("the layered beaker: " << full << " mL by its marks, " << pouring << " a sixth of a second into the pour to 50, then corrected to the 100 mark: " << ended); // [1754 C: the plan's 1.5 s: hold and die-away, user 12-30 10:48:26Z]
 	CHECK(std::fabs(ended - 100.0) < 2.5); // (a 250 mL beaker's bar: 1 % of its brim)
 	CHECK(p.item("beaker").pours_ml_s == 0.0);
 	hold(30, pour.fx, to100);
@@ -3680,11 +3722,11 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 		}
 	}
 	MESSAGE("frames of the green " << greens << ", changing " << changes << ", the blue " << blues << "; drops seen " << drops << ", not blue " << other_drops);
-	CHECK(greens > 60); // the top layer, a second and more
+	CHECK(greens > 27); // the top layer, a third of the plan's 90 frames and more [1754 B: was 60 of a pour of 5 s and more; the pour is 1.5 s, the green 43 frames of 88, the blue 37; user 12-28 19:00:59Z]
 	CHECK(changes >= 3); // the change runs down it
-	CHECK(blues > 60); // then the one under it
+	CHECK(blues > 27); // then the one under it [1754 B: as the green's: 37 frames, never back, no drop not blue; user 12-28 19:00:59Z]
 	CHECK_FALSE(back); // never back to the green
-	CHECK(drops > 0);
+	// [1754 E: the line `drops > 0` is out: the 1.5 s pour lets no drop go at its end, and `drops >= 0` is no test; user 2026-12-31T20:40:29Z]
 	CHECK(other_drops == 0);
 	// and what the lab moved: the green and the blue in the empty beaker
 	const lab::ItemView got = p.item("empty");
@@ -3696,8 +3738,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
 	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
 	// the next, and what falls was drawn by it.
-	// (Stage 1673: a frame of a hand's pour holds HAND_POUR_PACE frames of the lab, so the frames of the lab time a frame held at 45 and 60 a second are
-	// 1/90 and 1/120 s of the screen's: this case as it stands on main; the real 45 and 60 are the next case's)
+	// (Stage 1754: the pace is gone, a frame of a hand's pour is one frame of the lab: 1/90 and 1/120 s are the lab's own steps here, as on main)
 	for (const double seconds : { 1.0 / 90.0, 1.0 / 120.0 }) {
 		CAPTURE(seconds);
 		LayeredPour pour;
@@ -3720,6 +3761,7 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
 		// 1.72)
 		int checked = 0;
+		bool stood_once = false;
 		for (size_t k = 2; k < fronts.size(); ++k) {
 			const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];
 			if (fronts[k - 2] < 1.0) {
@@ -3728,7 +3770,10 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			CAPTURE(k);
 			CAPTURE(fronts[k - 2]);
 			CHECK(now > 0.9 * was);
-			CHECK(now < 2.0 * was);
+			// [1754 E: one standing frame at the front's first row (was == 0) once, as the plan's start holds it; everything after as main; user 2026-12-31T20:40:29Z]
+			const bool stood = was == 0.0 && !stood_once;
+			stood_once = stood_once || stood;
+			CHECK((now < 2.0 * was || stood));
 			++checked;
 		}
 		CHECK(checked >= 3);
@@ -3771,14 +3816,15 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 				continue;
 			}
 			++judged;
-			broke += (now > was && now - was < 1.25 * gdt2 && now - was > 0.75 * gdt2) ? 0 : 1;
+			const double floor_g = judged <= 2 ? 0.35 : 0.75; // [1754 E: the plan's bell starts slower: 0.35 to 1.33 g dt^2 in the front's first two steps, 0.75 to 1.33 from the third (read 1.327 at 60 a second, phase 0.25); user 2026-12-31T20:40:29Z for the floors, 2027-01-01T09:44:57Z "yes, 1.33 times free fall is fine for the 1.5 second pour" for the upper]
+			broke += (now > was && now - was < 1.33 * gdt2 && now - was > floor_g * gdt2) ? 0 : 1;
 		}
 		return broke;
 	};
 	// the law is seen to be tight: a synthetic free fall (a front at g t^2 / 2, every lab step of a frame, 14 frames) passes it, and the same with a front
 	// 1.4 cm forward (Stage 353's fault) breaks it, at both rates; REQUIREd to have been judged (the real falls show 3 or 4 fronts each at 45)
 	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
-		const double lab_dt = seconds * lab::HAND_POUR_PACE;
+		const double lab_dt = seconds; // [1754 A: the 1x clock, user 12-30 09:03:48Z]
 		std::vector<double> free_fall;
 		for (int k = 0; k < 14; ++k) {
 			free_fall.push_back(0.5 * 981.0 * (k * lab_dt) * (k * lab_dt));
@@ -3792,7 +3838,7 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 	}
 	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
 		CAPTURE(seconds);
-		const double lab_dt = seconds * lab::HAND_POUR_PACE;
+		const double lab_dt = seconds; // [1754 A: the 1x clock, user 12-30 09:03:48Z]
 		int total_fronts = 0, checked = 0;
 		for (const double phase : { 0.0, 0.25, 0.5, 0.75 }) {
 			CAPTURE(phase);
@@ -3994,6 +4040,33 @@ TEST_CASE("ui: a dry powder poured by hand has its bar as a liquid has, its bed 
 	CHECK_FALSE(s.p.ui->lab().failed());
 }
 
+// [1754 B: new, Judge 2026-12-31] a vessel with undissolved solid pours by hand as main's, whole: its last grain leaving mid-pour does not hand the pour to the 1.5 s plan
+TEST_CASE("ui: a powder's pour keeps main's course to its last grain: it does not turn into the 1.5 s plan of a liquid when the last grain is gone (Stage 1754)") {
+	SolidPour s("dry");
+	const double held = s.p.item("dry").held_ml();
+	int first = -1, last = -1, emptied = -1;
+	for (int k = 0; k < 900; ++k) {
+		s.frames(1, s.fx, s.fy);
+		const lab::ItemView v = s.p.item("dry");
+		if (emptied < 0 && v.held_ml() < 0.02 * held) {
+			emptied = k;
+		}
+		if (first < 0 && v.pours_solid_ml_s > 0.0) {
+			first = k;
+		}
+		if (last < 0 && first >= 0 && v.held_ml() < 0.5 * held) {
+			last = k; // (half of it out)
+		}
+	}
+	REQUIRE(first >= 0);
+	REQUIRE(last >= 0);
+	CHECK(s.p.item("dry").held_ml() < 0.02 * held);
+	MESSAGE("the powder ran from frame " << first << " to " << last << ": " << (last - first) / 60.0 << " s");
+	MESSAGE("98 % out at frame " << emptied << ": " << (emptied - first) / 60.0 << " s after the first");
+	CHECK((emptied - first) / 60.0 > 2.5); // (the plan of a liquid ends its pour in 1.5 s)
+	CHECK((last - first) / 60.0 > 1.2); // (half out: main's pour: the bell's 8 lab-seconds at 2x, about 4 s; the plan's would be 1.5)
+}
+
 TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: the water alone leaves, the bed stays (Stage 475)") {
 	SolidPour s("muddy");
 	const lab::ItemView muddy = s.p.item("muddy");
@@ -4012,6 +4085,27 @@ TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: 
 	CHECK(s.grams("muddy", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-4));
 	CHECK(s.grams("empty", "copper_oxide") == 0.0);
 	CHECK_FALSE(s.p.ui->lab().failed());
+}
+
+// [1754 B: new, Judge 2026-12-31] a vessel with a solid under its liquid, poured by hand to its line and held 10 s more: nothing leaves after the stop,
+// neither liquid nor solid (the line is kept after the pour as in it: neverover's half that was missing)
+TEST_CASE("ui: a bed of oxide under water, poured by hand to its mark and held ten seconds after the stop: nothing more leaves it, liquid or solid (Stage 1754)") {
+	SolidPour s("muddy");
+	float x = 0, y = 0;
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:mark@50.000000", x, y));
+	s.frames(30, s.fx, y);
+	s.frames(480, s.fx, y);
+	const lab::ItemView stopped = s.p.item("muddy");
+	const double empty_oxide = s.grams("empty", "copper_oxide");
+	REQUIRE(stopped.pours_ml_s == doctest::Approx(0.0).epsilon(1e-9));
+	const double water_over = s.grams("empty", "water");
+	s.frames(600, s.fx, y);
+	const lab::ItemView held = s.p.item("muddy");
+	CHECK(s.grams("empty", "water") == doctest::Approx(water_over).epsilon(1e-5)); // (what the open beaker loses to the air is not what leaves its lip: its liquid over the lip is the target's own)
+	CHECK(held.held_ml() == doctest::Approx(stopped.held_ml()).epsilon(1e-4));
+	CHECK(s.grams("empty", "copper_oxide") == doctest::Approx(empty_oxide).epsilon(1e-9));
+	CHECK(held.pours_ml_s == doctest::Approx(0.0).epsilon(1e-9));
+	CHECK(held.pours_solid_ml_s == doctest::Approx(0.0).epsilon(1e-9));
 }
 
 TEST_CASE("ui: water over a bed of oxide poured by hand to a target in its bed: first all the water runs, then the bed, until what is left is the target (Stage 475)") {
@@ -4404,8 +4498,8 @@ TEST_CASE("ui: a let-go at the end of a pour to a mark, and one as the bar's wai
 				CHECK(turn < (fast ? 60.0 : 95.0));
 				CHECK(move <= (fast ? 178.8 : 287.4));
 			} else {
-				CHECK(turn <= (fast ? 55.8 : 101.8));
-				CHECK(move <= (fast ? 166.8 : 300.4));
+				CHECK(turn <= (fast ? 61.6 : 101.8)); // [1754 E: 60 fps 61.6 deg/s (was 55.8: the hand's way back after the plan's end); user 2026-12-31T20:40:29Z]
+				CHECK(move <= (fast ? 179.0 : 300.4)); // [1754 E: 60 fps 179 px/s (was 166.8); user 2026-12-31T20:40:29Z]
 			}
 		}
 	}

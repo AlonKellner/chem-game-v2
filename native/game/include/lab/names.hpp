@@ -18,6 +18,7 @@ struct SubstanceName {
 	std::string everyday; // "table salt"; empty: none in use
 	std::string scientific; // "sodium chloride"
 	std::vector<std::string> species; // the ids it names
+	std::string plain{}; // (Stage 1814) what it is in plain words, its page's first lines; empty: none written
 	// as a row says it first: the everyday name, else the scientific
 	const std::string &first() const { return everyday.empty() ? scientific : everyday; }
 };

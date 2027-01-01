@@ -281,6 +281,42 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1816.0 (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
+
+- `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice
+  tipped into cool water. Each holds its own temperature while there is water to boil or ice to melt. Whoever solved the puzzle before stays solved.
+- "Where a crystal starts" asks for 1.4 g of solid saltpetre and 1.2 g on the paper (2 g and 1.4 g before): five minutes of cold and ten of stirring win it.
+
+## 0.1814.0 (2027-01-01, Stage 1814; a goal of several parts shows how near it is, and what holds it back)
+
+- `docs/TDD_1814_GOAL_PROGRESS.md`. Look stage (`SHOW_FIRST.md`), rough. A goal of two or more parts fills by the geometric mean of its parts, and the part furthest from met is written under its
+  row: its name, what is there, what is asked. Its name opens its card and its compendium page.
+  It comes with the first change in the goal's vessel, and never on a secret bench. Ten ions' cards and pages begin in plain words.
+
+## 0.1813.1 (2027-01-01, Stage 1811; quartz sand, brighter)
+
+- `docs/TDD_1811_QUARTZ_SAND.md`. Sand's grains reflect as the USGS library's Ottawa quartz sand (splib07a Record 9302,
+  "Pure commercial quartz sand", Beckman, AREF): 0.32 at 380 nm rising to 0.54 at 780, where Stage 1753's Grand Isle
+  dune sand was 0.13 to 0.29. The user asked for a brighter sand and chose between this and crushed crystal quartz.
+  `tools/quartz_sand_table.py` remakes the row from the library's file. The heap is drawn as much brighter as the two
+  samples are, within a fifth, and still darker under water. Its everyday name is "quartz sand".
+
+## 0.1813.0 (2027-01-01, Stage 1813; the quartz dish does not crack)
+
+- `docs/TDD_1813_QUARTZ_ITS_OWN_STRENGTH.md`. The quartz dish of "A little tells all" and "Name five clear cups" can be left dry over the full
+  flame and take cold drops, or 20 mL at once, without cracking. Quartz glass had ordinary lab glass's strength, a stand-in; it has its makers' measured one
+  now, 48 MPa.
+
+## 0.1810.2 (2026-12-31, Stage 1754; a hand's pour is one smooth bell, 1.5 s, never beyond the line)
+
+- `docs/TDD_1754_THE_POURS_BELL.md`. A hand's pour takes 1.5 s of the lab's clock after the 0.5 s aim, whatever the vessel holds (the user, 2026-12-30:
+  "Yes to way 2 for pouring, at 1.5 seconds"), as one smooth bell (`lab/pour_plan.hpp`) where the plan's flow wins over the lip's law by a factor k
+  (greatest, a full pour: cylinder 14.2, tube 10.8, conical flask 3.5; a half and a tenth within the law). The hand tells the lab the line (`keep`): a step
+  moves no more than is above it and what a drop in the making is owed counts as gone, so no pour goes beyond the line (0.008 to 0.072 mL short, in
+  every vessel). `HAND_POUR_PACE` is out. Ledger row Fl-4 (puzzle 4 chalk) is held for hands resting 0 to 30 frames at the bar's foot.
+  **Powders still pour the old way:** a vessel with any undissolved solid in it (a powder, a bed under water) is poured by hand as on main, whole
+  (its bell, 2x clock, line and bed handling); the 1.5 s plan is for liquids alone, until the solids stage (2027-01-03 or later).
+
 ## 0.1810.1 (2027-01-01, Stage 1809; a secret bench's pour and fill bars write no mL of what it keeps)
 
 - `docs/TDD_1809_SECRET_AIM.md`. `paint_bar` decides by its own item whether mL are written (Stage 1776 left the aim's bars out); the target's "after" and beds are hidden too where the pour's source keeps its volume.
