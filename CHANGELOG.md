@@ -1,5 +1,7 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1815; vessel labels name what matters in everyday words, no figures the tags show)
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
