@@ -198,3 +198,51 @@ TEST_CASE("in hand: lifted off a burner and let go at once, the vessel is back u
 	MESSAGE("back on the burner for 30 s: the cup rose " << back_rise << " C, the bystander " << by_rise << " C");
 	CHECK_MESSAGE(back_rise > by_rise + 0.05, "the cup is back under the lamp and the flame does not reach it");
 }
+
+// The Judge, 2027-01-01, on "a save made with a full hand: saved as put back": an older game must read it, and a save
+// made while the old place is taken puts the vessel where letting go would.
+//
+// So the way back is the HAND'S, and a hand does not survive a save: nothing of it is written (no new field in the save
+// at all, which is why an older game reads these saves), and a held vessel loaded from a save lets go where it stands.
+// That is the same answer the rule gives when the old place is taken, and it is the reason the two agree.
+TEST_CASE("in hand: a save made with a full hand carries no way back, and an older game reads it (Stage 1803)") {
+	std::unique_ptr<lab::Lab> lab = bench(cold_back());
+	command(*lab, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	const std::string saved = lab->save();
+	CHECK_MESSAGE(saved.find("was_in") == std::string::npos, "the save writes the hand's way back, which an older game would not know");
+	CHECK_MESSAGE(saved.find("was_under") == std::string::npos, "the save writes the hand's way back to a burner");
+
+	std::string why;
+	std::unique_ptr<lab::Lab> again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	const std::map<std::string, long long> before = all_matter(*lab), after = all_matter(*again);
+	CHECK_MESSAGE(before == after, "the save and its load hold different matter");
+	REQUIRE_MESSAGE(again->command(R"({"do": "set_down", "item": "cup"})", why), why);
+	const lab::ItemView *cup = thing(again->view(), "cup");
+	CHECK_MESSAGE(cup->stands_in.empty(), "a cup loaded from a save went back into \"" << cup->stands_in << "\": the hand's way back outlived the save");
+	CHECK_MESSAGE(!cup->in_hand, "it was set down and is still in the hand");
+}
+
+// The hard edge the Judge named: the old place is taken while it was held. It is put on the bench where it stands and
+// the bench says so -- "put down beside ..., its place is taken" -- which is the stage's only new words.
+TEST_CASE("in hand: the place it was lifted from is taken while it is held, so it is put down beside and said (Stage 1803)") {
+	std::unique_ptr<lab::Lab> lab = bench(cold_back());
+	command(*lab, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	command(*lab, R"({"do": "stand", "item": "flask", "in": "bath"})"); // the bath's place, taken while the cup is held
+	std::string why;
+	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "cup"})", why), why);
+	const lab::LabView v = lab->view();
+	const lab::ItemView *cup = thing(v, "cup");
+	CHECK_MESSAGE(cup->stands_in.empty(), "the cup went back into the bath where \"flask\" now stands");
+	CHECK_MESSAGE(!cup->in_hand, "it was set down and is still in the hand");
+	bool said = false;
+	for (const lab::Notice &n : v.notices) {
+		if (n.says.find("its place is taken") != std::string::npos) {
+			said = true;
+			MESSAGE("the bench says: " << n.says);
+		}
+	}
+	CHECK_MESSAGE(said, "nothing was said when the cup could not go back to the place it was lifted from");
+}
