@@ -889,6 +889,9 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			if (g.for_s > 0.0) {
 				out += text_of("; held for %g s", g.for_s);
 			}
+			if (g.kept) { // (Stage 1802)
+				out += "; once is enough";
+			}
 			return out;
 		}
 	}

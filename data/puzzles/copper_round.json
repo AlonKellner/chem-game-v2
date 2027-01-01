@@ -1,7 +1,9 @@
 {
 	"format": "chem-bench/2",
-	"tools": ["reference:metals"],
-	"note": "Puzzle 77 (Stage 1337; PUZZLE_WALKTHROUGHS.md, iteration 3): copper all the way round. 1 g of copper dust (fine) in a dish; 60 g of water with 20 mmol of sulfuric acid; 40 g with 45 mmol of caustic soda; 1.2 g of iron dust; two cups of hydrochloric acid (40 mmol in 40 g, and 40 mmol in 30 g); a burner; two funnels over two flasks, a third flask: burnt black, into acid (blue), caustic soda (blue flakes), the flakes into acid (blue again), iron (red copper), acid for the spare iron.",
+	"tools": [
+		"reference:metals"
+	],
+	"note": "Puzzle 77 (Stage 1337; PUZZLE_WALKTHROUGHS.md, iteration 3; a goal at each stage since Stage 1802, the user's note of 2026-12-25): copper, there and back. 1.2 g of copper dust (fine) in a dish; 72 g of water with 24 mmol of sulfuric acid; 48 g with 54 mmol of caustic soda; 1.44 g of iron dust; two cups of hydrochloric acid (48 mmol in 40 g, and 48 mmol in 30 g); a burner; two funnels over two flasks, a third flask: burnt black, into acid (blue), caustic soda (blue flakes), the flakes into acid (blue again), iron (red copper), acid for the spare iron. The first two goals are kept once met, for the same copper goes on.",
 	"grid": [
 		56,
 		30
@@ -24,8 +26,8 @@
 			"label": "copper dust",
 			"contents": {
 				"copper": {
-					"g": 1.0,
-					"particles": 10000000
+					"g": 1.2,
+					"particles": 12000000
 				}
 			}
 		},
@@ -43,10 +45,10 @@
 			"label": "sulfuric acid",
 			"contents": {
 				"water": {
-					"g": 60
+					"g": 72.0
 				},
 				"sulfuric_acid_aq": {
-					"mol": 0.02
+					"mol": 0.024
 				}
 			}
 		},
@@ -64,10 +66,10 @@
 			"label": "caustic soda",
 			"contents": {
 				"water": {
-					"g": 40
+					"g": 48.0
 				},
 				"sodium_hydroxide_aq": {
-					"mol": 0.045
+					"mol": 0.054
 				}
 			}
 		},
@@ -85,8 +87,8 @@
 			"label": "iron dust",
 			"contents": {
 				"iron": {
-					"g": 1.2,
-					"particles": 10000000
+					"g": 1.44,
+					"particles": 12000000
 				}
 			}
 		},
@@ -107,7 +109,7 @@
 					"g": 40
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.04
+					"mol": 0.048
 				}
 			}
 		},
@@ -128,7 +130,7 @@
 					"g": 30
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.04
+					"mol": 0.048
 				}
 			}
 		},
@@ -210,10 +212,43 @@
 	],
 	"goals": [
 		{
+			"id": "black",
+			"name": "at least 1 g of black copper oxide, once",
+			"label": "1 g copper oxide",
+			"kept": true,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_oxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "flakes",
+			"name": "at least 1 g of blue flakes (copper hydroxide), once",
+			"label": "1 g blue flakes",
+			"kept": true,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 1
+				}
+			]
+		},
+		{
 			"id": "red",
-			"name": "at least 0.9 g of red copper",
-			"label": "0.9 g copper, nothing else",
+			"name": "at least 1 g of red copper on the second funnel, with nothing else in it",
+			"label": "1 g copper, nothing else",
 			"slot": 1,
+			"item": "funnel_2",
 			"terms": [
 				{
 					"quantity": {
@@ -221,7 +256,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 0.9
+					"value": 1
 				},
 				{
 					"quantity": {
