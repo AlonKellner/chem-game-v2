@@ -153,7 +153,9 @@ auto Ui::Impl::opening_view() const -> View {
 	};
 	// (a solved puzzle's "next" button stands in the top strip: the labels over the highest vessel stay clear of it, NX1 of Stage 1670)
 	const float top = NEXT_SOLVED.y + NEXT_SOLVED.h + NEXT_LABEL_CLEAR;
-	const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y + top, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h - top };
+	// (Stage 1790) the band under the lowest vessels' feet, where a plate and a goal's label stand: part of what the opening shows
+	constexpr float FOOT_BAND = 80.0f;
+	const ViewRoom between{ VIEW_ROOM.x + LEFT_OPEN, VIEW_ROOM.y + top, VIEW_ROOM.w - 2.0f * LEFT_OPEN, VIEW_ROOM.h - top - FOOT_BAND };
 	View v = fit_in(between);
 	const std::vector<const Goal *> goals = strip_goals();
 	if (!goals.empty()) {

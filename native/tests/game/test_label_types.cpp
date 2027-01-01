@@ -147,7 +147,7 @@ TEST_CASE("label types: a HUD label is the same size at every zoom, above its ve
 			order.push_back(e.name);
 		}
 	}
-	CHECK(order == std::vector<std::string>{ "item:cup", "label:cup:given", "label:cup:marker" });
+	CHECK(order == std::vector<std::string>{ "item:cup", "label:cup:marker", "label:cup:given" }); // (Stage 1790: the stack from the foot down, the marker first)
 	CHECK(whole.at("label:cup:given").value == "given label: \"water\"");
 	CHECK(whole.at("label:cup:marker").value == "marker: \"A\"");
 	for (const float zoom : { 0.5f, 1.0f, 2.0f }) {
@@ -163,7 +163,7 @@ TEST_CASE("label types: a HUD label is the same size at every zoom, above its ve
 			CAPTURE(name);
 			CHECK(e.w == whole.at(name).w);
 			CHECK(e.h == whole.at(name).h);
-			CHECK(e.y + e.h < iy);
+			CHECK(e.y > iy); // (Stage 1790: under the foot)
 			CHECK(std::abs(e.x + e.w / 2 - ix) < 1.0f);
 			float lx = 0, ly = 0;
 			REQUIRE(ui->locate(name, lx, ly));
@@ -297,7 +297,7 @@ TEST_CASE("label types: a labelled vessel carried at a person's pace takes its l
 		float ix = 0, iy = 0;
 		REQUIRE(ui->locate("item:cup", ix, iy));
 		for (const std::string name : { names[0], names[1] }) {
-			REQUIRE(last[name].second < iy); // (above the vessel every frame)
+			REQUIRE(last[name].second > iy); // (Stage 1790: under the vessel every frame)
 		}
 	}
 	for (int k = 1; k <= 30; ++k) { // lowered again, as gently, and clicked down

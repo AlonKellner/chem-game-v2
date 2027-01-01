@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1797.2 (2026-12-31, Stage 1790; labels under the foot, names, title above the checklist)
+
+- A vessel's labels stand under its foot (the plate nearest, the goal's label under it, its arrow pointing up), the plain `label` is shown where no `labels` list stands, the open puzzle's number and title stand above the checklist, the opening view keeps a band under the lowest feet; a plate takes the room between its neighbours' middles and is cut at a whole word with "..." where it does not fit, and a vessel behind the cabinet or a panel shows no plate. A look stage (inbox/SHOW_FIRST.md).
+
 ## 0.1797.1 (2026-12-31, Stage 1796; each drop heard as it lands)
 
 - Every drop is heard once, at the moment it is seen to land, by its own size and speed: a pipette, a burette, a dropper or
