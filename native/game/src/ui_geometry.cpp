@@ -159,6 +159,10 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	if (const UiKind *kind = ui_kind(v.kind)) { // (Stage 183) its entry's: a rod, a meter, an LED, a resistor, a supply; (Stage 185) an instrument
 		w = kind->w;
 		h = kind->h;
+		if (v.kind == "mark") { // (Stage 1799) a mark of a rectangle: its squares' size
+			w *= static_cast<float>(v.w);
+			h *= static_cast<float>(v.h);
+		}
 	} else if (v.kind == "burner" && !v.lamp.empty()) {
 		w = 56; // (Stage 85) a discharge lamp: its base, and its tube over it, within its own rectangle
 		h = 26 + 64;

@@ -794,6 +794,9 @@ constexpr float MARK_W = static_cast<float>(glass::SQUARE_PX), MARK_H = MARK_W;
 
 void body_mark(Ui::Impl &, const KindBody &b) {
 	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	if (v.w > 1 || v.h > 1) { // (Stage 1799) a rectangle of a mark: its dashed outline is the screen's (paint_marks), no tape
+		return;
+	}
 	const float cm = r.w / static_cast<float>(glass::square_cm()), in = 0.2f * cm, band = std::min(1.0f * cm, 0.25f * r.w);
 	const Rect o{ r.x + in, r.y + in, r.w - 2.0f * in, r.h - 2.0f * in };
 	const Rect sides[] = { { o.x, o.y, o.w, band }, { o.x, o.y + o.h - band, o.w, band }, { o.x, o.y + band, band, o.h - 2.0f * band }, { o.x + o.w - band, o.y + band, band, o.h - 2.0f * band } };

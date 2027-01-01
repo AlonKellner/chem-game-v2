@@ -430,6 +430,9 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		}
 		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
 		const bool stands = i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand;
+		if (mark.w > 1 || mark.h > 1) { // (Stage 1799) a mark of a rectangle: the thing stands whole inside it
+			return stands && i.col >= mark.col && i.row >= mark.row && i.col + i.w <= mark.col + mark.w && i.row + i.h <= mark.row + mark.h ? 1.0 : 0.0;
+		}
 		return stands && stands_on_square(i.col, i.row, i.w, i.h, mark.col, mark.row) ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5)

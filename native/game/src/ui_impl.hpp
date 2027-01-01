@@ -3301,6 +3301,7 @@ struct Ui::Impl {
 		float full_w = 0.0f; // (Stage 1781) a goal's label whole; `shortened`: only its tab stands (the number and the sign), where the whole has no place over its own mouth
 		bool shortened = false;
 		bool plate = false, lit = false; // (Stage 1790) a plain name plate (cut at a whole word to its room, `shown`); the pointer on it or its vessel
+		std::string strong; // (Stage 1799) a word of the text drawn bold and red
 		std::string shown; // a plate's words as cut to its room ("pale brown water..."); the pointer on it shows the whole
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
@@ -4721,6 +4722,7 @@ struct Ui::Impl {
 	void paint_goal_look(const GoalLook &k);
 	float goal_lit(const std::string &id) const;
 	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
+	uint32_t goal_colour(const Goal &g) const; // (Stage 1799) the one table of goals' colours: blue open, green met, red lost
 	bool goal_has_row(const Goal &g) const; // (Stage 1772) a chip of the checklist stands for it: its shares are the one look's; with none (author mode) the label's own
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);

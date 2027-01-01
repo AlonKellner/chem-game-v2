@@ -1742,6 +1742,32 @@ auto Ui::Impl::paint_marks() -> void {
 		if (v.kind != "mark" || v.place != "bench" || v.label.empty()) {
 			continue;
 		}
+		if (v.w > 1 || v.h > 1) { // (Stage 1799) a rectangle: a dashed outline in its goal's colour, its name a label at its foot
+			uint32_t colour = 0x8a8a8affu;
+			for (const Goal &g : view.goals) {
+				for (const GoalTerm &t : g.terms) {
+					if (t.quantity.what == "on_mark" && t.quantity.measure == v.id) {
+						colour = goal_colour(g);
+					}
+				}
+			}
+			const Rect d = drawn(static_cast<int>(i));
+			float x0 = d.x, y0 = d.y, x1 = d.x + d.w, y1 = d.y + d.h;
+			to_screen(x0, y0);
+			to_screen(x1, y1);
+			const auto dashed = [&](float ax, float ay, float bx, float by) {
+				const float len = std::hypot(bx - ax, by - ay), dx = (bx - ax) / len, dy = (by - ay) / len;
+				for (float s = 0.0f; s < len; s += 16.0f) {
+					const float e = std::min(s + 9.0f, len);
+					line(ax + dx * s, ay + dy * s, ax + dx * e, ay + dy * e, colour, 3.0f);
+				}
+			};
+			dashed(x0, y0, x1, y0);
+			dashed(x1, y0, x1, y1);
+			dashed(x1, y1, x0, y1);
+			dashed(x0, y1, x0, y0);
+			continue;
+		}
 		const Rect c = mark_chip(static_cast<int>(i));
 		card(c, BACKGROUND, 6.0f);
 		text(c.x + 6.0f, c.y + c.h - 6.0f, v.label, INK, 16);

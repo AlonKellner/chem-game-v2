@@ -34,6 +34,20 @@ bool names_a_content(const std::string &s) {
 	return !s.empty() && std::none_of(std::begin(GLASS), std::end(GLASS), [&](const char *g) { return s == g; });
 }
 
+// (Stage 1799) where a goal's label hangs: the RECTANGLE (a sized mark) its on_mark term names, else its own item
+template <class V> std::string goal_anchor(const V &view, const Goal &g) {
+	for (const GoalTerm &t : g.terms) {
+		if (t.quantity.what == "on_mark") {
+			for (const ItemView &i : view.items) {
+				if (i.id == t.quantity.measure && i.kind == "mark" && (i.w > 1 || i.h > 1)) {
+					return i.id;
+				}
+			}
+		}
+	}
+	return g.item;
+}
+
 std::string label_text(const labels::Type &t, const std::string &s) {
 	std::string out = s;
 	if (characters(out) > SHOWN_MOST) {
@@ -182,7 +196,8 @@ auto Ui::Impl::follow_labels() -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const bool carried = i == drag && (carrying || moved);
-		if ((v.kind != "vessel" && v.kind != "balloon") || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
+		const bool rectangle = v.kind == "mark" && (v.w > 1 || v.h > 1); // (Stage 1799) a mark of a rectangle is named and pointed to like a vessel
+		if ((v.kind != "vessel" && v.kind != "balloon" && !rectangle) || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
 			continue;
 		}
 		Worn w{ i, 0.0f, 0.0f, carried, std::string(), {} };
@@ -196,6 +211,12 @@ auto Ui::Impl::follow_labels() -> void {
 				l.name = "label:" + v.id + ":" + std::string(t.name) + (n > 1 ? ":" + std::to_string(n) : std::string());
 				l.item = v.id;
 				l.text = text;
+				if (const size_t a = text.find("**"); a != std::string::npos) { // (Stage 1799) a word in bold red: "acid, **dangerous**"
+					if (const size_t b = text.find("**", a + 2); b != std::string::npos) {
+						l.strong = text.substr(a + 2, b - a - 2);
+						l.text = text.substr(0, a) + l.strong + text.substr(b + 2);
+					}
+				}
 				l.type = type;
 				l.met = met;
 				l.w = width_of(t, text);
@@ -204,7 +225,7 @@ auto Ui::Impl::follow_labels() -> void {
 			};
 			if (t.ticked) { // the goals that judge it where it stands (Stage 1169)
 				for (const Goal &g : view.goals) {
-					if (g.item == v.id) {
+					if (goal_anchor(view, g) == v.id) {
 						wear((goal_number(g) > 0 ? "#" + std::to_string(goal_number(g)) + " " : std::string()) + goal_words(g), g.met);
 						w.labels.back().goal = g.id;
 						// (Stage 1644) lost: the word goes on a second line, so the label grows for it as a wrong guess does.
@@ -242,7 +263,10 @@ auto Ui::Impl::follow_labels() -> void {
 					}
 				}
 			}
-			if (puzzle_open && t.name == "given" && v.labels.empty() && names_a_content(v.label)) { // (Stage 1790) the item's plain label, where no `labels` list stands
+			if (rectangle && t.name == "given" && !v.label.empty()) { // (Stage 1799) its name, an ordinary label at its foot
+				wear(v.label, false);
+			}
+			if (puzzle_open && !rectangle && t.name == "given" && v.labels.empty() && names_a_content(v.label)) { // (Stage 1790) the item's plain label, where no `labels` list stands
 				wear(v.label, false);
 			}
 			if (t.name == "own" && !v.second_label.empty()) { // (Stage 1170's)
@@ -301,7 +325,7 @@ auto Ui::Impl::follow_labels() -> void {
 	std::vector<Rect> controls;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &mv = view.items[static_cast<size_t>(i)];
-		if (mv.kind != "vessel" && mv.kind != "balloon" && (mv.place == "bench" || mv.place == "under") && visible(i) && !hidden(i) && i != drag) {
+		if (mv.kind != "vessel" && mv.kind != "balloon" && mv.kind != "mark" && (mv.place == "bench" || mv.place == "under") && visible(i) && !hidden(i) && i != drag) {
 			controls.push_back(on_screen(seen(i)));
 		}
 	}
@@ -801,7 +825,16 @@ auto Ui::Impl::paint_labels() -> void {
 			polygon({ sx0 - 10, cy + 10, sx0 - 8, cy + 4, sx0 - 4, cy + 8 }, ink);
 			break;
 		}
-		text(tx, cy + 6, words, ink, TEXT);
+		if (const size_t at = l.strong.empty() ? std::string::npos : words.find(l.strong); at != std::string::npos) { // (Stage 1799) a marked word: bold, red
+			const std::string before = words.substr(0, at);
+			text(tx, cy + 6, before, ink, TEXT);
+			const float sx = tx + static_cast<float>(typeset::width(before, TEXT));
+			const uint32_t red = faded(0xc0262cffu, l.alpha);
+			bold(sx, cy + 6, l.strong, red, TEXT);
+			text(sx + static_cast<float>(typeset::width(l.strong, TEXT)) + 1.0f, cy + 6, words.substr(at + l.strong.size()), ink, TEXT);
+		} else {
+			text(tx, cy + 6, words, ink, TEXT);
+		}
 		if (!l.held.empty()) { // (Stage 1246) under a wrong guess, what was held
 			std::string under = "it held " + held_words(view.items[static_cast<size_t>(item_index(l.item))].started, false);
 			text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], under), faded(t.ink, l.alpha * l.tick), TEXT);
@@ -866,7 +899,7 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 		return !l.answered ? std::string() : l.right ? "right" : "wrong: it held " + l.held;
 	}
 	for (const Goal &g : view.goals) {
-		if (g.id != l.goal || g.item != l.item) {
+		if (g.id != l.goal || goal_anchor(view, g) != l.item) {
 			continue;
 		}
 		if (action == "progress") {

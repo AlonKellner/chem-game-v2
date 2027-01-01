@@ -1,3 +1,7 @@
+## Unreleased (2027-01-01, Stage 1799; carry safely's goals point at rectangles)
+
+- "1 Carry it safely": the three placement goals point at dashed rectangles A, B, C (blue open, green met) that a vessel fits whole into; vessels read "empty", "acid, **dangerous**" (bold red), "very hot water"; the gear goal and a new last goal, "bars kept full" (lost for good once a bar falls), point at the gear and the bars. A mark may have a `size`.
+
 # GAME_SPEC version history
 
 ## Unreleased (2026-12-31, Stage 1790; labels under the foot, names, title above the checklist)

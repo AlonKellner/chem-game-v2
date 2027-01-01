@@ -565,6 +565,13 @@ auto Ui::Impl::goal_look_of(const Goal &g, const Rect &r, float alpha, float tex
 	return k;
 }
 
+// (Stage 1799) a goal's colour, as its look paints it: open blue, green as it is met, red as it is lost (a mark's rectangle wears it)
+auto Ui::Impl::goal_colour(const Goal &g) const -> uint32_t {
+	const GoalLook k = goal_look_of(g, Rect{}, 1.0f, 13.0f, 40.0f);
+	const float met = goal_has_row(g) ? k.met : g.met ? 1.0f : 0.0f;
+	return mix(mix(LOOK_BLUE, LOOK_GREEN, met), LOOK_RED, k.lost);
+}
+
 auto Ui::Impl::paint_goal_strip() -> void {
 	// (Stage 1644) why a goal is lost, FIRST and on its own guards: with no chip standing -- puzzle 2a, whose goals are
 	// all on their vessels' labels -- the strip has nothing to paint and the reason still belongs at its corner
@@ -597,6 +604,33 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			look.terms = g.terms.size();
 		}
 		paint_goal_look(look);
+		// (Stage 1799) a goal of the person points at what it is about: the gear's icons it asks worn, or the four bars; a thin line in its colour
+		if (g.item.empty() && g.slot <= 0) {
+			float tx0 = 0.0f, ty0 = 0.0f, tx1 = 0.0f, ty1 = 0.0f;
+			bool any = false;
+			const auto take = [&](const Rect &t) {
+				tx0 = any ? std::min(tx0, t.x) : t.x;
+				ty0 = any ? std::min(ty0, t.y) : t.y;
+				tx1 = any ? std::max(tx1, t.x + t.w) : t.x + t.w;
+				ty1 = any ? std::max(ty1, t.y + t.h) : t.y + t.h;
+				any = true;
+			};
+			for (const GoalTerm &t : g.terms) {
+				for (int j = 0; j < 4; ++j) {
+					if (t.quantity.what == "worn" && t.quantity.measure == GEAR[j].piece) {
+						take(gear_rect(j));
+					}
+					if (t.quantity.what == GEAR[j].word) {
+						take(person_bar(j));
+					}
+				}
+			}
+			if (any) {
+				const float cx = std::clamp(r.x + r.w + 2.0f, 0.0f, tx0), cy = r.y + r.h / 2.0f;
+				line(r.x + r.w, cy, cx, cy, faded(goal_colour(g), 0.6f * a), 1.5f);
+				line(cx, cy, std::max(cx, tx0 - 4.0f), std::clamp(cy, ty0, ty1), faded(goal_colour(g), 0.6f * a), 1.5f);
+			}
+		}
 	}
 	// (Stage 1722) the hover card: the goal's whole name (and its label where the row cut it), its state, beside its row;
 	// the one a pointer has left is still fading out as the next comes in
