@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1823",
+ "kind": "check",
+ "lsf": "test_written_form_1823.cpp,test_puzzles_1305.cpp,test_puzzles_1327.cpp,test_puzzles_1320.cpp,test_puzzles_1321.cpp,test_puzzles_1312.cpp,test_puzzles_1369.cpp,test_puzzles_1290.cpp,test_puzzles_1301.cpp,test_puzzles_1528.cpp,test_puzzle_solutions.cpp,test_puzzle_fit_1725.cpp,test_labelwords_1815.cpp,test_puzzle_labels.cpp,test_goal_labels_seen.cpp,test_puzzle_meter.cpp,test_secret_walkthroughs.cpp,test_secret_log.cpp,test_puzzle_mysteries.cpp,test_puzzle_help.cpp,test_puzzle_tools.cpp,test_sign_truth.cpp,test_puzzle_numbers.cpp,test_tip_slurry_1689.cpp,test_spill.cpp,test_bath_held.cpp",
+ "made": 1798821390,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_written_form_1823.cpp,test_puzzles_1305.cpp,test_puzzles_1327.cpp,test_puzzles_1320.cpp,test_puzzles_1321.cpp,test_puzzles_1312.cpp,test_puzzles_1369.cpp,test_puzzles_1290.cpp,test_puzzles_1301.cpp,test_puzzles_1528.cpp,test_puzzle_solutions.cpp,test_puzzle_fit_1725.cpp,test_labelwords_1815.cpp,test_puzzle_labels.cpp,test_goal_labels_seen.cpp,test_puzzle_meter.cpp,test_secret_walkthroughs.cpp,test_secret_log.cpp,test_puzzle_mysteries.cpp,test_puzzle_help.cpp,test_puzzle_tools.cpp,test_sign_truth.cpp,test_puzzle_numbers.cpp,test_tip_slurry_1689.cpp,test_spill.cpp,test_bath_held.cpp",
+ "worktree": "stage-1823"
+}
