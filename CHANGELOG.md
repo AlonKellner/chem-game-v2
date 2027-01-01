@@ -281,6 +281,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1831.0 (2027-01-01, Stage 1831; the table of every hover-bar and pour-bar feature)
+
+- `docs/TDD_1831_ONEBARS_TABLE.md`. A table of 38 features of the hover and pour bars with the user's words and dates, code, tests on main, where each belongs in the one bar and how clashes are settled, with the three things owed from Stage 1812. Docs only: no behaviour, no record moves.
+
 ## 0.1824.1 (2027-01-01, Stage 1823; the puzzles brought to their written form)
 
 - `docs/TDD_1823_WRITTEN_FORM.md`. "Red out of black" has one acid of 1 M, "Three, and nothing lost" no
