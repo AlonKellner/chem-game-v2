@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
-
-- `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice
-  tipped into cool water. Each holds its own temperature while there is water to boil or ice to melt. Whoever solved the puzzle before stays solved.
-- "Where a crystal starts" asks for 1.4 g of solid saltpetre and 1.2 g on the paper (2 g and 1.4 g before): five minutes of cold and ten of stirring win it.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1816.0 (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
+
+- `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice
+  tipped into cool water. Each holds its own temperature while there is water to boil or ice to melt. Whoever solved the puzzle before stays solved.
+- "Where a crystal starts" asks for 1.4 g of solid saltpetre and 1.2 g on the paper (2 g and 1.4 g before): five minutes of cold and ten of stirring win it.
 
 ## 0.1814.0 (2027-01-01, Stage 1814; a goal of several parts shows how near it is, and what holds it back)
 
