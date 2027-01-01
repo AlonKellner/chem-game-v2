@@ -4,6 +4,7 @@
 #include "pupil.hpp"
 #include "reach.hpp"
 #include <memory>
+#include <optional>
 #include <string>
 
 #include <doctest/doctest.h>
@@ -62,4 +63,35 @@ TEST_CASE("titleonly: a vessel picked up keeps its readings, wherever the pointe
 	}
 	frames(*ui, 40);
 	CHECK_MESSAGE(says(*ui, "mL"), "in the hand: the readings did not stay");
+}
+
+#include <filesystem>
+#include <nlohmann/json.hpp>
+
+TEST_CASE("titleonly: no vessel's title ends in an ellipsis, over every puzzle's opening (Stage 1838; the user 2027-01-01 21:30Z: no ellipsis in titles)") {
+	const nlohmann::json list = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	size_t titles = 0;
+	for (const auto &e : list.at("experiments")) {
+		const std::string id = e.at("id").get<std::string>();
+		if (!std::filesystem::exists(std::string(CHEM_REPO_ROOT) + "/data/puzzles/" + id + ".json")) {
+			continue;
+		}
+		std::string why;
+		auto ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE(ui->puzzles(pupil::read("data/puzzles.json"), why, [](const std::string &q) -> std::optional<std::string> { return pupil::read("data/" + q); }));
+		REQUIRE(ui->choose(id, why));
+		frames(*ui, 20);
+		for (const lab::ItemView &iv : ui->lab().view().items) {
+			if (iv.kind != "vessel") {
+				continue;
+			}
+			const std::string t = ui->vessel_title(iv.id);
+			++titles;
+			const bool dots = t.size() >= 3 && t.compare(t.size() - 3, 3, "...") == 0;
+			const bool hell = t.size() >= 3 && t.compare(t.size() - 3, 3, "\xE2\x80\xA6") == 0;
+			CHECK_MESSAGE((!dots && !hell), id << "/" << iv.id << ": title \"" << t << "\" ends in an ellipsis");
+		}
+	}
+	CHECK(titles > 300);
 }
