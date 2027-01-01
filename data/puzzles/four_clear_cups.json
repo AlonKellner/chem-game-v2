@@ -347,8 +347,8 @@
 			"wall": "glass",
 			"wall_g": 1,
 			"at": [
-				32,
-				11
+				33,
+				23
 			],
 			"label": "pipette (a few drops)"
 		},

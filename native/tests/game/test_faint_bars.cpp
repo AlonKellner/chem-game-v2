@@ -1119,9 +1119,17 @@ TEST_CASE("faint pour bars: a key's press on the hidden slider is the keys' in a
 // after it: the held count never rises; once the pair stands again (the hand is back, 60 frames on) the press pours down
 // to its height as a first press does (100 mL at 40 % of the scale); before (the first frames: a plain press, which pours all; frames
 // 1 to 27: a plain press, which pours all; 30 to 50: the hand's way back, which a press at a height does not take up) no pair is there to press
-TEST_CASE("faint pour bars: a press again on a height after a let-go: 1 to 27 frames on it pours all, 30 to 50 does nothing, once the pair stands again it pours down to the height (Stage 1739)") {
+TEST_CASE("faint pour bars: a press again on a height after a let-go: 1 to 15 frames on the pair still drawn pours to the height, 27 to 30 with none drawn pours all, 40 to 50 does nothing, once the pair stands again it pours down to the height (Stage 1739, 1830)") {
 	int stood = 0;
-	for (const int gap : { 1, 6, 15, 27, 30, 40, 50, 59, 60, 90, 120 }) {
+	int last_drawn = 0, first_gone = 0; // (the edge: the last gap with the last pair of bars still drawn as it goes, the first without)
+	std::vector<int> gaps;
+	for (int g = 1; g <= 30; ++g) {
+		gaps.push_back(g);
+	}
+	for (const int g : { 40, 50, 59, 60, 90, 120 }) {
+		gaps.push_back(g);
+	}
+	for (const int gap : gaps) {
 		CAPTURE(gap);
 		Held h;
 		const Scale s = faint_scale(*h.ui);
@@ -1147,6 +1155,14 @@ TEST_CASE("faint pour bars: a press again on a height after a let-go: 1 to 27 fr
 		}
 		h.ui->pointer(x, y, false);
 		h.frames(2);
+		bool drawn = false; // (the let-go's last pair of pour bars still on the screen as it goes at the press: its "N mL left" words)
+		const lab::DrawList &dl = h.ui->draw();
+		for (const lab::DrawCommand &c : dl.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t(dl.text.c_str() + c.first);
+				drawn = drawn || (t.size() > 7 && t.compare(t.size() - 7, 7, "mL left") == 0);
+			}
+		}
 		h.ui->pointer(x, y, true);
 		double prev = 1.0e9;
 		for (int f = 0; f < 200; ++f) {
@@ -1164,12 +1180,20 @@ TEST_CASE("faint pour bars: a press again on a height after a let-go: 1 to 27 fr
 			CHECK_MESSAGE(std::fabs(prev * scale - 100.0) <= 3.0, "pressed at 40 % of the scale ", gap, " frames after the let-go the beaker is left with ", prev * scale, " printed mL (a first press: 100)");
 		} else {
 			CHECK_MESSAGE(prev <= before + 1e-6, "the press with no pair standing raised the held mL");
-			if (gap <= 27) { // (a plain press, which pours all, as on main)
-				CHECK_MESSAGE(prev <= 0.5, "pressed ", gap, " frames after the let-go the beaker is left with ", prev, " mL (a plain press pours all)");
-			} else { // (30 to 50: the hand's way back, which a press at a height does not take up: Fl-3)
-				CHECK_MESSAGE(before - prev <= 0.5, "pressed ", gap, " frames after the let-go the press poured ", before - prev, " mL (nothing: the known gap, Fl-3)"); // (the Judge, request 2070: held as main held it; it goes when Stage 1754 mends the gap)
+			if (gap <= 30) { // (the hand's way back: Stage 1830, Fl-3)
+				if (drawn) { // (the last pair of bars is still drawn as it goes: a press on it at a height pours to that height, never the whole vessel)
+					last_drawn = gap;
+					CHECK_MESSAGE(std::fabs(prev * scale - 100.0) <= 3.0, "pressed on the pair still drawn ", gap, " frames after the let-go at 40 % of the scale the beaker is left with ", prev * scale, " printed mL (100)");
+				} else { // (no pair drawn: a plain press, which pours all)
+					first_gone = first_gone == 0 ? gap : first_gone;
+					CHECK_MESSAGE(prev <= 0.5, "pressed ", gap, " frames after the let-go, no pair drawn, the beaker is left with ", prev, " mL (a plain press pours all)");
+				}
+			} else { // (40 to 50: the vessel is back in the hand: a press off any vessel to pour into pours nothing, as on main)
+				CHECK_MESSAGE(before - prev <= 0.5, "pressed ", gap, " frames after the let-go the press poured ", before - prev, " mL (nothing)");
 			}
 		}
 	}
+	CHECK_MESSAGE(last_drawn >= 1, "no gap had the pair drawn");
+	CHECK_MESSAGE(first_gone == last_drawn + 1, "the edge: the pair drawn to gap ", last_drawn, ", first gone at ", first_gone, " (one edge, both sides checked above)");
 	CHECK_MESSAGE(stood >= 3, "the pair stood at ", stood, " of the gaps (it is back with the hand's way back, about 60 frames after the let-go)");
 }
