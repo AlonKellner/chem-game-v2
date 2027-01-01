@@ -2690,6 +2690,10 @@ float face_span(int profile, float a, float b) {
 	float lo = min(a, b);
 	float hi = max(a, b);
 	float origin = face_origin(lo);
+	float face = floor((origin - FACE_X) / FACE_STRIDE + 0.5);
+	if (face > 0.5 && face < 4.5) {
+		return face_edge(); // (Stage 1807) the four side walls, painted black: the table's far left
+	}
 	float u0 = lo - origin;
 	float u1 = hi - origin;
 	float mean = 0.0;
@@ -7143,8 +7147,8 @@ vec3 room_exit(vec3 p, vec3 u, float wall, float side, float cell) {
 	float ez = min(h.z - lo.z, hi.z - h.z);
 	bool by_z = tz <= tx && tz <= ty;
 	float from_edge = by_z ? min(ex, ey) : (tx <= ty ? min(ey, ez) : min(ex, ez));
-	if (from_edge < cell) {
-		return vec3(2.0, 0.0, 0.0);
+	if (from_edge < cell || !by_z) {
+		return vec3(2.0, 0.0, 0.0); // (Stage 1807: a side wall, painted black, as the edge cells were)
 	}
 	if (by_z && u.z > 0.0) {
 		return vec3(0.0, h.x, h.y);

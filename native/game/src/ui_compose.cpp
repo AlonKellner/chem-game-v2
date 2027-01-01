@@ -8,6 +8,7 @@
 #include "lab/shock.hpp"
 #include "lab/coat.hpp"
 #include "lab/colour.hpp"
+#include "chem/optics.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -4891,15 +4892,16 @@ auto Ui::Impl::compose() -> void {
 		room.face_ruled = ruled;
 		room.face_pitch = sq * scale;
 		room.face_line = scale;
-		// The room is a cube twice the screen's width on a side, each face ruled in sixteen cells across, the
-		// cells along its twelve edges black (the user's word: endless white planes left a vessel all but
-		// unseen; rays bent far, as at a rim, come to the black cells). What glass reflects is the room as a
-		// whole: its faces' mean.
+		// The room is a cube twice the screen's width on a side (the user's word: endless white planes left a vessel
+		// all but unseen). (Stage 1807, the user's word) Its front and back are white and ruled; its four side walls
+		// are painted matte black, the black paint's reflectance measured (data/optics/media.json, "room_black"), so
+		// rays bent far, as at a rim, come to a dark wall that still gives back a little light. No cells along its
+		// edges. What glass reflects is the room as a whole: its six faces' mean.
 		room.cube = 3840.0 * scale;
-		room.cube_cell = room.cube / 16.0;
-		room.edge = 0.0;
-		const double black = 1.0 - (14.0 / 16.0) * (14.0 / 16.0);
-		room.front = (1.0 - black) * room.beyond + black * room.edge;
+		room.cube_cell = 0.0;
+		const chem::optics::Spectrum *paint = chem::optics::surface("room_black");
+		room.edge = paint != nullptr ? chem::optics::colour(*paint).y : 0.0;
+		room.front = (2.0 * room.beyond + 4.0 * room.edge) / 6.0;
 	}
 	auto radiance = [last = std::optional<std::pair<uint32_t, double>>()](uint32_t c) mutable {
 		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4); };

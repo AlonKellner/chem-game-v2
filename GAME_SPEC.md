@@ -5078,13 +5078,16 @@ light bends at each of its surfaces:
   of the room and less of the wall, as glass on a bench does.
 - **The room** (Stage 33) is a cube about the screen's middle, twice the screen's width on a side
   (3,840 px), its back face the wall. A ray that leaves the last body it meets goes on to a face.
-  Each face is ruled in sixteen cells across, and the cells along the cube's twelve edges are
-  black. Where the ray comes to one of those it brings black; where it reaches the wall elsewhere
-  it lands on it (on the screen, the wall as it is drawn; beyond the screen, the wall's white less
-  its ruling's share); where it comes to another face it brings that white. So a ray bent far, as
-  at a rim, is darker than the wall behind, and no ray ends in nothing. (Endless white planes,
-  tried first, left a vessel all but unseen; the darkness beside the bench, before them, gave grey
-  patches where a vortex turned rays back.)
+  (Stage 1807, the user's word of 2026-12-31: "making the side walls of the cubic room just black ... like actual
+  walls with black paint, some small amount of the light should still be reflected".) Its front and its back are
+  white and ruled; its four side walls (left, right, ceiling and floor) are painted matte black, a flat black paint's
+  measured reflectance (0.047, `data/optics/media.json` `room_black`, the black card's paint), unruled; no cells
+  along its edges (until Stage 1807 the cells along its twelve edges were black and the side faces white). Where the
+  ray reaches the wall it lands on it (on the screen, the wall as it is drawn; beyond the screen, the wall's white less
+  its ruling's share); where it comes to the front it brings that white; to a side wall, its black. So a ray bent far,
+  as at a rim, is darker than the wall behind, and no ray ends in nothing. What glass reflects of the room is its six
+  faces' mean. (Endless white planes, tried first, left a vessel all but unseen; the darkness beside the bench, before
+  them, gave grey patches where a vortex turned rays back.)
 - **How far a ray is followed in one body** (Stage 33). It may be turned back (total reflection)
   four times and meet sixteen surfaces; after either it goes straight on from where it is, as if
   the rest of the body were not there, with what its surfaces have passed. Light held in the glass
@@ -6093,9 +6096,9 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   changes what is drawn, and a level lifted during one is the one the next change finds dearest. And their work ends a
   lift's settling: its frames are the work's now, and a level that misses under it is lowered as any (fizz's gestures at
   the picture with none missed forty frames of 13 to 15 ms in a row, the level held for the lift's settling). O40.
-- **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
-  the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its
-  mean is the faces' mean of before, `beyond`). A ray that comes to a face is put at its own place on it.
+- **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): the front
+  a white plane ruled a line each way every square of the bench, read exactly (its mean is the faces' mean of before,
+  `beyond`); (Stage 1807) the four side walls black, unruled, and no edge cells. A ray that comes to a face is put at its own place on it.
 - **A ray turned back meets the room's things in three dimensions** (the user's report, 2026-11-27: held items and
   things beside the mercury were not seen in it; the user's choice: "Give them depth"). A ray that leaves a body turned
   back toward the eye or sideways (by a mirror, or held in a rim's glass) no longer goes straight to the room: it meets
@@ -12715,7 +12718,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel's sediment is drawn as a sheet over its whole floor from its first grain (Stage 30's level surface): what lies on the floor is a layer, its thickness the only thing that grows (Stage 764 eases a solid tipped in by its volume, the sheet comes in its first frame) | A first grain of a precipitate, or the start of a heap tipped in, whitens the whole floor of the vessel in one frame; seen at the first view's 2x, 22 of the 23 samples about a 250 mL beaker that move when 20 g of soda is tipped in move in that frame (Stage 764's check holds at most 0.6 of them); known wrong (Stage 764, inbox q547) until the renderer draws a thin sediment as thin |
 | On the screen, what a vessel holds is drawn as it was last drawn until it has moved visibly (Stage 496; §12.3): its colours until the cube root of the light through its width would move by a 200th, its liquid's surface until some part of it has moved a 16th of a pixel. What an instrument reads is what is there | A colour at most 0.2 of L* from what it is (some 0.4 on the eye metric, where 8 is visible), a liquid's surface at most a 16th of a pixel: at a rim, where a ray lands far away for a hair's move of a level, some one pixel in 2,000 visibly otherwise, as near the truth as without |
 | A solution's index is its liquids' by volume (water's; from Stage 78 a metal's own, complex); the solutes' share (about 0.01 for 1 mol/L of copper sulfate) is not modelled; a heap of solid, the balloon and anything up and down (a liquid's surface, a vessel's floor) bend nothing | A strong solution bends as water does; a pool in a balloon is seen straight |
-| The room is a cube with black cells along its edges (twice the screen's width, sixteen cells across a face), what glass reflects is its faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured | Rims are darker than the wall, as on a lit bench; how much is the room's own |
+| The room is a cube (twice the screen's width), its front and back white and ruled, its four side walls a flat black paint's (Stage 1807: the paint measured, the walls' being black the user's choice), what glass reflects is its six faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured | Rims are darker than the wall, as on a lit bench; how much is the room's own |
 | The screen is one world in pixels: the wall behind the bench's plane at half a laboratory bench's 750 mm (Stage 319: 220 px at 1x) for every body, the hand's plane 120 px in front of it (calibrated); a body's own scale gives only its lengths in centimetres | A small vessel sees the wall from nearer, in its own centimetres, than a large one; a vessel picked up magnifies a little more |
 | Where a ray at one end of the spectrum is turned back inside a prism and at the other is not, the piece of the spectrum between is read by chance rays alone (open: `docs/TDD_35_ONE.md`); a pixel stops asking for rays when its own estimate of its error is 2 on the eye metric (8 is visible), from its last sixteen batches: about one pixel in ten thousand, where rays are chaotic (a vessel's floor near its axis), stops visibly off the truth, on the CPU in double as in single precision, and on the GPU by a cause not found (open: `docs/TDD_35_ONE.md`, `docs/TDD_37_RIGHT.md`) | A few pixels of a prism's spectrum beside the slit's image stay dark or dim; none to eight pixels of a bench's picture, of 30,000 to 69,000, are tinted where the truth is grey |
 | A vessel's glass is one thickness all round, the standard's least for a beaker of its capacity, and its floor glass all through, flat and square-cornered (calibrated: 2.6 mm at 250 mL); its lip, its flare and spout, the rounded corner of its floor and the curve of a liquid's surface against the glass are not modelled, and nothing is drawn in their place | Through an empty 250 mL vessel the wall behind is seen 1.15 times its size, as through a thin shell; a real beaker's rim distorts a little more |

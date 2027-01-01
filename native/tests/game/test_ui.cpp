@@ -3334,7 +3334,7 @@ TEST_CASE("ui: a person seals the flask with the stopper, carried onto its neck,
 	CHECK_FALSE(p.item("flask").sealed);
 }
 
-TEST_CASE("ui: the room is a cube whose edge cells are black: a ray comes to the wall, to a black cell along an edge or to a white one, by where it goes; the wall's table has the room's black and white far off; the pass's rays and the truth's go to the same places (Stage 33)") {
+TEST_CASE("ui: the room is a cube whose four side walls are painted black, with no cells along its edges: a ray comes to the wall, to a side wall's black or to the front's white, by where it goes; the wall's table has the room's black and white far off; the pass's rays and the truth's go to the same places (Stage 33, Stage 1807)") {
 	Player p;
 	p.click("pause");
 	p.drag("item:flask", "square:25,27");
@@ -3342,8 +3342,8 @@ TEST_CASE("ui: the room is a cube whose edge cells are black: a ray comes to the
 	const lab::OpticsScene &scene = p.ui->optics();
 	namespace L = lab::optics_layout;
 	REQUIRE(scene.table[3 * 4 + 2] > 0.0f); // the room's side
-	CHECK(scene.table[3 * 4 + 3] == doctest::Approx(scene.table[3 * 4 + 2] / 16.0f));
-	CHECK(scene.far_left == 0.0); // a black cell
+	CHECK(scene.table[3 * 4 + 3] == 0.0f); // (Stage 1807) no cells along its edges
+	CHECK(scene.far_left == doctest::Approx(0.047).epsilon(0.03)); // (Stage 1807) a side wall: the black paint's
 	CHECK(scene.far_right > 0.6); // any other cell off the wall: the room's white
 	CHECK(scene.wall_beyond == doctest::Approx(scene.far_right));
 	// the room itself: a cube about the screen's middle, its back face the wall
@@ -3358,19 +3358,19 @@ TEST_CASE("ui: the room is a cube whose edge cells are black: a ray comes to the
 	CHECK(comes(960, 540, 0, 960, 540, wall, at) == 0);
 	CHECK(at[0] == doctest::Approx(960.0));
 	CHECK(at[1] == doctest::Approx(540.0));
-	// to the wall beyond the screen, short of its edge cells: the wall, there; into a cell along its edge: black
-	CHECK(comes(960, 540, 0, lo + 1.5 * cell, 540, wall, at) == 0);
-	CHECK(at[0] == doctest::Approx(lo + 1.5 * cell));
-	CHECK(comes(960, 540, 0, lo + 0.5 * cell, 540, wall, at) == 2);
-	CHECK(comes(960, 540, 0, 960, 540 + 0.5 * side - 0.5 * cell, wall, at) == 2);
-	// sideways to the left face: white at its middle, black along its edge with the wall and its edge with the front
-	CHECK(comes(960, 540, wall - 0.5 * side, lo, 540, wall - 0.5 * side, at) == 1);
-	CHECK(comes(960, 540, wall - 0.5 * cell, lo, 540, wall - 0.5 * cell, at) == 2);
-	CHECK(comes(960, 540, wall - side + 0.5 * cell, lo, 540, wall - side + 0.5 * cell, at) == 2);
-	// up to the ceiling, and back to the front face: white at their middles, black in the front's corner
-	CHECK(comes(960, 540, wall - 0.5 * side, 960, 540 - 0.5 * side, wall - 0.5 * side, at) == 1);
+	// (Stage 1807) to the wall beyond the screen, as far as its very edge: the wall, there (no black cells)
+	CHECK(cell == 0.0);
+	CHECK(comes(960, 540, 0, lo + 2.0, 540, wall, at) == 0);
+	CHECK(at[0] == doctest::Approx(lo + 2.0));
+	CHECK(comes(960, 540, 0, 960, 540 + 0.5 * side - 2.0, wall, at) == 0);
+	// sideways to the left wall: black at its middle, along its edge with the wall and its edge with the front
+	CHECK(comes(960, 540, wall - 0.5 * side, lo, 540, wall - 0.5 * side, at) == 2);
+	CHECK(comes(960, 540, wall - 2.0, lo, 540, wall - 2.0, at) == 2);
+	CHECK(comes(960, 540, wall - side + 2.0, lo, 540, wall - side + 2.0, at) == 2);
+	// up to the ceiling: black; back to the front face: white at its middle and in its corner
+	CHECK(comes(960, 540, wall - 0.5 * side, 960, 540 - 0.5 * side, wall - 0.5 * side, at) == 2);
 	CHECK(comes(960, 540, 0, 960, 540, wall - side, at) == 1);
-	CHECK(comes(960, 540, 0, lo + 0.5 * cell, 540 - 0.5 * side + 0.5 * cell, wall - side, at) == 2);
+	CHECK(comes(960, 540, 0, lo + 2.0, 540 - 0.5 * side + 2.0, wall - side, at) == 1);
 	// and through a flask the pass's rays and the truth's go to the same places
 	float fx = 0, fy = 0;
 	p.at("item:flask", fx, fy);

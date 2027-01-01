@@ -120,6 +120,16 @@ TEST_CASE("measured: a black card's reflectance is Marshall et al.'s flat black 
 	}
 }
 
+TEST_CASE("measured: the room's side walls reflect as Marshall et al.'s flat black paint, 0.045 to 0.05 across the visible (Stage 1807)") {
+	// the user's word (2026-12-31): the cube's side walls black, "like actual walls with black paint"; the black card's paint
+	const chem::optics::Spectrum *wall = chem::optics::surface("room_black");
+	REQUIRE(wall != nullptr);
+	for (size_t i = 0; i < wall->size(); ++i) {
+		CHECK((*wall)[i] >= 0.045);
+		CHECK((*wall)[i] <= 0.05);
+	}
+}
+
 TEST_CASE("black card: the supplies hold it, and a tube stood on it stands at its place and goes with it (Stage 945)") {
 	const std::vector<nlohmann::json> entries = lab::palette(*lab::builtin_tables().species);
 	bool offered = false;

@@ -6340,6 +6340,17 @@ taken as diffuse. Read from the figure, to about 0.3 of a percent (no table is g
 construction paper is 7 to 11 % and climbs past 600 nm to 60 % at 750 nm: the paint's flat curve is taken, as a
 black card that reads black.
 Its long-wave emissivity is 0.93, a paint's (Fluke's table, as the bench's plate).
+
+## The room's side walls (Stage 1807)
+`data/optics/media.json`, `surfaces.room_black`: the room cube's four side walls (left, right, ceiling, floor), painted
+matte black at the user's word (2026-12-31: "like actual walls with black paint, some small amount of the light should
+still be reflected"): **0.047, flat** across 380 to 780 nm, the black card's paint (Marshall et al. 2014, above). Its
+luminance under D65 is the walls' drawn black, on the scale on which a perfect white is 1 (the wall's drawn white is
+0.73). Schmidt et al., "Characterization of the Reflectivity of Various Black and White Materials" (Proc. SPIE 11451,
+2020), Fig. 2, measure flat black spray paints on sanded aluminium at 2 to 3 % across the visible (Rust-Oleum's Flat
+Protective Enamel about 2.8 %, Krylon's Interior Exterior Ultra Flat about 2.2 %), flat to 750 nm; the enamel value is
+kept, as a wall's brushed or rolled paint is no sprayed optical black. Gate: `measured: the room's side walls reflect as
+Marshall et al.'s flat black paint, 0.045 to 0.05 across the visible (Stage 1807)`.
 **The listener's two ears** (Stage 948; Stage 1102, a head between them): two ears `head_m` 0.175 m apart, the
 diameter of Brown and Duda's sphere (radius 8.75 cm; Stage 948 had 0.15 m, the ears' openings across a head), at the cursor's place across the bench and its height, `ears_m` in front of the
 bench's placed layer. Each source is heard by each ear at its own distance (pressure as `listener_m` over it: the

@@ -1221,6 +1221,9 @@ double drawn_at(double x, double y) {
 		const auto on = [&](double a) { return a - std::floor(a / f.w) * f.w < f.z; };
 		const double side = shader::scene_vec(3).z, cell = shader::scene_vec(3).w;
 		const auto edge = [&](double a) { return a < cell || a > side - cell; };
+		if (k > 0.5 && k < 4.5) {
+			return scene.far_left; // (Stage 1807) the four side walls, painted black
+		}
 		return edge(u) || edge(v) ? scene.far_left : on(u) || on(v) ? f.y : f.x; // (the black of the edge cells: the table's far left)
 	}
 	if (std::fabs(x) >= 5.0e4) {

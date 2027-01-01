@@ -1353,6 +1353,47 @@
 			}
 		},
 		{
+			"id": "marshall2014black",
+			"type": "paper-conference",
+			"title": "Characterization of the Reflectivity of Various Black Materials",
+			"author": [
+				{
+					"family": "Marshall"
+				},
+				{
+					"family": "Williams"
+				},
+				{
+					"family": "Rheault"
+				},
+				{
+					"family": "Prochaska"
+				},
+				{
+					"family": "Allen"
+				},
+				{
+					"family": "DePoy"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2014
+					]
+				]
+			},
+			"container-title": "Proc. SPIE",
+			"volume": "9147",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "arXiv"
+			},
+			"DOI": "10.1117/12.2056729",
+			"URL": "https://arxiv.org/abs/1407.8265"
+		},
+		{
 			"id": "un2023ghs10",
 			"type": "report",
 			"title": "Globally Harmonized System of Classification and Labelling of Chemicals (GHS), Tenth revised edition (ST/SG/AC.10/30/Rev.10)",

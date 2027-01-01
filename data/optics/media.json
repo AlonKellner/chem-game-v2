@@ -609,6 +609,9 @@
 		"black_card": {
 			"base": 0.047
 		},
+		"room_black": {
+			"base": 0.047
+		},
 		"probe_head": {
 			"base": 0.35
 		},
