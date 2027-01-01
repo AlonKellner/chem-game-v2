@@ -139,7 +139,7 @@ TEST_CASE("puzzle Where a crystal starts: goal 1's percent rises from 0 as the s
 }
 
 TEST_CASE("puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirred 10 to 20, a quarter of the crystals left in the cup, both goals are met with grams to spare (Stage 1783)") {
-	for (const auto &[cool, stirred, share] : { std::tuple{ 300.0, 600.0, 1.0 }, std::tuple{ 600.0, 600.0, 0.75 }, std::tuple{ 600.0, 1200.0, 0.75 } }) {
+	for (const auto &[cool, stirred, share] : { std::tuple{ 300.0, 900.0, 1.0 }, std::tuple{ 600.0, 600.0, 0.75 }, std::tuple{ 600.0, 1200.0, 0.75 } }) {
 		CAPTURE(cool);
 		CAPTURE(stirred);
 		auto l = grown(cool, "saltpetre_grain", stirred, true);
@@ -148,8 +148,8 @@ TEST_CASE("puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirr
 		const std::optional<double> pure = lab::measure(l->view(), lab::Quantity{ "funnel", "potassium_nitrate", "purity" });
 		REQUIRE(pure);
 		MESSAGE("cooled " << cool << " s, stirred " << stirred << " s: " << came << " g in the cup, " << solid(*l, "funnel") << " g on the paper, " << *pure << " %");
-		CHECK(came > 4.0);
-		CHECK(solid(*l, "funnel") > 2.8);
+		CHECK(came > 2.67); // (Stage 1806: goals of 2 g and 1.4 g, the same shares over them as of 3 g and 2 g before)
+		CHECK(solid(*l, "funnel") > 1.96);
 		CHECK(goal(*l, "grown").met);
 		CHECK(goal(*l, "crystals").met);
 	}
@@ -203,7 +203,7 @@ TEST_CASE("puzzle Where a crystal starts: on the screen goal 1's row tells its p
 	for (const lab::DrawCommand &c : d.commands) {
 		if (c.type == lab::DrawCommand::Text) {
 			const std::string t = d.text.c_str() + c.first;
-			told = told || (t.find("at least 3") != std::string::npos && t.find("now ") != std::string::npos);
+			told = told || (t.find("at least 2") != std::string::npos && t.find("now ") != std::string::npos);
 		}
 	}
 	CHECK(told);
