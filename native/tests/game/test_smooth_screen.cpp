@@ -1195,6 +1195,7 @@ TEST_CASE("smooth: a syringe stood in a beaker from the panel goes down into it 
 		std::string in;
 	};
 	const auto stand_in = [&](const std::string &beaker) {
+		CAPTURE(beaker); // (Stage 1803: which of the two stands failed, when the way back took the syringe home)
 		std::vector<Seen> seen;
 		const auto look = [&]() {
 			const lab::OpticsScene &scene = p.ui->optics();

@@ -1201,7 +1201,12 @@ auto Ui::Impl::tell_hand() -> void {
 	}
 	// what is carried, picked up by a click or dragged with the button held: the item in hand, and with it every item of a
 	// selection carried by it (§13.1)
-	const bool carried = (carrying || moved) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
+	// (Stage 1803) and while the PANEL is asking about what the hand just let go of over a vessel, the hand still holds
+	// it (Stage 647): told it was set down, the lab puts it back on its own square -- the one it was lifted from, since
+	// the screen moves it only when it is let go on the bench -- and the picture flashes it there for a frame before the
+	// chips' answer stands it in or pours it. That flash is an SM1 row of its own (charles 6, the syringe let down into
+	// its bath). The chips answered or shut, the hand lets go as before.
+	const bool carried = (carrying || moved || (hand_held && panel)) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
 	if (carried && !hand_carry_on) {
 		hand_refused.clear(); // (a new carry: what was refused in the last may be asked once again)
 	}
@@ -1224,7 +1229,20 @@ auto Ui::Impl::tell_hand() -> void {
 		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel" && lifted);
 		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
-			if (lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why)) {
+			// (Stage 1803) a set_down says what the pointer is OVER, where it is over a thing: the hand did not let go
+			// over nothing, so the vessel's way back into its bath is not taken -- what it was let go of over asks first
+			json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
+			// (Stage 1803) a set_down says whether the hand CARRIED it: `lifted`, the screen's own "clear of where it
+			// stood, it is the hand's" (Stage 557). Carried, it stays where the hand left it and what it was let go of
+			// over -- a vessel whose chips ask to stand it in or pour it into -- has it. Not carried, the hand let go
+			// where it picked it up, which is letting go over nothing: the way back into its bath is taken. Without
+			// this the syringe carried from the cold bath to the hot one was put back into the cold one under the
+			// panel still asking, because the lab's own square for a carried thing is the one it was lifted from
+			// (the screen moves it only when it is let go on the bench) -- smooth_screen, Stage 652.
+			if (!in && lifted) {
+				hand_says["carried"] = true;
+			}
+			if (lab->command(hand_says.dump(), why)) {
 				told = true;
 			} else {
 				hand_refused.insert(v.id);

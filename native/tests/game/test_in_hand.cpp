@@ -528,16 +528,24 @@ TEST_CASE("in hand: the pointer lifts the cup out of the ice bath and carries it
 	frames(2);
 	ui->pointer(cx, cy, false);
 	frames(4);
-	const lab::ItemView *held = thing(ui->lab().view(), "cup");
-	const bool lifted = held != nullptr && held->in_hand;
-	CHECK_MESSAGE(lifted, "the pointer pressed the cup standing in the ice bath and the screen never lifted it");
-	const bool out_of_the_bath = held != nullptr && held->stands_in.empty(); // (doctest reads one comparison)
-	CHECK_MESSAGE(out_of_the_bath, "the cup is in the screen's hand and still stands in the bath");
+	// pressed and not yet moved, the hand has not got it: the picture is rising it out of the bath, and the lab still
+	// has it in there, which is what lets the bath's level fall as it rises (Stage 646, and smooth_screen's own case)
+	const lab::ItemView *pressed = thing(ui->lab().view(), "cup");
+	const bool not_yet = pressed != nullptr && !pressed->in_hand;
+	CHECK_MESSAGE(not_yet, "the cup was in the hand at the press, before the picture had it clear of the bath's mouth");
+	const bool still_in = pressed != nullptr && pressed->stands_in == "bath";
+	CHECK_MESSAGE(still_in, "the press alone took it out of the bath");
 
 	for (int k = 1; k <= 20; ++k) { // carried to the funnel, as a person's hand carries it
 		ui->pointer(cx + (fx - cx) * static_cast<float>(k) / 20.0f, cy + (fy - cy) * static_cast<float>(k) / 20.0f, false);
 		frames(1);
 	}
+	// carried clear of the mouth, the hand has it, and it is out of the bath
+	const lab::ItemView *held = thing(ui->lab().view(), "cup");
+	const bool lifted = held != nullptr && held->in_hand;
+	CHECK_MESSAGE(lifted, "the pointer carried the cup out of the ice bath and the screen never lifted it");
+	const bool out_of_the_bath = held != nullptr && held->stands_in.empty(); // (doctest reads one comparison)
+	CHECK_MESSAGE(out_of_the_bath, "the cup is in the screen's hand and still stands in the bath");
 	const double was = thing(ui->lab().view(), "cup")->liquid_ml;
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "cup", "to": "funnel", "ml": 5})", why), why);
 	frames(600); // ten seconds of it

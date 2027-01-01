@@ -2020,7 +2020,16 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 	x.in_hand = lift;
 	track_hold(x, lift); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
 	if (!lift) {
-		out_of_hand(at); // (Stage 1803) let go over nothing valid: back where it was, as it was
+		// (Stage 1803) The way back is the hand's answer to letting go OVER NOTHING, and only the hand knows whether it
+		// carried the thing anywhere: the lab's own square for a carried thing is still the one it was lifted from, so
+		// "carried" is what the screen says of a hand that took it clear of where it stood (Stage 557). Carried, it
+		// stays where the hand left it, and whatever it was let go of over asks what to do with it. A set_down with no
+		// "carried" -- a key's, a test's, the lab's own -- is letting go over nothing, and the way back is taken.
+		if (c.value("carried", false)) {
+			x.was_in = x.was_under = x.was_col = x.was_row = -1; // the way back is spent: it stays where the hand left it
+		} else {
+			out_of_hand(at); // (Stage 1803) let go over nothing valid: back where it was, as it was
+		}
 	}
 	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
 	return true;
