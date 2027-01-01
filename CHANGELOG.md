@@ -277,7 +277,7 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## Unreleased (2027-01-01, Stage 1806; "Where a crystal starts" needs its seed)
+## 0.1806.0 (2027-01-01, Stage 1806; "Where a crystal starts" needs its seed)
 
 - `docs/TDD_1806_SEED_NEEDED.md`. "Where a crystal starts" can't be won without the seed any more: its water holds less saltpetre and its bath less ice, so the ice is gone before a
   crystal would start by itself. Its goals are 2 g of solid saltpetre, then 1.4 g on the paper (they were 3 g and 2 g). Hint 3 says not to stir on
