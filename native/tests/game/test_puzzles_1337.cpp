@@ -98,7 +98,7 @@ double mol_in(const lab::Lab &l, const std::string &id, const std::string &speci
 
 } // namespace
 
-TEST_CASE("puzzles: 77, copper all the way round: burnt black, blue in acid, blue flakes, blue again, red with iron; handed in with the spare iron it is not clean, and acid for the spare iron leaves the copper alone (Stage 1337)") {
+TEST_CASE("puzzles: 77, copper all the way round: burnt black, blue in acid, blue flakes, blue again, red with iron; with the spare iron it is not clean, and acid for the spare iron leaves the copper alone (Stage 1337)") {
 	const auto round = [](lab::Lab &l) {
 
 		heat(l, "dish", 1);
@@ -142,7 +142,6 @@ TEST_CASE("puzzles: 77, copper all the way round: burnt black, blue in acid, blu
 	auto grey = bench_of("data/puzzles/copper_round.json");
 	round(*grey);
 	filter(*grey, "acid_2", "funnel_2", "flask_2", { "copper", "iron" });
-	must(*grey, nlohmann::json{ { "do", "submit" }, { "item", "funnel_2" }, { "slot", 1 } });
 	MESSAGE("with the spare iron: " << grams_in(*grey, "funnel_2", "copper") << " g of copper, " << grams_in(*grey, "funnel_2", "iron") << " g of iron");
 	CHECK_FALSE(all_met(*grey));
 
@@ -154,6 +153,5 @@ TEST_CASE("puzzles: 77, copper all the way round: burnt black, blue in acid, blu
 	MESSAGE("warm acid: " << grams_in(*l, "acid_2", "copper") << " g copper, " << grams_in(*l, "acid_2", "iron") << " g iron");
 	filter(*l, "acid_2", "funnel_2", "flask_2", { "copper", "iron" });
 	MESSAGE("the paper: " << grams_in(*l, "funnel_2", "copper") << " g copper, " << grams_in(*l, "funnel_2", "iron") << " g iron, " << grams_in(*l, "funnel_2", "copper_oxide") << " g black");
-	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "funnel_2" }, { "slot", 1 } });
 	CHECK(all_met(*l));
 }

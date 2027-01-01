@@ -289,6 +289,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1802.0 (2027-01-01, Stage 1802; a goal at each stage of "Copper, there and back")
+
+- `docs/TDD_1802_COPPER_STAGES.md`. "Copper, there and back" asks for 1 g of copper oxide, then 1 g of blue flakes, then 1 g of clean red
+  copper, all of one dish of dust. A goal may be `kept`: once met it stays done, though its copper goes on to the next stage.
+
 ## 0.1801.1 (2027-01-01, Stage 1799; carry safely's goals point at rectangles)
 
 - "1 Carry it safely": the three placement goals point at dashed rectangles A, B, C (blue open, green met) that a vessel fits whole into; vessels read "empty", "acid, **dangerous**" (bold red), "very hot water"; the gear goal and a new last goal, "bars kept full" (lost for good once a bar falls), point at the gear and the bars. A mark may have a `size`.
