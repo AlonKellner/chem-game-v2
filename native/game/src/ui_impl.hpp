@@ -4363,6 +4363,10 @@ struct Ui::Impl {
 
 	// a vessel's stirring button, while it stands on the bench with liquid in it
 	bool stir_rect(int index, Rect &r) const;
+	// (Stage 1808 A) what the right button does on a thing with an empty hand: "stir", "light", "snuff", "flame on", "flame off" ("": it chooses it and opens its controls, as before)
+	std::string right_action(int index) const;
+	bool right_act(int index);
+	void paint_hand_words(int index);
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;
