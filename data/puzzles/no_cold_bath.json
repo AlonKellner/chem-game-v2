@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				26,
+				18,
 				22
 			],
 			"celsius": 0,
@@ -46,7 +46,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				33,
+				25,
 				23
 			],
 			"label": "water",
@@ -70,7 +70,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				18,
+				12,
 				23
 			],
 			"label": "table salt",

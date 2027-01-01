@@ -86,7 +86,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				17,
+				16,
 				22
 			],
 			"label": "B",
@@ -114,7 +114,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				22,
+				21,
 				23
 			],
 			"label": "a pinch of rust",
@@ -133,7 +133,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				25,
+				24,
 				23
 			],
 			"label": "a pinch of rust",
@@ -152,7 +152,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				29,
+				28,
 				23
 			],
 			"label": "tube"
@@ -165,7 +165,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				31,
+				30,
 				23
 			],
 			"label": "tube"

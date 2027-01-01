@@ -283,6 +283,21 @@
   test tube of water no longer cracks when its flame goes off, and empty glass is warned of and stands until something cold meets
   it. A tube heats about twice as fast; a beaker takes 4 to 17 % longer, a flask 9 to 23 %.
 
+## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
+
+- `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under
+  half of its water left is wrong there, and says so. Before, a cup a square too low was not there, and three said nothing.
+
+## 0.1834.0 (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
+
+- `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
+  2.2x. Every puzzle is laid out now but "Carry it safely" and "A little tells all", and two kept a little wider for their labels.
+
+## 0.1833.0 (2027-01-01, Stage 1833; eighteen more puzzles laid out in shelves)
+
+- `docs/TDD_1833_SHELVES_BATCH_4.md`. Eighteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the
+  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Seventeen are left.
+
 ## 0.1832.1 (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
 
 - `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before
