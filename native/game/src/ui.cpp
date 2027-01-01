@@ -730,6 +730,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	if (m.press_by_keys() && m.slot_card.open) {
+		m.slot_card.open = false; // (Stage 1798: a press by the keys goes straight to its place: a second card the pointer rested under holds no neighbour from it)
+		m.slot_pend_item = -1;
+	}
 	// (Stage 1559) the lab told what is in the hand as the pointer leaves it, in the pointers' own order (a pointer kept
 	// for later, beside a running command, tells it when it is done), not by the frames between
 	struct TellHand {
@@ -3606,9 +3610,22 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest.substr(0, at));
 		for (const auto &[k, bar] : m.hud_bars) {
 			if (k == i && i >= 0 && at != std::string_view::npos) {
-				x = bar.left + 0.5f * Impl::BAR_W;
+				x = bar.left + 0.5f * bar.w();
 				y = bar.foot - bar.px * static_cast<float>(std::clamp(std::atof(std::string(rest.substr(at + 1)).c_str()), 0.0, 1.0));
 				covers(bar.box());
+				return true;
+			}
+		}
+		return false;
+	}
+	if (after("card-zone:", rest)) { // (Stage 1798) what a card's bar and its titles really cover: x its left side, y its right side
+		const int i = index_of(rest);
+		for (const auto &[k, bar] : m.hud_bars) {
+			if (k == i && i >= 0) {
+				const Rect z = bar.zone();
+				x = z.x;
+				y = z.x + z.w;
+				covers(z);
 				return true;
 			}
 		}
@@ -3646,7 +3663,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			} else if (want > 0) {
 				return false;
 			}
-			x = bar.left + 0.5f * Impl::BAR_W;
+			x = bar.left + 0.5f * bar.w();
 			y = bar.y_of(0.5 * (lo + hi));
 			covers(bar.box());
 			return true;

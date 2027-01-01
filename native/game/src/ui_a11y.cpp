@@ -705,6 +705,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += (e.value.empty() ? "" : "; ") + st->second.words;
 				}
 			}
+			if (const auto bt = bar_told.find(i); bt != bar_told.end() && !bt->second.empty()) {
+				e.value += (e.value.empty() ? "" : "; ") + bt->second; // (Stage 1798) what its hover bar writes beside its layers
+			}
 			if (chosen(i) && v.kind != "burner" && !bare_kind(v.kind) && (v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in")) {
 				// (Stage 779) its temperature, as its name's label on the bench writes it while it is chosen (`paint_item`)
 				e.value += (e.value.empty() ? "" : "; ") + text_of("%.0f C", v.celsius);

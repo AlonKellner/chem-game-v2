@@ -580,7 +580,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	// (a card's own controls, a bar's layers and a burner's knobs, are reached through whatever lies under them: the card's body gives way)
 	bool on_control = knob_turning && valve_drag >= 0;
 	for (const auto &[k, bar] : hud_bars) {
-		on_control = on_control || (showing_card(k) && Rect{ bar.left - 28.0f, bar.top(), BAR_FULL + 34.0f, bar.px }.has(x, y)); // (a reach to the bar over what lies beside it)
+		on_control = on_control || (showing_card(k) && Rect{ bar.left - 28.0f, bar.top(), bar.full() + 34.0f, bar.px }.has(x, y)); // (a reach to the bar over what lies beside it)
 	}
 	for (const int k : shown) {
 		if (BurnerCard c; burner_card(k, c) && on_burner_card(c, KNOB_REACH)) {
@@ -596,11 +596,11 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 		object_now = true;
 	}
 	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
-		if (!found && !on_panel && showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+		if (!found && !on_panel && showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), bar.full() + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
 			want = k;
 			const ItemView &iv = view.items[static_cast<size_t>(k)];
 			// (Stage 1665) the layers' column: its slot's layer, the bed's slot the bottom layer's, the air's none
-			layer = x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP ? layer_at_slot(k, bar, y) : layer_at_ml(iv, bar.ml_at(y));
+			layer = x >= bar.left + bar.w() + 0.5f * BAR_SIDE_GAP ? layer_at_slot(k, bar, y) : layer_at_ml(iv, bar.ml_at(y));
 			found = true;
 			break;
 		}
@@ -695,7 +695,7 @@ void Ui::Impl::slot_card_follow(float x, float y) {
 		if (kept) {
 			// (Judge, the user's 12-27 word) a vessel whose contents the bench keeps: any slot drawn with something in it (not the air's) is one
 			// slot (layer 0), whose card says "hidden" and no more; the slots are as painted, of one height (slot_layers)
-			const bool in_column = held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot;
+			const bool in_column = held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + bar.w() + 0.5f * BAR_SIDE_GAP && x <= bar.left + bar.full() + 6.0f && y >= bar.top() && y <= bar.foot;
 			if (in_column) {
 				const float slot_px = bar.px / static_cast<float>(held->second.size());
 				const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held->second.size()) - 1);
@@ -704,7 +704,7 @@ void Ui::Impl::slot_card_follow(float x, float y) {
 					slot_y = bar.foot - (static_cast<float>(s) + 0.5f) * slot_px;
 				}
 			}
-		} else if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot) {
+		} else if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + bar.w() + 0.5f * BAR_SIDE_GAP && x <= bar.left + bar.full() + 6.0f && y >= bar.top() && y <= bar.foot) {
 			const float slot_px = bar.px / static_cast<float>(held->second.size());
 			const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held->second.size()) - 1);
 			layer = held->second[static_cast<size_t>(s)];
@@ -785,7 +785,9 @@ Ui::Impl::Title Ui::Impl::vessel_title(const ItemView &v, bool hint) const {
 	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
 	int others = 0;
 	Title t = contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"), &others);
-	if (hint && others > 0) {
+	// (Stage 1798, the Judge) over 99.9 % the "+N" is no hint worth its room: hover still tells it
+	const bool nearly_pure = !t.share.empty() && (t.share[0] == '>' || std::atof(t.share.c_str()) >= 99.9);
+	if (hint && others > 0 && !nearly_pure) {
 		t.more = "+" + std::to_string(others);
 	}
 	return t;
@@ -944,6 +946,24 @@ void Ui::Impl::paint_title(float x, float baseline, const Title &t, uint32_t col
 	}
 }
 
+auto Ui::Impl::layer_title_of(const ItemView &v, int layer, int phases) const -> Title {
+	const bool one = v.layers.size() <= 1;
+	const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::clamp<int>(layer, 0, static_cast<int>(v.layers.size()) - 1))] : nullptr;
+	const bool hidden = view.secret && view.limits.hides(v.id, "contents");
+	if (hidden || view.instruments) {
+		return Title{ std::string(), "hidden", std::string(), std::string() };
+	}
+	std::vector<SubstanceView> in;
+	for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
+		if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G) && (phases == 0 || (phases == 2) == (c.phase == 's'))) {
+			in.push_back(c);
+		}
+	}
+	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+	const Title named = contents_title(v, in, view.secret && view.limits.hides(v.id, "mass"));
+	return !named.empty() ? named : Title{ std::string(), one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(layer + 1)), std::string(), std::string() };
+}
+
 auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	slot_card.rows.clear();
 	slot_card.row_words.clear();
@@ -1008,7 +1028,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const float y = std::clamp(slot_card.slot_y - h / 2.0f, 72.0f, 1064.0f - h);
 	slot_card.at = Rect{ x, y, w, h };
 	slot_card.words = title.words() + (sub.empty() ? std::string() : "; " + sub) + (in.size() > rows.size() ? text_of("; %.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string());
-	const float col_l = bar.left + BAR_W, col_r = bar.left + BAR_FULL + 6.0f;
+	const float col_l = bar.left + bar.w(), col_r = bar.left + bar.full() + 6.0f;
 	const float way_l = std::min(col_l, x), way_r = std::max(col_r, x + w), reach = 14.0f;
 	const float way_t = std::min(slot_card.slot_y - reach, y), way_b = std::max(slot_card.slot_y + reach, y + h);
 	slot_card.way = Rect{ way_l, way_t, way_r - way_l, way_b - way_t }; // (the box about the slot and the card: a hand crosses it on any line)
@@ -1086,6 +1106,8 @@ auto Ui::Impl::paint_focus_card() -> void {
 	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
 	slot_card_settle();
 	hud_cards.clear();
+	bar_told.clear();
+	hud_bars_last = std::move(hud_bars);
 	hud_bars.clear();
 	focus_cards_from = list.commands.size();
 	paint_vessel_tags(); // (Stage 1792) the title and readings stand over every vessel, hovered or not
@@ -1094,6 +1116,13 @@ auto Ui::Impl::paint_focus_card() -> void {
 	}
 	focus_cards_to = list.commands.size();
 }
+
+namespace {
+// (Stage 1798) whether two rectangles meet
+bool rects_meet(const Rect &a, const Rect &b) {
+	return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+} // namespace
 
 auto Ui::Impl::paint_item_card(int i) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(i)];
@@ -1194,22 +1223,39 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		// (Stage 1773, Judge's look 1) the bar alone: one even margin about what is drawn (its writing's real width on the left, the
 		// pair's right edge, its top and its foot); the writing is as the bar sets it (13 px, 0.58 of its size a character)
 		const float write_room = g != nullptr ? BAR_LABELS + 0.58f * 13.0f * static_cast<float>(std::max(text_of("max %g mL", g->nominal_ml).size(), text_of("%.0f mL", v.held_ml() * (v.print_scale > 0.0 ? v.print_scale : 1.0)).size())) + 4.0f : 0.0f;
-		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? write_room : BAR_WRITE;
-		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + bar_pad : g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		// (Stage 1798, the user, 2026-12-31) the bar alone has no card behind it: its tags stand over its liquid, each layer's title right of its slot
+		constexpr float TITLES_GAP = 8.0f, TITLES_MOST = 240.0f;
+		float titles_w = 0.0f;
+		std::vector<Title> layer_titles;
+		if (bar_only && g != nullptr) {
+			for (size_t k = 0; k < std::max<size_t>(v.layers.size(), 1); ++k) {
+				layer_titles.push_back(layer_title_of(v, static_cast<int>(k)));
+				titles_w = std::max(titles_w, std::min(TITLES_MOST, title_width(layer_titles.back(), 15.0f) + 20.0f));
+			}
+		}
+		(void)write_room;
+		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? 0.0f : BAR_WRITE; // (Stage 1798: no words left of the hover bar: it stands right beside its vessel's icons)
+		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + (bar_only ? 2.0f * BAR_WIDE : 0.0f) + bar_pad : // (Stage 1798: the card's place is the bar's; the titles stand beyond it, as the chips' ring must stay clear of the hover)
+			 g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h_old = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const float h = bar_only ? h_old - 40.0f + 2.0f * CARD_PAD : h_old; // (the bar's own height: its 40 px of the old margins made 2 x CARD_PAD)
 		// (Stage 1714) on the thing's right where the card has its room, else on its left; where neither side has (a view zoomed in), at the screen's left edge
 		// or the room's right (the tables' panel's, open), whichever hides the less of the thing: the card is always whole
 		constexpr float CARD_LEAST_X = 48.0f; // (clear of the handles on the left edge)
 		const float room = card_room(1880.0f), icons = 48.0f, to_right = e.x + e.w + icons, to_left = e.x - icons - w; // (Stage 1773, Judge's look 2: a vessel's control icons stand out to 80 px of it (the card begins 48 px past it, the icons' reach), on either side)
-		const bool right_fits = to_right + w <= room, left_fits = to_left >= CARD_LEAST_X;
+		const float titles_room = bar_only ? TITLES_GAP + titles_w : 0.0f; // (Stage 1798: the bar and its titles whole on the screen: else all of it opens on the vessel's left, mirrored in place)
+		const bool right_fits = to_right + w + titles_room <= room, left_fits = to_left >= CARD_LEAST_X + titles_room;
 		const bool right = right_fits || (!left_fits && e.x + e.w - (room - w) < CARD_LEAST_X + w - e.x);
 		const Rect at = card_slid(i, e, Rect{ right ? std::min(to_right, room - w) : std::clamp(to_left, CARD_LEAST_X, room - w), std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h), w, h });
 		const float x = at.x, y = at.y;
 		const bool on_right = x + 0.5f * w >= e.cx();
-		line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
-		floating_card(Rect{ x, y, w, h });
-		hud_cards.emplace_back(i, Rect{ x, y, w, h });
+		if (!bar_only) {
+			line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader; Stage 1798: the bar alone has none)
+		}
+		floating_card(Rect{ x, y, w, h }, bar_only ? 0.0f : 1.0f); // (Stage 1798: the bar alone has no card seen; its place stays drawn, unseen, as its room)
+		if (!bar_only || !chips_shown()) { // (Stage 1798: the bar's hover, while a carried vessel's chips ring it, holds no pointer: the chips' press is theirs)
+			hud_cards.emplace_back(i, Rect{ x, y, w, h });
+		}
 		if (g != nullptr && g->capacity() > 0.0) {
 			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the
 			// pouring bar) the pour's bar: its layers in their colours as the pass has them, its bed, its marks, what it holds
@@ -1219,6 +1265,8 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar.capacity = g->capacity();
 			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 			bar.out = 1;
+			bar.wide = bar_only ? BAR_WIDE : 0.0f;
+			bar.titles_left = bar_only && !on_right;
 			bar.left = x + bar_pad + bar_write;
 			bar.px = h - 2.0f * (bar_only ? CARD_PAD : 20.0f);
 			bar.foot = y + h - (bar_only ? CARD_PAD : 20.0f);
@@ -1231,13 +1279,62 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			const bool kept_here = lab_view.secret && lab_view.limits.hides(v.id, "contents"); // (a kept vessel's slot outlines no layer: which it is stays hidden)
 			const int lit = kept_here ? -1 : slot_card.open && slot_card.item == i ? slot_card.layer : hud_layer_of == i ? hud_layer : -1;
 			bar_hides_mL = ml_hidden;
+			bar_tagged = bar_only;
 			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
 			bar_hides_mL = false;
-			hud_bars.emplace_back(i, bar);
+			bar_tagged = false;
+			float reach = 0.0f;
+			if (bar_only) { // (Stage 1798) each layer's title right of its slot, the slots evenly spaced as the bar draws them
+				const std::vector<int> &held_by = slot_layers[i];
+				const float slot_h = bar.px / static_cast<float>(std::max<size_t>(held_by.size(), 1));
+				for (size_t s = 0; s < held_by.size(); ++s) {
+					if (held_by[s] < 0 || static_cast<size_t>(held_by[s]) >= layer_titles.size()) {
+						continue;
+					}
+					// (the bed's slot is the lowest layer's solids, the liquid over it that layer's liquid: each its own)
+					const double solid_here = v.layers.empty() ? v.solid_ml : v.layers[std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1)].solid_ml;
+					const LayerView *lv = v.layers.empty() ? nullptr : &v.layers[static_cast<size_t>(std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1))];
+					const double total_here = lv != nullptr ? lv->liquid_ml + lv->solid_ml : held, bed_here = std::min(v.bed_ml(), total_here); // (the bed's slot spans the bed, pores and all; the liquid's what is over it)
+					const bool bed_on = slot_bed[i] && std::count(held_by.begin(), held_by.end(), held_by[0]) > 1 && held_by[0] == held_by[s] && solid_here > 0.0, solid_slot = bed_on && s == 0, liquid_slot = bed_on && s > 0;
+					const Title &t0 = layer_titles[static_cast<size_t>(held_by[s])];
+					const Title own = (solid_slot || liquid_slot) && !view.instruments && !(view.secret && view.limits.hides(v.id, "contents")) ? layer_title_of(v, held_by[s], solid_slot ? 2 : 1) : t0;
+					const Title &t = own.empty() ? t0 : own;
+					const float cy = bar.foot - (static_cast<float>(s) + 0.5f) * slot_h, tw = std::min(TITLES_MOST, title_width(t, 15.0f) + 20.0f);
+					// (the user, 2026-12-31: "each title should have its own tags") its volume and temperature above it
+					const bool hides_c = view.limits.withholds("celsius");
+					const double tag_ml = (solid_slot ? bed_here : liquid_slot ? std::max(total_here - bed_here, 0.0) : total_here) * bar.scale;
+					// (Stage 1798) the resting tags' digits: a layer that is drawn never reads nought
+					std::string tag = ml_hidden ? std::string() : tag_ml > 0.0 && tag_ml < 0.001 ? std::string("<0.001 mL") : text_of(tag_ml >= 10.0 ? "%.0f mL" : tag_ml >= 0.1 || tag_ml <= 0.0 ? "%.1f mL" : tag_ml >= 0.01 ? "%.2f mL" : "%.3f mL", tag_ml);
+					if (!hides_c && !view.instruments) {
+						const double tc = lv != nullptr ? lv->celsius : v.celsius;
+						tag += (tag.empty() ? "" : "  ") + text_of("%.0f \xC2\xB0" "C", std::fabs(tc) < 0.5 ? 0.0 : tc);
+					}
+					if (!tag.empty()) {
+						const float gw = static_cast<float>(lab::typeset::width(tag, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
+						reach = std::max(reach, gw);
+						const float gx = bar.titles_left ? bar.left - TITLES_GAP - gw : bar.left + bar.full() + TITLES_GAP;
+						const Rect gb{ gx, cy - 34.0f, gw, 20.0f };
+						if (!slot_card.open || slot_card.at.w <= 0.0f || !rects_meet(slot_card.at, gb)) { // (Stage 1798: what the open second card covers in part goes wholly)
+							inset_box(gb);
+							bold(gx + 6.0f, cy - 19.0f, tag, INK, 12);
+							bar_told[i] += (bar_told[i].empty() ? "" : "; ") + tag;
+						}
+					}
+					reach = std::max(reach, tw);
+					const float tx = bar.titles_left ? bar.left - TITLES_GAP - tw : bar.left + bar.full() + TITLES_GAP;
+					const Rect tb{ tx, cy - 10.0f, tw, 26.0f };
+					if (!slot_card.open || slot_card.at.w <= 0.0f || !rects_meet(slot_card.at, tb)) {
+						floating_card(tb);
+						paint_title(tx + 10.0f, cy + 8.5f, t, INK, 15.0f);
+						bar_told[i] += (bar_told[i].empty() ? "" : "; ") + t.words();
+					}
+				}
+			}
+			hud_bars.emplace_back(i, bar).second.titles_w = reach;
 			paint_slot_card(i, Rect{ x, y, w, h });
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
-		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
+		const size_t most = static_cast<size_t>(std::max(0.0f, (w - left - 20.0f) / 7.4f)); // (Stage 1798: a bar alone is narrower than its margins: never a negative to size_t)
 		if (!bar_only) {
 			text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
 			bold(x + left, y + 64.0f, fit(big, most / 2), INK, 30);
