@@ -16,7 +16,8 @@ namespace {
 using nlohmann::json;
 
 json puzzle(const std::string &id) {
-	for (const json &p : json::parse(pupil::read("data/puzzles.json")).at("experiments")) {
+	const json all = json::parse(pupil::read("data/puzzles.json"));
+	for (const json &p : all.at("experiments")) {
 		if (p.at("id") == id) {
 			return p;
 		}
