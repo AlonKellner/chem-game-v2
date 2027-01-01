@@ -122,7 +122,8 @@ def split(rows):
     return kept, held
 
 
-def faults(kept, held, general, known):
+def faults(kept, held, names, known):
+    """names: those with a logic of their own; any other ("zinc nitrate solution", "mixture", a pure substance's) is a general form."""
     rows, said = kept + held, []
     ids = collections.Counter(r.get("id") for r in rows)
     said += ["%s: %d rows have this id" % (i, n) for i, n in ids.items() if n > 1]
@@ -145,9 +146,7 @@ def faults(kept, held, general, known):
         first = at.setdefault(key(r["g"]), r)
         if first is not r:
             said.append("%s: the composition of %s again" % (i, first["id"]))
-    for name in sorted(own):
-        if name in general:
-            continue
+    for name in sorted(names):
         if own[name] < LEAST_ROWS:
             said.append('"%s": %d rows of its own, at least %d' % (name, own[name], LEAST_ROWS))
         if not near[name]:
@@ -211,13 +210,13 @@ def self_test():
     rows += [{"id": "n%02d" % i, "kind": "near_miss", "name": "mixture", "beside": "brine", "g": {"water": 99.0, "salt": 1.0 + i / 10}} for i in range(4)]
     kept, held = split(rows)
     assert (len(kept), len(held)) == (9, 3) and split(rows[::-1]) == (kept, held)
-    general = {"mixture"}
-    assert faults(kept, held, general, known) == []
+    names = {"brine"}
+    assert faults(kept, held, names, known) == []
 
-    def broken(change, words, general=general):
+    def broken(change, words, names=names):
         bad = json.loads(json.dumps(rows))
         change(bad)
-        got = faults(bad, [], general, known)
+        got = faults(bad, [], names, known)
         assert any(words in g for g in got), (words, got)
     broken(lambda b: b[0].pop("source"), "no source")
     broken(lambda b: b[0]["g"].update(nothing=1.0), "no species")
@@ -227,7 +226,8 @@ def self_test():
     broken(lambda b: b[9].pop("beside"), "which name")
     broken(lambda b: b.__delitem__(slice(0, 4)), "4 rows of its own")
     broken(lambda b: b.__delitem__(slice(8, 12)), "no near miss")
-    broken(lambda b: None, '"mixture": 4 rows', set())
+    broken(lambda b: None, '"mixture": 4 rows', {"brine", "mixture"})
+    broken(lambda b: None, '"vinegar": 0 rows', {"brine", "vinegar"})
     truth = {r["id"]: r["name"] for r in rows}
     assert report(kept, held, truth)[1]
     for side in (kept, held):  # one sourced row named wrongly, open or held, fails; a held row's id is not told
@@ -261,7 +261,7 @@ def main():
         whole = read(a.split)
         for path, rows, note in zip((OPEN, HELD), split(whole["rows"]), (whole["note"], "The quarter kept aside (Stage 1819): whoever tunes the names does not open it. tools/names_cases.py gives its totals.")):
             with open(path, "w", encoding="utf-8") as f:
-                head = {"format": "chem-names-cases/1", "note": note, "general": whole["general"]}
+                head = {"format": "chem-names-cases/1", "note": note, "names": whole["names"]}
                 f.write(json.dumps(head, ensure_ascii=False, indent="\t")[:-2] + ',\n\t"rows": [\n' + ",\n".join("\t\t" + json.dumps(r, ensure_ascii=False) for r in rows) + "\n\t]\n}\n")
         return 0
     kept, held = read(OPEN), read(HELD)
@@ -273,7 +273,7 @@ def main():
         words, ok = report(kept["rows"], held["rows"], lines(a.score), lines(a.before) if a.before else None)
         print("\n".join(words))
         return 1 if a.gate and not ok else 0
-    said = faults(kept["rows"], held["rows"], set(kept["general"]), species())
+    said = faults(kept["rows"], held["rows"], set(kept["names"]), species())
     print("\n".join(said) if said else "names_cases: %d rows, %d held, %d names" % (len(kept["rows"]), len(held["rows"]), len({r["name"] for r in kept["rows"] + held["rows"]})))
     return 1 if said else 0
 
