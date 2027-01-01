@@ -27,14 +27,22 @@ once. Three times the copper would let all three stand side by side, and would n
 - 1 g of oxide needs 0.80 g of the copper burnt, so at most 0.40 g can stay red, and at least 0.60 g of the last gram must come back by iron.
 - Oxide is not counted as flakes, nor is dissolved copper.
 
+- Iron before the soda (by script): goal 3 is met with 1.20 g, goal 2 stays at 0 %. The copper burnt again gives 1.84 g of flakes, and goal 3 is
+  lost: the iron and both cups of acid are spent. A dead end; hint 2 says to begin again. Soda before the acid is one too.
+
+## Played by hand
+
+With the pointer, the sliders and the menus: as the hints say, all three goals are met, though the blue water was boiled down to 1.5 mL. Without
+the last acid the metal tips with its spare iron, and goal 3 stays at 75 %.
+
 ## Saves
 
 `kept` and `reached` are written only where true, and are in no digest: no record moves. An older game refuses a bench or save that says
-`kept` ("not a key of a goal"), as with any key newer than it.
+`kept` ("not a key of a goal"), as with any key newer than it, and a bench that measures `solid_share` (its list of measures).
 
 ## Tests
 
-`test_kept_goal_1802.cpp`, seven cases: kept against live, saved and loaded, gone back to, not lost by a burn, a wrong value refused; the
+`test_kept_goal_1802.cpp`, eight cases: kept against live, saved and loaded, gone back to, not lost by a burn, a wrong value refused; a share of the solids; the
 puzzle's solution in order with its spare, and the two cheats. Changed in main's tests: `test_puzzles_1337.cpp` no longer hands the funnel in
 (the goal is judged on it where it stands); `test_puzzle_next_1670.cpp` counts this puzzle's three rows, not one, and its
 press that opens Storage is made on "copper_from_blue", which still hands in.

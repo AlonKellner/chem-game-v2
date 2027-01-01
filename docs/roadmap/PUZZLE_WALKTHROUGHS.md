@@ -1602,7 +1602,8 @@ caustic soda, iron dust, two cups of hydrochloric acid, a burner, a dish, two fu
 1. at least 1 g of copper oxide, wherever it is made;
 2. at least 1 g of blue flakes, wherever they are made;
 3. at least 1 g of red copper on the second funnel, with no other solid in it.
-**First:** put the dust on the funnel as it is: the third goal is met, the first two are not.
+**First:** put the dust on the funnel as it is: the third goal is met, the first two are not. Or put the iron in before the soda: clean red copper,
+and no flakes; burnt again it gives the flakes, but then no iron or acid is left to bring it home. Begin again (hint 2 says so).
 **Solved:** burn it black (63). Into hot acid: blue (63). Caustic soda: blue flakes (65). Filter, flakes into acid: blue again. Iron dust: red
 copper (64). Acid for the spare iron (74). Filter: 1.20 g.
 *Uses 63 to 74. The copper went through five forms and came home.*

@@ -8892,7 +8892,7 @@ so the sessions' records are unchanged.
   - **The quantities**, in three kinds:
     - **a material** the item holds (a species, not its wall): its mass (`g`), amount (`mol`),
       volume (`ml`, Stage 28: a solid's or a liquid's own, a solute's apparent, a gas's share of the
-      gas), purity (`purity`), and for a solid its particle count (`count`) and size (`size`);
+      gas), purity (`purity`), its share of the solids alone (`solid_share`, Stage 1802: a bench's conditions and goals may ask it; no button of the picker offers it), and for a solid its particle count (`count`) and size (`size`);
     - **the vessel**: its temperature (`celsius`), its pressure (`kpa`, Stage 28: an open one's is
       the room's), its liquid's pH (`ph`, Stage 43: while it holds one; a goal's term can read
       it too), the mass of all it holds (`mass_g`), its liquid (`liquid_ml`), its liquid over what
