@@ -153,6 +153,7 @@ TEST_CASE("puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirr
 		const bool shortest = cool + stirred < 1000.0;
 		CHECK(came > (shortest ? 1.33 * 1.4 : 2.67));
 		CHECK(solid(*l, "funnel") > (shortest ? 1.33 * 1.2 : 1.96));
+		CHECK(*pure > 1.33 * 32.0); // (Stage 1822: the share too, 40 % asked until then)
 		CHECK(goal(*l, "grown").met);
 		CHECK(goal(*l, "crystals").met);
 	}

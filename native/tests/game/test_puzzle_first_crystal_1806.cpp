@@ -134,3 +134,32 @@ TEST_CASE("puzzle Where a crystal starts: an hour in the bath is not too long fo
 	}
 	CHECK(came);
 }
+
+TEST_CASE("puzzle Where a crystal starts: with the lower share asked on the paper, no cup without the seed meets either goal once it is filtered: still or stirred, with the table salt or not, 15 minutes to an hour (Stage 1822)") {
+	struct Way {
+		const char *dish;
+		bool stirred;
+		double seconds;
+	};
+	for (const Way &w : { Way{ nullptr, false, 900 }, Way{ nullptr, false, 3600 }, Way{ nullptr, true, 1800 }, Way{ nullptr, true, 3600 }, Way{ "salt_grain", true, 900 }, Way{ "salt_grain", true, 3600 } }) {
+		auto l = started(600.0, w.dish);
+		const json off = { { "do", "stir" }, { "vessel", "cup" }, { "on", false } };
+		if (!w.stirred) { // (started() stirs)
+			run(*l, off);
+		}
+		run(*l, wait_s(w.seconds));
+		if (w.stirred) {
+			run(*l, off);
+		}
+		run(*l, { { "do", "place" }, { "item", "cup" }, { "at", { 5, 22 } } });
+		run(*l, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
+		run(*l, { { "do", "pour" }, { "from", "cup" }, { "to", "funnel" }, { "all", true } });
+		for (int k = 0; k < 6; ++k) { // (half an hour on the paper too, where what is left there dries)
+			run(*l, wait_s(300));
+			CHECK_FALSE(met(*l, "grown"));
+			CHECK_FALSE(met(*l, "crystals"));
+		}
+		const double pure = lab::measure(l->view(), lab::Quantity{ "funnel", "potassium_nitrate", "purity" }).value_or(0.0);
+		MESSAGE(std::string(w.dish == nullptr ? "no seed" : w.dish) << (w.stirred ? ", stirred " : ", still ") << w.seconds << " s: " << solid(*l, "funnel") << " g on the paper, " << pure << " %");
+	}
+}
