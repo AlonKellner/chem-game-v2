@@ -4,12 +4,13 @@
 data/names_cases.json: rows of {id, kind, name, also, g, source}. g is grams of each species (species.json's ids), only the
 shares count. name is the right title, "also" the others that are right too. kind: sourced (a label, a handbook, a safety
 sheet), near_miss (beside a name's edge: its right name is a neighbour's, or a general one), reasoned (a plain case of a
-name), game (what a bench holds).
+name), game (what a bench holds), end (Stage 1821: what a puzzle's written solution leaves in a vessel).
 data/names_cases_held.json: a quarter of every kind, drawn by SEED. Whoever tunes the names does not open it: this tool
 gives its totals alone.
 
     names_cases.py                        # the rows' rules (ctest names_cases)
     names_cases.py --bench-rows           # the benches' different compositions, no names given, as JSON lines
+    names_cases.py --end-rows LOG         # the same of the ends of the puzzles' written solutions (docs/TDD_1821_NAMES_ENDS.md)
     names_cases.py --split ROWS           # ROWS (a file of all rows) written as the two files
     names_cases.py --ask                  # every row's id and composition, no name, as JSON lines: what a namer is given
     names_cases.py --score SAID [--before SAID0] [--gate]
@@ -28,7 +29,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 OPEN, HELD = os.path.join(DATA, "names_cases.json"), os.path.join(DATA, "names_cases_held.json")
-KINDS = ("sourced", "near_miss", "reasoned", "game")
+KINDS = ("sourced", "near_miss", "reasoned", "game", "end")  # (each drawn alone: a new kind moves no older row between the two files)
 SEED = 1819
 LEAST_ROWS = 5  # a name's own rows (the Judge, 2026-12-31), a near miss among those beside it
 # The limits, set before any number was read (the Judge, 2026-12-31): no sourced row named wrongly; 95 % of the held rows.
@@ -116,6 +117,32 @@ def bench_rows():
             if g:
                 seen.setdefault(key(g), (g, []))[1].append("%s/%s" % (os.path.splitext(os.path.basename(path))[0], item.get("id")))
     return [{"g": {s: float("%.4g" % v) for s, v in g.items()}, "where": where} for g, where in seen.values()], left
+
+
+def end_rows(lines, had=()):
+    """LINES: a log with "ENDROW {puzzle, way, items: {id: {kind, g}}}". The different compositions a written solution ends
+    with, to two figures, that neither a bench begins with nor HAD (keys so rounded) holds. Gas over the contents is no
+    part of a title, nor is a trace under a millionth; a puzzle with a secret gives none."""
+    gas = {i for i, s in species().items() if s.get("phase") in ("g", "gas")}
+    secret, seen, old = secrets(), {}, {coarse(r["g"]) for r in bench_rows()[0]} | set(had)
+    for line in lines:
+        if "ENDROW " not in line:
+            continue
+        end = json.loads(line.split("ENDROW ", 1)[1])
+        if end["puzzle"] in secret:
+            continue
+        for item, held in sorted(end["items"].items()):
+            g = {s: v for s, v in held["g"].items() if s not in gas}
+            total = sum(g.values())
+            g = {s: float("%.4g" % v) for s, v in g.items() if v > 1e-6 * total}
+            if g and coarse(g) not in old:
+                seen.setdefault(coarse(g), (g, []))[1].append("%s/%s" % (end["puzzle"], item))
+    return [{"g": g, "where": where} for g, where in seen.values()]
+
+
+def coarse(g):
+    total = sum(g.values())
+    return tuple(sorted((s, float("%.2g" % (v / total))) for s, v in g.items() if v > 1e-5 * total))
 
 
 def secrets():
@@ -262,6 +289,12 @@ def self_test():
     assert not report(kept, held, dict(truth, **{r["id"]: "brine"}))[1]
     assert not report(kept, held, {})[1]
     assert abs(molar("CuSO4.5H2O") - 249.68) < 0.02 and abs(molar("Ca(OH)2") - 74.09) < 0.01 and molar("SO4-2") is not None
+    # an end: its gas is left out, one a bench begins with (or within its two figures) and a secret puzzle's give no row
+    start, hidden = bench_rows()[0][0], sorted(secrets())[0]
+    log = ["x ENDROW " + json.dumps({"puzzle": p, "way": "", "items": {i: {"kind": "vessel", "g": g}}}) for p, i, g in (
+        ("open", "a", {"water": 7.0, "sodium_chloride_aq": 0.123, "nitrogen": 0.5}), ("open", "b", start["g"]),
+        ("open", "c", {"water": 14.0, "sodium_chloride_aq": 0.2461}), (hidden, "a", {"water": 1.0, "sodium_chloride_aq": 0.9}))]
+    assert "nitrogen" in species() and end_rows(log) == [{"g": {"water": 7.0, "sodium_chloride_aq": 0.123}, "where": ["open/a", "open/c"]}], end_rows(log)
     print("names_cases: self-test passed")
 
 
@@ -269,7 +302,7 @@ def main():
     p = argparse.ArgumentParser()
     for flag in ("--bench-rows", "--ask", "--gate", "--self-test"):
         p.add_argument(flag, action="store_true")
-    for flag in ("--split", "--score", "--before"):
+    for flag in ("--split", "--score", "--before", "--end-rows"):
         p.add_argument(flag)
     a = p.parse_args()
     if a.self_test:
@@ -279,6 +312,11 @@ def main():
         for r in rows:
             print(json.dumps(r, ensure_ascii=False))
         print("%d compositions; not read, no plain formula: %s" % (len(rows), dict(left)), file=sys.stderr)
+        return 0
+    if a.end_rows:
+        with open(a.end_rows, encoding="utf-8") as f:
+            for r in end_rows(f, {coarse(r["g"]) for p in (OPEN, HELD) for r in read(p)["rows"]}):
+                print(json.dumps(r, ensure_ascii=False))
         return 0
     if a.split:
         whole = read(a.split)
