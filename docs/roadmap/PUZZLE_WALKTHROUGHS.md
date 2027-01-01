@@ -230,18 +230,22 @@ stir.
 falls back to a gentle one, turbulence that does not move the surface, like a weak stir bar.
 
 ### 5. What nothing takes (I)
-**Asked:** all of the sand on the paper, with under 0.1 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 4 g of table salt, 2.2 g of sand mixed
-into 2 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
+**Asked:** all of the sand on the paper, with under 0.2 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 2.5 g of table salt, 2.2 g of sand mixed
+into 1.5 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
 **First:** water into both cups. In one the salt goes and sand is left. In the other nothing goes at all.
 **Then:** acid into that one. It fizzes, the chalk goes, and sand is left again. One cup's sand is not enough for the goal (3.4 g).
-**Solved:** both cups through one paper, and clean water after them: wet sand keeps some of the last liquid, and the salt and acid in it.
+**Solved:** both cups through one paper. Wet sand keeps some of the last liquid, and what is in it: salt water, or the acid the chalk has used, is thin
+enough. Acid that took both is not, until clean water follows it.
 *Some solids go into nothing on the bench. Sand is one.*
 
 **The user, 2026-12-31 (Stage 1801):** with a dish of each, the player could hand the sand in "without ever learning that sand doesn't dissolve in anything".
 Now the sand of both cups must be left behind by the liquid that took its partner. It is played behind 9, for pouring off, the paper and rinsing must be known.
 
 **Run:** both, and by hand with sloppy pours: 97 to 99 % of the sand reaches the paper (77 % is asked). Acid may take the salt too, but it never
-wins without the water (the user, 2026-12-27: else "it kind of defeats the purpose of having both water and acid"): the sand must be rinsed.
+wins without the water (the user, 2026-12-27: else "it kind of defeats the purpose of having both water and acid").
+
+**The user, 2027-01-01 (Stage 1824):** "the targets are not forgiving enough. Currently I can't manage to solve the puzzle by simply pouring the chalk mix
+to acid, the salt mix to water, and then pouring both through the funnel." Now that wins, in either order, with no rinse.
 
 **Section summary:** water takes salt and saltpetre, together if it must. Acid takes chalk by changing it.
 
@@ -432,12 +436,18 @@ mass (the user's yes, 2026-12-26 09:25: weight shown only on the bench scale), s
 *Things of the same size differ in weight by what they are.* An obvious mistake (the extremes swapped, lead in aluminium's tray or the other
 way) shows as one (Stage 1209).
 
+**The user, 2027-01-01 (Stage 1824):** "After we pour in a solid, how should we get it out for the next measurement?" The first hint says it: the
+jar carried over the lump's own beaker, and "tip in the solid".
+
 ### 17b. The same weight (R) (the user's round 3, set B of three)
 **Asked:** as 17a, with three lumps of 15 g each, of different sizes.
 **First:** the scale says 15 g each time. Weight cannot sort them.
 **Solved:** the water rises 5.6 mL, 1.9 mL, 1.3 mL. Same weight, different room: the biggest is aluminium.
 *Things of the same weight differ in size by what they are.* The obvious mistake is by size (the biggest in lead's tray, the smallest in
 aluminium's).
+
+**The user, 2027-01-01 (Stage 1824):** "After we pour in a solid, how should we get it out for the next measurement?" The first hint says it: the
+jar carried over the lump's own beaker, and "tip in the solid".
 
 ### 18. Heavier for its size (R) (the user's round 3, set C of three)
 **Asked:** as 17a: five lumps of different sizes and weights. The tags show the weights again.
@@ -448,6 +458,9 @@ the grams in each mL.
 **Solved:** each lump into the jar: the scale and the rise together, 2.7 g in 1 mL, 15.7 g in 2 mL, 45.4 g in 4 mL ... Weight over room, and
 they sort.
 *What a thing is shows in its weight for its size, not its weight alone.*
+
+**The user, 2027-01-01 (Stage 1824):** "After we pour in a solid, how should we get it out for the next measurement?" The first hint says it: the
+jar carried over the lump's own beaker, and "tip in the solid".
 
 The rises are 1, 2, 3, 4 and 5 mL, whole numbers each different, so the sum is done at a glance (P18); no lump is wider than the jar (LW1). A calculator, "weight (g)" / "room (mL)", can be
 given the first time (the user's round 3, Year1's calculators); the player has the labels to compare.

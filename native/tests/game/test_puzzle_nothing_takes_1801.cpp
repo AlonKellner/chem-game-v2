@@ -59,13 +59,25 @@ std::vector<J> operator+(std::vector<J> a, const std::vector<J> &b) {
 	a.insert(a.end(), b.begin(), b.end());
 	return a;
 }
-// so much of a liquid into a cup, stirred three minutes, and the cup with its sand over the paper
-std::vector<J> taken(const char *liquid, const char *cup, double ml = 50) {
-	return { pour(liquid, cup, ml), stir(cup, true), wait(180), stir(cup, false), { { "do", "pour" }, { "from", cup }, { "to", "funnel" }, { "all", true } },
-		tip(cup, "funnel", "quartz"), wait(120) };
+// a cup's liquid over the paper, no more at once than the paper holds, and its sand after it
+std::vector<J> through(const char *cup, double ml) {
+	std::vector<J> out;
+	for (; ml > 60; ml -= 50) {
+		out.insert(out.end(), { pour(cup, "funnel", 50), wait(60) });
+	}
+	return out + std::vector<J>{ { { "do", "pour" }, { "from", cup }, { "to", "funnel" }, { "all", true } }, wait(60), tip(cup, "funnel", "quartz"), wait(180) };
 }
-std::vector<J> rinsed(const char *liquid = "water") {
-	return { pour(liquid, "funnel", 20), wait(120) };
+// so much of a liquid into a cup, stirred four minutes, and the cup with its sand over the paper
+std::vector<J> taken(const char *liquid, const char *cup, double ml) {
+	return std::vector<J>{ pour(liquid, cup, ml), stir(cup, true), wait(240), stir(cup, false) } + through(cup, ml);
+}
+// (Stage 1824) the user's own way, 2027-01-01: "pouring the chalk mix to acid, the salt mix to water, and then pouring both through the funnel"
+std::vector<J> put_in(const char *cup, const char *partner, const char *liquid) {
+	return { tip(cup, liquid, "quartz"), tip(cup, liquid, partner), stir(liquid, true), wait(240), stir(liquid, false) };
+}
+constexpr double ACID = 69.0; // all of it but what its cup's wall keeps
+std::vector<J> rinsed() {
+	return { pour("water", "funnel", 20), wait(120) };
 }
 
 } // namespace
@@ -82,7 +94,7 @@ TEST_CASE("puzzle nothing_takes: no clean sand stands anywhere, and no one cup h
 		all += sand;
 		CHECK(sand < 0.8 * asked->at("value").get<double>());
 		if (sand > 0.0) {
-			CHECK(lab::grams(i, "sodium_chloride") + lab::grams(i, "calcium_carbonate") > 1.9);
+			CHECK(lab::grams(i, "sodium_chloride") + lab::grams(i, "calcium_carbonate") > 1.4);
 		}
 	}
 	CHECK(all > 1.2 * asked->at("value").get<double>()); // (a hand leaves 3 % of it behind: a fifth to spare)
@@ -90,43 +102,74 @@ TEST_CASE("puzzle nothing_takes: no clean sand stands anywhere, and no one cup h
 
 TEST_CASE("puzzle nothing_takes: won where water took the salt and acid the chalk, in either order, and where acid took both and water rinsed them (Stage 1801)") {
 	const std::vector<J> on{ SET_UP };
-	CHECK(won(*played(on + taken("water", "salty") + taken("acid", "chalky") + rinsed())));
-	CHECK(won(*played(on + taken("acid", "chalky") + taken("water", "salty") + rinsed())));
-	CHECK(won(*played(on + taken("acid", "chalky") + taken("acid", "salty", 40) + rinsed()))); // (the sand was left by it, and the water was needed)
+	CHECK(won(*played(on + taken("water", "salty", 75) + taken("acid", "chalky", ACID) + rinsed())));
+	CHECK(won(*played(on + taken("acid", "chalky", ACID) + taken("water", "salty", 75) + rinsed())));
 	// both piles in one cup, the acid over them
-	CHECK(won(*played(on + std::vector<J>{ tip("salty", "chalky", "quartz"), tip("salty", "chalky", "sodium_chloride") } + taken("acid", "chalky") + rinsed())));
+	CHECK(won(*played(on + std::vector<J>{ tip("salty", "chalky", "quartz"), tip("salty", "chalky", "sodium_chloride") } + taken("acid", "chalky", ACID) + rinsed()))); // (the sand was left by it, and the water was needed)
 }
 
 TEST_CASE("puzzle nothing_takes: not won by one cup alone, by the dry piles, by water alone, or with each liquid in the other's cup (Stage 1801)") {
 	const std::vector<J> on{ SET_UP };
-	CHECK_FALSE(won(*played(on + taken("water", "salty") + rinsed())));
-	CHECK_FALSE(won(*played(on + taken("acid", "chalky") + rinsed())));
+	CHECK_FALSE(won(*played(on + taken("water", "salty", 75) + rinsed())));
+	CHECK_FALSE(won(*played(on + taken("acid", "chalky", ACID) + rinsed())));
 	CHECK_FALSE(won(*played(on + std::vector<J>{ tip("salty", "funnel", "quartz"), tip("salty", "funnel", "sodium_chloride"), tip("chalky", "funnel", "quartz"), tip("chalky", "funnel", "calcium_carbonate"), wait(5) })));
 	// (a hand tips a dry mixture over whole, "tip in the solid": the chalk comes with its sand)
 	const std::vector<J> chalk_over{ tip("chalky", "funnel", "calcium_carbonate") };
-	CHECK_FALSE(won(*played(on + taken("water", "salty") + taken("water", "chalky") + chalk_over + rinsed())));
-	CHECK_FALSE(won(*played(on + taken("acid", "salty") + taken("water", "chalky") + chalk_over + rinsed())));
+	CHECK_FALSE(won(*played(on + taken("water", "salty", 75) + taken("water", "chalky", 50) + chalk_over + rinsed())));
+	CHECK_FALSE(won(*played(on + taken("acid", "salty", 50) + taken("water", "chalky", 50) + chalk_over + rinsed())));
+}
+
+// (the user, 2027-01-01: "the targets are not forgiving enough. Currently I can't manage to solve the puzzle by simply pouring the chalk mix to
+// acid, the salt mix to water, and then pouring both through the funnel") the plain way wins with no rinse, a third to spare on each term
+TEST_CASE("puzzle nothing_takes: each pile put into its own liquid, or the liquid onto it, and both through the paper win unrinsed, in either order, a third to spare (Stage 1824)") {
+	const J terms = J::parse(pupil::read("data/puzzles/nothing_takes.json")).at("goals").at(0).at("terms");
+	const std::vector<J> both = std::vector<J>{ SET_UP } + put_in("salty", "sodium_chloride", "water") + put_in("chalky", "calcium_carbonate", "acid");
+	const std::vector<J> salt_first = std::vector<J>{ SET_UP } + taken("water", "salty", 100) + taken("acid", "chalky", ACID);
+	const std::vector<J> chalk_first = std::vector<J>{ SET_UP } + taken("acid", "chalky", ACID) + taken("water", "salty", 100);
+	for (const std::vector<J> &way : { both + through("water", 150) + through("acid", 70), both + through("acid", 70) + through("water", 150), salt_first, chalk_first }) {
+		const auto l = played(way);
+		CHECK(won(*l));
+		for (const J &t : terms) {
+			const std::string what = t.at("quantity").at("what");
+			const double limit = t.at("value"), has = on_paper(*l, what.c_str());
+			CAPTURE(what);
+			CHECK((t.at("compare") == "at_least" ? has > 1.25 * limit : has * 4.0 / 3.0 < limit));
+		}
+	}
+	// 75 mL of water is enough too, with less to spare
+	CHECK(won(*played(std::vector<J>{ SET_UP } + taken("acid", "chalky", ACID) + taken("water", "salty", 75))));
 }
 
 // (the user, 2026-12-27: "the salt does dissolve in the acid [...] It kind of defeats the purpose of having both water and acid.")
-TEST_CASE("puzzle nothing_takes: acid alone does not win, nor does any way unrinsed or rinsed with the acid; the water has its own work (Stage 1801, the point of Stage 1677)") {
+TEST_CASE("puzzle nothing_takes: acid alone does not win, however it is shared out, until water rinses the sand (Stage 1801, the point of Stage 1677; Stage 1824)") {
 	const std::vector<J> on{ SET_UP };
-	const double most = 0.04; // g of chloride: the goal's own limit, held to the bench below
 	const J terms = J::parse(pupil::read("data/puzzles/nothing_takes.json")).at("goals").at(0).at("terms");
-	CHECK(std::any_of(terms.begin(), terms.end(), [&](const J &t) { return t.at("quantity").at("what") == "chloride_ion" && t.at("compare") == "at_most" && t.at("value") == most; }));
-	const std::vector<std::vector<J>> ways{
-		taken("water", "salty") + taken("acid", "chalky"),
-		taken("acid", "chalky") + taken("water", "salty"),
-		taken("acid", "salty", 30) + taken("acid", "chalky"),
+	const auto limit = [&](const char *what) {
+		const auto t = std::find_if(terms.begin(), terms.end(), [&](const J &x) { return x.at("quantity").at("what") == what; });
+		REQUIRE(t != terms.end());
+		return t->at("value").get<double>();
 	};
-	for (const std::vector<J> &way : ways) {
-		for (const char *by : { "nothing", "acid", "water" }) {
-			CAPTURE(by);
-			const auto l = played(on + way + (std::string(by) == "nothing" ? std::vector<J>{} : rinsed(by)));
-			const bool water = std::string(by) == "water";
-			CHECK(won(*l) == water);
-			CHECK(on_paper(*l, "quartz") > 4.0); // (the sand is all there: what is left in it decides)
-			CHECK((water ? on_paper(*l, "chloride_ion") * 1.5 < most : on_paper(*l, "chloride_ion") > 1.5 * most));
+	struct Way {
+		std::vector<J> steps;
+		bool by_chloride; // what stops it: the chloride left, or chalk the acid was too little for
+	};
+	const std::vector<J> one = put_in("salty", "sodium_chloride", "acid") + put_in("chalky", "calcium_carbonate", "acid") + through("acid", 70);
+	const std::vector<J> spent = { pour("acid", "chalky", ACID), stir("chalky", true), wait(240), stir("chalky", false), { { "do", "pour" }, { "from", "chalky" }, { "to", "salty" }, { "all", true } }, tip("chalky", "funnel", "quartz"), stir("salty", true), wait(240), stir("salty", false) };
+	// (a hand tips a cup's solids together, GAME_SPEC §13: the chalk the acid was too little for comes over with its sand)
+	const std::vector<J> short_of = taken("acid", "salty", 20) + taken("acid", "chalky", 49) + std::vector<J>{ tip("chalky", "funnel", "calcium_carbonate") };
+	const std::vector<Way> ways{ { one, true }, { spent + through("salty", 69), true }, { short_of, false } };
+	for (const Way &way : ways) {
+		const auto l = played(on + way.steps);
+		CHECK_FALSE(won(*l));
+		CHECK(on_paper(*l, "quartz") > 4.0); // (the sand is all there: what is left in it decides)
+		double chalk = 0.0;
+		for (const auto &i : l->view().items) {
+			chalk += i.id == "funnel" || i.id == "chalky" ? lab::grams(i, "calcium_carbonate") : 0.0;
+		}
+		MESSAGE("chalk left on the paper and in its cup: " << chalk << " g");
+		CHECK((way.by_chloride ? on_paper(*l, "chloride_ion") > 1.5 * limit("chloride_ion") : chalk > 5.0 * limit("calcium_carbonate")));
+		if (way.by_chloride) {
+			CHECK(won(*played(on + way.steps + rinsed())));
 		}
 	}
 }

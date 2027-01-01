@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801 from the user's note of 2026-12-31): what nothing takes. 2.2 g of sand mixed into 4 g of table salt, 2.2 g of sand mixed into 2 g of chalk, water, acid, a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.1 g of salt, chalk and acid: one cup's sand is not enough, so each partner must be dissolved away from a sand that stays, and both sands brought onto one paper. The chloride left there counts salt, calcium chloride and acid at once: acid alone never gets under it, so the water is needed (the user, 2026-12-27), and one rinse with water does.",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801; forgiving since Stage 1824, the user's note of 2027-01-01): what nothing takes. 2.2 g of sand mixed into 2.5 g of table salt, 2.2 g of sand mixed into 1.5 g of chalk, 150 g of water, 70 g of 0.5 M acid (the chalk needs 60 of them), a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.2 g of salt, chalk and acid. Wet sand keeps about 3 mL of the last liquid: salt water, or what the chalk left of the acid, is thin enough, so the plain way wins unrinsed; the acid that took the salt too holds both and is over the limit by 1.5 times or more (the user, 2026-12-27), until water rinses it.",
 	"grid": [
 		56,
 		30
@@ -27,8 +27,8 @@
 					"particles": 2200000
 				},
 				"sodium_chloride": {
-					"g": 4,
-					"particles": 4000000
+					"g": 2.5,
+					"particles": 2500000
 				}
 			},
 			"labels": [
@@ -56,8 +56,8 @@
 					"particles": 2200000
 				},
 				"calcium_carbonate": {
-					"g": 2,
-					"particles": 2000000
+					"g": 1.5,
+					"particles": 1500000
 				}
 			},
 			"labels": [
@@ -105,10 +105,10 @@
 			"label": "acid",
 			"contents": {
 				"water": {
-					"g": 100
+					"g": 70
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.1
+					"mol": 0.035
 				}
 			},
 			"labels": [
@@ -160,8 +160,8 @@
 	"goals": [
 		{
 			"id": "sand_out",
-			"name": "the sand of both cups on the paper, with under 0.1 g of salt, chalk and acid in it",
-			"label": "3.4 g sand, under 0.1 g salt+chalk+acid",
+			"name": "the sand of both cups on the paper, with under 0.2 g of salt, chalk and acid in it",
+			"label": "3.4 g sand, under 0.2 g salt+chalk+acid",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -195,7 +195,7 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.04
+					"value": 0.07
 				}
 			]
 		}
