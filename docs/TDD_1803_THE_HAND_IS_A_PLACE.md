@@ -61,9 +61,30 @@ back where they were**, and no species moved by a single unit of 1e-12 mol.
 - **The burner's place, taken.** Another vessel goes over the lamp while this one is held. Letting go puts it down and
   says the same sentence it says of a bath, so the stage adds one new text and not two.
 
+## What the Judge sent back (2179), and what each answer cost
+
+1. **The screen never asked.** Still 5 showed no pour, and the reason was the stage's own hole: `ui_controls.cpp` asked
+   the lab to lift a thing only where its place was `"bench"`, and a cup in an ice bath stands `"in"`. The pointer
+   dragged the picture and the lab knew nothing of it, so every pour from that "hand" was refused with the user's own
+   sentence -- `"cup" stands in "bath": take it out first`. The screen now asks for a vessel standing in another too.
+   The case drives the pointer as a person does, on puzzle 22's own bench, and pours 5.000375453373046 mL; with the
+   screen put back as main has it, the same case fails on that sentence.
+2. **A save made with a full hand is saved as put back.** `Lab::save` takes its text from a COPY with the hand emptied:
+   the file holds an ordinary bench with no hand in it (an older game reads it), the cup is written back in its bath or
+   over its lit lamp, and the lab that wrote the save is untouched, so the player who saved is still holding the cup.
+   No digest moves: places are not digested.
+3. **The thermometer goes with the cup.** Main refused the carry, the pour and the standing, each by the Stage 71 rule
+   that anything standing IN a vessel pins it. A vessel IN THE HAND now takes its passengers into a move, is tipped
+   with them, and may be stood in a bath with them. Nothing outside the hand changes.
+4. **Every rig, measured**: the funnel on the flask goes with it; a clamped vessel is no thing a hand lifts (Stage
+   1199); a racked tube keeps place `"bench"` and was liftable before this stage; and a tube laid into the flask's
+   mouth keeps its end while the flask is merely held, loses it when the hand carries the flask ten squares away, and
+   finds it again when it is carried back -- the geometry doing the cutting and the rejoining without a rule of its own.
+5. **The burner's notice**: the same sentence, as the Judge allowed.
+
 ## Tests
 
-`native/tests/game/test_in_hand.cpp`: 10 cases, 1064 assertions. Written before the mend, and failing on it
+`native/tests/game/test_in_hand.cpp`: 14 cases, 1117 assertions. Written before the mend, and failing on it
 (`"cup" is not a thing on the bench a hand lifts`).
 
 ## The stills

@@ -10,7 +10,12 @@
   5e-7 C, so what warms it is its own hot wall and not the flame. Let go over nothing, it goes back where it was, stood
   and rigged as before; carried anywhere first, it stays where the hand put it. The way back is the hand's and is not
   written to a save, so an older game reads these saves and a held vessel loaded from one lets go where it stands. When
-  the old place has been filled meanwhile, the bench says "put down beside ..., its place is taken".
+  the old place has been filled meanwhile, the bench says "put down beside ..., its place is taken". The screen's own
+  pointer asks for such a lift now -- until this stage it asked only for a thing whose place was the bench, so a cup in
+  a bath could not be picked up at all and every pour from that hand was refused with "cup" stands in "bath": take it
+  out first. A cup carries a thermometer standing in it through a carry, a pour and a standing in the bath, as a real
+  hand does. A save made with a full hand is written as put back, in its bath or over its lit lamp, so an older game
+  reads it and nothing is held by nobody.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
