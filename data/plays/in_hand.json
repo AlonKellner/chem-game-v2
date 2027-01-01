@@ -64,13 +64,18 @@
 		},
 		{
 			"to": "item:cup",
-			"frames": 30,
-			"button": "click",
+			"frames": 10,
+			"button": "down",
 			"mark": "lift"
 		},
 		{
-			"to": "item:cup@0,-1.4",
-			"frames": 40,
+			"to": "item:cup@0,-0.6",
+			"frames": 20,
+			"mark": "lift"
+		},
+		{
+			"to": "item:cup@0,-1.6",
+			"frames": 30,
 			"mark": "lift"
 		},
 		{
@@ -143,7 +148,7 @@
 		{
 			"to": "item:bath",
 			"frames": 10,
-			"button": "click",
+			"button": "up",
 			"mark": "back"
 		},
 		{
