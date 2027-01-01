@@ -29,16 +29,19 @@ drew dark (light 0.272, L* 59), darker than a person's sandbox sand.
 - `data/references.json`: Kokaly 2013 (Grand Isle's paper) is cited nowhere now and is removed.
 
 ## Tests
-- `measured: sand reflects as the USGS library's Ottawa quartz sand, each of its channels at its own wavelength`: eight
-  channels 399–751 nm within 0.003 of the library's figures, read at the channel's own wavelength from the model's
-  spectrum. It replaces Stage 1753's Grand Isle test.
+- `measured: sand reflects as the USGS library's Ottawa quartz sand, each of its channels at its own wavelength`: at every
+  10 nm from 380 to 780, the two library channels about it are transcribed with their own wavelengths, the value worked
+  out straight between them, and the model's row held to it within 1e-5 (the table is written to five places). Both ends
+  held, as main's test held them; the red end between 0.5 and 0.56 (the channel gives 0.542). It replaces Stage 1753's
+  Grand Isle test. (The inbox, q2197: a first form held eight channels within 0.003, 300 times looser on sourced data.)
 - `wet powders: dry quartz sand is drawn as much brighter than Stage 1753's Grand Isle sand as the two measured sands
   are, and darker wet than dry`: the drawn heap's light over Grand Isle's drawn 0.27227 (main, remote run 53122048975)
   equals the samples' ratio at 550 nm (0.44228 / 0.24299) within a fifth. Set before the numbers. Read: 0.4587, 1.685 of
   Grand Isle's against the samples' 1.820; wet 0.2596.
 - Stage 1753's damp-sand tests had Grand Isle's rows written in (0.244 dry, 0.101 under water, 0.096 for two pieces). They
   now read them from a heap of the sand (`sand_rows()`), so they follow the data. Their limits, fractions of that span,
-  are unchanged.
+  are unchanged. The brightness test pins both rows, as read on the runners, within 1 % each: dry 0.44178,
+  under water 0.24070.
 - Wet over dry: drawn 0.566, Kubelka and Munk's 0.571 (Grand Isle's 0.458 and 0.447): a brighter sand loses more of its
   light to water, as the law has it.
 

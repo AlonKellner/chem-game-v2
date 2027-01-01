@@ -231,6 +231,7 @@ TEST_CASE("wet powders: dry quartz sand is drawn as much brighter than Stage 175
 	// the drawn dry heap's light over the light main drew it at before this stage (GRAND_ISLE, read from the Stage 1753
 	// test's message on main at 43d474737c, on the runners: 0.27227) by that ratio, within a fifth (the display's mapping and the pixel read)
 	constexpr double GRAND_ISLE = 0.27227, SAMPLES = 0.44228 / 0.24299;
+	constexpr double DRY_ROW = 0.44178, WET_ROW = 0.24070; // (sand_rows() on the runners at this stage's land)
 	const Heap dry = heap(R"({"quartz": {"g": 1, "particles": 1000000}})");
 	const Heap wet = heap(R"({"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 10}})");
 	MESSAGE("quartz sand dry: light " << dry.y << " (Stage 1753's " << GRAND_ISLE << ", " << dry.y / GRAND_ISLE << " of it; the samples' " << SAMPLES << "), wet " << wet.y);
@@ -238,6 +239,10 @@ TEST_CASE("wet powders: dry quartz sand is drawn as much brighter than Stage 175
 	REQUIRE(wet.px > 3);
 	CHECK(dry.y / GRAND_ISLE == doctest::Approx(SAMPLES).epsilon(0.2));
 	CHECK(wet.y < dry.y);
+	// the rows the damp tests read (sand_rows), pinned to what they read as this stage landed, within 1 % each
+	MESSAGE("quartz sand's rows at 550 nm: dry " << sand_rows().dry << ", under water " << sand_rows().wet);
+	CHECK(sand_rows().dry == doctest::Approx(DRY_ROW).epsilon(0.01));
+	CHECK(sand_rows().wet == doctest::Approx(WET_ROW).epsilon(0.01));
 }
 
 // (Stage 1753, GAME_SPEC §12, SM1) A heap's row is its dry one and its wet one by the share of its bed its liquid wets: the bulk
