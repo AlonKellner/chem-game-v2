@@ -2031,17 +2031,24 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 // of the bath it stood in, no flame of the burner that was under it -- which is the user's `heldoff` in one rule rather
 // than a case for each holder. A flame with nothing over it stays burning, as a flame does.
 bool Lab::Impl::take_into_hand(int at, std::string &why) {
+	(void) why; // (Stage 1803) nothing here can be refused any more: the lift only breaks what the vessel was rigged to
 	Item &x = items[static_cast<size_t>(at)];
 	x.was_col = x.col;
 	x.was_row = x.row;
 	x.was_in = x.was_under = -1;
-	for (size_t b = 0; b < items.size(); ++b) { // the burner under it, before the bath: unheat reads where the vessel is
+	for (size_t b = 0; b < items.size(); ++b) { // the burner under it: cut off, but left standing and burning
 		if (items[b].kind == Kind::Burner && items[b].under == at) {
-			const std::string burner = items[b].id;
-			if (!run(json{ { "do", "unheat" }, { "burner", burner } }, why)) {
-				return false;
+			// NOT the "unheat" command: that is the player taking the burner AWAY -- it puts the burner in storage
+			// beside the vessel or in the cabinet, and the flame dies with it. A hand lifting the vessel only breaks
+			// the rig: the heat it was giving stops, and the burner stays where it stands, burning with nothing over
+			// it (the user, 2026-12-29; the Judge, 2027-01-01).
+			Item &flame = items[b];
+			world().disconnect(flame.heats);
+			flame.under = -1;
+			if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
+				lay_soot(flame, nullptr);
 			}
-			x.was_under = find(burner); // (the lab may have moved things: by id, not by the index read before)
+			x.was_under = static_cast<int>(b);
 			break;
 		}
 	}

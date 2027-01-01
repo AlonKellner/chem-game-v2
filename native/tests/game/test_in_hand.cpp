@@ -619,3 +619,43 @@ TEST_CASE("in hand: every rig a vessel can be in, and what a lift does to it (St
 		CHECK_MESSAGE(ends_in_flask(), "the flask was carried back to the tube and the tube did not find it again");
 	}
 }
+
+// What the five failing experiments were telling me (the kernel run on 3e6ea33e5: yield, copper_ore, copper_cycle,
+// sulfate, separate). My first lift ran the lab's own "unheat" command to cut the burner off -- but that command is
+// the player TAKING THE BURNER AWAY: it calls to_storage and sets the burner's square to -1, so picking up a beaker
+// made the burner leave the bench for the cabinet, and every step after it in those tutorials was on a bench that had
+// lost its burner. A lift must only break the rig. This case holds it to that.
+TEST_CASE("in hand: a vessel lifted off a gas burner leaves the burner standing on its own square (Stage 1803)") {
+	const std::string b = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [16, 22], "contents": {"water": {"g": 100}}},
+		{"id": "funnel", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [36, 22]},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [46, 22]}]})";
+	std::unique_ptr<lab::Lab> lab = bench(b);
+	command(*lab, R"({"do": "heat", "burner": "burner", "vessel": "beaker"})");
+	command(*lab, R"({"do": "valve", "burner": "burner", "to": 0.65})");
+	std::string ran;
+	REQUIRE_MESSAGE(lab->advance(600, ran), ran);
+	const lab::ItemView *was = thing(lab->view(), "burner");
+	const int col = was->col, row = was->row;
+	const std::string place = was->place;
+	REQUIRE(col >= 0);
+
+	std::string why;
+	REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "beaker"})", why), why);
+	const lab::ItemView *now = thing(lab->view(), "burner");
+	CHECK_MESSAGE(now->under < 0, "the beaker is in the hand and the burner still heats it");
+	const bool stayed = now->col == col && now->row == row && now->place == place;
+	CHECK_MESSAGE(stayed, "lifting the beaker moved the burner off its square: it is at [" << now->col << ", " << now->row
+			<< "] in \"" << now->place << "\" where it stood at [" << col << ", " << row << "] in \"" << place << "\"");
+	MESSAGE("the burner after the lift: [" << now->col << ", " << now->row << "] in \"" << now->place << "\", under " << now->under);
+
+	// and the whole gesture those tutorials make: pour it all into the funnel, carry it off, set it down
+	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "beaker", "to": "funnel", "all": true})", why), why);
+	REQUIRE_MESSAGE(lab->advance(600, ran), ran);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "move", "items": ["beaker"], "by": [4, 0]})", why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "beaker"})", why), why);
+	const lab::ItemView *after = thing(lab->view(), "burner");
+	const bool still_there = after->col == col && after->row == row;
+	CHECK_MESSAGE(still_there, "the burner left its square while the beaker was carried away and poured out");
+	CHECK_MESSAGE(thing(lab->view(), "funnel")->liquid_ml > 99.0, "the pour from the hand did not reach the funnel");
+}
