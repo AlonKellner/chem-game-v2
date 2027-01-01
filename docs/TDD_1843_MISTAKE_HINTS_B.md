@@ -16,3 +16,5 @@ copper out of blue crystals" (the copper is tipped off the paper without the san
 
 **Tests:** `test_mistakehints_1843.cpp`: each mistake is said; first tries and ways back are not. `test_mistakehints_1840.cpp` plays the solution of every puzzle that
 declares a mistake, these six with them.
+
+passes on base: mistake hints: a first try, and a mistake with a way back, say nothing: each powder alone in its own small acid; a sample with the soda; the blue flakes before they blacken; one portion in acid; a drop of the wrong base (Stage 1843): main says nothing of any mistake on these benches; the case holds that the new cards stay silent there.
