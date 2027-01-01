@@ -577,7 +577,44 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal") what stands in its rectangle, and the one judgement of it. What is still in the hand
+// stands nowhere (on_mark), so the last one is judged as it is let go, not as it is carried over
+auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge` false, after a load: read again, never judged by it)
+	GoalSort &s = g.sort;
+	const auto liquid = [&](const std::string &id) { return reading(Quantity{ id, "liquid_ml", "" }).value_or(0.0); };
+	if (s.first.size() != s.of.size()) { // as the bench is opened
+		s.first.clear();
+		for (const std::string &id : s.of) {
+			s.first.push_back(liquid(id));
+		}
+	}
+	s.standing.clear();
+	s.low.clear();
+	for (size_t k = 0; k < s.of.size(); ++k) {
+		if (reading(Quantity{ s.of[k], "on_mark", s.place }).value_or(0.0) >= 1.0) {
+			(liquid(s.of[k]) < s.left * s.first[k] ? s.low : s.standing).push_back(s.of[k]);
+		}
+	}
+	const bool told = s.judged; // (said once, as it is judged)
+	if (judge && !s.judged && s.standing.size() >= s.right.size()) {
+		s.judged = true;
+		s.in = s.standing;
+	}
+	g.lost = s.judged && !s.passed();
+	if (g.lost) {
+		const size_t good = s.good(), bad = s.in.size() - good;
+		g.lost_says = (good == 0 ? "None of these belongs here." : std::to_string(good) + (good == 1 ? " of these belongs here, " : " of these belong here, ") + std::to_string(bad) + (bad == 1 ? " does not." : " do not.")) +
+			" Start the puzzle again.";
+		if (!told && !quiet) {
+			note(Notice::Warning, g.id, g.name + ": " + g.lost_says);
+		}
+	}
+}
+
 auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	if (!g.sort.place.empty()) {
+		return g.sort.passed();
+	}
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	// (Stage 1644) A GOAL ABOUT THE PERSON NEEDS NO VESSEL. The four bars (§13.24) are the person's, not a vessel's:
 	// `reading` takes them whatever item is named, so a goal or spoil that names no item and no slot was asking about
@@ -903,6 +940,9 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 		}
 	}
 	for (Goal &g : goals) {
+		if (!g.sort.place.empty()) { // (Stage 1825)
+			sort_goal(g, quiet);
+		}
 		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
 			const bool holds = goal_holds(g);
 			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
@@ -950,6 +990,39 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 	if (all_goals_met()) {
 		solved_once = true;
 	}
+}
+
+// (Stage 1825) a bench's "sort": {"place", "of", "right", "left"}
+auto Lab::Impl::sort_from(const json &j, GoalSort &out, std::string &why) const -> bool {
+	const auto ids = [&](const char *key, std::vector<std::string> &into) {
+		if (!j.contains(key) || !j.at(key).is_array() || j.at(key).empty()) {
+			return false;
+		}
+		for (const json &x : j.at(key)) {
+			const int at = x.is_string() ? find(x.get<std::string>()) : -1;
+			if (at < 0 || items[static_cast<size_t>(at)].kind != Kind::Vessel || std::find(into.begin(), into.end(), x.get<std::string>()) != into.end()) {
+				return false;
+			}
+			into.push_back(x.get<std::string>());
+		}
+		return true;
+	};
+	const int m = j.is_object() && j.contains("place") && j.at("place").is_string() ? find(j.at("place").get<std::string>()) : -1;
+	if (m < 0 || items[static_cast<size_t>(m)].kind != Kind::Mark) {
+		why = "its sort's \"place\" is a mark of the bench";
+		return false;
+	}
+	out.place = j.at("place").get<std::string>();
+	if (!ids("of", out.of) || !ids("right", out.right) || !std::all_of(out.right.begin(), out.right.end(), [&](const std::string &id) { return std::find(out.of.begin(), out.of.end(), id) != out.of.end(); })) {
+		why = "its sort's \"of\" are vessels of the bench, each once, and its \"right\" some of those";
+		return false;
+	}
+	if (j.contains("left") && !(j.at("left").is_number() && j.at("left").get<double>() >= 0.0 && j.at("left").get<double>() <= 1.0)) {
+		why = "its sort's \"left\" is a share, 0 to 1";
+		return false;
+	}
+	out.left = j.value("left", 0.0);
+	return true;
 }
 
 auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const -> bool {

@@ -1,0 +1,11 @@
+given {"do": "move", "items": ["cup_1"], "by": [4, -11]}
+given {"do": "move", "items": ["cup_3"], "by": [2, -11]}
+given {"do": "move", "items": ["cup_2"], "by": [9, -11]}
+wait 2
+screen
+says 1 does not
+move <sorted:again>
+click
+wait 1
+screen
+says 0 of 3

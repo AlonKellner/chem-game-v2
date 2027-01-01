@@ -125,12 +125,20 @@ TEST_CASE("puzzles: 26, salt back by the fire: the cold gives nothing back; the 
 	CHECK(all_met(*l));
 }
 
-TEST_CASE("puzzles: 27, which ones hold salt: a cup boiled whole is lost to its jug; a few drops of each boiled dry tell it, and every cup goes to its jug (Stage 1334)") {
+namespace {
+// (Stage 1825) a cup of puzzle 27 stood in its rectangle, in the place the cup's own number gives it
+nlohmann::json put_in(const std::string &cup, bool salt) {
+	const int k = cup.back() - '1';
+	return nlohmann::json{ { "do", "move" }, { "items", { cup } }, { "by", { (salt ? 7 : 29) + 4 * (k / 2) - 3 * (k + 1), -11 } } };
+}
+} // namespace
+
+TEST_CASE("puzzles: 27, which ones hold salt: a cup boiled whole is lost to its rectangle; a few drops of each boiled dry tell it, and every cup goes to its rectangle (Stage 1334)") {
 	auto whole = bench_of("data/puzzles/hold_salt.json");
 	boil_down(*whole, "cup_1", 0.05, 0.2);
 	MESSAGE("cup 1 boiled whole: " << grams_in(*whole, "cup_1", "sodium_chloride") << " g of crust");
-	for (const char *c : { "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }) {
-		must(*whole, pour(c, std::string(c) == "cup_3" || std::string(c) == "cup_5" ? "jug_salt" : "jug_water"));
+	for (const char *c : { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }) { // (Stage 1825: the cups themselves, the boiled one too)
+		must(*whole, put_in(c, std::string(c) == "cup_1" || std::string(c) == "cup_3" || std::string(c) == "cup_5"));
 	}
 	must(*whole, wait_s(10));
 	CHECK_FALSE(all_met(*whole));
@@ -146,9 +154,8 @@ TEST_CASE("puzzles: 27, which ones hold salt: a cup boiled whole is lost to its 
 		CHECK_FALSE(item(*l, "dish").cracked);
 		const bool salt = grams_in(*l, "dish", "sodium_chloride") > crust + 0.01;
 		MESSAGE(std::string(c) << ": " << (grams_in(*l, "dish", "sodium_chloride") - crust) << " g of crust, " << std::string(salt ? "salt water" : "water"));
-		must(*l, pour(c, salt ? "jug_salt" : "jug_water"));
+		must(*l, put_in(c, salt));
 	}
 	must(*l, wait_s(10));
-	MESSAGE("the jugs: salt " << grams_in(*l, "jug_salt", "water") << " g of water, water " << grams_in(*l, "jug_water", "water") << " g");
 	CHECK(all_met(*l));
 }
