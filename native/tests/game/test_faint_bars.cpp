@@ -28,7 +28,7 @@ namespace {
 struct Held {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 880.0f, y = 600.0f;
-	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false, bool record = false) {
+	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false, bool record = false, bool whole = true) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
@@ -41,7 +41,7 @@ struct Held {
 			ui->frame(1.0 / 60.0);
 		}
 		lab::Play play;
-		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, )") + (puzzle ? R"({"to": "menu:puzzles", "button": "click"}, )" : "") + R"({"to": "experiment:)" + exp + R"(", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:)" + from + R"(", "frames": 20, "button": "click"}, {"to": ")" + (to_green ? "item:" + to : "item:" + from) + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}]}", play, why), why);
+		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, )") + (puzzle ? R"({"to": "menu:puzzles", "button": "click"}, )" : "") + R"({"to": "experiment:)" + exp + R"(", "button": "click"}, )" + std::string(whole ? R"({"to": "view:whole", "frames": 20, "button": "click"}, )" : "") + R"({"to": "item:)" + from + R"(", "frames": 20, "button": "click"}, {"to": ")" + (to_green ? "item:" + to : "item:" + from) + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}]}", play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			(void)ui->optics(); // (the host's: the scene made each frame, the bars' colours taken from it)
@@ -541,51 +541,44 @@ TEST_CASE("faint pour bars: leaving the pair and letting go at once sets the ves
 // (11) Stage 1745, ruled by Judge: the HELD vessel's own label gives way while the faint pair stands (as in a running pour); the target's
 // and the goal labels stay
 TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is faint, the others stay (Stage 1745)") {
-	Held h(90, true, "pour_apart", "layers", "cup_c", true);
-	// (Judge 01-01) no new elements for a test: the bench vessel FARTHEST from the held one has a label far from the chips, and it is judged;
-	// the neighbour's, which may stand under the chips, no more
-	float hx = 0, hy = 0;
-	REQUIRE(h.ui->locate("item:layers", hx, hy));
-	std::string far_item;
-	float far_d = -1.0f;
+	Held h(90, true, "pour_apart", "layers", "cup_c", true, false, false); // (Stage 1790: the puzzle's opening view, as a player pours; a plate hangs at the foot and the whole view puts every one under a chip)
+	// (Judge 01-01) every label of a bench vessel that no chip meets (a ringed label is not told): markers A, B, C too
+	std::vector<std::string> clear;
 	for (const lab::a11y::Element &e : h.ui->elements()) {
-		if (e.name.rfind("item:", 0) == 0 && e.name != "item:layers" && e.w > 0.0f) {
-			const float d = std::hypot(e.x + e.w / 2 - hx, e.y + e.h / 2 - hy);
-			bool labelled = false;
-			for (const lab::a11y::Element &l : h.ui->elements()) {
-				labelled = labelled || (l.name == "label:" + e.name.substr(5) + ":given" && !l.label.empty());
-			}
-			if (labelled && d > far_d) {
-				far_d = d;
-				far_item = e.name.substr(5);
-			}
+		if (e.name.rfind("label:", 0) == 0 && e.name.rfind("label:layers:", 0) != 0 && e.w > 0.0f) {
+			clear.push_back(e.name);
 		}
 	}
-	REQUIRE_MESSAGE(!far_item.empty(), "a bench vessel with a name plate");
-	// the label's card: the fill drawn on its own rectangle (a plate may stand as its sign alone, with no words to measure)
+	REQUIRE_MESSAGE(!clear.empty(), "a bench label that no chip meets");
+	// the label's card: the shape drawn on its own rectangle (a marker is its sign alone, with no words to measure)
 	const auto card_alpha = [](lab::Ui &ui, const std::string &name) {
-		float x = 0, y = 0, w = 0;
+		float x = 0, y = 0, w = 0, h = 0;
 		bool told = false;
 		for (const lab::a11y::Element &e : ui.elements()) {
 			if (e.name == name && e.w > 0.0f) {
 				x = e.x;
 				y = e.y;
 				w = e.w;
+				h = e.h;
 				told = true;
 			}
 		}
 		int a = -1;
 		if (told) {
 			for (const lab::DrawCommand &c : ui.draw().commands) {
-				if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - x) < 1.5f && std::fabs(c.y - y) < 1.5f && std::fabs(c.w - w) < 1.5f) {
+				if (((c.type == lab::DrawCommand::Rect && std::fabs(c.x - x) < 1.5f && std::fabs(c.y - y) < 1.5f && std::fabs(c.w - w) < 1.5f) || (c.type == lab::DrawCommand::Circle && std::fabs(c.x - (x + w / 2)) < 1.5f && std::fabs(c.y - (y + h / 2)) < 1.5f))) {
 					a = std::max(a, static_cast<int>(c.color & 0xffu));
 				}
 			}
 		}
 		return a;
 	};
-	const int mine = card_alpha(*h.ui, "label:layers:given"), other = card_alpha(*h.ui, "label:" + far_item + ":given");
-	CHECK_MESSAGE(other > 200, "a bench label stays whole: ", other); // (Stage 1790: the farthest bench vessel's)
+	const int mine = card_alpha(*h.ui, "label:layers:given");
+	int other = 1000;
+	for (const std::string &n : clear) {
+		other = std::min(other, card_alpha(*h.ui, n));
+	}
+	CHECK_MESSAGE(other > 200, "a bench label stays whole: ", other); // (Stage 1790: the faintest of them)
 	CHECK_MESSAGE(mine < other, "the held vessel's own label is faded: ", mine, " against ", other);
 	CHECK_MESSAGE(mine < 200, "the held vessel's own label is faded under 200: ", mine);
 	h.ui->key(lab::Ui::KeyEscape);

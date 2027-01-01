@@ -357,7 +357,11 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 		for (HudLabel &l : v.labels) {
 			if (l.plate) { // (Stage 1790) its words fit its room; a crowded one's room is cut, a whole word at a time
-				const float room = std::max(60.0f, (v.room_r - v.room_l) * std::pow(0.75f, static_cast<float>(v.cut)));
+				float share = 1.0f; // (each cut takes a quarter off the room: no libm in the lab)
+				for (int c = 0; c < v.cut; ++c) {
+					share *= 0.75f;
+				}
+				const float room = std::max(60.0f, (v.room_r - v.room_l) * share);
 				l.shown = fit_plate(labels::TYPES[static_cast<size_t>(l.type)], l.text, room);
 			}
 		}
