@@ -2462,7 +2462,7 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 				++cards;
 				for (size_t c = static_cast<size_t>(card) + 1; c < d.commands.size(); ++c) {
 					const lab::DrawCommand &k = d.commands[c];
-					if (k.type != lab::DrawCommand::Text || k.x < box.x || k.x > box.x + box.w || k.y < box.y || k.y > box.y + box.h || k.x >= box.x + box.w - PAD) { // (Stage 1798: a line starting in the card's right pad is the layers' titles' and tags', beside the card)
+					if (k.type != lab::DrawCommand::Text || k.x < box.x || k.x > box.x + box.w || k.y < box.y || k.y > box.y + box.h) {
 						continue;
 					}
 					const double w = lab::typeset::width(d.text.c_str() + k.first, k.h, (k.width == 2.0f || k.width == 4.0f) ? lab::typeset::Face::Bold : lab::typeset::Face::Regular);
