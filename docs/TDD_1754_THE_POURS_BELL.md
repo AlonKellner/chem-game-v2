@@ -40,6 +40,8 @@ The pour takes 1.5 s of the lab's clock after the 0.5 s aim, with the clock at 1
 
 ## Passes on base (Stage 1754, `make fail-first`, run 53053908781 on main 49142f6a5)
 
+passes on base: play: the play a host times sets the bench up, carries the bottle, pours it by hand and stirs, then runs at 600x (Stage 33, 36): a changed existing case: its changed line is the limit of the pour's peak flow (was < 105 mL/s on main's flow, now 1.095 x the bell's top of 1/(0.75 x 1.5 s) of what the bottle held, the user's 9.1 % of 2026-12-31T20:55:00Z and 2026-12-31T23:20:26Z); a limit on main's flow that main's flow also keeps (its peak is lower there); it keeps the rule it kept
+
 passes on base: bar target by side: at a person's pace, a second pour of the same vessel reads the layers it then has, not those of the first (Stage 1678): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
 
 passes on base: bar target by side: at a person's pace, a second pour of the same vessel, the pointer parked 0.7 s under the bar's foot, has the target at empty: once the aim moves above what is still in, nothing leaves from the next frame on (Stage 1754): a changed existing case: its changed lines (limits of the user's figures of 2026-12-31, rows run for the plan too, or a comment) hold on main's flow as well; it keeps the rule it kept, for both flows
