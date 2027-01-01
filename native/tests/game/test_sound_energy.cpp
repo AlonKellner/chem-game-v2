@@ -184,7 +184,7 @@ TEST_CASE("sound: AU2 holds as glass is set down by hand: on the bench, in anoth
 	double most = 0.0;
 	for (const char *v : { BEAKER,
 				 R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [8, 7], "contents": {"water": {"g": 30}}})",
-				 R"({"id": "v", "kind": "vessel", "glassware": "test_tube", "volume_ml": 25, "wall": "glass", "wall_g": 15, "at": [8, 7], "contents": {}})",
+				 R"({"id": "v", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 15, "at": [8, 7], "contents": {}})",
 				 R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [8, 7], "contents": {"water": {"g": 600}}})" }) {
 		Played p(v);
 		p.carry("item:v", "square:34,15");
@@ -240,7 +240,7 @@ TEST_CASE("sound: AU2 holds as a bench fizzes and as a burner is lit, burns, str
 	{
 		Played p(R"({"id": "acid", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [8, 7], "contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}}},
 			{"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 7], "contents": {"malachite": {"g": 2, "particles": 1000000}}})");
-		p.tell(R"({"do": "pour", "from": "acid", "to": "into", "ml": 50})");
+		p.tell(R"({"do": "pour", "from": "acid", "to": "into", "all": true})");
 		p.frames(300);
 		MESSAGE("a fizz: " << p.holds("acid on malachite", Cause::Gas));
 	}

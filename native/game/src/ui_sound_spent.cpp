@@ -86,7 +86,7 @@ void Ui::Impl::sound_spent(sound::Scene &out, const std::map<std::string, bool> 
 			if (v.shut) {
 				const double kg = v.screwed ? d.cap_g * 1e-3 : v.holds >= 0 && static_cast<size_t>(v.holds) < view.items.size() ? std::max(view.items[static_cast<size_t>(v.holds)].wall_g, 0.0) * 1e-3 : 0.0;
 				pays(v.id, sound::Cause::Push, 0.5 * kg * d.pull_m_s * d.pull_m_s);
-			} else if (gas != gas_before.end()) {
+			} else if (gas != gas_before.end() && !v.burst) { // (burst, its gas pays its glass)
 				const glass::Vessel *k = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 				const double r = k != nullptr ? 0.5 * k->mouth() * 1e-2 : 0.0, p = gas->second.first * 1e3, m3 = gas->second.second * 1e-6;
 				// (pulled out by a hand, the gas under the stopper is drawn thin as it slides: the work of it)
