@@ -235,11 +235,15 @@ TEST_CASE("goal parts: a secret puzzle never has the line, whatever is poured in
 		for (const J &g : bench.at("goals")) {
 			const std::string id = g.at("id").get<std::string>();
 			CHECK_MESSAGE(told(*ui, id).find("furthest") == std::string::npos, id);
+			CHECK_MESSAGE(told(*ui, id).find('%') == std::string::npos, id << ": " << told(*ui, id)); // (the bar would tell the same by its jump)
 		}
 		const lab::DrawList &d = ui->draw();
 		for (const lab::DrawCommand &c : d.commands) {
+			// (a row's lower edge, 4 px high, filled in its open blue: none of it)
+			CHECK_FALSE((c.type == lab::DrawCommand::Rect && c.h == 4.0f && c.w > 0.0f && c.x < 420.0f && c.y < 300.0f && (c.color >> 8) == 0x1f6ba5u));
 			if (c.type == lab::DrawCommand::Text && c.x < 420.0f && c.y < 300.0f) {
 				CHECK(std::string(d.text.c_str() + c.first).find(" now, ") == std::string::npos);
+				CHECK(std::string(d.text.c_str() + c.first).find(" %") == std::string::npos);
 			}
 		}
 	}
