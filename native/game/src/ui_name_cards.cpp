@@ -142,7 +142,7 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 	for (const NameSpot &s : name_spots) {
 		float x = s.box.x, y = s.box.y;
 		if (from_panel(x, y)) { // (a panel's where it is open; shut, not on the screen)
-			out.push_back(NameSpot{ s.name, Rect{ x, y, s.box.w, s.box.h }, 0 });
+			out.push_back(NameSpot{ s.name, Rect{ x, y, s.box.w, s.box.h }, 0, s.clear });
 		}
 	}
 	for (const typeset::Laid &l : shown_text.laid) { // Ui::show_text's names, where they lie now (§13.25: on the screen)

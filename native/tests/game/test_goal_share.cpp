@@ -345,7 +345,7 @@ TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read 
 		must(*ui, k < 400 ? R"({"do": "wait", "seconds": 0.05})" : R"({"do": "wait", "seconds": 0.5})");
 		frames(*ui, 1);
 		met = read(last, falls, "second portion");
-		if (k == 0) {
+		if (k == 5) { // (0.3 s: the goals are read every quarter of a lab second, so this is the first reading after the tip)
 			at_tip = last;
 			falls_tip = falls - falls_first;
 		}
@@ -355,7 +355,7 @@ TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read 
 	CHECK(after_first > 0);
 	CHECK(met);
 	CHECK(falls_first == 0);
-	// (Stage 1814, the Judge) it falls at the tip alone, once; from the next frame on never while the portion dissolves; and ends above where it stood
+	// (Stage 1814, the Judge) it falls at the tip alone, once; from the next reading on never while the portion dissolves; and ends above where it stood
 	CHECK(falls_tip == 1);
 	CHECK(at_tip < after_first);
 	CHECK_MESSAGE(falls - falls_first - falls_tip == 0, "the percent fell " << falls << " times");
@@ -393,11 +393,14 @@ TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken lim
 	CHECK(row != "met");
 	CHECK_MESSAGE(row.find("furthest from met: chalk") != std::string::npos, row); // the ions are enough, the chalk lies there: not nearly there
 	CHECK_FALSE(any_text(*ui, "too much"));
-	// (Stage 1814) half of the chalk taken out again: nearer, not met yet
-	must(*ui, R"({"do": "tip", "from": "water", "to": "sand", "species": "calcium_carbonate", "g": 0.5})");
-	must(*ui, R"({"do": "wait", "seconds": 1})");
-	frames(*ui, 60);
-	const std::string after = element(*ui, "goals:salt_in")->value;
+	// (Stage 1814) half as much chalk in it: nearer, not met either (the bench has no filter to take it out of the water by)
+	std::unique_ptr<lab::Ui> less = lab::Ui::open(pupil::read("native/tests/data/two_cups_two_goals.json"), why);
+	REQUIRE_MESSAGE(less != nullptr, why);
+	must(*less, tipping("salt", "water", "sodium_chloride"));
+	must(*less, R"({"do": "tip", "from": "chalk", "to": "water", "species": "calcium_carbonate", "g": 0.5})");
+	must(*less, R"({"do": "wait", "seconds": 5})");
+	frames(*less, 60);
+	const std::string after = element(*less, "goals:salt_in")->value;
 	CHECK_MESSAGE(after != "met", after);
 	CHECK_MESSAGE(std::atoi(after.c_str()) > std::atoi(row.c_str()), row << ", then " << after);
 }
