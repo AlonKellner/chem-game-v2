@@ -3,17 +3,14 @@
 ## Unreleased (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
 
 - `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
-  2.2x. Every puzzle but "Carry it safely" is laid out now.
+  2.2x. Every puzzle is laid out now but "Carry it safely", and two kept a little wider for their labels.
 
 ## Unreleased (2027-01-01, Stage 1833; twenty-one more puzzles laid out in shelves)
 
-- `docs/TDD_1833_SHELVES_BATCH_4.md`. Twenty-one puzzles stand in the smallest rectangle, in the order they stood; the five widest, the
-  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Fourteen are left.
+## Unreleased (2027-01-01, Stage 1833; nineteen more puzzles laid out in shelves)
 
-## Unreleased (2027-01-01, Stage 1828; two tests green again)
-
-- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the ice bath, so the acid jug's labels stay at
-  the jug with the Supplies open. The reaction log's test holds a puzzle that keeps only what forms.
+- `docs/TDD_1833_SHELVES_BATCH_4.md`. Nineteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the
+  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Sixteen are left.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
@@ -296,6 +293,19 @@
 
 - `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before
   it has been reached; acid first does no harm. Any bench's goal may say `"after"`.
+
+## 0.1832.0 (2027-01-01, Stage 1832; onebars A: what a call asks of the bar is a value of the call)
+
+- `docs/TDD_1832_ONEBARS_A.md`. `paint_bar` takes a `BarOpts` (hides the mL, tagged, faint) in place of three member flags; the bar's two frame colours stand together; the hover bar stands at the vessel seen, on its way back too; the carry test holds that the vessel moved. Nothing else moves: no record changes.
+
+## 0.1831.5 (2027-01-01, Stage 1830; a press on the pair of bars still drawn as it goes)
+
+- `docs/TDD_1830_THE_GOING_PAIR_TAKES_A_PRESS.md`. A press on the last pair of pour bars while it is still drawn as it goes (about 20 frames after a let-go) pours to the height pressed, never the whole vessel (Fl-3). With no pair drawn it is a first press.
+
+## 0.1831.4 (2027-01-01, Stage 1828; two tests green again)
+
+- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the ice bath, so the acid jug's labels stay at
+  the jug with the Supplies open. The reaction log's test holds a puzzle that keeps only what forms.
 
 ## 0.1831.3 (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
 

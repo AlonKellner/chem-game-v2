@@ -93,11 +93,11 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 	const std::set<std::string> crowded = {
 		"acid_or_water", "ammonia_keeps_copper", "base_leaves", "bead_hangs", "blue_from_red",
 		"blue_into_brown", "blue_no_acid", "blue_no_base", "blue_out", "both_alone",
-		"chalk_off_rust", "chalk_with_acid", "clean_chalk", "copper_from_blue", "copper_from_dust", "copper_round", "count_the_acid",
+		"chalk_off_rust", "clean_chalk", "copper_from_blue", "copper_from_dust", "copper_round", "count_the_acid",
 		"everything_back", "four_clear_cups", "full_or_not", "green",
 		"heavier_for_size", "heavier_water", "hold_salt", "hot_without_fire", "make_solids", "not_that_one",
 		"nothing_takes", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved",
-		"pour_apart", "pure_water", "rust_clean", "salt_fire", "salt_from_two",
+		"pour_apart", "pure_water", "rust_clean", "salt_fire",
 		"saltpetre_from_two", "same_room", "same_weight", "small_jug", "spend_the_acid", "ten_thousand_times",
 		"ten_times", "three_metals", "too_much", "two_dyes", "two_in_one", "two_small_cups",
 		"wait_pour", "water_three_ways", "weak_base", "white_vanishes", "who_goes_first" };

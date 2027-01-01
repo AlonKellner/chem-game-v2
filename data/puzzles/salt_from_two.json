@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				10,
+				6,
 				22
 			],
 			"label": "hydrochloric acid",
@@ -38,7 +38,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				14,
+				13,
 				22
 			],
 			"label": "caustic soda",
@@ -59,7 +59,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				18,
+				19,
 				23
 			],
 			"label": "crumbs of chalk",
@@ -78,7 +78,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				21,
+				24,
 				22
 			],
 			"label": "dish"
@@ -89,7 +89,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				25,
+				28,
 				26
 			]
 		}

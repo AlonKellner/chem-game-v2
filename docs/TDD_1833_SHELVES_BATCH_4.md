@@ -1,13 +1,13 @@
-# Stage 1833: twenty-one more puzzles laid out in shelves (the user's play note 5, 2026-12-27; fourth batch)
+# Stage 1833: nineteen more puzzles laid out in shelves (the user's play note 5, 2026-12-27; fourth batch)
 
 **Why:** note 5 (`docs/TDD_1725_PUZZLES_BY_SHELVES.md`, and the batches of Stages 1727 and 1729): every puzzle's vessels in the smallest rectangle.
-Positions only (`tools/relayout.py`); no thing, amount, word, goal or limit changes. The fit check's `UNMOVED` list loses twenty-one names
-(14 left), and each of them gains a floor for its opening zoom and the check that its labels stand clear.
+Positions only (`tools/relayout.py`); no thing, amount, word, goal or limit changes. The fit check's `UNMOVED` list loses nineteen names
+(16 left), and each of the table's twenty-one benches gains a floor for its opening zoom and the check that its labels stand clear.
 
 | puzzle | before (squares, ratio to the least) | after | opened at | opens at |
 |---|---|---|---|---|
-| Acid for the chalk (`chalk_with_acid`) | 26 x 6, 5.39 | 12 x 6, 1.15 | 3.2x | 4.0x |
-| Salt from two that bite (`salt_from_two`) | 29 x 7, 2.60 | 18 x 7, 1.00 | 2.9x | 4.0x |
+| Acid for the chalk (`chalk_with_acid`), still listed | 26 x 6, 5.39 | 17 x 6, 2.30 | 3.2x | 4.0x |
+| Salt from two that bite (`salt_from_two`), still listed | 29 x 7, 2.60 | 25 x 7, 1.93 | 2.9x | 3.4x |
 | Heat when they meet (`hot_without_fire`) | 21 x 7, 2.58 | 14 x 7, 1.15 | 4.0x | 4.0x |
 | Too much salt (`too_much_salt`) | 18 x 6, 2.58 | 12 x 6, 1.15 | 4.0x | 4.0x |
 | Green (`green`) | 32 x 8, 2.32 | 22 x 8, 1.10 | 2.6x | 3.8x |
@@ -35,9 +35,12 @@ squares between for the plates. In "A little tells all" the two rectangles stand
 **Owed from Stage 1828, done here:** `test_secret_log.cpp` names the puzzles that keep only what forms (`four_salts`). A wholly secret puzzle
 that turned to that would fail there, and not take the milder branch.
 
-**The labels (`test_labelwords_1815.cpp`).** At the opening view no label of the twenty-one is cut; the second dye's, cut on main, is whole now, and leaves
-the list. Zoomed right out ("whole"), "Acid, water or base" and "Blue, yellow, blue" leave the list of crowded benches, and "Acid for the chalk" and "Salt from two
-that bite" join it: no spacing within the limit keeps theirs whole at that zoom (four tried for each).
+**The labels (`test_labelwords_1815.cpp`).** No label that main shows whole is cut, at the opening view or zoomed right out ("whole"). The second dye's, cut at
+main's opening view, is whole now; "Acid, water or base" and "Blue, yellow, blue" leave the list of benches cut at the whole view. "Acid for the chalk" and "Salt
+from two that bite" stop short of the limit for it: of a dozen and a half layouts tried, none within 1.2 keeps their labels whole. The first has its empty cup between
+two plates and opens as close as a bench can (4x) all the same; the second opens at 3.4x. Both stay in `UNMOVED`.
+
+"A little tells all": its two solutions set the cups down by squares, and follow the rectangles to their new ones (`puzzle_solutions.json`).
 
 **Left out, named:** carry_safely (its distance is its mechanics, Stage 1727) and the thirteen benches with a funnel over a flask or a bath, whose
 rectangle is their stack's height: first_crystal, both_alone, red_out_of_black, clean_chalk, copper_from_blue, rust_clean, not_that_one, base_leaves,
