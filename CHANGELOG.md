@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1845.2 (2027-01-01, Stage 1843; six more puzzles say when a mistake has lost them)
+
+- `docs/TDD_1843_MISTAKE_HINTS_B.md`. The red burnt black, the iron spent alone, the soda in all of the water, the flakes gone black, both portions
+  in the acid, two bases or two acids in one cup: each is said as it is past mending, with the next question.
+
 ## 0.1845.1 (2027-01-01, Stage 1844; held over the sink it pours)
 
 - `docs/TDD_1844_SINK_IN_HAND.md`. A vessel in the hand, held with the button over a tap's sink, pours into it, by the pour's

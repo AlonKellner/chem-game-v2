@@ -193,5 +193,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "soda_in_all",
+			"name": "the soda went into too much of the blue water",
+			"hint": "Its sodium stays in the water it went into: how much of the blue water does the soda have to touch?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 5e-05
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0052
+				}
+			]
+		}
 	]
 }
