@@ -1384,7 +1384,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		if (!bar_tagged && n.y != ty) {
 			edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the mL column, on its left: never over its numbers; Stage 1798: the pour bars keep their words, the hover bar's are tags)
 		}
-		if (bar_tagged && n.y != ty) {
+		if (bar_tagged) { // (the target line's own words too: a tag, none out on the left)
 			const float tw = std::min(bw - 4.0f, static_cast<float>(lab::typeset::width(n.says, 12.0f, lab::typeset::Face::Bold)) + 8.0f);
 			const Rect box{ left + 2.0f, n.y - 10.0f, tw, 20.0f }; // (in the mL column, over the liquid: as wide as its widest tag)
 			inset_box(box);
