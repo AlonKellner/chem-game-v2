@@ -17,7 +17,7 @@
    "wall": "glass",
    "wall_g": 80,
    "at": [
-    20,
+    22,
     22
    ],
    "label": "water",
@@ -65,7 +65,7 @@
    "wall": "glass",
    "wall_g": 80,
    "at": [
-    32,
+    30,
     22
    ],
    "label": "ice, 0 °C",
@@ -89,7 +89,7 @@
    "celsius": 1927,
    "conductance": 0.25,
    "at": [
-    14,
+    18,
     26
    ]
   }
