@@ -84,9 +84,9 @@ TEST_CASE("puzzle 2a: the bench puts out four pieces of gear, none worn, three m
 	}
 	CHECK(element(*ui, "item:spot_a")->label == "mark A");
 	CHECK(element(*ui, "item:spot_c")->label == "mark C");
-	CHECK(ui->lab().view().goals.size() == 4);
+	CHECK(ui->lab().view().goals.size() == 5); // (Stage 1799: and "bars kept full", met while the bars are whole)
 	for (const lab::Goal &g : ui->lab().view().goals) {
-		CHECK_FALSE(g.met);
+		CHECK(g.met == (g.id == "bars_full"));
 	}
 }
 
@@ -113,7 +113,7 @@ TEST_CASE("puzzle 2a: at a person's pace: gloves put on by the pill, each beaker
 		walk(*ui, px, py, ix, iy);
 		click(*ui, ix, iy); // picked up
 		walk(*ui, px, py, mx, my, 50);
-		click(*ui, mx, my); // put down on the tape
+		click(*ui, mx, my); // put down in the rectangle
 		ui->frame(1.0 / 60.0);
 		CHECK_MESSAGE(element(*ui, std::string("item:") + t.mark)->value == std::string("on it: ") + t.item, t.item);
 	}
@@ -176,7 +176,7 @@ TEST_CASE("puzzle 2a: bare-handed, heat reaches the hands however quickly the ho
 			ui->frame(1.0 / 60.0);
 		}
 		const auto goals = ui->lab().view().goals;
-		const auto hot = std::find_if(goals.begin(), goals.end(), [](const lab::Goal &g) { return g.id == "hot_on_c"; });
+		const auto hot = std::find_if(goals.begin(), goals.end(), [](const lab::Goal &g) { return g.id == "bars_full"; }); // (Stage 1799: the bars are the last goal's)
 		REQUIRE(hot != goals.end());
 		const std::string hands = element(*ui, "safety:hands")->value;
 		// std::string, not a ternary of two literals: that is a `const char *` either way, and doctest streams it as the
@@ -278,7 +278,7 @@ TEST_CASE("puzzle 2a: undo does not take back what reached the hands, so the lab
 	double worst = -2.0;
 	for (const lab::Goal &g : after.goals) { // (Stage 1713: by id, the front goal is the gear's now)
 		for (const lab::GoalTerm &t : g.terms) {
-			worst = g.id == "hot_on_c" && t.quantity.what == "hands" ? t.worst : worst;
+			worst = g.id == "bars_full" && t.quantity.what == "hands" ? t.worst : worst; // (Stage 1799: the bars are the last goal's)
 		}
 	}
 	REQUIRE_MESSAGE(worst >= 0.0, "the hot beaker's goal read no hands term");
@@ -423,7 +423,7 @@ TEST_CASE("puzzle 2a: a bench saved after a burn and loaded with its bar whole a
 	CHECK_MESSAGE(lost_goals(*again) > 0, "loaded with the bar healed, the goal forgot the burn: worst was not kept");
 	bool any_met = false;
 	for (const lab::Goal &g : again->view().goals) {
-		any_met = any_met || g.met;
+		any_met = any_met || (g.met && g.id == "bars_full"); // (Stage 1799: the bars' goal; the beakers' goals hold only where they stand)
 	}
 	CHECK_FALSE_MESSAGE(any_met, "a goal is met on the loaded bench: the save let waiting undo the burn");
 	// and it still says why, from the loaded bench's own reckoning
@@ -962,7 +962,7 @@ TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case 
 // closed, and no test ever opened Storage). A lost goal's slot says "lost", not "open" or "not met", and the corner
 // card saying why fades away with the strip as Storage comes over it.
 TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the corner card fades away (Stage 1644)") {
-	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("native/tests/data/carry_safely_main_1799.json"));
 	std::string why;
 	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(puzzle.dump(), why);
 	REQUIRE_MESSAGE(shown_ui != nullptr, why);
@@ -1209,11 +1209,13 @@ std::string readable(lab::Ui &ui) {
 TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722)") {
 	auto ui = opened();
 	const std::string all = readable(*ui);
-	const size_t gear = all.find("gloves, coat, goggles on"), beaker = gear == std::string::npos ? gear : all.find("| empty beaker on A, bars full", gear); // (Stage 1722: the row's label; Stage 1772: the bench's own label of it is drawn first, so the row's is the one after the gear's)
+	const size_t gear = all.find("gloves, coat, goggles on"), beaker = gear == std::string::npos ? gear : all.find("| empty beaker on A", gear); // (Stage 1722: the row's label; Stage 1772: the bench's own label of it is drawn first, so the row's is the one after the gear's)
 	REQUIRE(gear != std::string::npos);
 	REQUIRE(beaker != std::string::npos);
 	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
-	CHECK_MESSAGE(all.find("gloves, coat, goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a row besides the old bar");
+	// (Stage 1799: the look is MEANT to change: the gear goal's plate stands under the bars' panel, pointing at them, besides its row: twice, not three times)
+	const size_t again = all.find("gloves, coat, goggles on", gear + 1);
+	CHECK_MESSAGE((again == std::string::npos || all.find("gloves, coat, goggles on", again + 1) == std::string::npos), "the gear goal is drawn three times: a row and the plate under the panel, no more");
 	REQUIRE(element(*ui, "goals:gear_on"));
 	CHECK(element(*ui, "goals:gear_on")->value != "0 %"); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
 	CHECK(all.find("gloves, coat and goggles on") == std::string::npos); // (the old pill's full name is not drawn)
@@ -1233,14 +1235,14 @@ TEST_CASE("puzzle 2a: lifting the acid bare-handed says what is missing on the s
 	bool whole = false;
 	for (int f = 0; f < 90 && !whole; ++f) {
 		ui->frame(1.0 / 60.0);
-		whole = readable(*ui).find("You lifted \"hydrochloric acid, 1 M\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
+		whole = readable(*ui).find("You lifted \"acid, dangerous\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
 	}
 	CHECK_MESSAGE(whole, "the lift's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
 	walk(*ui, px, py, mx, my, 50);
 	click(*ui, mx, my);
 	for (int f = 0; f < 600; ++f) { // the first line eases out, the put-down's eases in after it
 		ui->frame(1.0 / 60.0);
-		if (readable(*ui).find("While you carried \"hydrochloric acid, 1 M\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
+		if (readable(*ui).find("While you carried \"acid, dangerous\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
 			return;
 		}
 	}
@@ -1318,7 +1320,7 @@ TEST_CASE("puzzle 2a: two goals of the person stand, each judged alone, and one 
 	for (const lab::Goal &g : v.goals) {
 		person += g.slot <= 0 && g.item.empty() ? 1 : 0;
 	}
-	CHECK(person == 3);
+	CHECK(person == 4); // (Stage 1799: the gear's, the bars', and these two)
 	const auto ringed = [&](const char *piece) {
 		float x = 0.0f, y = 0.0f;
 		REQUIRE(ui->locate(std::string("gear:") + piece, x, y));
@@ -1420,4 +1422,63 @@ TEST_CASE("puzzle 2a: after a long frame the ring is still only a step up (Stage
 		}
 	}
 	CHECK_MESSAGE((alpha > 0 && alpha < 128), "one second-long frame left the ring at " << alpha << " (a step of it, not none, not whole)");
+}
+
+namespace {
+
+// (Stage 1799) the colour the dashes of the rectangle drawn at a mark are painted in, as drawn: the dashed lines (3 px wide) inside
+// the mark's own square; 0 where none is drawn
+uint32_t dashes_of(lab::Ui &ui, const std::string &mark) {
+	float mx = 0.0f, my = 0.0f;
+	if (!ui.locate("item:" + mark, mx, my)) {
+		return 0;
+	}
+	const lab::DrawList &d = ui.draw();
+	for (size_t k = static_cast<size_t>(std::max(d.above, 0)); k < d.commands.size(); ++k) { // (over the optical pass: under it the colours are lit, and came out grey)
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Line && c.width >= 2.0f && c.width <= 4.5f && std::min(c.x, c.w) <= mx + 200.0f && std::max(c.x, c.w) >= mx - 200.0f && std::min(c.y, c.h) <= my + 200.0f && std::max(c.y, c.h) >= my - 200.0f) {
+			return c.color;
+		}
+	}
+	return 0;
+}
+
+// red, green, blue of 0xRRGGBBAA, and how far it is from grey (the fallback's)
+int chroma(uint32_t c) {
+	const int r = static_cast<int>(c >> 24) & 0xff, g = static_cast<int>(c >> 16) & 0xff, b = static_cast<int>(c >> 8) & 0xff;
+	return std::max({ r, g, b }) - std::min({ r, g, b });
+}
+
+} // namespace
+
+// (Stage 1799, the user 2026-12-31: "the goal colour, blue open, green completed"; Judge 2027-01-01: the dashes came out grey) the
+// rectangles A, B, C are drawn in their goal's colour: blue while it is open, green once the beaker stands whole inside A, blue
+// again when it is lifted off; never the grey of a rectangle with no goal
+TEST_CASE("puzzle 2a: the dashes of A, B and C are blue while their goal is open, green when it is met (Stage 1799)") {
+	auto ui = opened();
+	ui->frame(1.0 / 60.0);
+	for (const char *m : { "spot_a", "spot_b", "spot_c" }) {
+		const uint32_t c = dashes_of(*ui, m);
+		INFO(m << " dashes " << std::hex << c);
+		REQUIRE(c != 0);
+		CHECK(chroma(c) > 60); // a grey (fallback) has none: this fails it
+		CHECK((((c >> 8) & 0xff) > ((c >> 24) & 0xff) && ((c >> 8) & 0xff) > ((c >> 16) & 0xff) - 40)); // blue leads red
+	}
+	const uint32_t open = dashes_of(*ui, "spot_a");
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:empty", ix, iy));
+	REQUIRE(ui->locate("item:spot_a", mx, my));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy);
+	click(*ui, mx, my);
+	for (int f = 0; f < 400; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const uint32_t done = dashes_of(*ui, "spot_a");
+	INFO("after: " << std::hex << done);
+	CHECK(chroma(done) > 60);
+	CHECK((((done >> 16) & 0xff) > ((done >> 8) & 0xff) && ((done >> 16) & 0xff) > ((done >> 24) & 0xff))); // green leads
+	CHECK(done != open);
+	// the self-test: a grey fails the chroma check
+	CHECK(chroma(0x8a8a8affu) <= 60);
 }

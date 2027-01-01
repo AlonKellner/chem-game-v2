@@ -17,14 +17,14 @@
 		{
 			"id": "water_takes",
 			"title": "What water takes, and what it leaves",
-			"summary": "Water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.",
-			"explain": "Water pulls apart a salt's crystal into its ions and holds them among its molecules, until it holds as much as it can. Each solid has its own limit, and two solids in one cup each use only their own room, so both can go at once when neither is past its limit. Pulling a crystal apart can take heat from the water: saltpetre cools it as it goes in. Chalk does not dissolve in water; acid changes it into calcium chloride, which water does take, and the change gives off carbon dioxide, the bubbles. Sand is quartz, a single giant network of silicon and oxygen: neither water nor the bench's acid can take it apart."
+			"summary": "Water takes salt and saltpetre, together if it must. Acid takes chalk by changing it.",
+			"explain": "Water pulls apart a salt's crystal into its ions and holds them among its molecules, until it holds as much as it can. Each solid has its own limit, and two solids in one cup each use only their own room, so both can go at once when neither is past its limit. Pulling a crystal apart can take heat from the water: saltpetre cools it as it goes in. Chalk does not dissolve in water; acid changes it into calcium chloride, which water does take, and the change gives off carbon dioxide, the bubbles."
 		},
 		{
 			"id": "wait",
 			"title": "Wait, or stop it on the paper",
-			"summary": "What sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want.",
-			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt."
+			"summary": "What sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want. Sand goes into nothing.",
+			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt. Sand is quartz, a single giant network of silicon and oxygen: neither water nor the bench's acid can take it apart."
 		},
 		{
 			"id": "full",
@@ -122,17 +122,17 @@
 			"id": "carry_safely",
 			"title": "Carry it safely",
 			"number": "2a",
-			"summary": "Put each beaker on its marked place, with your gear on: no bar may fall on the way.",
+			"summary": "Put each beaker in its rectangle, with your gear on: no bar may fall on the way.",
 			"kind": "I",
 			"section": "safety",
 			"bench": "puzzles/carry_safely.json",
 			"tutorial": null,
 			"hints": [
-				"First, put on your gloves, coat and goggles: the goal lists them, and each icon it asks is ringed until it is on. Then pick up a beaker, carry it over the yellow mark it belongs on, and put it down. The goals name the marks: A, B and C.",
+				"First, put on your gloves, coat and goggles: the goal lists them, and each icon it asks is ringed until it is on. Then pick up a beaker, carry it into the dashed rectangle it belongs in, and put it down whole inside. The rectangles are named A, B and C, and the goals and the beakers' labels say which goes where.",
 				"One of the beakers is hot, and the rule of this bench is that nothing reaches you. Each part of you has its guard among the four small gear icons at the top of the screen, left of the clock, each beside its bar: goggles for the eyes, the lab coat for the body, gloves for the hands, the gas mask for the lungs. The hot beaker reaches the hands. The acid here is corrosive (pH 2 or below): this bench asks for gloves, the coat and goggles on you for the whole carry, put on before you lift it. The mask is for foul air, and there is none here. Gear put on after you lift it does not count for that carry, but carrying it again with the gear on does.",
-				"Every goal here reads all four of your bars at the lowest each has been since the bench opened: once any bar has fallen, the three beaker goals are lost, and a lost goal does not come back when the bar heals (open the puzzle again to try again). So put on goggles, the coat and gloves first, then carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
+				"The last goal, \"bars kept full\", reads all four of your bars at the lowest each has been since the bench opened: once any bar has fallen, the goal \"bars kept full\" is lost, and a lost goal does not come back when the bar heals (open the puzzle again to try again). So put on goggles, the coat and gloves first, then carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
 			],
-			"explain": "First: put on your gloves, coat and goggles (the first goal; each icon it asks is ringed until it is on). Then: pick up each beaker and put it down on its mark. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: the gear on, each beaker on its mark, and no bar lowered: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. A goal reads each bar at its lowest since the bench opened, so a bar that fell loses the goals for good, even healed. The gear is what guards the bars: put it on before you carry what can hurt you. The acid's goal also reads which pieces you wore while you carried it, and if any piece was missing, the notice when you put it down names those worn and those not worn."
+			"explain": "First: put on your gloves, coat and goggles (the first goal; each icon it asks is ringed until it is on). Then: pick up each beaker and put it down whole inside its rectangle. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: the gear on, each beaker in its rectangle, and no bar lowered: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. A goal reads each bar at its lowest since the bench opened, so a bar that fell loses the goal \"bars kept full\" for good, even healed. The gear is what guards the bars: put it on before you carry what can hurt you. The acid's goal also reads which pieces you wore while you carried it, and if any piece was missing, the notice when you put it down names those worn and those not worn."
 		},
 		{
 			"id": "pour_apart",
@@ -199,22 +199,6 @@
 			"explain": "First: stirring only makes the cup milky, and acid poured into the full cup pushes about 10 g of water over the rim. Then: acid in B first keeps every drop, but it is acid water. Solved: pour only the water layer off into B (the right-hand bar's line above the chalk), leaving the chalk where it lies, and pour the acid onto it. It fizzes and is gone, and B holds about 70 mL of clean water. A full cup has no room, and acid does not just take chalk in: it changes it."
 		},
 		{
-			"id": "nothing_takes",
-			"title": "What nothing takes",
-			"number": 5,
-			"summary": "Dissolve everything that will dissolve, and hand in what will not.",
-			"kind": "I",
-			"section": "water_takes",
-			"bench": "puzzles/nothing_takes.json",
-			"tutorial": null,
-			"hints": [
-				"Try each solid in each liquid, a pinch of 0.02 g at a time, and keep what you try from spoiling a cup: a larger lot of salt dissolved in the wrong liquid cannot be taken back. What does each one do?",
-				"The chalk does nothing in water, but in acid it fizzes. One of the three does nothing anywhere. The salt dissolves in the acid as well as in the water, but each liquid is to hold only its own solid.",
-				"Salt into the water, chalk into the acid, and hand in all of the sand on its goal's slot in Storage: it dissolves in neither. The acid is kept for the chalk and the water for the salt."
-			],
-			"explain": "First: so far everything has gone into something, so the sand goes into water: nothing. Into acid: nothing, not even a bubble. Solved: the salt into the water, the chalk into the acid (it fizzes and goes), each liquid holding only its own solid (the salt would dissolve in the acid too, but then the acid is not the chalk's alone), and all of the sand handed in, dry, on its goal's slot in Storage. Some solids go into nothing on the bench; sand is one."
-		},
-		{
 			"id": "wait_pour",
 			"title": "Wait before you pour",
 			"number": 6,
@@ -277,6 +261,22 @@
 				"Pour 15 mL of water into the dish and pour it off into the waste beaker. Do this five times, until the jug is empty. If the water is spent, start again (reset)."
 			],
 			"explain": "First: all the water at once. It runs over the brim, and 4 % of the salt stays. Then: the wet sand keeps its last 7 mL, and they will not pour; but they can be swapped for cleaner water. Solved: 15 mL in, pour off, five times. Each rinse leaves a third of the salt: 32 %, 11 %, 4 %, 1.3 %, 0.4 %. Many small rinses do what one big one cannot."
+		},
+		{
+			"id": "nothing_takes",
+			"title": "What nothing takes",
+			"number": 5,
+			"summary": "Bring all of the sand together, clean.",
+			"kind": "I",
+			"section": "wait",
+			"bench": "puzzles/nothing_takes.json",
+			"tutorial": null,
+			"hints": [
+				"Pour a little water into each cup and stir. What goes, and what stays? Then ask the same of the acid.",
+				"Each cup is two solids: find the liquid that takes the sand's partner. One cup does not hold enough sand for the goal, so you need the sand of both.",
+				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask, pour both cups onto the one paper, tip over any sand left behind, and then rinse the sand with clean water: wet sand keeps some of the last liquid, with the acid and the salt in it. An acid rinse only leaves more acid."
+			],
+			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper, and clean water after them. Wet sand keeps some of the liquid it lay in, with the salt and the acid that are in it; only water can take their place. That is why acid alone is not enough, though it would take the salt too. The sand of both cups lies there together. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wrong_kept",

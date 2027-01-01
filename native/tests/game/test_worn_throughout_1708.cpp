@@ -135,7 +135,7 @@ TEST_CASE("worn_throughout: each piece left out once fails (Stage 1708)") {
 TEST_CASE("worn_throughout: bare hands fail; the gear put on after the lift does not count for that hold, a later hold with it does (Stage 1708)") {
 	auto l = opened();
 	ok(*l, R"({"do": "lift", "item": "acid"})");
-	CHECK(said(*l, "You lifted \"hydrochloric acid, 1 M\" without: gloves, goggles, lab coat")); // at the lift, once, nothing refused
+	CHECK(said(*l, "You lifted \"acid, dangerous\" without: gloves, goggles, lab coat")); // at the lift, once, nothing refused
 	run(*l, 2.0);
 	wear(*l, { "gloves", "lab_coat", "goggles" }); // too late for this hold
 	run(*l, 4.0);
@@ -194,7 +194,7 @@ TEST_CASE("worn_throughout: the hot water asks the gloves alone (Stage 1708)") {
 	auto l = opened();
 	ok(*l, R"({"do": "lift", "item": "hot"})");
 	run(*l, 2.0);
-	CHECK(said(*l, "You lifted \"hot water\" without: gloves"));
+	CHECK(said(*l, "You lifted \"very hot water\" without: gloves"));
 	ok(*l, R"({"do": "set_down", "item": "hot"})");
 	CHECK(worn_through(*l, "hot", "gloves") == 0.0);
 	CHECK(worn_through(*l, "hot", "goggles") == 1.0); // not asked of the hot water: the hold is clear of it
@@ -253,4 +253,47 @@ TEST_CASE("worn_throughout: a bench that offers no gear asks nothing of any hold
 	ok(*l, R"({"do": "lift", "item": "cup"})");
 	run(*l, 2.0);
 	CHECK_FALSE(said(*l, "You lifted"));
+}
+
+// (Stage 1799, Judge's point 1) WHY THE ACID'S GOAL STANDS OPEN: the acid is on B, and only the gear's term is short. The goal says so
+// (open_says), not lost and not met; the bars' own goal is never made to say lost for it; carried again with the gear on it is met
+TEST_CASE("the acid goal says why it stands open while it stands on B without the goggles (Stage 1799)") {
+	const auto open_says = [](const lab::Lab &l, const std::string &goal) {
+		for (const lab::Goal &g : l.view().goals) {
+			if (g.id == goal) {
+				return g.open_says;
+			}
+		}
+		return std::string("no such goal");
+	};
+	const auto lost = [](const lab::Lab &l, const std::string &goal) {
+		for (const lab::Goal &g : l.view().goals) {
+			if (g.id == goal) {
+				return g.lost;
+			}
+		}
+		return true;
+	};
+	std::unique_ptr<lab::Lab> l = opened();
+	CHECK(open_says(*l, "acid_on_b").empty()); // at the start: nothing carried
+	wear(*l, { "gloves", "lab_coat" });
+	carry_acid(*l);
+	CHECK_FALSE(met(*l, "acid_on_b"));
+	CHECK(open_says(*l, "acid_on_b") == "The acid was carried without goggles. Put them on and carry it again.");
+	CHECK_FALSE(lost(*l, "acid_on_b"));
+	CHECK_FALSE(lost(*l, "bars_full")); // every bar is full: that goal does not say lost
+	CHECK(open_says(*l, "empty_on_a").empty());
+	wear(*l, { "goggles" });
+	run(*l, 1.0);
+	CHECK_FALSE(met(*l, "acid_on_b")); // the gear now does not undo the carry
+	CHECK_FALSE(open_says(*l, "acid_on_b").empty());
+	// carried again with the gear on: to A's square and back to B's
+	ok(*l, R"({"do": "lift", "item": "acid"})");
+	run(*l, 6.0);
+	ok(*l, R"({"do": "move", "items": ["acid"], "by": [-22, 0]})");
+	ok(*l, R"({"do": "move", "items": ["acid"], "by": [22, 0]})");
+	ok(*l, R"({"do": "set_down", "item": "acid"})");
+	run(*l, 3.0);
+	CHECK(met(*l, "acid_on_b"));
+	CHECK(open_says(*l, "acid_on_b").empty());
 }

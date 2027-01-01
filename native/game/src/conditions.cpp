@@ -280,6 +280,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			return std::nullopt;
 		}
 		const bool stands = thing->place == "bench" && thing->col >= 0 && thing->row >= 0 && !thing->in_hand;
+		if (mark->w > 1 || mark->h > 1) { // (Stage 1799) a mark of a rectangle: the thing stands whole inside it
+			return stands && thing->col >= mark->col && thing->row >= mark->row && thing->col + thing->w <= mark->col + mark->w && thing->row + thing->h <= mark->row + mark->h ? 1.0 : 0.0;
+		}
 		return stands && stands_on_square(thing->col, thing->row, thing->w, thing->h, mark->col, mark->row) ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5): 1 while it is met
