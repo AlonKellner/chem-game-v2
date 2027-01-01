@@ -4712,7 +4712,7 @@ struct Ui::Impl {
 	std::optional<int> goal_share(const Goal &g) const;
 	int goal_part(const Goal &g) const; // (Stage 1814) the term its row's under line tells: the one furthest from met; -1 none
 	std::string part_words(const Goal &g, const GoalTerm &t) const; // ": what is there now, what is asked"
-	float goal_rows_h(std::size_t from, std::size_t to) const; // the height of these rows, their under lines with them
+	float goal_rows_h(std::size_t first, std::size_t end) const; // the height of these rows, their under lines with them
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
 	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);

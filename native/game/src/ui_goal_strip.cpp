@@ -92,12 +92,12 @@ auto Ui::Impl::goal_strip_x() const -> float {
 	return x;
 }
 
-auto Ui::Impl::goal_rows_h(std::size_t from, std::size_t to) const -> float {
-	float h = 0.0f;
-	for (std::size_t k = from; k < to; ++k) {
-		h += GOAL_CHIP_H + GOAL_ROW_GAP + (k < goal_chips.size() ? goal_chips[k].part_room * GOAL_PART_H : 0.0f);
+auto Ui::Impl::goal_rows_h(std::size_t first, std::size_t end) const -> float {
+	float sum = 0.0f;
+	for (std::size_t n = first; n < end; ++n) {
+		sum += GOAL_CHIP_H + GOAL_ROW_GAP + (n < goal_chips.size() ? goal_chips[n].part_room * GOAL_PART_H : 0.0f);
 	}
-	return h;
+	return sum;
 }
 
 auto Ui::Impl::goal_chip_rect(std::size_t k) const -> Rect {

@@ -1,4 +1,5 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab_impl.hpp"
 #include "lab/conditions.hpp"
