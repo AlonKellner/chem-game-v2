@@ -283,6 +283,27 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1810.2 (2026-12-31, Stage 1754; a hand's pour is one smooth bell, 1.5 s, never beyond the line)
+
+- `docs/TDD_1754_THE_POURS_BELL.md`. A hand's pour takes 1.5 s of the lab's clock after the 0.5 s aim, whatever the vessel holds (the user, 2026-12-30:
+  "Yes to way 2 for pouring, at 1.5 seconds"), as one smooth bell (`lab/pour_plan.hpp`) where the plan's flow wins over the lip's law by a factor k
+  (greatest, a full pour: cylinder 14.2, tube 10.8, conical flask 3.5; a half and a tenth within the law). The hand tells the lab the line (`keep`): a step
+  moves no more than is above it and what a drop in the making is owed counts as gone, so no pour goes beyond the line (0.008 to 0.072 mL short, in
+  every vessel). `HAND_POUR_PACE` is out. Ledger row Fl-4 (puzzle 4 chalk) is held for hands resting 0 to 30 frames at the bar's foot.
+  **Powders still pour the old way:** a vessel with any undissolved solid in it (a powder, a bed under water) is poured by hand as on main, whole
+  (its bell, 2x clock, line and bed handling); the 1.5 s plan is for liquids alone, until the solids stage (2027-01-03 or later).
+
+## 0.1810.1 (2027-01-01, Stage 1809; a secret bench's pour and fill bars write no mL of what it keeps)
+
+- `docs/TDD_1809_SECRET_AIM.md`. `paint_bar` decides by its own item whether mL are written (Stage 1776 left the aim's bars out); the target's "after" and beds are hidden too where the pour's source keeps its volume.
+
+## 0.1810.0 (2027-01-01, Stage 1810; glass is set down as a hand sets it down)
+
+- `docs/TDD_1810_SET_DOWN_ONCE.md`. The user: placing a small beaker in a larger one "is a very jarring sound". It falls from 37 to 5.5 sone; a
+  beaker on the bench from 9.9 to 3.3, on a burner's stand from 24 to 5. A vessel's glass was weighed twice; a vessel standing still knocked as
+  if it too had been set down; the hand let go 1 cm up; glass touched glass too briefly. No placing is louder than 16 sone now.
+  Pours, drips, fizz and the burner sound as they did.
+
 ## 0.1806.1 (2027-01-01, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
 
 - Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar stands beside its own vessel, past its action icons, with no card, no leader

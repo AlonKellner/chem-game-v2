@@ -728,6 +728,9 @@ struct ItemView {
 	const chem::SpeciesTable *table = nullptr;
 };
 
+// (Stage 1810) what a vessel weighs as it is set down, g: its wall and what is in it, the wall once (its contents' rows list it too)
+double set_down_g(const ItemView &v);
+
 // (Stage 591, GAME_SPEC §18 WP2) what lies on a wall adds up: each deposit on its wet or dry wall has its mol at each of
 // its wall's knots, none under nought, summed to its mol (to a billionth), and none at a knot its own cell does not own
 // (its wet wall's under its split, its dry wall's over it). "" where it holds; else what fails
@@ -1226,12 +1229,18 @@ public:
 	// rate changes little from one frame to the next), so that it asks the vessel's law at a few tilts, not forty.
 	// (Stage 475) `ml_s` as what it holds stands: its liquid's, or its bed's as it runs alone, gaps and all (the
 	// solids' own volume over their packing).
-	double pour_tilt(const std::string &id, double ml_s, double near = -1.0) const;
+	double pour_tilt(const std::string &id, double ml_s, double near = -1.0, bool of_liquid = false) const; // (of_liquid: Stage 1754, a plan's flow, of the liquid itself as the bar reads it, not of its mixture)
 	// (Stage 174) The tilt at which what a vessel held over another first leaves over its lip, its liquid or its
 	// powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the pouring
 	// place ends. (Stage 207) To a 65,536th of the full tilt, on the side at which nothing leaves yet. 1 where nothing
 	// leaves at any tilt; under nought as pour_tilt's.
 	double pour_starts(const std::string &id) const;
+	// (Stage 1754, GAME_SPEC §13 A pour's plan) what a hand's pour ran by the plan's flow, and what of it past what the lip's law gave
+	// at the tilt it stood at (mL, from the pour's start; none: 0, 0)
+	struct PlanRan {
+		double ml = 0.0, past_law_ml = 0.0, law_ml_s = 0.0, owed_ml = 0.0; // law_ml_s: what the law gave at the last step's tilt; owed_ml: what a drop in the making is owed, still in the vessel
+	};
+	PlanRan pour_plan_ran(const std::string &id) const;
 	// An item from the inside (GAME_SPEC §13.6): its composition, its flows in
 	// the last step, its reactions and what limits each.
 	ItemDebug debug(const std::string &item) const;
