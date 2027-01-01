@@ -304,6 +304,10 @@
   sound is charged to the body that lost the energy for it (AU2). It found two: glass cracking sounded by more than its crack lets go, and
   a screw cap by a rubber stopper's blow. Both are softer now. Everything else sounds as it did.
 
+## Unreleased (2027-01-01, Stage 1826; a plate too wide for its place is set in lines before it is cut)
+
+- A vessel's plate that has no place at its own width is set in two to four lines (whole words) before any of its words are cut; each cut of a crowded plate takes its quarter off the plate's own width, not the room's. Of the ten plates cut at a puzzle's opening view, eight now read whole ("dye: yellow in acid, blue in base" of three puzzles, "caustic soda", "strong caustic soda", "strong hydrochloric acid", "quartz dish", "brown water with iron"); "second dye: red in acid, yellow in base" and water_three_ways' ice still are cut. At the room's whole view four puzzles' plates are no longer cut (filter_hot, first_crystal, pink_washed, salt_from_two). Nothing else moves.
+
 ## 0.1819.2 (2027-01-01, Stage 1812; shares on the second card, tags stay on a held vessel)
 
 - Each row of a layer's second card leads with its share of the layer's mass, largest first ("< 0.1 %" for traces, "? %" where the mass is kept, and then by name). A title rested on 0.5 s opens the list of every part with its share, as many as the screen has room for, then "N more not listed"; a compound pressed on it opens its page. A vessel in the hand keeps its readings and title, held to where it is seen (one function, `seen_now`, for tags, titles, labels and signs), taken by a drag or by a click. Own tests at a person's pace; docs/TDD_1812_PARTS_ON_THE_TITLE.md.
