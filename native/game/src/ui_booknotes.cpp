@@ -1334,7 +1334,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			paint_slot_card(i, Rect{ x, y, w, h });
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
-		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
+		const size_t most = static_cast<size_t>(std::max(0.0f, (w - left - 20.0f) / 7.4f)); // (Stage 1798: a bar alone is narrower than its margins: never a negative to size_t)
 		if (!bar_only) {
 			text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
 			bold(x + left, y + 64.0f, fit(big, most / 2), INK, 30);
