@@ -446,7 +446,10 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		std::string from_said, makes_said;
 		const std::string from_marked = names(takes, from_said), makes_marked = hides ? std::string() : names(makes, makes_said);
 		std::vector<typeset::Run> line = typeset::markup("from " + from_marked + "  \u00b7  makes " + (hides ? std::string("? to find out") : makes_marked), table, inks);
-		const std::vector<typeset::Run> equation = hides ? signs::equation_runs(r.equation, true, INK, table) : equation_runs(r.equation, INK, table);
+		std::vector<typeset::Run> equation = hides ? signs::equation_runs(r.equation, true, INK, table) : equation_runs(r.equation, INK, table);
+		if (!hides) { // (Stage 1846)
+			atoms::tint(equation, r.equation, table);
+		}
 		const std::vector<std::vector<typeset::Run>> eq_lines = typeset::wrap(equation, 15.0f, W - 24.0f), name_lines = typeset::wrap(line, 13.0f, W - 24.0f);
 		const std::string note = "heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench);
 		const float h = 10.0f + static_cast<float>(eq_lines.size()) * 22.0f + static_cast<float>(name_lines.size()) * 19.0f + 19.0f + 8.0f;
@@ -461,6 +464,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		float at = y + 6.0f;
 		for (const std::vector<typeset::Run> &l : eq_lines) {
 			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 22.0f }, {}, n, INK, 15.0f, l, layer };
+			part.seen = Rect{ x0, y, W, h };
 			k.parts.push_back(std::move(part));
 			at += 22.0f;
 		}
@@ -1166,7 +1170,9 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 			text_in(r.x, r.y + p.size, p.text, faded(p.color, a), p.size, p.index == 1 ? typeset::Face::Bold : typeset::Face::Regular);
 		}
 		break;
-	case PagePart::Runs: // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
+	case PagePart::Runs: { // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
+		const atoms::Glow row_glow = p.seen.w > 0.0f ? glow_of("page:reaction:" + std::to_string(p.index), // (Stage 1846) its row's box, moved as it is
+				Rect{ p.seen.x + r.x - p.r.x, p.seen.y + r.y - p.r.y, p.seen.w, p.seen.h }.has(name_px, name_py) && a >= 1.0f && !card_covers(name_px, name_py)) : atoms::Glow{};
 		for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
 			const typeset::Run &run = p.runs[q.run];
 			if (run.mark == typeset::Mark::Arrow) { // (Stage 1488) an equation's arrow, a drawn mark (§13.29)
@@ -1174,13 +1180,16 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 				line(m.x0, m.y, m.hx, m.y, faded(run.color, a), m.stroke);
 				polygon({ m.x1, m.y, m.hx, m.y - m.hh, m.hx, m.y + m.hh }, faded(run.color, a));
 			} else if (!run.text.empty()) {
-				text_in(q.x, q.y, run.text, faded(run.color, a), q.size, run.face);
+				typeset::Run shown = run;
+				shown.color = faded(run.color, a);
+				paint_run(shown, q, run.tints.empty() ? atoms::Glow{} : row_glow);
 			}
 			if (!run.hover.empty() && a >= 1.0f) {
 				name_spots.push_back(NameSpot{ run.hover, hover_box(run, q), 0 });
 			}
 		}
 		break;
+	}
 	case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
 		const bool on = p.index == 1;
 		if (on) {
