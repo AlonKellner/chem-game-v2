@@ -1410,6 +1410,7 @@ struct Lab::Impl {
 	// met now: a slot holds an item, and every term holds of it
 	bool goal_met(const Goal &g) const;
 	void goal_progress(Goal &g, bool track = true) const; // (Stage 1227; track false after a load: the history of a solid's limit stays as saved, Stage 1758)
+	bool goal_turn(const Goal &g) const; // (Stage 1829) the goal it comes after has been reached, or it comes after none
 	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);

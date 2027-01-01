@@ -890,6 +890,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					}
 				}
 			}
+			if (const std::string first = goal_waits_for(g); !first.empty()) { // (Stage 1829)
+				for (const std::string &l : wrapped("after: " + first, 44)) {
+					lines.push_back(l);
+				}
+			}
 			lines.push_back(std::string("#") + std::to_string(k + 1) + ": " + goal_state(g, true));
 			const float h = 14.0f + static_cast<float>(lines.size()) * 17.0f;
 			const Rect r{ row.x + row.w + 8.0f, row.y, 330.0f, h };
@@ -912,6 +917,15 @@ auto Ui::Impl::paint_goal_strip() -> void {
 // (Stage 1644) the words themselves, whatever is shown of them: `goal_lost_said` keeps the last ones while the fade
 // runs, since a card that returns empty the moment the hand fills has nothing left to ease out with (the stage's own
 // review, third round: the ease was built and then never seen, because this gate ran before it).
+auto Ui::Impl::goal_waits_for(const Goal &g) const -> std::string { // (Stage 1829) the words of the goal whose turn is before its own, while that one is open
+	for (const Goal &first : view.goals) {
+		if (!g.after.empty() && first.id == g.after && !first.met) {
+			return goal_words(first);
+		}
+	}
+	return std::string();
+}
+
 auto Ui::Impl::goal_lost_words() const -> std::string {
 	for (const Goal &g : view.goals) {
 		if (g.game && g.lost && !g.lost_says.empty()) {

@@ -846,6 +846,9 @@ struct Goal {
 	// or gone (copper burnt black, then dissolved); and whether it has been (history: saved). The bench begun again takes it back
 	bool kept = false;
 	bool reached = false;
+	// (Stage 1829, GAME_SPEC §13.5 "A goal in its turn") the kept goal of its bench that must have been reached before this one
+	// counts ("": none): until then it is not met and has no progress, whatever its terms read
+	std::string after{};
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench"; puzzle system 7) a spoil: a mistake its bench declares (the same
 	// terms, item and time as a goal's), its hint, and whether it has spoilt the bench (once met, kept: history)
