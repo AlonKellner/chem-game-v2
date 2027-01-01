@@ -277,6 +277,14 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1813.1 (2027-01-01, Stage 1811; quartz sand, brighter)
+
+- `docs/TDD_1811_QUARTZ_SAND.md`. Sand's grains reflect as the USGS library's Ottawa quartz sand (splib07a Record 9302,
+  "Pure commercial quartz sand", Beckman, AREF): 0.32 at 380 nm rising to 0.54 at 780, where Stage 1753's Grand Isle
+  dune sand was 0.13 to 0.29. The user asked for a brighter sand and chose between this and crushed crystal quartz.
+  `tools/quartz_sand_table.py` remakes the row from the library's file. The heap is drawn as much brighter as the two
+  samples are, within a fifth, and still darker under water. Its everyday name is "quartz sand".
+
 ## 0.1813.0 (2027-01-01, Stage 1813; the quartz dish does not crack)
 
 - `docs/TDD_1813_QUARTZ_ITS_OWN_STRENGTH.md`. The quartz dish of "A little tells all" and "Name five clear cups" can be left dry over the full

@@ -670,9 +670,9 @@
 		},
 		{
 			"data": ["optics/quartz_sand.csv"],
-			"measured": "USGS splib07a, Sand GrndIsle1 (a dune sand of Grand Isle, Louisiana); its 760 nm row interpolated between the library's 758 and 770 nm channels", "licence": "us_gov",
-			"doc": ["GrndIsle1"],
-			"tests": ["measured: sand reflects as the USGS library's Grand Isle dune sand", "colour: nothing named sand is grey", "wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering"], "refs": ["kokaly2017splib07", "kokaly2013oil"]
+			"measured": "USGS splib07a Record 9302, Quartz GDS74 Sand Ottawa (a pure commercial quartz sand), Beckman BECKc, AREF; each row the library's channels straight between at its wavelength (tools/quartz_sand_table.py). (Stage 1811) it replaces Stage 1753's Grand Isle dune sand, at the user's word: brighter", "licence": "us_gov",
+			"doc": ["Quartz GDS74 Sand Ottawa"],
+			"tests": ["measured: sand reflects as the USGS library's Ottawa quartz sand", "wet powders: dry quartz sand is drawn as much brighter than Stage 1753's Grand Isle sand as the two measured sands are", "colour: nothing named sand is grey", "wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering"], "refs": ["kokaly2017splib07"]
 		},
 		{
 			"data": ["optics/copper_sulfate_aq.csv"],
