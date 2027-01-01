@@ -839,7 +839,10 @@ struct Goal {
 	// (Stage 1227, GAME_SPEC §13.5 "A goal's progress"; R-UI-4, the inbox's q1084 4(a): the lab computes it, the screen
 	// draws it) how near it is, 0 to 1: 1 only when met; each term's way from where it was first read to its value, the
 	// least of them; a held goal's half its terms', half its time held (derived each step from the terms' readings)
+	// (Stage 1814) a goal of two or more terms: the geometric mean of its terms' shares; and those
+	// shares, in the terms' order (none: a goal of one term, or nothing to read)
 	double progress = 0.0;
+	std::vector<double> shares{};
 	bool operator==(const Goal &) const = default;
 };
 

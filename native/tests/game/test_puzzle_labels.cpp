@@ -62,8 +62,8 @@ std::map<std::string, std::string> labels_of(const std::string &bench, std::vect
 
 TEST_CASE("puzzle labels: puzzle 1's cups wear a marker and their goal, and no label says what is wanted but a goal's (Stage 1247)") {
 	const auto l = labels_of("pour_apart");
-	CHECK(l.at("label:acid:given") == "given label: \"hydrochloric acid (bromothymol blue)\""); // (Stage 1687: the dyes named)
-	CHECK(l.at("label:layers:given") == "given label: \"oil (iodine) on water (bromothymol blue)\"");
+	CHECK(l.at("label:acid:given") == "given label: \"hydrochloric acid, dyed\""); // (Stage 1687: the dyes named; Stage 1815: in everyday words)
+	CHECK(l.at("label:layers:given") == "given label: \"dyed oil on dyed water\"");
 	for (const auto &[cup, letter, what] : { std::tuple{ "cup_a", "A", "#1 0.7 g acid, no oil" }, std::tuple{ "cup_b", "B", "#2 45 g water, no oil, no acid" },
 		     std::tuple{ "cup_c", "C", "#3 20 g oil, dry" } }) {
 		CHECK(l.at(std::string("label:") + cup + ":marker") == std::string("marker: \"") + letter + "\"");
@@ -74,9 +74,9 @@ TEST_CASE("puzzle labels: puzzle 1's cups wear a marker and their goal, and no l
 
 TEST_CASE("puzzle labels: puzzle 2's cups say what they hold, and none says what it wants (Stage 1247)") {
 	const auto l = labels_of("one_cup_short");
-	CHECK(l.at("label:cup_a:given") == "given label: \"water (bromothymol blue, bicarbonate)\"");
-	CHECK(l.at("label:cup_b:given") == "given label: \"oil (iodine)\"");
-	CHECK(l.at("label:cup_c:given") == "given label: \"hydrochloric acid (bromothymol blue)\"");
+	CHECK(l.at("label:cup_a:given") == "given label: \"dyed water with baking soda\"");
+	CHECK(l.at("label:cup_b:given") == "given label: \"oil with iodine\"");
+	CHECK(l.at("label:cup_c:given") == "given label: \"hydrochloric acid, dyed\"");
 	for (const auto &[name, value] : l) {
 		CHECK_MESSAGE((name.find(":goal") != std::string::npos || value.find("want") == std::string::npos), name << " " << value);
 	}

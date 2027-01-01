@@ -31,7 +31,7 @@ const Table &table() {
 		const nlohmann::json file = nlohmann::json::parse(names_data::NAMES_JSON); // (kept: a range over a temporary's member dangles)
 		for (const nlohmann::json &row : file.at("names")) {
 			out.names.push_back(SubstanceName{ row.value("everyday", std::string()), row.at("scientific").get<std::string>(),
-				row.at("species").get<std::vector<std::string>>() });
+				row.at("species").get<std::vector<std::string>>(), row.value("plain", std::string()) });
 			for (const std::string &id : out.names.back().species) {
 				out.of.emplace(id, out.names.size() - 1);
 			}

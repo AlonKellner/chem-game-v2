@@ -128,7 +128,7 @@ TEST_CASE("goal share: one rule for every limit: a limit a term began over is pr
 	CHECK(element(*ui, "goals:within")->value == "met");
 }
 
-TEST_CASE("goal share: several measures: the weakest, and a term that has no way counts 0 or 100: A's water half way is held to 0 by the warmth asked beside it, never a hundred while one is open (Stage 1758)") {
+TEST_CASE("goal share: several measures: every one counts (Stage 1814: their geometric mean), and a term that has no way counts 0 or 100: A's water half way is held to 0 by the warmth asked beside it, never a hundred while one is open (Stage 1758)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pair_bench(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -136,12 +136,12 @@ TEST_CASE("goal share: several measures: the weakest, and a term that has no way
 	must(*ui, R"({"do": "pour", "from": "a", "to": "b", "ml": 10})");
 	must(*ui, R"({"do": "wait", "seconds": 1})");
 	frames(*ui, 60);
-	// A holds 10 g now: its water term is met, its warmth (20 C of the 40 asked, from 20) has not moved: the least is 0
+	// A holds 10 g now: its water term is met, its warmth (20 C of the 40 asked, from 20) has not moved: a part at nothing holds the whole at 0
 	const std::string both = element(*ui, "goals:both")->value;
-	CHECK_MESSAGE(both == "0 %", both);
+	CHECK_MESSAGE(both.starts_with("0 %"), both); // (Stage 1814: and the part furthest from met after it)
 	for (const lab::a11y::Element &e : ui->elements()) {
 		if (e.name.rfind("goals:", 0) == 0 && e.value != "met") {
-			CHECK_MESSAGE(e.value != "100 %", e.name);
+			CHECK_FALSE_MESSAGE(e.value.starts_with("100 %"), e.name);
 		}
 	}
 }
@@ -311,7 +311,7 @@ TEST_CASE("goal share: a solid lying there is not gone yet: too_much_salt, 10 g 
 	salt_rises_every_step("12");
 }
 
-TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read at every step: the percent never falls at the second tip (Stage 1758, the Judge's rule)") {
+TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read at every step: the percent never falls while a portion dissolves, and once as the second is tipped in, a solid to dissolve again (Stage 1758, the Judge's rule; Stage 1814)") {
 	std::unique_ptr<lab::Ui> ui = puzzle("too_much_salt");
 	const auto read = [&](int &last, int &falls, const char *when) {
 		const std::string row = element(*ui, "goals:all_salt")->value;
@@ -333,9 +333,11 @@ TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read 
 		frames(*ui, 1);
 		read(last, falls, "first portion");
 	}
-	const int after_first = last;
+	const int after_first = last, falls_first = falls;
+	int at_tip = -1, falls_tip = 0; // (the first reading after the second tip)
 	must(*ui, R"({"do": "tip", "from": "salt", "to": "cup", "species": "sodium_chloride", "g": 5})");
 	bool met = false;
+	int before_met = 0;
 	for (int k = 0; k < 4000 && !met; ++k) {
 		if (k == 100) { // 20 g of water holds about 7 g of the salt: the player pours the second cup in
 			must(*ui, R"({"do": "pour", "from": "more", "to": "cup", "ml": 20})");
@@ -343,11 +345,21 @@ TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read 
 		must(*ui, k < 400 ? R"({"do": "wait", "seconds": 0.05})" : R"({"do": "wait", "seconds": 0.5})");
 		frames(*ui, 1);
 		met = read(last, falls, "second portion");
+		if (k == 5) { // (0.3 s: the goals are read every quarter of a lab second, so this is the first reading after the tip)
+			at_tip = last;
+			falls_tip = falls - falls_first;
+		}
+		before_met = met ? before_met : last;
 	}
 	MESSAGE("after the first portion " << after_first << " %");
 	CHECK(after_first > 0);
 	CHECK(met);
-	CHECK_MESSAGE(falls == 0, "the percent fell " << falls << " times");
+	CHECK(falls_first == 0);
+	// (Stage 1814, the Judge) it falls at the tip alone, once; from the next reading on never while the portion dissolves; and ends above where it stood
+	CHECK(falls_tip == 1);
+	CHECK(at_tip < after_first);
+	CHECK_MESSAGE(falls - falls_first - falls_tip == 0, "the percent fell " << falls << " times");
+	CHECK_MESSAGE(before_met > after_first, before_met << " % just before it was met");
 }
 
 TEST_CASE("goal share: a saved lab with a salt dissolving saves again as the same text once loaded (Stage 1758, review)") {
@@ -361,7 +373,7 @@ TEST_CASE("goal share: a saved lab with a salt dissolving saves again as the sam
 	CHECK(back->save() == saved);
 }
 
-TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken limit on a dissolved ion holds the percent down: chalk lying in the salt cup (ions enough) 0 % (Stage 1758, the Judge's rule)") {
+TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken limit on a dissolved ion holds the percent down: chalk lying in the salt cup (ions enough) under half, and the chalk is named (Stage 1758, the Judge's rule; Stage 1814)") {
 	std::string why; // (Stage 1801: the puzzle has one goal now; its bench before, kept for this rule)
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("native/tests/data/two_cups_two_goals.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -376,11 +388,24 @@ TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken lim
 	}
 	REQUIRE_MESSAGE(ions >= 0.016, "the salt cup's ions: " << ions << " mol (the goal asks 0.016)");
 	REQUIRE_MESSAGE(chalk > 0.025, "the chalk lying in the salt cup: " << chalk << " g (the limit 0.025)");
-	CHECK(element(*ui, "goals:salt_in")->value == "0 %"); // the ions are enough, the chalk lies there: not nearly there
+	const std::string row = element(*ui, "goals:salt_in")->value;
+	CHECK_MESSAGE(std::atoi(row.c_str()) < 50, row);
+	CHECK(row != "met");
+	CHECK_MESSAGE(row.find("furthest from met: chalk") != std::string::npos, row); // the ions are enough, the chalk lies there: not nearly there
 	CHECK_FALSE(any_text(*ui, "too much"));
+	// (Stage 1814) half as much chalk in it: nearer, not met either (the bench has no filter to take it out of the water by)
+	std::unique_ptr<lab::Ui> less = lab::Ui::open(pupil::read("native/tests/data/two_cups_two_goals.json"), why);
+	REQUIRE_MESSAGE(less != nullptr, why);
+	must(*less, tipping("salt", "water", "sodium_chloride"));
+	must(*less, R"({"do": "tip", "from": "chalk", "to": "water", "species": "calcium_carbonate", "g": 0.5})");
+	must(*less, R"({"do": "wait", "seconds": 5})");
+	frames(*less, 60);
+	const std::string after = element(*less, "goals:salt_in")->value;
+	CHECK_MESSAGE(after != "met", after);
+	CHECK_MESSAGE(std::atoi(after.c_str()) > std::atoi(row.c_str()), row << ", then " << after);
 }
 
-TEST_CASE("goal share: every other broken limit holds the percent at 0: oil poured in the acid cup of pour_apart (Stage 1758, the Judge's rule)") {
+TEST_CASE("goal share: every other broken limit holds the percent down: oil poured in the acid cup of pour_apart, under half, and the oil is named (Stage 1758, the Judge's rule; Stage 1814)") {
 	std::unique_ptr<lab::Ui> ui = puzzle("pour_apart");
 	must(*ui, R"({"do": "pour", "from": "acid", "to": "cup_a", "ml": 10})");
 	must(*ui, R"({"do": "pour", "from": "layers", "to": "cup_a", "ml": 10})");
@@ -391,10 +416,20 @@ TEST_CASE("goal share: every other broken limit holds the percent at 0: oil pour
 		oil += it.id == "cup_a" ? lab::grams(it, "cyclohexane") : 0.0;
 	}
 	REQUIRE_MESSAGE(oil > 1.5, "the oil in cup A: " << oil << " g (the limit 1.5)");
-	CHECK(element(*ui, "goals:acid_in_a")->value == "0 %");
+	const std::string row = element(*ui, "goals:acid_in_a")->value;
+	CHECK_MESSAGE(std::atoi(row.c_str()) < 50, row);
+	CHECK_MESSAGE(row.find("furthest from met: oil") != std::string::npos, row);
+	CHECK(row != "met");
 	hover(*ui, "acid_in_a");
-	CHECK(any_text(*ui, "#1: 0 %")); // the card tells it too
+	CHECK(any_text(*ui, ("#1: " + row.substr(0, row.find(';'))).c_str())); // the card tells it too
 	CHECK_FALSE(any_text(*ui, "too much"));
+	// (Stage 1814) some of the oil taken out again, it pours first: nearer, not met yet
+	must(*ui, R"({"do": "pour", "from": "cup_a", "to": "cup_c", "ml": 4})");
+	must(*ui, R"({"do": "wait", "seconds": 3})");
+	frames(*ui, 60);
+	const std::string after = element(*ui, "goals:acid_in_a")->value;
+	CHECK_MESSAGE(after != "met", after);
+	CHECK_MESSAGE(std::atoi(after.c_str()) > std::atoi(row.c_str()), row << ", then " << after);
 }
 
 TEST_CASE("goal share: the card's whole line: the term, its limit, its figure now, the unit once (Stage 1758, review)") {
@@ -448,7 +483,7 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 				continue;
 			}
 			++goals;
-			CHECK_MESSAGE(e->value != "100 %", path << " " << g.id << " reads 100 % while open");
+			CHECK_FALSE_MESSAGE(e->value.starts_with("100 %"), path << " " << g.id << " reads 100 % while open");
 			// a secret bench is decided by what its goal's own terms read (the bench's hidden classes), never a list of files: a
 			// moving percent there would be a hint, so none of its rows tells one
 			if (secret) {

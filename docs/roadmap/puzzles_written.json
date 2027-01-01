@@ -3,9 +3,9 @@
  "note": "Every written puzzle (PUZZLE_WALKTHROUGHS.md): shipped and compared with its text, or not built, with a reason, an owner and a date. Written by tools/written_puzzles.py (Stage 1750).",
  "unbuilt": {
   "16": {
-   "reason": "being built by Puzzle, with 15 and 77",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "reason": "built on the branch stage-1817, which waits for a tube that survives its flame going off (Mishap, due 2027-01-05)",
+   "owner": "Year1",
+   "until": "2027-01-07"
   },
   "31": {
    "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
@@ -97,13 +97,13 @@
   "1": {
    "id": "pour_apart",
    "text": "812535f6958c1409",
-   "bench": "1925c451c7d39304",
+   "bench": "8c01e9b88d2d6647",
    "says": "same"
   },
   "2": {
    "id": "one_cup_short",
    "text": "6a101cc978951c02",
-   "bench": "026d277c68deb06b",
+   "bench": "68b76e653f215ad6",
    "says": "differs",
    "differs": "three cups of 100 mL are written; three beakers of 250 mL stand there",
    "owner": "Puzzle",
@@ -194,11 +194,10 @@
   "15": {
    "id": "water_three_ways",
    "text": "2c0420a56e41c4e9",
-   "bench": "90fed55a24389043",
+   "bench": "cd700f627d05aa6e",
    "says": "differs",
-   "differs": "two sealed tubes, past 105 °C and below −5 °C, are written; the bench has an open cup to boil dry and one tube to freeze (being built)",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "differs": "two open beakers held at 100 and 0 °C for five minutes each; the sealed tubes that pass both, and the tubes the beakers hold, are Stage 1817's two puzzles",
+   "allowed": "the user, 2026-12-29T18:09:04Z: three puzzles, open beakers first"
   },
   "17": {
    "id": "up_to_the_mark",
@@ -229,7 +228,7 @@
   "19": {
    "id": "bead_hangs",
    "text": "438ad22c1345e575",
-   "bench": "e1ce8b0a5ceab1de",
+   "bench": "d01329e23ac76340",
    "says": "same"
   },
   "19a": {
@@ -267,19 +266,19 @@
   "24": {
    "id": "cold_back",
    "text": "ac01767b36f300a7",
-   "bench": "bb7b2afdc46f2444",
+   "bench": "8d78f2e250bea926",
    "says": "same"
   },
   "25": {
    "id": "first_crystal",
-   "text": "729ef7d6e815c48e",
-   "bench": "d62d0df23e51e939",
+   "text": "560f9b3ca14630dc",
+   "bench": "9cc28c8cbf65baf0",
    "says": "same"
   },
   "26": {
    "id": "salt_fire",
    "text": "38f27d9abd6d0550",
-   "bench": "902a59125f537e5e",
+   "bench": "d9054dd3fcd7bda9",
    "says": "same"
   },
   "27": {
@@ -315,13 +314,13 @@
   "32": {
    "id": "chalk_with_acid",
    "text": "176a8d22e76d8784",
-   "bench": "9893ebe6dab0c820",
+   "bench": "3ddab87b1d86fc4e",
    "says": "same"
   },
   "33": {
    "id": "spend_the_acid",
    "text": "a8e8c99b3bf63ce2",
-   "bench": "87a47e50a1c1d9ca",
+   "bench": "9cdce0412d5b684c",
    "says": "same"
   },
   "34": {
@@ -380,7 +379,7 @@
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "2fd1e5ca494a60d1",
+   "bench": "0522224494a6062c",
    "says": "differs",
    "differs": "blue, then yellow, then blue is written; the one goal is the end alone, blue with acid in it",
    "owner": "Puzzle",
@@ -389,13 +388,13 @@
   "44": {
    "id": "two_dyes",
    "text": "191b1110880acbcb",
-   "bench": "5a2f09dcf705a712",
+   "bench": "2153ea4242216eb1",
    "says": "same"
   },
   "45": {
    "id": "one_dye_a_little_base",
    "text": "7595ad2d8a536a91",
-   "bench": "9152a0d449a89b04",
+   "bench": "8fa1b07d866de8c0",
    "says": "same"
   },
   "46": {
@@ -417,7 +416,7 @@
   "48": {
    "id": "green",
    "text": "f31d99300aa42f7a",
-   "bench": "f1faa53a78e38ee5",
+   "bench": "18757efb0cf31cef",
    "says": "differs",
    "differs": "cups of 100 mL are written; two beakers of 250 mL stand there",
    "owner": "Puzzle",
@@ -446,7 +445,7 @@
   "54": {
    "id": "chalk_off_rust",
    "text": "1cc56bd4b35629bc",
-   "bench": "207c91086aae86e7",
+   "bench": "ab34fad18ede6fb0",
    "says": "same"
   },
   "55": {
@@ -458,7 +457,7 @@
   "55a": {
    "id": "make_solids",
    "text": "41d4ed420fcaed58",
-   "bench": "d3d009fce07dda81",
+   "bench": "e0fe6b45dc1cd9be",
    "says": "same"
   },
   "56": {
@@ -484,7 +483,7 @@
   "59": {
    "id": "saltpetre_from_two",
    "text": "780a54a6e83fe32c",
-   "bench": "27679b668050b173",
+   "bench": "c766adcd5cb422dc",
    "says": "differs",
    "differs": "26 g, 23 g and 52 mL for 17, 15 and 30; 7 g asked for 8, with almost no table salt for none; no cold bath; 20 g of spare water: less water leaves solid table salt, a beaker put into ice from the boil cracks",
    "allowed": "the Judge, 2026-12-30 (the amounts; almost no table salt)"
@@ -498,7 +497,7 @@
   "61": {
    "id": "blue_no_base",
    "text": "74109f0fc8a8d9e9",
-   "bench": "68f30b684d024f3f",
+   "bench": "956e1d510713debc",
    "says": "same"
   },
   "62": {
@@ -552,7 +551,7 @@
   "66": {
    "id": "own_helper",
    "text": "5d16769125200503",
-   "bench": "d5f3c11e576740ec",
+   "bench": "2ad15234ac3a9219",
    "says": "differs",
    "differs": "a jug of water and a second funnel stand on the bench, which the text does not name",
    "allowed": "the Judge, 2026-12-29, who tells the user"
@@ -566,7 +565,7 @@
   "68": {
    "id": "too_much",
    "text": "c25442567d9fb0f5",
-   "bench": "94b28147e59e2946",
+   "bench": "93d359f6fb14e47c",
    "says": "same"
   },
   "69": {
@@ -620,7 +619,7 @@
   "76": {
    "id": "three_metals",
    "text": "66ee6ae836327b07",
-   "bench": "ba8f2dea79af61fd",
+   "bench": "9e62216d0c0a0a42",
    "says": "differs",
    "differs": "no burner is written; a burner stands there",
    "owner": "Puzzle",

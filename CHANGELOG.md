@@ -281,6 +281,27 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1819.1 (2027-01-01, Stage 1815; vessel labels name what matters in everyday words, no figures the tags show)
+
+- `docs/TDD_1815_LABELWORDS.md`. Look stage (`SHOW_FIRST.md`), rough. Vessel labels say what the player must see in everyday words, with no figure the tags show and no formula; the dyes keep both colours. NOT mended: plates are still cut by ui_labels' crowding (at the opening view ten, among them the dyes of "Two questions, one answer", whose plates still read "dye" and "second..."; at the room's whole view 59 puzzles); both sets are ceilings in a test, and the layout is a stage of Screen's (row labellayout).
+
+## 0.1819.0 (2027-01-01, Stage 1819; compositions and the names common sense gives them)
+
+- `docs/TDD_1819_NAMES_CASES.md`. 484 compositions with their right titles, from labels, safety sheets, recipes, the benches and plain
+  reasoning, a quarter of them kept aside: what the vessels' titles will be measured by. Nothing in the game changes.
+
+## 0.1816.0 (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
+
+- `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice
+  tipped into cool water. Each holds its own temperature while there is water to boil or ice to melt. Whoever solved the puzzle before stays solved.
+- "Where a crystal starts" asks for 1.4 g of solid saltpetre and 1.2 g on the paper (2 g and 1.4 g before): five minutes of cold and ten of stirring win it.
+
+## 0.1814.0 (2027-01-01, Stage 1814; a goal of several parts shows how near it is, and what holds it back)
+
+- `docs/TDD_1814_GOAL_PROGRESS.md`. Look stage (`SHOW_FIRST.md`), rough. A goal of two or more parts fills by the geometric mean of its parts, and the part furthest from met is written under its
+  row: its name, what is there, what is asked. Its name opens its card and its compendium page.
+  It comes with the first change in the goal's vessel, and never on a secret bench. Ten ions' cards and pages begin in plain words.
+
 ## 0.1813.1 (2027-01-01, Stage 1811; quartz sand, brighter)
 
 - `docs/TDD_1811_QUARTZ_SAND.md`. Sand's grains reflect as the USGS library's Ottawa quartz sand (splib07a Record 9302,

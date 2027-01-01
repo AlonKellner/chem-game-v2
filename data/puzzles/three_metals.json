@@ -21,7 +21,7 @@
 				3,
 				22
 			],
-			"label": "coloured water with three metals in it",
+			"label": "water with three metals",
 			"contents": {
 				"water": {
 					"g": 50
@@ -153,7 +153,7 @@
 				27,
 				23
 			],
-			"label": "dye: yellow below pH 6, green between, blue above 7.6",
+			"label": "dye: yellow in acid, blue in base",
 			"contents": {
 				"water": {
 					"g": 10

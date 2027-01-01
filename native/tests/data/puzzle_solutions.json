@@ -813,186 +813,20 @@
 			}
 		],
 		"water_three_ways": [
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "cup"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.3
-			},
-			{
-				"do": "stand",
-				"item": "tube",
-				"in": "bath"
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			}
+			{"do": "heat", "burner": "burner", "vessel": "cup"},
+			{"do": "valve", "burner": "burner", "to": 1},
+			{"do": "tip", "from": "ice", "to": "cool", "species": "ice", "all": true},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60}
 		],
 		"empty_flask": [
 			{
