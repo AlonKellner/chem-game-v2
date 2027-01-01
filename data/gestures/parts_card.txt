@@ -1,0 +1,8 @@
+wait 1
+move <vessel-title:beaker>
+wait 1
+screen
+says opens its page
+move <parts-card:0>
+click
+wait 1
