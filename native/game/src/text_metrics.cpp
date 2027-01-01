@@ -96,4 +96,50 @@ std::u32string decode(std::string_view s) {
 	return out;
 }
 
+namespace {
+
+bool continues(char c) {
+	return (static_cast<unsigned char>(c) & 0xc0) == 0x80;
+}
+
+} // namespace
+
+std::string start_of(std::string_view s, size_t bytes) {
+	if (bytes >= s.size()) {
+		return std::string(s);
+	}
+	while (bytes > 0 && continues(s[bytes])) { // (the byte after the cut begins a character, or the cut is inside one)
+		--bytes;
+	}
+	return std::string(s.substr(0, bytes));
+}
+
+std::string end_of(std::string_view s, size_t bytes) {
+	size_t at = s.size() - std::min(bytes, s.size());
+	while (at < s.size() && continues(s[at])) {
+		++at;
+	}
+	return std::string(s.substr(at));
+}
+
+void drop_last(std::string &s) {
+	s = start_of(s, s.empty() ? 0 : s.size() - 1);
+}
+
+std::string check_TX2(std::string_view s) {
+	for (size_t i = 0; i < s.size();) {
+		const auto b = static_cast<unsigned char>(s[i]);
+		const size_t n = b < 0x80 ? 1 : (b >> 5) == 0x6 ? 2 : (b >> 4) == 0xe ? 3 : (b >> 3) == 0x1e ? 4 : 0;
+		bool whole = n > 0 && i + n <= s.size();
+		for (size_t k = 1; whole && k < n; ++k) {
+			whole = continues(s[i + k]);
+		}
+		if (!whole) {
+			return "TX2: byte " + std::to_string(i) + " of \"" + std::string(s) + "\" is no whole character";
+		}
+		i += n;
+	}
+	return "";
+}
+
 } // namespace lab::typeset
