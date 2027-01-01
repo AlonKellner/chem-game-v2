@@ -35,7 +35,7 @@ The full flame for 20 minutes under the dry dish, then 2 mL of each cup in turn,
 | A little tells all (six cups) | 933 °C the first time, 796 to 799 °C after | 46 % |
 | Name five clear cups (five cups) | 933 °C the first two times, 790 to 792 °C after | 46 % |
 
-It does not crack, and at under half its strength it is not warned of either. With the stand-in's strength the same heat would read 164 %.
+It does not crack, and at under half its strength it is not warned of either. With the stand-in's strength the same heat would read 164 % (by scaling, not run).
 
 ## Tests
 
