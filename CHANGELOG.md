@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1822.1 (2027-01-01, Stage 1821; the ends of the puzzles' written solutions are rows of the names' cases)
+
+- `docs/TDD_1821_NAMES_ENDS.md`. 125 rows more of a composition and the title common sense gives it (31 of them held aside):
+  what the puzzles' written solutions leave in their vessels, a dissolved salt as its ions. Nothing in the game changes.
+
 ## 0.1822.0 (2027-01-01, Stage 1822; "Where a crystal starts" asks a lower share on the paper)
 
 - `docs/TDD_1822_CRYSTAL_SHARE.md`. Its second goal asks for 32 % saltpetre on the paper, not 40: five minutes of cold and ten of
