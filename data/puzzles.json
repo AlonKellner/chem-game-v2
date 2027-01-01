@@ -1346,9 +1346,9 @@
 			"hints": [
 				"Bring together what you know: burnt copper goes into acid, one metal can push another out of water, and acid eats some metals and not others.",
 				"Iron will bring the copper out, but you cannot tell just how much to use. Use too much, and think how to be rid of what is left over.",
-				"Dissolve the black in hot sulfuric acid, filter, stir in all the iron for an hour, filter, then warm the metal in the hydrochloric acid for twenty minutes near 85 °C and filter."
+				"Dissolve the black in half of the acid, hot, and filter. Stir in all the iron for a quarter of an hour. Then add the rest of the acid, keep it near 85 °C for twenty minutes, and filter."
 			],
-			"explain": "First: heat the sulfuric acid to about 90 °C, tip in the black powder until it has gone, and filter. Then: stir in all of the iron dust for an hour. Red copper comes down, with spare grey iron among it. Solved: put that metal into the hydrochloric acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.48 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
+			"explain": "First: pour half of the acid on the black powder, keep it near 85 °C until the black has gone, and filter. Then: stir in all of the iron dust for a quarter of an hour. Red copper comes down, with spare grey iron among it. Solved: add the rest of the acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.46 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
 		},
 		{
 			"id": "not_that_one",

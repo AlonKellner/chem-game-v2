@@ -105,9 +105,8 @@
    "text": "6a101cc978951c02",
    "bench": "68b76e653f215ad6",
    "says": "differs",
-   "differs": "three cups of 100 mL are written; three beakers of 250 mL stand there",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "differs": "three cups of 100 mL are written; three beakers of 250 mL stand there: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2027-01-01"
   },
   "2a": {
    "id": "carry_safely",
@@ -352,7 +351,7 @@
   "38": {
    "id": "acid_water_base",
    "text": "07982e06c73d44aa",
-   "bench": "91507e1026ebefa2",
+   "bench": "b62cc99bf5006c9d",
    "says": "same"
   },
   "39": {
@@ -364,26 +363,22 @@
   "40": {
    "id": "salt_from_two",
    "text": "b03ddcaa04f04ac5",
-   "bench": "254575419de08af0",
+   "bench": "0b7737b4e3a1e1bc",
    "says": "same"
   },
   "41": {
    "id": "four_clear_cups",
    "text": "36eab672c5e33e94",
-   "bench": "7f649de25c2cb8b2",
+   "bench": "3518a50fc2ec01b2",
    "says": "differs",
-   "differs": "the names are to be written on second labels; the bench has five jugs with names instead (they stay unless the user says otherwise), six test tubes for ten, and two pans the text does not name",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
+   "allowed": "the Judge, 2027-01-01"
   },
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "0522224494a6062c",
-   "says": "differs",
-   "differs": "blue, then yellow, then blue is written; the one goal is the end alone, blue with acid in it",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "bench": "fb33e2aa3e978516",
+   "says": "same"
   },
   "44": {
    "id": "two_dyes",
@@ -418,9 +413,8 @@
    "text": "f31d99300aa42f7a",
    "bench": "18757efb0cf31cef",
    "says": "differs",
-   "differs": "cups of 100 mL are written; two beakers of 250 mL stand there",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "differs": "cups of 100 mL are written; two beakers of 250 mL stand there: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2027-01-01"
   },
   "50": {
    "id": "rust_tells",
@@ -475,7 +469,7 @@
   "58": {
    "id": "four_salts",
    "text": "4c56d479f92ef048",
-   "bench": "173aeb667c8296cb",
+   "bench": "93efa78b3654464b",
    "says": "differs",
    "differs": "no measuring glasses: the bars show the mL",
    "allowed": "the Judge, 2026-12-29, who tells the user"
@@ -577,18 +571,18 @@
   "71": {
    "id": "base_leaves",
    "text": "83d8c455d315f191",
-   "bench": "46202416c00af968",
+   "bench": "87288e9f8bc4b223",
    "says": "differs",
-   "differs": "the hood and the gear are written; the bench has neither: it waits on the fume hood, the gear goes in with Puzzle's others by 2027-01-05",
+   "differs": "the hood is written; the lab has none yet: it waits on the fume hood",
    "owner": "Judge",
    "until": "2027-01-02"
   },
   "72": {
    "id": "ammonia_keeps_copper",
    "text": "12176b9515346536",
-   "bench": "1679883f7625a8a5",
+   "bench": "796bde127ed7a698",
    "says": "differs",
-   "differs": "the hood and the gear are written; the bench has neither: it waits on the fume hood, the gear goes in with Puzzle's others by 2027-01-05",
+   "differs": "the hood is written; the lab has none yet: it waits on the fume hood",
    "owner": "Judge",
    "until": "2027-01-02"
   },
@@ -601,29 +595,20 @@
   "74": {
    "id": "red_out_of_black",
    "text": "87643cccf1cce392",
-   "bench": "c9b600802a44cc51",
-   "says": "differs",
-   "differs": "1 M acid is written; two acids stand there, sulfuric (0.17 M) and hydrochloric (1.25 M)",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "bench": "5629dfc25afd95a2",
+   "says": "same"
   },
   "75": {
    "id": "not_that_one",
    "text": "afa04e60d9c136d5",
-   "bench": "5193800084f3dcbf",
-   "says": "differs",
-   "differs": "magnesium's label \"like iron in acid\" is written; the bench has no such label",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "bench": "724f2fc97e164a42",
+   "says": "same"
   },
   "76": {
    "id": "three_metals",
    "text": "66ee6ae836327b07",
-   "bench": "9e62216d0c0a0a42",
-   "says": "differs",
-   "differs": "no burner is written; a burner stands there",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "bench": "cb928ee0c68631f7",
+   "says": "same"
   },
   "77": {
    "id": "copper_round",

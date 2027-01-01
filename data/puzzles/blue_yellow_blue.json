@@ -1,7 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"tools": ["reference:dyes"],
-	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. A goal is a state, not a sequence: the cup blue again with acid in it (the dye nearly all in its blue form, and at least 1 mmol of chloride), which the walkthrough's base, acid, base meets.",
+	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. Three goals in the written order (Stage 1823): blue with no acid in it yet (at most 0.1 mmol of chloride), yellow with acid in it (at least 1 mmol), blue again with that acid in it; the first two are kept once met. Acid before any soda can no longer meet the first: the bench says so (spoils).",
 	"grid": [
 		56,
 		30
@@ -76,10 +76,62 @@
 	],
 	"goals": [
 		{
+			"id": "blue",
+			"name": "blue, before any acid",
+			"label": "first blue, no acid yet",
+			"slot": 1,
+			"item": "cup",
+			"kept": true,
+			"terms": [
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 4.5e-06
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "yellow",
+			"name": "then yellow, with acid in it",
+			"label": "then yellow, with acid",
+			"slot": 2,
+			"item": "cup",
+			"kept": true,
+			"terms": [
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 5e-07
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.001
+				}
+			]
+		},
+		{
 			"id": "blue_again",
 			"name": "blue again, after the acid",
-			"label": "the cup blue, with acid in it",
-			"slot": 1,
+			"label": "blue again, with acid in it",
+			"slot": 3,
 			"item": "cup",
 			"terms": [
 				{
@@ -97,6 +149,32 @@
 					},
 					"compare": "at_least",
 					"value": 0.001
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "acid_first",
+			"name": "the acid went in before the blue",
+			"hint": "Blue comes first here, and the cup was yellow already. Which liquid makes it blue?",
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "below",
+					"value": 0.0001
 				}
 			]
 		}

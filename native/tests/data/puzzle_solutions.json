@@ -3716,16 +3716,6 @@
 		"blue_yellow_blue": [
 			{
 				"do": "pour",
-				"from": "acid",
-				"to": "cup",
-				"ml": 2
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "pour",
 				"from": "soda",
 				"to": "cup",
 				"ml": 4
@@ -3738,7 +3728,7 @@
 				"do": "pour",
 				"from": "acid",
 				"to": "cup",
-				"ml": 4
+				"ml": 6
 			},
 			{
 				"do": "wait",
@@ -7416,31 +7406,30 @@
 		],
 		"red_out_of_black": [
 			{
+				"do": "pour",
+				"from": "acid",
+				"to": "black",
+				"ml": 30
+			},
+			{
 				"do": "stir",
-				"vessel": "acid",
+				"vessel": "black",
 				"on": true
 			},
 			{
-				"do": "tip",
-				"from": "black",
-				"to": "acid",
-				"species": "copper_oxide",
-				"all": true
-			},
-			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7459,17 +7448,17 @@
 			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7488,17 +7477,17 @@
 			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7517,133 +7506,17 @@
 			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7666,7 +7539,7 @@
 			},
 			{
 				"do": "pour",
-				"from": "acid",
+				"from": "black",
 				"to": "funnel",
 				"all": true
 			},
@@ -7696,11 +7569,11 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 3600
+				"seconds": 900
 			},
 			{
 				"do": "pour",
-				"from": "acid_2",
+				"from": "acid",
 				"to": "flask",
 				"all": true
 			},
@@ -7750,6 +7623,14 @@
 				"to": "funnel",
 				"species": "copper",
 				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "flask",
+				"to": "funnel",
+				"species": "iron",
+				"all": true,
+				"optional": true
 			},
 			{
 				"do": "wait",

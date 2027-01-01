@@ -73,16 +73,13 @@ TEST_CASE("puzzles: 43, blue, yellow, blue: the caustic soda turns the cup blue,
 	};
 	said("the cup");
 	CHECK(blue_share(*l, "cup") < 0.1);
-	must(*l, pour_ml("acid", "cup", 2)); // acid first: yellow it was, yellow it stays
-	must(*l, wait_s(30));
-	said("acid first");
-	CHECK(blue_share(*l, "cup") < 0.1);
-	CHECK_FALSE(all_met(*l));
+	// (Stage 1823: blue, yellow, blue are asked in that order; the acid first is test_written_form_1823.cpp's)
 	must(*l, pour_ml("soda", "cup", 4));
 	must(*l, wait_s(30));
 	said("the soda");
 	CHECK(blue_share(*l, "cup") > 0.9);
-	must(*l, pour_ml("acid", "cup", 4));
+	CHECK_FALSE(all_met(*l));
+	must(*l, pour_ml("acid", "cup", 6));
 	must(*l, wait_s(30));
 	said("the acid");
 	CHECK(blue_share(*l, "cup") < 0.1);
