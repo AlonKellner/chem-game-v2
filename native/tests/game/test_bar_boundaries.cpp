@@ -85,25 +85,28 @@ Marks marks_of(lab::Ui &ui, int side = 0) {
 	Marks m;
 	const lab::DrawList &d = ui.draw();
 	float x0 = 1.0e9f; // the left column's inner rectangles' left
+	// (Stage 1798: the hover bar's columns are 24 px wider each, for a tag: its inner width 50, its outline 48; a pour's stay 26 and 24)
+	const bool wide = std::any_of(d.commands.begin(), d.commands.end(), [](const lab::DrawCommand &c) { return (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 48.0f) < 0.01f) || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.01f); });
+	const float iw = wide ? 50.0f : 26.0f, ow = wide ? 48.0f : 24.0f;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && (std::fabs(c.h - 1.0f) < 0.01f || c.h > 1.5f)) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && (std::fabs(c.h - 1.0f) < 0.01f || c.h > 1.5f)) {
 			x0 = std::min(x0, c.x);
 		}
 	}
-	const float want = x0 + 36.0f * static_cast<float>(side);
+	const float want = x0 + (iw + 10.0f) * static_cast<float>(side);
 	for (const lab::DrawCommand &c : d.commands) {
-		if (side >= 0 && ((c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.x - want) > 0.01f) || (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f && std::fabs(c.x - want - 1.0f) > 0.01f))) {
+		if (side >= 0 && ((c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && std::fabs(c.x - want) > 0.01f) || (c.type == lab::DrawCommand::Outline && std::fabs(c.w - ow) < 0.01f && std::fabs(c.x - want - 1.0f) > 0.01f))) {
 			continue;
 		}
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f) {
 			// (the bar's own level line is edged by a 3 px rect of the bar's width + 2 about it: not a boundary)
-			const bool level = std::any_of(d.commands.begin(), d.commands.end(), [&](const lab::DrawCommand &e) { return e.type == lab::DrawCommand::Rect && std::fabs(e.w - 28.0f) < 0.01f && std::fabs(e.h - 3.0f) < 0.01f && std::fabs(e.y + 1.5f - (c.y + 0.5f)) < 0.01f; });
+			const bool level = std::any_of(d.commands.begin(), d.commands.end(), [&](const lab::DrawCommand &e) { return e.type == lab::DrawCommand::Rect && std::fabs(e.w - (iw + 2.0f)) < 0.01f && std::fabs(e.h - 3.0f) < 0.01f && std::fabs(e.y + 1.5f - (c.y + 0.5f)) < 0.01f; });
 			if (!level) {
 				m.lines.push_back(c);
 			}
-		} else if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
+		} else if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && c.h > 1.5f) {
 			m.fills.push_back(c);
-		} else if (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f) {
+		} else if (c.type == lab::DrawCommand::Outline && std::fabs(c.w - ow) < 0.01f && !(wide && std::fabs(c.h - 20.0f) < 0.01f)) { // (a tag's box, 20 px tall, is no layer's outline)
 			m.outlines.push_back(c);
 		}
 	}
@@ -463,7 +466,8 @@ void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
 			continue;
 		}
 		const float x1 = c.x + 0.58f * c.h * static_cast<float>(s.size());
-		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - (cards ? 150.0f : 190.0f); }); // (Stage 1736: the pour bars' rail and drops take 40 px more of the words' room; the cards have no rails)
+		const bool inside = cards && std::any_of(columns.begin(), columns.end(), [&](float col) { return c.x >= col && x1 <= col + 52.0f; }); // (Stage 1798, the Judge 01-01 for the user's 12-31 word: on a card's bar the volumes are tags inside the mL column)
+		const bool left = inside || std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - (cards ? 150.0f : 190.0f); }); // (Stage 1736: the pour bars' rail and drops take 40 px more of the words' room; the cards have no rails)
 		CHECK_MESSAGE(left, "'", s, "' (x ", c.x, " to ", x1, ") is not left of a mL column (", columns.size(), " of them, the first at ", columns[0], ")");
 		++words;
 		for (const lab::DrawCommand &r : d.commands) {
@@ -473,7 +477,7 @@ void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
 		}
 	}
 	CHECK_MESSAGE(words >= (cards ? 2u : 1u), "words of mL drawn: ", words);
-	CHECK_MESSAGE(stubs >= 1u, "stubs of notes at a mL column's left edge: ", stubs);
+	CHECK_MESSAGE((cards || stubs >= 1u), "stubs of notes at a mL column's left edge: ", stubs);
 }
 
 } // namespace

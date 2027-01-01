@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-31, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
+## Unreleased (2027-01-01, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
 
 - Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar has no card behind it: the volume at each boundary and the brim's "max" are tags over
   the liquid, each layer's contents title stands right of its slot (slots evenly spaced). A standing title's step up and its tags giving way are

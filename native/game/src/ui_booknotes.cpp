@@ -580,7 +580,7 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	// (a card's own controls, a bar's layers and a burner's knobs, are reached through whatever lies under them: the card's body gives way)
 	bool on_control = knob_turning && valve_drag >= 0;
 	for (const auto &[k, bar] : hud_bars) {
-		on_control = on_control || (showing_card(k) && Rect{ bar.left - 28.0f, bar.top(), BAR_FULL + 34.0f, bar.px }.has(x, y)); // (a reach to the bar over what lies beside it)
+		on_control = on_control || (showing_card(k) && Rect{ bar.left - 28.0f, bar.top(), bar.full() + 34.0f, bar.px }.has(x, y)); // (a reach to the bar over what lies beside it)
 	}
 	for (const int k : shown) {
 		if (BurnerCard c; burner_card(k, c) && on_burner_card(c, KNOB_REACH)) {
@@ -596,11 +596,11 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 		object_now = true;
 	}
 	for (const auto &[k, bar] : hud_bars) { // (on a card's bar: the layer at its height)
-		if (!found && !on_panel && showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), BAR_FULL + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
+		if (!found && !on_panel && showing_card(k) && Rect{ bar.left - 6.0f, bar.top(), bar.full() + 12.0f, bar.px }.has(x, y) && k < static_cast<int>(view.items.size())) {
 			want = k;
 			const ItemView &iv = view.items[static_cast<size_t>(k)];
 			// (Stage 1665) the layers' column: its slot's layer, the bed's slot the bottom layer's, the air's none
-			layer = x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP ? layer_at_slot(k, bar, y) : layer_at_ml(iv, bar.ml_at(y));
+			layer = x >= bar.left + bar.w() + 0.5f * BAR_SIDE_GAP ? layer_at_slot(k, bar, y) : layer_at_ml(iv, bar.ml_at(y));
 			found = true;
 			break;
 		}
@@ -695,7 +695,7 @@ void Ui::Impl::slot_card_follow(float x, float y) {
 		if (kept) {
 			// (Judge, the user's 12-27 word) a vessel whose contents the bench keeps: any slot drawn with something in it (not the air's) is one
 			// slot (layer 0), whose card says "hidden" and no more; the slots are as painted, of one height (slot_layers)
-			const bool in_column = held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot;
+			const bool in_column = held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + bar.w() + 0.5f * BAR_SIDE_GAP && x <= bar.left + bar.full() + 6.0f && y >= bar.top() && y <= bar.foot;
 			if (in_column) {
 				const float slot_px = bar.px / static_cast<float>(held->second.size());
 				const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held->second.size()) - 1);
@@ -704,7 +704,7 @@ void Ui::Impl::slot_card_follow(float x, float y) {
 					slot_y = bar.foot - (static_cast<float>(s) + 0.5f) * slot_px;
 				}
 			}
-		} else if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + BAR_W + 0.5f * BAR_SIDE_GAP && x <= bar.left + BAR_FULL + 6.0f && y >= bar.top() && y <= bar.foot) {
+		} else if (held != slot_layers.end() && !held->second.empty() && bar.px > 0.0f && x >= bar.left + bar.w() + 0.5f * BAR_SIDE_GAP && x <= bar.left + bar.full() + 6.0f && y >= bar.top() && y <= bar.foot) {
 			const float slot_px = bar.px / static_cast<float>(held->second.size());
 			const long s = std::clamp(static_cast<long>(std::floor((bar.foot - y) / slot_px)), 0L, static_cast<long>(held->second.size()) - 1);
 			layer = held->second[static_cast<size_t>(s)];
@@ -1028,7 +1028,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const float y = std::clamp(slot_card.slot_y - h / 2.0f, 72.0f, 1064.0f - h);
 	slot_card.at = Rect{ x, y, w, h };
 	slot_card.words = title.words() + (sub.empty() ? std::string() : "; " + sub) + (in.size() > rows.size() ? text_of("; %.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string());
-	const float col_l = bar.left + BAR_W, col_r = bar.left + BAR_FULL + 6.0f;
+	const float col_l = bar.left + bar.w(), col_r = bar.left + bar.full() + 6.0f;
 	const float way_l = std::min(col_l, x), way_r = std::max(col_r, x + w), reach = 14.0f;
 	const float way_t = std::min(slot_card.slot_y - reach, y), way_b = std::max(slot_card.slot_y + reach, y + h);
 	slot_card.way = Rect{ way_l, way_t, way_r - way_l, way_b - way_t }; // (the box about the slot and the card: a hand crosses it on any line)
@@ -1226,8 +1226,8 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		}
 		(void)write_room;
 		(void)titles_w;
-		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? 36.0f : BAR_WRITE;
-		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + bar_pad : // (Stage 1798: the card's place is the bar's; the titles stand beyond it, as the chips' ring must stay clear of the hover)
+		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = BAR_WRITE;
+		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + (bar_only ? 2.0f * BAR_WIDE : 0.0f) + bar_pad : // (Stage 1798: the card's place is the bar's; the titles stand beyond it, as the chips' ring must stay clear of the hover)
 			 g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h_old = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
 		const float h = bar_only ? h_old - 40.0f + 2.0f * CARD_PAD : h_old; // (the bar's own height: its 40 px of the old margins made 2 x CARD_PAD)
@@ -1244,7 +1244,9 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			line(on_right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, on_right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader; Stage 1798: the bar alone has none)
 		}
 		floating_card(Rect{ x, y, w, h }, bar_only ? 0.0f : 1.0f); // (Stage 1798: the bar alone has no card seen; its place stays drawn, unseen, as its room)
-		hud_cards.emplace_back(i, Rect{ x, y, w, h });
+		if (!bar_only || !chips_shown()) { // (Stage 1798: the bar's hover, while a carried vessel's chips ring it, holds no pointer: the chips' press is theirs)
+			hud_cards.emplace_back(i, Rect{ x, y, w, h });
+		}
 		if (g != nullptr && g->capacity() > 0.0) {
 			// (Stage 779, inbox request 587, the user: "the focus HUD's bars ... must have the same look and features" as the
 			// pouring bar) the pour's bar: its layers in their colours as the pass has them, its bed, its marks, what it holds
@@ -1254,6 +1256,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar.capacity = g->capacity();
 			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 			bar.out = 1;
+			bar.wide = bar_only ? BAR_WIDE : 0.0f;
 			bar.left = x + bar_pad + bar_write;
 			bar.px = h - 2.0f * (bar_only ? CARD_PAD : 20.0f);
 			bar.foot = y + h - (bar_only ? CARD_PAD : 20.0f);
@@ -1289,11 +1292,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					}
 					if (!tag.empty()) {
 						const float gw = static_cast<float>(lab::typeset::width(tag, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
-						inset_box(Rect{ bar.left + BAR_FULL + TITLES_GAP, cy - 34.0f, gw, 20.0f });
-						bold(bar.left + BAR_FULL + TITLES_GAP + 6.0f, cy - 19.0f, tag, INK, 12);
+						inset_box(Rect{ bar.left + bar.full() + TITLES_GAP, cy - 34.0f, gw, 20.0f });
+						bold(bar.left + bar.full() + TITLES_GAP + 6.0f, cy - 19.0f, tag, INK, 12);
 					}
-					floating_card(Rect{ bar.left + BAR_FULL + TITLES_GAP, cy - 10.0f, tw, 26.0f });
-					paint_title(bar.left + BAR_FULL + TITLES_GAP + 10.0f, cy + 8.5f, t, INK, 15.0f);
+					floating_card(Rect{ bar.left + bar.full() + TITLES_GAP, cy - 10.0f, tw, 26.0f });
+					paint_title(bar.left + bar.full() + TITLES_GAP + 10.0f, cy + 8.5f, t, INK, 15.0f);
 				}
 			}
 			hud_bars.emplace_back(i, bar);
