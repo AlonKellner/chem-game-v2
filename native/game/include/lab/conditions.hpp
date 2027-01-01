@@ -86,6 +86,8 @@ double grams_in(const ItemView &v, const std::string &part, const std::string &s
 // (Stage 148: `table`, the one its item names, ItemView::table; none: the built-in one)
 double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table = nullptr);
 double purity(const ItemView &v, const std::string &species);
+// (Stage 1802) its share of the solids there alone, 0 to 1, by mass: what wets them not counted, whatever else is solid counted; 0 with no solid
+double solid_share(const ItemView &v, const std::string &species);
 const SubstanceView *substance(const ItemView &v, const std::string &species);
 const ItemView *item_of(const LabView &view, const std::string &id);
 

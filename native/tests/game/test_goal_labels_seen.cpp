@@ -318,7 +318,7 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		}
 		goals += static_cast<int>(bench["goals"].size());
 	}
-	CHECK(goals == 135); // (was 136: Stage 1801 made "Nothing takes" three goals into one, 134 on main; Stage 1799 gave "Carry it safely" its last goal, one more)
+	CHECK(goals == 137); // (Stage 1802: "Copper, there and back" has three goals for one, two more; before it 135: was 136: Stage 1801 made "Nothing takes" three goals into one, 134 on main; Stage 1799 gave "Carry it safely" its last goal, one more)
 }
 
 TEST_CASE("goal labels: the check fires on a label taken away, and on one set under the checklist (Stage 1781, GL1 self-test)") {
@@ -442,6 +442,48 @@ TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still
 	}
 	const std::vector<std::string> owed = {}; // (none crowd: a gap named here would stand with its reason and its count)
 	CHECK_MESSAGE(crowded == owed, "puzzles with two labels on each other with the cabinet open: " << [&] { std::string t; for (const std::string &c : crowded) { t += c + " "; } return t; }());
+}
+
+// (Stage 1804, the inbox 01-01) the plates under the bars' panel (#1 at the gear, #5 at the bars) each have an arrow straight up (foot and tip at
+// one x) whose tip lies within the rectangle it points at; the real puzzle's bench, both plates, the head's four strokes exact
+TEST_CASE("goal labels: each plate's arrow under the bars' panel stands straight up and ends within what it points at (Stage 1804)") {
+	const std::unique_ptr<lab::Ui> ui = opened("carry_safely");
+	float gx0 = 1e9f, gx1 = -1e9f, bx0 = 1e9f, bx1 = -1e9f;
+	for (const char *part : { "eyes", "body", "hands", "lungs" }) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate(std::string("safety:") + part, x, y));
+		bx0 = std::min(bx0, x - 54.0f); // (a bar is 108 wide: Ui::Impl::PERSON_BAR)
+		bx1 = std::max(bx1, x + 54.0f);
+	}
+	for (const char *piece : { "goggles", "lab_coat", "gloves", "gas_mask" }) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate(std::string("gear:") + piece, x, y));
+		gx0 = std::min(gx0, x - 10.0f); // (an icon is 20 wide)
+		gx1 = std::max(gx1, x + 10.0f);
+	}
+	std::vector<std::pair<float, float>> tips; // x, y of each head's meeting point
+	int strokes = 0;
+	const std::vector<lab::DrawCommand> &cmds = ui->draw().commands;
+	for (const lab::DrawCommand &c : cmds) {
+		if (c.type == lab::DrawCommand::Line && std::fabs(c.width - 1.5f) < 0.01f && std::fabs(std::fabs(c.w - c.x) - 4.0f) < 0.01f && std::fabs(c.h - c.y - 6.0f) < 0.01f) {
+			++strokes;
+			if (std::none_of(tips.begin(), tips.end(), [&](const std::pair<float, float> &t) { return std::fabs(t.first - c.x) < 0.01f; })) {
+				tips.push_back({ c.x, c.y });
+			}
+		}
+	}
+	REQUIRE_MESSAGE(strokes == 4, "two plates, two strokes a head: " << strokes);
+	REQUIRE(tips.size() == 2);
+	std::sort(tips.begin(), tips.end());
+	CHECK_MESSAGE((tips[0].first >= gx0 && tips[0].first <= gx1), "#1's tip at " << tips[0].first << " beside the gear (" << gx0 << ".." << gx1 << ")");
+	CHECK_MESSAGE((tips[1].first >= bx0 && tips[1].first <= bx1), "#5's tip at " << tips[1].first << " beside the bars (" << bx0 << ".." << bx1 << ")");
+	for (const auto &[tx, ty] : tips) { // the foot stands straight above its tip
+		bool straight = false;
+		for (const lab::DrawCommand &c : cmds) {
+			straight = straight || (c.type == lab::DrawCommand::Line && std::fabs(c.width - 1.5f) < 0.01f && std::fabs(c.x - tx) < 0.01f && std::fabs(c.w - tx) < 0.01f && std::fabs(c.h - ty) < 0.01f && c.y > ty + 5.0f);
+		}
+		CHECK_MESSAGE(straight, "an arrow's foot is not straight above its tip at " << tx);
+	}
 }
 
 TEST_CASE("goal labels: the open puzzle's title above the checklist is dark bold ink, at least 4.5 to 1 against the lit wall and its grid (Stage 1790)") {

@@ -1479,6 +1479,15 @@ TEST_CASE("puzzle 2a: the dashes of A, B and C are blue while their goal is open
 	CHECK(chroma(done) > 60);
 	CHECK((((done >> 16) & 0xff) > ((done >> 8) & 0xff) && ((done >> 16) & 0xff) > ((done >> 24) & 0xff))); // green leads
 	CHECK(done != open);
+	// (Stage 1804) and blue again when the beaker is lifted off
+	click(*ui, mx, my);
+	click(*ui, px, py + 200.0f);
+	for (int f = 0; f < 400; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const uint32_t lifted = dashes_of(*ui, "spot_a");
+	INFO("lifted: " << std::hex << lifted);
+	CHECK(lifted == open);
 	// the self-test: a grey fails the chroma check
 	CHECK(chroma(0x8a8a8affu) <= 60);
 }
