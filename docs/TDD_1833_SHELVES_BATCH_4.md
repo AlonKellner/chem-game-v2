@@ -16,7 +16,7 @@ Positions only (`tools/relayout.py`); no thing, amount, word, goal or limit chan
 | Cold from what dissolves (`cold_without_ice`) | 18 x 7, 1.90 | 13 x 7, 1.00 | 4.0x | 4.0x |
 | Two piles, one acid (`spend_the_acid`) | 23 x 7, 1.63 | 18 x 7, 1.00 | 3.7x | 4.0x |
 | Lighter, with nothing poured away (`lighter`) | 19 x 8, 1.60 | 15 x 8, 1.00 | 4.0x | 4.0x |
-| Ice that melts to freeze (`no_cold_bath`) | 16 x 7, 1.50 | 12 x 7, 1.00 | 4.0x | 4.0x |
+| Ice that melts to freeze (`no_cold_bath`) | 16 x 7, 1.50 | 14 x 7, 1.15 | 4.0x | 4.0x |
 | Acid or water? (`acid_or_water`) | 49 x 9, 3.06 | 30 x 16, 1.15 | 1.7x | 2.8x |
 | Two questions, one answer (`two_dyes`) | 50 x 7, 2.97 | 31 x 16, 1.14 | 1.7x | 2.7x |
 | Acid, water or base (`acid_water_base`) | 50 x 9, 2.69 | 31 x 16, 1.03 | 1.7x | 2.7x |
@@ -34,6 +34,10 @@ squares between for the plates. In "A little tells all" the two rectangles stand
 
 **Owed from Stage 1828, done here:** `test_secret_log.cpp` names the puzzles that keep only what forms (`four_salts`). A wholly secret puzzle
 that turned to that would fail there, and not take the milder branch.
+
+**The labels (`test_labelwords_1815.cpp`).** At the opening view no label of the twenty-one is cut; the second dye's, cut on main, is whole now, and leaves
+the list. Zoomed right out ("whole"), "Acid, water or base" and "Blue, yellow, blue" leave the list of crowded benches, and "Acid for the chalk" and "Salt from two
+that bite" join it: no spacing within the limit keeps theirs whole at that zoom (four tried for each).
 
 **Left out, named:** carry_safely (its distance is its mechanics, Stage 1727) and the thirteen benches with a funnel over a flask or a bath, whose
 rectangle is their stack's height: first_crystal, both_alone, red_out_of_black, clean_chalk, copper_from_blue, rust_clean, not_that_one, base_leaves,
