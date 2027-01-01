@@ -96,6 +96,37 @@ TEST_CASE("sorting goal: three cups are judged though one has too little left: i
 	CHECK(goal(*after({ "cup_1", "cup_3", "cup_5" }, { { "cup_1", 7 }, { "cup_3", 10 } }), "salt").met);
 }
 
+TEST_CASE("sorting goal: a save of a bench with three in a rectangle and not judged, as Stage 1825 could leave one, is judged at the first look after it is loaded, and said then (Stage 1837)") {
+	auto l = bench();
+	put(*l, "cup_1", "place_salt", 0);
+	put(*l, "cup_3", "place_salt", 1);
+	put(*l, "cup_2", "place_salt", 2);
+	nlohmann::json save = nlohmann::json::parse(l->save());
+	int undone = 0;
+	const std::function<void(nlohmann::json &)> undo = [&](nlohmann::json &j) { // the judgement taken out of the save
+		if (j.is_object() && j.contains("place") && j.contains("right") && j.contains("judged") && j.at("judged") == true) {
+			j["judged"] = false;
+			j["in"] = nlohmann::json::array();
+			++undone;
+		}
+		for (auto &x : j) {
+			if (x.is_structured()) {
+				undo(x);
+			}
+		}
+	};
+	undo(save);
+	REQUIRE(undone == 1);
+	std::string why;
+	auto again = lab::Lab::load(save.dump(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK_FALSE(goal(*again, "salt").sort.judged); // (not by the load itself)
+	CHECK(goal(*again, "salt").sort.standing.size() == 3);
+	must(*again, { { "do", "wait" }, { "seconds", 0.5 } });
+	CHECK(goal(*again, "salt").lost);
+	CHECK(goal(*again, "salt").lost_says == "2 of these belong here, 1 does not. Start the puzzle again.");
+}
+
 TEST_CASE("sorting goal: a cup stands in the rectangle its middle is in: over an edge it counts, by its middle outside it does not, and of two rectangles that touch it is in one (Stage 1837)") {
 	const lab::ItemView r = item(*bench(), "place_salt"), c = item(*bench(), "cup_1");
 	const auto counted = [&](int col, int row) {

@@ -12,7 +12,8 @@ Looked at and found right: the clock stopped (a cup let go is judged at once, no
 into and out of.
 
 The reason counts three things apart: "1 of these belongs here, 1 does not, 1 has too little left. Start the puzzle again." The cups wrong for what they
-hold are saved with the judgement (`"few"`), written only where there is one, so a save of before is as it was.
+hold are saved with the judgement (`"few"`), written only where there is one, so a save of before is as it was. One made by
+Stage 1825 with three in a rectangle and nothing judged is judged at the first look after it is loaded, not by the load.
 
 A cup boiled away still does not win. What the share of a half lets through: a test that spends just under half of each cup, where three quarters asked for less.
 
