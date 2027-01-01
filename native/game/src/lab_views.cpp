@@ -2355,5 +2355,13 @@ std::string check_WP2(const ItemView &v) {
 	return "";
 }
 
+double set_down_g(const ItemView &v) {
+	double g = std::max(v.wall_g, 0.0);
+	for (const SubstanceView &s : v.contents) {
+		g += s.wall ? 0.0 : std::max(s.g, 0.0);
+	}
+	return g;
+}
+
 } // namespace lab
 

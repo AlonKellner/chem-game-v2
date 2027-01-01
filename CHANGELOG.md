@@ -287,6 +287,41 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1810.1 (2027-01-01, Stage 1809; a secret bench's pour and fill bars write no mL of what it keeps)
+
+- `docs/TDD_1809_SECRET_AIM.md`. `paint_bar` decides by its own item whether mL are written (Stage 1776 left the aim's bars out); the target's "after" and beds are hidden too where the pour's source keeps its volume.
+
+## 0.1810.0 (2027-01-01, Stage 1810; glass is set down as a hand sets it down)
+
+- `docs/TDD_1810_SET_DOWN_ONCE.md`. The user: placing a small beaker in a larger one "is a very jarring sound". It falls from 37 to 5.5 sone; a
+  beaker on the bench from 9.9 to 3.3, on a burner's stand from 24 to 5. A vessel's glass was weighed twice; a vessel standing still knocked as
+  if it too had been set down; the hand let go 1 cm up; glass touched glass too briefly. No placing is louder than 16 sone now.
+  Pours, drips, fizz and the burner sound as they did.
+
+## 0.1806.1 (2027-01-01, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
+
+- Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar stands beside its own vessel, past its action icons, with no card, no leader
+  line and no figures on its left: each column 24 px wider, the mL column holds the volume (and the brim's figure) as tags, each layer's
+  contents title stands right of its slot (slots evenly spaced) with its own volume and temperature tag above it; no tick runs through a tag; the
+  columns are backed light inside. Where the screen has no room right of the bar and its titles, all of it opens left of the vessel (its titles
+  on its left; the columns are not yet swapped). A neighbour's standing tags and plate that the bar or its titles meet ease away (twice the
+  usual pace for tags) and back. A standing title's step up and its tags giving way are eased, a vessel in the hand eases its tags out, the
+  trend chevron's room is always kept; "-0 °C" reads "0 °C", no "+N" beside a title over 99.9 %. While a vessel is carried no hover bar is
+  painted and the bar alone holds no hover while chips stand. Left as they were: a pour bar's look (the mark numbers, target words), +N on
+  a layer's title (01-03 with the pour bars).
+
+## 0.1806.0 (2027-01-01, Stage 1806; "Where a crystal starts" needs its seed)
+
+- `docs/TDD_1806_SEED_NEEDED.md`. "Where a crystal starts" can't be won without the seed any more: its water holds less saltpetre and its bath less ice, so the ice is gone before a
+  crystal would start by itself. Its goals are 2 g of solid saltpetre, then 1.4 g on the paper (they were 3 g and 2 g). Hint 3 says not to stir on
+  until the ice is gone.
+
+## 0.1805.0 (2027-01-01, Stage 1805; pink rock salt is pink)
+
+- `docs/TDD_1805_PINK_SALT_PINK.md`. Pink rock salt was drawn cream, and the game named it "yellow" (the user's play notes,
+  puzzle 14). Its colour now comes from the USGS library's 2 % hematite in quartz, scaled by Kubelka and Munk to the
+  salt's iron share and grain size: the heap is drawn pink.
+
 ## 0.1804.0 (2027-01-01, Stage 1804; a plate's arrow ends at its panel)
 
 - The arrow of a goal plate under the bars' panel ends within the panel it points at (#5 no longer at the clock); a test holds that a rectangle's dashes go back to blue when the vessel is lifted off.

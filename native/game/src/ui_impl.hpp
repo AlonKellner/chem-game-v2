@@ -2446,7 +2446,7 @@ struct Ui::Impl {
 	float pointer_screen_x = 0; // (Stage 738: the chips are pressed at the screen's point)
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
-	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
+	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_WIDE = 24, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
 	static constexpr double STILL_S = 0.5; // (a person's stillness, the screen's clock: as at twice the pace it was 1 / 2)
 	// within this of its target what is in it is at it (mL): a segment begins only for more
@@ -2474,17 +2474,26 @@ struct Ui::Impl {
 		int item = -1; // the vessel it is a view of
 		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
 		const glass::Vessel *g = nullptr;
+		bool titles_left = false; // (Stage 1798: the hover bar opened on its vessel's left: its titles stand on its outer side)
+		float titles_w = 0; // (Stage 1798) the width its titles and tags really take beside it (0 where it has none)
+		Rect zone() const { const float r = titles_w > 0.0f ? 8.0f + titles_w : 0.0f; return Rect{ titles_left ? left - r : left, foot - px, full() + r, px }; } // (what it and its titles really cover)
+		float wide = 0; // (Stage 1798) the hover bar's columns are wider by this, for a tag each
+		float w() const { return BAR_W + wide; }
+		float full() const { return 2.0f * w() + BAR_SIDE_GAP; }
 		float px = BAR_PX; // (Stage 779) its height: a pour's BAR_PX, a card's what the card holds
 		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * px : foot; }
 		double ml_at(float y) const { return static_cast<double>(foot - y) / px * capacity; }
 		float top() const { return foot - px; }
-		Rect box() const { return Rect{ left, foot - px, BAR_W, px }; } // (the mL column)
+		Rect box() const { return Rect{ left, foot - px, w(), px }; } // (the mL column)
 		// (Stage 1665) the writing's room left of the mL column: BAR_WRITE (a note's 40 px in, its 75 px of words)
-		Rect pair() const { return Rect{ left, foot - px, BAR_FULL, px }; } // (Stage 1665) both columns
+		Rect pair() const { return Rect{ left, foot - px, full(), px }; } // (Stage 1665) both columns
 		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
 	};
+	std::map<int, bool> slot_bed; // (Stage 1798) by item: its bar's lowest slot holds the bed (its solids), not the liquid over it
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
+	std::map<int, std::string> bar_told; // (Stage 1798: the words a card's bar writes beside its layers, by item, of the last frame drawn: the tree tells them)
+	std::vector<std::pair<int, Bar>> hud_bars_last; // (Stage 1798: the last frame's, for the tags painted before the cards: they ease away under a bar)
 	size_t focus_cards_from = 0, focus_cards_to = 0; // (Stage 1773) the draw commands of the hover cards, drawn once, the guide's commands rotated after them (a frame round a panel stays on top)
 	bool bar_armed = false;
 	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
@@ -2552,6 +2561,7 @@ struct Ui::Impl {
 	Rect pair_zone() const;
 	bool zone_has(float x, float y) const;
 	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
+	bool bar_tagged = false; // (Stage 1798) the hover bar: every note, the volume held too, is a tag over the liquid
 	bool bar_hides_mL = false; // (Stage 1776: paint_bar writes no mL of what is in the vessel: a secret bench keeps its volume)
 	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;
@@ -2718,6 +2728,8 @@ struct Ui::Impl {
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
 	Tags tags; // (Stage 1792) the standing tags' whole state
 	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
+	Title layer_title_of(const ItemView &v, int layer, int phases = 0) const; // phases: 0 all, 1 the liquid's own, 2 the solids'
+	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)

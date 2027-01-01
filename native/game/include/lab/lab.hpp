@@ -728,6 +728,9 @@ struct ItemView {
 	const chem::SpeciesTable *table = nullptr;
 };
 
+// (Stage 1810) what a vessel weighs as it is set down, g: its wall and what is in it, the wall once (its contents' rows list it too)
+double set_down_g(const ItemView &v);
+
 // (Stage 591, GAME_SPEC §18 WP2) what lies on a wall adds up: each deposit on its wet or dry wall has its mol at each of
 // its wall's knots, none under nought, summed to its mol (to a billionth), and none at a knot its own cell does not own
 // (its wet wall's under its split, its dry wall's over it). "" where it holds; else what fails

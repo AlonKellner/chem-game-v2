@@ -579,6 +579,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `light_names.json`: (Stage 1152) Kelly's names for lights: the hue areas of the CIE 1931 diagram about illuminant C, the boundaries, the unnamed middle and the pinks read from figure 1 of the NIST scan, to about 0.005 in x and y
 - `acid_constants.json`: (Stage 1368) Goldberg, Kishore and Lennen 2002 (J. Phys. Chem. Ref. Data 31, 231), Table 7.63, L-tartaric acid at 298.15 K and no ionic strength: pK 3.036 and 4.366
 - `acid_constants.json`: (Stage 1368) Goldberg and Parker 1985 (J. Res. NBS 90, 341), Table 9 at 298.15 K: (A) SO2(aq) + H2O(l) = H+ + HSO3-, dG 10.60 kJ/mol, and (B) HSO3- = H+ + SO3 2-, 40.94, each over RT ln 10 (5.708 kJ/mol): 1.857 and 7.172
+- `optics/pink_rock_salt.csv`: (Stage 1805) table salt's grains (0.85) holding hematite at its mass share, by Kubelka and Munk from the USGS library's 2 % hematite in quartz (splib07a Hematite.02+Quartz.98 GDS76), by the salt's grains' weaker scattering (1000 um over the quartz's 250 um bound); tools/pink_salt_table.py
 - `reactions.json`: (Stage 890) to Escalante, Oka and Bertocci 1990 (NISTIR 90-4266), Fig. 15, p. 29: steel in still aerated NaCl solution at 23 C, 7.6 to 10 uA/cm2 from 3.5 to 0.0035 percent; their middle, 8.8, by 4 F a reaction over the oxygen water holds under air there (Benson and Krause); first order in oxygen (design)
 - `optics/chromate.csv`: Haupt 1952 (J. Res. NBS 48, 414), Table 1, the molar absorbancy index of chromate in 0.05 N KOH at 25 C, 380-490 nm; nought from 500 nm (its .000 there)
 - `optics/hydrogen_chromate.csv`: chromate's shape times the two ions' ratio at 350 nm (NBS SP 260-54 Table 6, 1576; Haupt 1952, 2715): no open source gives HCrO4- in the visible
@@ -834,6 +835,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [haugen2023sands] Haugen; et al. (2023). Physical variability in meter-scale laboratory CO2 injections in faulted geometries. https://doi.org/10.48550/arXiv.2301.07347
 - [hayat2025sulfates] Hayat (2025). Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents. PUC-Rio. https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF
 - [hayduk1982diffusion] Hayduk; Minhas (1982). Correlations for prediction of molecular diffusivities in liquids. The Canadian Journal of Chemical Engineering 60(2), 295-299. https://doi.org/10.1002/cjce.5450600213
+- [he2014hertz] He, A.; Wettlaufer, J. S. (2014). Hertz beyond belief. Soft Matter 10(13), 2264-2269. https://doi.org/10.1039/C3SM53063A
 - [hefter1989water] Hefter (1989). IUPAC Solubility Data Series, volume 37 (hydrocarbons with water). Pergamon.
 - [helt1977effects] Helt; Larson (1977). Effects of temperature on the crystallization of potassium nitrate by direct measurement of supersaturation. AIChE Journal 23, 822-830. https://doi.org/10.1002/aic.690230608
 - [henriques1947studies] Henriques (1947). Studies of thermal injury: the predictability and the significance of thermally induced rate processes leading to irreversible epidermal injury. Archives of Pathology 43(5), 489-502.
