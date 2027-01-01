@@ -186,6 +186,16 @@ Heap heap(const std::string &contents) {
 	return seen(*sand_bench(contents));
 }
 
+// (Stage 1811) the sand's rows at 550 nm as the screen has them, read from a heap of it and not written in (they were
+// Stage 1753's Grand Isle sand's, 0.244 dry and 0.101 under water): dry, and under water whole
+struct SandRows {
+	double dry = 0.0, wet = 0.0;
+};
+const SandRows &sand_rows() {
+	static const SandRows rows{ heap(R"({"quartz": {"g": 1, "particles": 1000000}})").row, heap(R"({"quartz": {"g": 1, "particles": 1000000}, "water": {"g": 10}})").row };
+	return rows;
+}
+
 } // namespace
 
 TEST_CASE("wet powders: sand under water is darker than dry, as Kubelka and Munk have it from its grains' own scattering; tan both ways (Stage 1753)") {
@@ -362,7 +372,7 @@ TEST_CASE("wet powders: damp sand tipped into an empty beaker is drawn damp from
 			told << " " << (frames[k].px > 3 ? frames[k].row : -1.0);
 		}
 	}
-	const double dry = 0.24396; // (the dry row of the same sand, the drop test's above)
+	const double dry = sand_rows().dry; // (the dry row of the same sand; Stage 1811: read, not written in)
 	MESSAGE("the tipped heap's row at 550 nm, frame by frame (-1: not yet seen):" << told.str() << "; settled " << settled << ", dry " << dry << "; furthest from settled " << far << ", first seen at frame " << first);
 	REQUIRE(first >= 0);
 	CHECK(settled < dry - 0.01); // (it is damp)
@@ -418,12 +428,13 @@ namespace {
 
 // (Stage 1753, SM1; the third review) a tip from or onto a damp heap, the beaker's row frame by frame from before it: the law, set
 // before any number was read, no frame by more than a smoothstep's most of the way it goes, or a fiftieth of the way from dry
-// sand (0.244) to sand under water (0.101), the larger
+// sand to sand under water (sand_rows: 0.244 and 0.101 for Stage 1753's Grand Isle sand), the larger
 // (its law's limit returned: the steepest frame a tip alone may take. first_limit and then_limit set (the user, 2026-12-30
 // 12:58Z, the case with two tips): each frame held instead to the steeper of the limits of the tips then running, each tip's
 // own from its case alone)
 double tipped_smoothly(const char *what, const std::string &items, const std::string &tip, const std::string &then = "", int then_at = 0, double first_limit = 0.0, double then_limit = 0.0) {
-	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3, SPAN = 0.244 - 0.101;
+	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3;
+	const double SPAN = sand_rows().dry - sand_rows().wet;
 	std::string why;
 	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + items + "]}", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -437,7 +448,7 @@ double tipped_smoothly(const char *what, const std::string &items, const std::st
 		for (const lab::ItemView &i : ui->lab().view().items) {
 			share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
 		}
-		return 0.244 - share * SPAN;
+		return sand_rows().dry - share * SPAN;
 	};
 	std::vector<double> rows{ seen(*ui).row };
 	const double was = settles();
@@ -517,7 +528,8 @@ TEST_CASE("wet powders: dry and damp sand tipped onto a heap one 0.2 s after the
 // (Stage 1753, the seventh review) the giver of a whole tip, its row on every frame of its grains' fall (TIP_S, 0.4 s): as wet
 // as it was, within a fiftieth of the way from dry to under water, never wetter as its grains drawn grow fewer
 TEST_CASE("wet powders: a damp heap tipped out whole goes as damp as it was, never darkening as it leaves (Stage 1753)") {
-	constexpr double DT = 1.0 / 60.0, SPAN = 0.244 - 0.101;
+	constexpr double DT = 1.0 / 60.0;
+	const double SPAN = sand_rows().dry - sand_rows().wet;
 	std::string why;
 	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 2, "particles": 2000000}, "water": {"g": 0.25}}},
 		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [36, 14]}]})", why);
@@ -529,7 +541,7 @@ TEST_CASE("wet powders: a damp heap tipped out whole goes as damp as it was, nev
 	for (const lab::ItemView &i : ui->lab().view().items) {
 		share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
 	}
-	const double was = 0.244 - share * SPAN;
+	const double was = sand_rows().dry - share * SPAN;
 	std::vector<double> rows{ seen(*ui).row };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 2})", why), why);
 	for (int k = 0; k < 21; ++k) { // (the fall's first 0.35 s: its last grains still drawn)
@@ -550,7 +562,8 @@ TEST_CASE("wet powders: a damp heap tipped out whole goes as damp as it was, nev
 // (Stage 1753, the eighth review) pieces under standing liquid tipped out whole (few grains: no slurry; one piece holds no
 // pores' liquid): drawn as wet as they lay, the liquid left behind counted as well as what went with them
 TEST_CASE("wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753)") {
-	constexpr double DT = 1.0 / 60.0, SPAN = 0.244 - 0.101;
+	constexpr double DT = 1.0 / 60.0;
+	const double SPAN = sand_rows().dry - sand_rows().wet;
 	std::string why;
 	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 2, "particles": 1}, "water": {"g": 20}}},
 		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [36, 14]}]})", why);
@@ -577,7 +590,8 @@ TEST_CASE("wet powders: a lump of quartz tipped out of water goes as wet as it l
 // (Stage 1753, the ninth review) two pieces under less water than fills their pores, tipped out whole: what stays and what
 // goes with them each counted once, as the liquid going eases out
 TEST_CASE("wet powders: two damp pieces of quartz tipped out go as damp as they lay, never wetter at once (Stage 1753)") {
-	constexpr double DT = 1.0 / 60.0, SPAN = 0.244 - 0.101;
+	constexpr double DT = 1.0 / 60.0;
+	const double SPAN = sand_rows().dry - sand_rows().wet;
 	std::string why;
 	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [24, 14], "contents": {"quartz": {"g": 2, "particles": 2}, "water": {"g": 0.4}}},
 		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [36, 14]}]})", why);
@@ -589,7 +603,8 @@ TEST_CASE("wet powders: two damp pieces of quartz tipped out go as damp as they 
 	for (const lab::ItemView &i : ui->lab().view().items) {
 		share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
 	}
-	const double was = 0.244 - share * (0.244 - 0.096); // (the eleventh review: between dry and these pieces' own row under water)
+	const double pieces_wet = heap(R"({"quartz": {"g": 2, "particles": 2}, "water": {"g": 20}})").row; // (Stage 1811: read; 0.096 for Grand Isle)
+	const double was = sand_rows().dry - share * (sand_rows().dry - pieces_wet); // (the eleventh review: between dry and these pieces' own row under water)
 	std::vector<double> rows{ seen(*ui).row };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "beaker", "to": "dish", "species": "quartz", "g": 2})", why), why);
 	for (int k = 0; k < 21; ++k) { // (the fall's first 0.35 s: the pieces still drawn)
@@ -646,7 +661,8 @@ namespace {
 // tipped_smoothly's. (q2028, the inbox for the user: while a heap's wetting eases or its grains fall it is drawn as it is,
 // not held by Stage 496's colour hold nor in 128ths, whose steps on top of the ease's broke this law: the TDD's "Tests".)
 void tipped_while_easing(double after_s) {
-	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3, SPAN = 0.244 - 0.101;
+	constexpr double DT = 1.0 / 60.0, MOST = 1.1 * 1.5 * DT / 0.3;
+	const double SPAN = sand_rows().dry - sand_rows().wet;
 	CAPTURE(after_s);
 	std::string why;
 	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
@@ -662,7 +678,7 @@ void tipped_while_easing(double after_s) {
 		for (const lab::ItemView &i : ui->lab().view().items) {
 			share = i.id == "beaker" && i.solid_ml > 0.0 ? std::ceil(128.0 * std::min(i.liquid_ml / i.solid_ml, 1.0)) / 128.0 : share;
 		}
-		return 0.244 - share * SPAN;
+		return sand_rows().dry - share * SPAN;
 	};
 	std::vector<double> rows{ seen(*ui).row };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "jug", "to": "beaker", "ml": 0.1})", why), why);
