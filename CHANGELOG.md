@@ -277,7 +277,7 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## Unreleased (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
+## 0.1831.3 (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
 
 - `docs/TDD_1825_SORTED.md`. The six cups themselves are put in two dashed rectangles, "salt water" and "water"; the jugs are gone. A rectangle
   says how many stand in it, and judges them once, at the third: all right, it passes for good; else it has failed until the puzzle is begun
