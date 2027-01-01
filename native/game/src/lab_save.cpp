@@ -22,26 +22,7 @@ namespace lab {
 // ------------------------------------------------------------- save and load
 
 std::string Lab::save() const {
-	// (Stage 1803; the Judge, 2027-01-01) A save made with a FULL HAND is saved as put back. Loading ends the holding,
-	// and an ended holding that carried the thing nowhere is letting go over nothing, which by the user's words
-	// (2026-12-31) puts it back where it came from: in its bath, over its burner. So the save is taken from a copy of
-	// the lab with the hand emptied -- the copy, never this lab, so saving changes nothing a player can see -- and what
-	// it writes is an ordinary bench an older game reads, with no hand in it at all.
-	std::vector<std::string> held;
-	for (const ItemView &i : view().items) {
-		if (i.in_hand) {
-			held.push_back(i.id);
-		}
-	}
-	if (held.empty()) {
-		return impl_->save().dump();
-	}
-	const std::unique_ptr<Lab> put_back = copy();
-	for (const std::string &id : held) {
-		std::string why;
-		put_back->command(json{ { "do", "set_down" }, { "item", id } }.dump(), why); // (refused: it stays where it stands)
-	}
-	return put_back->impl_->save().dump();
+	return impl_->save().dump();
 }
 
 std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {

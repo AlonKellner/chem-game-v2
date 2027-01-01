@@ -204,35 +204,43 @@ TEST_CASE("in hand: lifted off a burner and let go at once, the vessel is back u
 }
 
 // The Judge, 2179: "loading ends the holding, and that is letting go over nothing, so by the user's words it goes
-// back: save the vessel as put back, in its bath or over its burner, not loose on the bath's square. An older game
-// reads that as well." So a save is taken from a COPY with the hand emptied: the file holds an ordinary bench with no
-// hand in it at all, and the lab that wrote it is untouched -- the player who saved is still holding the cup.
-TEST_CASE("in hand: a save made with a full hand is written as put back, and an older game reads it (Stage 1803)") {
+// back: save the vessel as put back, in its bath or over its burner." I built that -- and main's own Stage 1559 says
+// the opposite, in a case of its own: "a bench saved with a cup in the hand opens again with it in the hand (not on
+// its mark, its goal unmet)", with the digest unmoved. Main's rule wins: a hand outlives a save, because the hand is
+// the lab's. What this stage adds -- the WAY BACK -- is the part that does not outlive it: a save carries no was_in
+// and no was_under, so a cup opened in the hand is held by a hand that does not remember the bath, and letting go
+// over nothing leaves it where the hand is. That is the whole of it, and these two cases hold it.
+TEST_CASE("in hand: a save keeps the hand, and carries no way back: what is let go of opens where the hand is (Stage 1803)") {
 	std::unique_ptr<lab::Lab> lab = bench(cold_back());
 	command(*lab, R"({"do": "stand", "item": "cup", "in": "bath"})");
 	command(*lab, R"({"do": "lift", "item": "cup"})");
 	const std::string saved = lab->save();
 	CHECK_MESSAGE(saved.find("was_in") == std::string::npos, "the save writes the hand's way back, which an older game would not know");
 	CHECK_MESSAGE(saved.find("was_under") == std::string::npos, "the save writes the hand's way back to a burner");
-	CHECK_MESSAGE(saved.find("in_hand") == std::string::npos, "a save made with a full hand writes a hand into the file");
 
-	// the lab that wrote it is untouched: the player is still holding the cup
+	// the lab that wrote it is untouched, and the save holds the hand (Stage 1559)
 	CHECK_MESSAGE(thing(lab->view(), "cup")->in_hand, "saving put the cup down in the player's own lab");
-
 	std::string why;
 	std::unique_ptr<lab::Lab> again = lab::Lab::load(saved, why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	const lab::ItemView *cup = thing(again->view(), "cup");
-	CHECK_MESSAGE(!cup->in_hand, "the save was loaded and the cup is in a hand nobody is holding");
-	CHECK_MESSAGE(cup->stands_in == "bath", "the cup was saved loose, not back in the bath it was lifted out of: it stands in \""
-			<< cup->stands_in << "\"");
+	CHECK_MESSAGE(cup->in_hand, "the save was made with a full hand and opened with an empty one");
+	CHECK_MESSAGE(cup->stands_in.empty(), "the cup opened still standing in \"" << cup->stands_in << "\", though the hand holds it");
 	const std::map<std::string, long long> before = all_matter(*lab), after = all_matter(*again);
 	CHECK_MESSAGE(before == after, "the save and its load hold different matter");
+
+	// let go over nothing in the loaded lab: no way back was saved, so it stays where the hand is
+	command(*again, R"({"do": "set_down", "item": "cup"})");
+	const lab::ItemView *down = thing(again->view(), "cup");
+	CHECK_FALSE(down->in_hand);
+	CHECK_MESSAGE(down->stands_in.empty(), "a save carries no way back, yet the cup went back into \"" << down->stands_in << "\"");
+
+	// and in the lab that saved, which never stopped holding it, the way back is still there
+	command(*lab, R"({"do": "set_down", "item": "cup"})");
+	CHECK_MESSAGE(thing(lab->view(), "cup")->stands_in == "bath", "the hand that held it all along forgot the bath");
 }
 
-// The same at a burner: a cup lifted off a lit lamp and saved is written back OVER the lamp, and the lamp carries it
-// again when the save is opened.
-TEST_CASE("in hand: a cup lifted off a lit burner and saved is written back over it (Stage 1803)") {
+TEST_CASE("in hand: a cup lifted off a lit burner and saved opens in the hand, the burner under nothing and burning (Stage 1803)") {
 	const std::string heated = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [30, 22], "contents": {"water": {"g": 100}}},
 		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [44, 22]}]})";
@@ -246,11 +254,9 @@ TEST_CASE("in hand: a cup lifted off a lit burner and saved is written back over
 	std::unique_ptr<lab::Lab> again = lab::Lab::load(lab->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	const lab::LabView v = again->view();
-	const int under = thing(v, "lamp")->under;
-	const bool over_the_lamp = under >= 0 && v.items[static_cast<size_t>(under)].id == "cup";
-	CHECK_MESSAGE(over_the_lamp, "the save was made with the cup in the hand and opened with the lamp under nothing");
+	CHECK_MESSAGE(thing(v, "cup")->in_hand, "the save was made with the cup in the hand and opened with an empty hand");
+	CHECK_MESSAGE(thing(v, "lamp")->under < 0, "the cup is held, and the lamp opened heating it");
 	CHECK_MESSAGE(thing(v, "lamp")->lit, "the lamp went out across the save");
-	CHECK_MESSAGE(!thing(v, "cup")->in_hand, "the cup is in a hand nobody is holding");
 }
 
 // The hard edge the Judge named: the old place is taken while it was held. It is put on the bench where it stands and
