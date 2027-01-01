@@ -899,8 +899,7 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	}
 	p.x = 850.0f; // (pressed at (850, 700): its pair stands 14 px above it, the foot at 686, the columns at 818 and 854)
 	p.y = 700.0f;
-	p.reach(850.0f, 700.0f, 0.3, 0.2);
-	p.reach(850.0f, 700.0f, 0.4, 0.3); // (the bar of the new pour settles)
+	p.reach(850.0f, 700.0f, 0.2, 0.2); // [1754: parked 0.4 s under the wait: 0.5 s for the target to set, then the pour; the user, 2026-12-28T19:00:59Z; Judge 2026-12-31] (was 0.3 + 0.2 and 0.4 + 0.3: 1.2 s, the bar of the new pour settling)
 	const float col = 854.0f; // (the new press's bar: its layers' column)
 	// (halfway up the one layer's slot: the bar's two slots, the layer and the air, are 150 px each, from the foot at 686)
 	const float aim = 686.0f - 75.0f;
@@ -909,6 +908,41 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 		p.frame();
 	}
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - 0.5 * one) < 1.5, "half of the one layer is left, as its own slot says: ", 0.5 * one, " mL, left ", held_by(*p.ui, "beaker"));
+}
+
+TEST_CASE("bar target by side: at a person's pace, a second pour of the same vessel, the pointer parked 0.7 s under the bar's foot, has the target at empty: once the aim moves above what is still in, nothing leaves from the next frame on (Stage 1754)") {
+	Pouring p;
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	REQUIRE(before.size() >= 2);
+	const std::vector<float> bs = bounds_at(*p.ui, kLy);
+	REQUIRE(bs.size() >= 2);
+	p.reach(850.0f, bs.back() + 4.0f, 0.5, 0.3);
+	for (int k = 0; k < 60 * 10; ++k) {
+		p.frame(); // (the top layer poured away: a layer and the air left)
+	}
+	const double one = held_by(*p.ui, "beaker");
+	REQUIRE_MESSAGE(one < 0.6 * before[0] + 0.6 * before.back() + 10.0, "the top layer is poured away: ", one, " mL left");
+	for (int k = 0; k < 3; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and at once press again: a new pour before the vessel is back in hand)
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+	}
+	p.x = 850.0f; // (pressed at (850, 700): its pair stands 14 px above it, the foot at 686, the columns at 818 and 854)
+	p.y = 700.0f;
+	p.reach(850.0f, 700.0f, 0.3, 0.2);
+	p.reach(850.0f, 700.0f, 0.1, 0.1); // [1754: parked 0.7 s: past the 0.5 s the target sets in, the pour is at empty; Judge 2026-12-31]
+	const float col = 854.0f; // (the new press's bar: its layers' column)
+	// (halfway up the one layer's slot: the bar's two slots, the layer and the air, are 150 px each, from the foot at 686)
+	const float aim = 686.0f - 135.0f; // (nine tenths of the layer's slot: above what is still in after 0.7 s at the foot)
+	p.reach(col + 11.0f, aim, 0.5, 0.3);
+	const double at_aim = held_by(*p.ui, "beaker");
+	for (int k = 0; k < 60 * 20; ++k) {
+		p.frame();
+		CHECK_MESSAGE(held_by(*p.ui, "beaker") >= at_aim - 1.0e-3, "nothing left from the next frame on: frame ", k, ", ", held_by(*p.ui, "beaker"), " of ", at_aim);
+		if (held_by(*p.ui, "beaker") < at_aim - 1.0e-3) {
+			break;
+		}
+	}
 }
 
 // (Stage 1685; the user, 2026-12-27 23:53Z "the side of the cursor should dictate the side of the target line") a pour's bar is a pair
