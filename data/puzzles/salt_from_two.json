@@ -97,8 +97,8 @@
 	"goals": [
 		{
 			"id": "salt",
-			"name": "dry table salt",
-			"label": "2.1 g salt, dry",
+			"name": "dry table salt, NaCl",
+			"label": "2.1 g table salt (NaCl), dry",
 			"slot": 1,
 			"item": "dish",
 			"terms": [

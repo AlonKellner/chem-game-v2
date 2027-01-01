@@ -2024,6 +2024,10 @@ auto Ui::Impl::seen(int index) const -> Rect {
 	return index < supply_base ? landed(index, r) : r;
 }
 
+auto Ui::Impl::seen_now(int index) const -> Rect {
+	return index == drag ? taken(drawn(index)) : seen(index);
+}
+
 auto Ui::Impl::behind_hand(int index) const -> float {
 	const auto at = index < supply_base ? nearness.find(id(index)) : nearness.end();
 	if (at == nearness.end()) {

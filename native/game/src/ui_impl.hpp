@@ -905,6 +905,13 @@ struct Ui::Impl {
 	// ticks heard as it grows
 	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
+	// (Stage 1820, AU2) what each body has lost since the last frame, for the sound's accounts: by the lab's own view of what
+	// moved and what was given off (ui_sound_spent.cpp); each vessel's liquid and solid (g) the frame before
+	void sound_spent(sound::Scene &out, const std::map<std::string, bool> &shut_before, const std::map<std::string, std::pair<double, double>> &gas_before) const;
+	double crack_j(const ItemView &v) const; // what its glass lets go as it cracks (J)
+	mutable std::map<std::string, double> sound_held_g;
+	mutable int64_t sound_spent_ticks = -1;
+	mutable std::map<std::string, bool> sound_striking, sound_broke;
 	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
 	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
@@ -1369,6 +1376,23 @@ struct Ui::Impl {
 	void slot_card_settle();
 	bool slot_card_press(float x, float y);
 	void paint_slot_card(int i, const Rect &first);
+	std::vector<std::pair<std::string, std::string>> share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const;
+	// (Stage 1812) the parts card: a rest of CARD_REST_S on a vessel's title opens a list of every part of the whole, each with its share, largest first
+	struct PartsCard {
+		int item = -1; // the vessel whose title it is
+		bool open = false;
+		Rect at, way; // the card, and the hull of the title and the card (the pointer's way)
+		std::vector<std::pair<std::string, Rect>> rows;
+		std::vector<std::string> row_words;
+		std::string words;
+	} parts_card;
+	std::vector<std::pair<int, Rect>> title_rects; // the titles painted this frame, by item
+	int parts_pend = -1;
+	double parts_pend_since = 0.0;
+	float parts_rest_x = 0.0f, parts_rest_y = 0.0f;
+	void parts_card_follow();
+	bool parts_card_press(float x, float y);
+	void paint_parts_card();
 	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
@@ -1386,6 +1410,7 @@ struct Ui::Impl {
 		std::string name;
 		Rect box;
 		int level = 0;
+		Rect clear{}; // (Stage 1814) what its card leaves readable and opens under, where it has a width: a goal's row and its line
 	};
 	std::vector<NameSpot> name_spots; // painted this frame (level 0; the cards' own are laid from them)
 	struct NameCard {
@@ -2865,6 +2890,7 @@ struct Ui::Impl {
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
+	Rect seen_now(int index) const; // (Stage 1812) where a vessel is SEEN, whatever holds it: in the hand by its lift, else `seen`; tags, titles, labels and signs ask this one
 	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
@@ -4721,13 +4747,15 @@ struct Ui::Impl {
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 5 px between (Stage 1772), one column (the design: ten goals, about 270 px)
-	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f;
+	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f, GOAL_PART_H = 17.0f;
 	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
 		float share = 0.0f; // (Stage 1758) the row's "NN %", crossfaded 0 to 1
+		int part = -1; // (Stage 1814) the term its under line tells, and the line's strength and its room, each 0 to 1 (eased: SM1)
+		float part_a = 0.0f, part_room = 0.0f;
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
 	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
@@ -4780,6 +4808,12 @@ struct Ui::Impl {
 	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
 	// goal_state): the whole percent a goal stands at, or none (met, lost, a box or gear, a counted bench's goal)
 	std::optional<int> goal_share(const Goal &g) const;
+	std::map<std::string, double> goal_first_g; // (Stage 1814) what each goal's vessel held as the bench opened, g
+	double goal_grams(const Goal &g) const;
+	std::string part_name(const GoalTerm &t) const;
+	int goal_part(const Goal &g) const; // (Stage 1814) the term its row's under line tells: the one furthest from met; -1 none
+	std::string part_words(const Goal &g, const GoalTerm &t) const; // ": what is there now, what is asked"
+	float goal_rows_h(std::size_t first, std::size_t end) const; // the height of these rows, their under lines with them
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
 	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);

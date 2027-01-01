@@ -196,6 +196,7 @@
 		{"id": "next_solved", "since": 1670, "at": "pour_apart", "does": "press a solved puzzle's next button, at the top of the room, to open the next puzzle", "marks": ["click puzzle"]},
 		{"id": "name_card", "since": 1699, "at": "fizz", "does": "rest on a compound's name to read its card, and let it go by moving off the name", "marks": ["key escape"]},
 		{"id": "slot_card", "since": 1773, "at": "layers", "does": "rest on a slot of a vessel's layers bar to open that layer's second card, and press a compound on it to open its page", "marks": ["click slot-card"]},
+		{"id": "parts_card", "since": 1812, "at": "layers", "does": "rest on a vessel's title to open the list of every part with its share, and press a compound on it to open its page", "marks": ["click parts-card"]},
 		{"id": "compound_page", "since": 1699, "at": "fizz", "does": "press a compound's name to open its page in the compendium", "marks": ["click name"]},
 		{"id": "goal_off", "since": 53, "at": "quota", "does": "take a goal off a slot of the outbox", "marks": ["click edit", "do ungoal"]},
 		{"id": "beam_wavelength", "since": 546, "at": "sedimentation_equilibrium", "does": "change the wavelength a spinning cell is read at", "marks": ["click beam", "do scan"]},

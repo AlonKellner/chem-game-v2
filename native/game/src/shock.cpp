@@ -39,6 +39,7 @@ const Data &data() {
 			x.poisson = m.at("poisson").get<double>();
 			x.expansion = m.at("expansion_per_k").get<double>();
 			x.rated_dt = m.value("rated_dt_k", 0.0);
+			x.tensile = m.value("strength_mpa", 0.0) * 1e6;
 			x.strength_as = m.value("strength_as", std::string{});
 			x.conductivity = m.value("conductivity", 0.0);
 			x.density = m.value("density_g_cm3", 0.0) * 1000.0;
@@ -94,6 +95,9 @@ double water_effusivity(const chem::SpeciesTable &table, double kelvin) {
 }
 
 double strength(const Material &m, const chem::SpeciesTable &table) {
+	if (m.tensile > 0.0) {
+		return m.tensile;
+	}
 	const Material *rated = &m;
 	if (!(m.rated_dt > 0.0)) {
 		rated = m.strength_as.empty() ? nullptr : material(m.strength_as);
@@ -102,6 +106,10 @@ double strength(const Material &m, const chem::SpeciesTable &table) {
 		return 0.0;
 	}
 	return rated_strength(*rated, effusivity(props(*rated, table)), water_effusivity(table, rated_kelvin()));
+}
+
+double crack_released_j(double young, double strength, double thickness, double length) {
+	return young > 0.0 ? PI * strength * strength * 0.25 * length * length * std::max(thickness, 0.0) / young : 0.0;
 }
 
 double stiffness(const Material &m) {

@@ -1,6 +1,6 @@
 move <item:beaker>
 wait 1
-move <card-bar:beaker@0+36,-40> in 1
+move <card-bar:beaker@0+60,-40> in 1
 wait 1
 screen
 says opens its page

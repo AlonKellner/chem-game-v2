@@ -22,6 +22,16 @@
 				23
 			],
 			"label": "grey metal powder",
+			"labels": [
+				{
+					"type": "given",
+					"text": "grey metal powder"
+				},
+				{
+					"type": "marker",
+					"text": "magnesium: like iron in acid"
+				}
+			],
 			"contents": {
 				"magnesium": {
 					"g": 0.32,
@@ -45,6 +55,16 @@
 				23
 			],
 			"label": "grey metal powder",
+			"labels": [
+				{
+					"type": "given",
+					"text": "grey metal powder"
+				},
+				{
+					"type": "marker",
+					"text": "magnesium: like iron in acid"
+				}
+			],
 			"contents": {
 				"magnesium": {
 					"g": 0.32,

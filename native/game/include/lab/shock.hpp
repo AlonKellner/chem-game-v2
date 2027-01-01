@@ -23,12 +23,14 @@ class SpeciesTable;
 namespace lab::shock {
 
 // a wall's material: Young's modulus (Pa), Poisson's ratio, mean linear expansion (1/K); the step its maker rates it
-// to in a quench into water (K; 0: none rated) or the material whose strength it takes; and, for a material no species
+// to in a quench into water (K; 0: none rated), or its tensile strength as its maker gives it (Pa; 0: not given), or the
+// material whose strength it takes; and, for a material no species
 // is made of, its own conductivity (W/m K), density (kg/m^3) and heat capacity (J/kg K) (0: its species')
 struct Material {
 	std::string id;
 	double young = 0.0, poisson = 0.0, expansion = 0.0;
 	double rated_dt = 0.0;
+	double tensile = 0.0;
 	std::string strength_as;
 	double conductivity = 0.0, density = 0.0, cp = 0.0;
 };
@@ -43,12 +45,15 @@ struct Crack {
 	double width = 1e-4, length = 0.02, discharge = 0.61, grows_s = 0.3;
 };
 const Crack &crack();
+// (Stage 1820) what a wall of thickness t lets go as a crack of length 2a runs through it where it was stretched to its
+// strength: pi sigma^2 a^2 t / E (Griffith 1921, a through crack in a thin plate), J
+double crack_released_j(double young, double strength, double thickness, double length);
 double warn_share();
 
 // a material's conductivity (W/m K), density (kg/m^3) and heat capacity (J/kg K): its own, else its species' (its
 // conductivity, data/instruments.json's walls_g_cm3, its molar heat capacity over its molar mass); its effusivity,
-// sqrt(k rho c); water's at a temperature (the solvent's table); and its strength (Pa): its rated step's, else the
-// material's it takes it from (0: none known)
+// sqrt(k rho c); water's at a temperature (the solvent's table); and its strength (Pa): its own as given, else its rated
+// step's, else the material's it takes it from (0: none known)
 struct Props {
 	double conductivity = 0.0, density = 0.0, cp = 0.0;
 	double rho_c() const { return density * cp; }

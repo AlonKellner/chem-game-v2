@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1810.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1831.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1785,8 +1785,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   own smoothing by a beam on an elastic foundation, `(β/2) e^(−β|u|) (cos βu + sin β|u|)`, `β⁴ = 3 (1 − ν²) / (R t)²`,
   read from half a wave over its foot (the floor's one temperature is its middle's, not its corner's), stiffness `E α`.
   Its **strength** is its maker's rated water-quench step at the maker's conditions (water at 20 °C): `σ = E α / (1 − ν)
-  ΔT e_w / (e_m + e_w)`, DURAN's 100 K giving 13.5 MPa; soda-lime glass (about 31 K) and fused silica (about 550 K) are
-  kinds a later stage may give a vessel, porcelain (a crucible's) its own. At half its strength a **warning** names the
+  ΔT e_w / (e_m + e_w)`, DURAN's 100 K giving 13.5 MPa; or its maker's tensile strength itself (Stage 1813: fused silica, 48 MPa); soda-lime glass (about 31 K) is
+  a kind a later stage may give a vessel, fused silica a puzzle's dish (Stage 1795), porcelain (a crucible's) its own. At half its strength a **warning** names the
   vessel, the share and the cause (once, until it falls under 0.4); before a pour, the contact (b) the poured liquid
   would make with the hottest of its floor and wet wall, warned at half (warned, never refused: the user's rule). At its
   strength it **cracks** where the stress peaked: a hairline slit 0.1 mm by 2 cm (in the floor, across it), its liquid
@@ -4153,10 +4153,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   in its meltwater all but vanishes, a faint haze; out of it, white. Every bed past it (every precipitate's) is
   opaque, as before.
   (Stage 1753, `docs/TDD_1753_SAND_HAS_A_COLOUR.md`) Sand's grains reflect as a measured sand does (the USGS library's
-  Grand Isle dune sand, 0.13 at 380 nm rising to 0.29 at 780: tan, as quartz stained by a little iron(III) is, read from the spectrum's shape), not a white powder's
+  Ottawa quartz sand, a pure commercial sand, 0.32 at 380 nm rising to 0.54 at 780: pale and faintly warm; Stage 1811, the user's word: brighter than Stage 1753's Grand Isle dune sand, 0.13 to 0.29), not a white powder's
   0.85. Under water its row is made wet by the wet powders above (Kubelka and Munk's account of a wet soil, K/S = (1 − R)²/2R
-  grown by the grains' transport scattering in air over that in water, R = 1 + K/S − √(K/S (K/S + 2))): 0.45 of its
-  dry light, the drawn heap 0.46, held to it within a tenth (the law applied once; no measurement of wet sand).
+  grown by the grains' transport scattering in air over that in water, R = 1 + K/S − √(K/S (K/S + 2))): 0.57 of its
+  dry light (Grand Isle's 0.45), the drawn heap 0.57, held to it within a tenth (the law applied once; no measurement of wet sand).
   A powder's row is its dry one and its wet one by the share of its bed its liquid wets, w: the bulk under the level its
   liquid fills its pores to (as its bed is drawn, above; its liquid over its pores, to a 128th up), 1 once they are full or
   in a block, 0 with none; reflectances mix linearly, (1 − w) R_dry + w R_wet. On the screen each amount that comes at
@@ -8464,7 +8464,8 @@ nothing.
 **What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
 its solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
-table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). (Stage 1511, Playtest's finding: one press of a solid's
+table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). (Stage 1824, the user, 2027-01-01) A drained paper funnel
+with solid on it, off its flask, offers "on its mouth" too over a vessel whose mouth is free, beside the scrape of its solid. (Stage 1511, Playtest's finding: one press of a solid's
 name sorted a mixed powder and solved nine puzzles) **A hand cannot pick one solid out of a mixed heap**: from a vessel
 holding more than one solid (walls aside) the one tip chip is "the solid", all of its solids together in proportion, on
 every bench and by every player's route (the pour panel, the keys, the element tree, the text player); from one holding a
@@ -9221,6 +9222,15 @@ does not judge the player: it says what is wanted, and whether what is there mee
   measured from what an empty slot holds, 0, not from its first hand-in: 0.54 g of the 0.9 g asked, handed in first, is
   60 %.
 - **A goal's share** (Stage 1758, `docs/TDD_1758_GOAL_SHARE.md`). One rule for every limit, no list of puzzles. A term that BEGAN outside what it asks (an `at_most` that starts over its limit) is progress: its way from the start to the limit. A term that began WITHIN what it asks has no way to go: met at the start, held, and when it breaks it reads 0 % (the card and the element tree say "0 %"; the row draws its percent from the way's first 1 %, so none stands there). **A broken upper limit on a solid** (a substance whose phase is solid in the kernel's table) lies there and is not gone yet: it has a way of its own, not 0 (a salt dissolving rises with it; the row is the weakest term's): its way is how much of what came in has gone (`(put - now) / (put - limit)`, `put` the total that came in, every rise of the reading adding to it, kept in the term with the last reading and saved), so the last grains of a dissolving salt read 99 % and a heap that just lies 0 %. The goal's share is its weakest term's way, a whole percent never 100 while the goal is open; a term with no way (a box, a piece of gear) counts 0 or 100. The row tells it as "NN %" at the right, where "done" and "lost" also stand (Stage 1772: the lower edge is the bar; there is no box), easing over 0.25 s (SM1). A bench that keeps what its goal's terms read (`card_values` false, or a hidden class of a secret bench) tells no percent. The card is a line a term, "name: at most 8 g, now 10 g", the unit once, the everyday name where data/names.json has one, no phase mark. No limit is told as a fault in words (a goal's red words were put aside: broken limits that are true for a while on a puzzle's only correct route told players they were wrong).
+- **A goal of several parts** (Stage 1814). A goal of two or more terms goes by all of them: each has a share, 1 where it is met, else what is
+  asked over what is there (an upper limit) or what is there over what is asked (at least an amount); a solid over its limit takes how much of what came in has gone, where that
+  is more; a temperature, a pH or two bounds keep their way from where they began. The goal's share is the shares' geometric mean: a part at nothing holds the whole at 0. (Replaced 2027-01-01, for the user's
+  "geometric mean of the sub goals": Stage 1758's rules, above, that a goal's share is its weakest term's way, that a broken limit holds it at 0 %, and that a second portion of a solid tipped in never
+  lowers it: it does once, at the tip, and rises from there.) It is never full before every term is met, and WHEN a goal is met is untouched. Under its row stands the part furthest from met, in words: its everyday
+  name, its state where the substance has more than one in the lab, what is there now, what is asked ("chloride ion: 0.046 g now, at most 0.04 g"; "table salt, solid: none now, at least
+  2.1 g", what is asked written without the zeros that say nothing). It comes once the goal's vessel holds anything and has changed since the bench was opened, and changes its part only when that one is met or another is clearly further off. The name is a
+  name as any other: a rest on it opens its card, under the line, so that the row and its figures stay readable, a press its compendium page; an ion's page and card begin with what it is in plain words (data/names.json `plain`), the card with the first sentence of them; the preview of one not met yet has none. The rows under it make room, eased (SM1). A
+  bench that keeps what it holds secret has no such line: that something else is in a cup is what it asks.
 - **The goal list** (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`; supersedes the strip's chips). Every game goal is a row of the list in the room's top-left corner:
   22 px high, 5 apart (Stage 1772: air between the edges), one column (24 a column, a 27 px pitch), as wide as its widest label in the screen's font (never under 352 px, 40 of them the room for the percent; no label is cut), its #n, its label (`Goal::label`, at most 40 characters, else the name), a tab-and-edge look (Stage 1772, the user's pick C): a blue tab 40 px wide with the target sign and #n, a white field with the label,
   the share at the right ("done" met, "lost" lost) and a 4 px lower edge filling with the share (a segment a term where counted); met is a green tab
@@ -11071,8 +11081,8 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   after it, driven so its first swing is the knock's peak (as recordings of glass set down hear the ring beside the
   knock). Every blow on glass (set-downs, bursts, grains' rings) on that one scale: the by-ear tune of Stage 745 gone.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
-  struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
-  screen's 0.3 s as it grows.
+  struck where it cracked; its crack's ticks over the screen's 0.3 s as it grows. (Stage 1820) Its blow is the momentum
+  the strain it lets go would give the square of glass it runs through, no longer a share of a burst's.
 - **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
   wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
   grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
@@ -11144,6 +11154,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   a corner from 400 Hz falling likewise below, at 3 mPa times one less the lab's gain (in as the lab's sound fades,
   never silent between), 3 dB softer a decade past 10x and 0.1x; none at 1x.
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
+- **Every sound is paid for** (AU2, §18; Stage 1820, `docs/TDD_1820_SOUND_ENERGY.md`; the user, 2026-12-31: "I want an invariant of
+  energy conservation to sounds"): each sound is charged to the body that lost the energy for it, by the lab's own account of what
+  moved or was given off: what fell, by the mass its vessel gained; a thing set down, by its own motion; a stopper or a cap put on, by
+  its; bubbles, by their surfaces and their rise; a flame and its gas; a gas let out; a crack, by the strain it lets go (Griffith's
+  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock. The clock's cue (above) is no event of the lab's: none pays.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
@@ -12372,6 +12387,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | SM-M2 | (Stage 813; `lab::smell::check_smooth`) Along a walk in small steps, of place or of an amount, its intensity and its look weighed by it move by no more than a bound a step. Self-test: a jump made in a walk (`test_gas_share.cpp`) |
 | SM-M3 | (Stage 813; `lab::smell::check_odourless`) An odourless gas added, the rest as they were, leaves the point as it was, bit for bit. Self-test: weight given to it (`test_smell_point.cpp`) |
 | AU1 | The sound is bounded and a silent bench silent (Stage 715; §13.22; `lab::sound::check_AU1`, `lab/sound.hpp`): every sample the mixer writes is finite and within [-1, 1], and once the scene has been empty (or muted) for its glide every sample is exactly 0. **Self-test:** fires on a sample past full scale and on one sounding on a silent bench; passes a bench of six vessels fizzing faster than any of the game's | exact | 715 |
+| AU2 | Every sound is paid by a body that lost the energy for it (Stage 1820; §13.22; `lab::sound::check_AU2`, `Mixer::audit`): in each body's account of each cause, the sound energy heard (its pressure at the listener's distance, over a sphere, before the volume, the room and the limiter) never passes what that body had lost by that cause; what it lost and was not heard falls away by e each 0.5 s, so an old loss does not pay for a later sound. **Self-test:** fires on a beaker knocked where it stands (Stage 1810's fault), on a stream that brings its vessel nothing (Stage 1794's), and on a set-down given less than it sounds by | exact | 1820 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | CL1 | A vessel's column holds together (L1 until Stage 1444): the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
@@ -12404,6 +12420,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; (Stage 1633) no formula the species table does not spell as written where it has a neutral species made of ions (a retired unit or an acid by its basis) of the same atoms (`HCH3COO`, `NaCH3COO`); the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, a "0.358 HCO3-", and an `HCH3COO` | exact | 1531, 1541, 1542, 1633 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
+| TX2 | A text drawn is whole characters (Stage 1827; `lab::typeset::check_TX2`, `lab/text_metrics.hpp`): valid UTF-8, never cut inside a character, wherever it is shortened to its room (`start_of`, `end_of`, `drop_last`); held over every puzzle's and lesson's bench with its cards and panels open, and with the clock's menu open as the puzzles whose goals' names are not all ASCII are played; the self-test fires on a text cut inside a °, on a stray byte and on a character cut short | exact | 1827 |
 | NC1 | A name's card never comes or goes in one frame (Stage 1254; §13.26; `lab::cards::check_NC1`, `lab/name_cards.hpp`; SM1 on the screen's cards): its share shown, frame by frame, is within 0 and 1 and moves by no more than a frame's part of `FOCUS_FADE_S` (and a hundredth), from nothing before its first frame; held by the person-paced tests `name cards: at a person's pace, ...` over a card opened, travelled to, left and nested. **Self-test:** fires on a card come at once, one gone at once and a share past 1 (`name cards: NC1 holds a fade and fires on ...`) | 1/100 of the share | 1254 |
 | LB1 | A label is its rule's (Stage 1277; §13.27; `lab::compendium::check_LB1`, `lab/compendium.hpp`): every label a compendium row shows is one `data/labels.json` states, each in the rules' order, and every label the rules give the substance is shown, none missing; the gate reads the formula's rules (ion, element, oxide, hydrate) again from `data/species.json` and holds every substance of a puzzle's or an experiment's bench to a label, but a listed few. (Stage 1581) the compounds' list's rows are judged by their substance: a row shows the labels of any of its substance's species (`check_LB1_rows`), so ammonia's gas is a base for its solution's sake. **Self-test:** fires on a label no rule gives and on a rule's label missing, in the species' rows and in the compounds' (`compendium: LB1 fires on ...`) | exact | 1277 |
 | PG1 | Every fact on a page has its source (Stage 1295; §13.28; `lab::page::check_PG1`, `lab/compendium_page.hpp`): each fact a compendium page shows stands on values of the data, and each of those has an entry of `data/sources.json` that is a claim (measured, calibrated or estimated) and names its source, every work it cites in `data/references.json` (an entry not yet migrated: its own words); a fact any of whose values lacks one is left off; held over every species' and every element's page. **Self-test:** fires on a value with no entry, a design's, an entry citing no work, a work not in the registry, an unmigrated entry with no words, and a fact on no value (`pages: PG1 fires on ...`) | exact | 1295 |

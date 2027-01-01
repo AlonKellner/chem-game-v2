@@ -90,7 +90,6 @@ const std::map<std::string, std::string> EXACT = {
 	{ "heavier_for_size/al", "a lump" },
 	{ "heavier_for_size/fe", "two lumps, both asked" },
 	{ "heavier_for_size/pb", "two lumps, both asked" },
-	{ "water_three_ways/frozen", "all of a tube's water is to freeze, and none leaves the tube; what may stay liquid is told" },
 	{ "no_cold_bath/frozen", "all of a tube's water is to freeze, and none leaves the tube; what may stay liquid is told" },
 };
 

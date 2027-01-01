@@ -1217,7 +1217,7 @@ TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the pe
 	const size_t again = all.find("gloves, coat, goggles on", gear + 1);
 	CHECK_MESSAGE((again == std::string::npos || all.find("gloves, coat, goggles on", again + 1) == std::string::npos), "the gear goal is drawn three times: a row and the plate under the panel, no more");
 	REQUIRE(element(*ui, "goals:gear_on"));
-	CHECK(element(*ui, "goals:gear_on")->value != "0 %"); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
+	CHECK_FALSE(element(*ui, "goals:gear_on")->value.starts_with("0 %")); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
 	CHECK(all.find("gloves, coat and goggles on") == std::string::npos); // (the old pill's full name is not drawn)
 	CHECK(element(*ui, "goals:gear_on")); // (Stage 1722: a goal of the person is a row of the goal list, with no slot to open)
 }
