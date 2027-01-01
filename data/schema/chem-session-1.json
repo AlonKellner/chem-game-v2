@@ -3297,6 +3297,10 @@
         "measure": {
           "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
           "type": "string"
+        },
+        "item": {
+          "description": "(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named",
+          "type": "string"
         }
       },
       "required": [

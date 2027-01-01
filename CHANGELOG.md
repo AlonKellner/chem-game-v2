@@ -283,6 +283,30 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1841.0 (2027-01-01, Stage 1841; the goals under one vessel read down in the list's order)
+
+- `docs/TDD_1841_GOALS_READ_DOWN.md`. Several goals under one cup stand 1, 2, 3 downward, as in the list; they stood 3, 2, 1.
+
+## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
+
+- `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
+  again. Nothing is said while a further move can still win. A spoil may read every vessel there is, and a term its own.
+
+## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
+
+- `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under
+  half of its water left is wrong there, and says so. Before, a cup a square too low was not there, and three said nothing.
+
+## 0.1834.0 (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
+
+- `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
+  2.2x. Every puzzle is laid out now but "Carry it safely" and "A little tells all", and two kept a little wider for their labels.
+
+## 0.1833.0 (2027-01-01, Stage 1833; eighteen more puzzles laid out in shelves)
+
+- `docs/TDD_1833_SHELVES_BATCH_4.md`. Eighteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the
+  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Seventeen are left.
+
 ## 0.1832.1 (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
 
 - `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before

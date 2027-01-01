@@ -89,7 +89,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				32,
+				28,
 				26
 			]
 		}
@@ -119,6 +119,32 @@
 					"value": 0.1
 				}
 			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "acid_gone",
+			"name": "too much of the acid was boiled away alone",
+			"hint": "Half of the salt was in that acid: what should it meet before it is heated?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 1.2585
+				},
+				{
+					"quantity": {
+						"what": "sodium_chloride",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.0175
+				}
+			],
+			"for_s": 30
 		}
 	]
 }
