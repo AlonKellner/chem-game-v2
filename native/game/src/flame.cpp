@@ -1419,6 +1419,36 @@ double reached_m2(const Flame &f, const glass::Vessel &g) {
 	return reach.m2;
 }
 
+std::vector<double> reached_shares(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights) {
+	std::vector<double> out(heights.size() + 1, 0.0);
+	if (!(f.across > 0.0)) {
+		out.front() = 1.0;
+		return out;
+	}
+	Reach reach{ f.across, bunsen().fall };
+	const double foot = g.radius_outside(0.0) * 1e-2;
+	for (int k = 0; k < RINGS; ++k) {
+		reach.ring(foot * k / RINGS, foot * (k + 1) / RINGS, 0.0);
+	}
+	out.front() = reach.m2;
+	double r = foot, z = 0.0;
+	for (size_t h = 0; h < heights.size(); ++h) { // (each length cut as finely as the whole wall is: the same sum)
+		const double to = h + 1 == heights.size() ? g.height : std::clamp(heights[h], z, g.height), before = reach.m2;
+		const int cuts = std::max(1, static_cast<int>(std::ceil(2 * RINGS * (to - z) / g.height)));
+		for (int k = 1; k <= cuts && to > z; ++k) {
+			const double next = g.radius_outside(std::min(g.height, z + (to - z) * k / cuts)) * 1e-2;
+			reach.ring(r, next, (to - z) * 1e-2 / cuts);
+			r = next;
+		}
+		out[h + 1] = reach.m2 - before;
+		z = std::max(z, to);
+	}
+	for (double &m2 : out) {
+		m2 /= reach.m2;
+	}
+	return out;
+}
+
 double reached_m2(const Flame &f, double radius_m, double height_m) {
 	if (!(f.across > 0.0)) {
 		return 0.0;

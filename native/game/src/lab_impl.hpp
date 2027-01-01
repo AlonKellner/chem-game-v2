@@ -357,6 +357,10 @@ struct Item : Air {
 	// air is what its outsides lose to, not the room's (found or made as it is first put in one; none in no oven)
 	std::vector<EdgeId> oven_faces;
 	CellId oven_cell;
+	// (Stage 1839) its wall's rings' edges to the flame under it (`flame_from`'s; its floor's is the burner's `heats`): each
+	// takes what of the flame's gas washes it (found or made as it is first over one; nothing through them once it is not)
+	std::vector<EdgeId> flame_faces;
+	CellId flame_from;
 	// (Stage 589) its contents' edge to the room: what their top radiates out of its mouth (found or made at its first step)
 	EdgeId sky;
 	bool sky_sought = false;
@@ -1975,6 +1979,9 @@ struct Lab::Impl {
 	// its saturation there, else down its outside (the vessel it stands in or rests on, the floor)
 	void find_room_faces(Item &x);
 	void find_oven_faces(Item &x, CellId oven);
+	// (Stage 1839) what a flame gives the vessel over it (W/K in all, `into`), a part to each ring its gas washes: the floor's
+	// part returned (the burner's `heats` carries it), the wall's set; `drawn_w` what they all draw (W)
+	double wash_walls(Item &v, CellId from, const flame::Flame *f, double into, double floor_k, double *drawn_w = nullptr);
 	void find_sky(Item &x, bool make);
 	int oven_around(const Item &x) const;
 	void set_holds();

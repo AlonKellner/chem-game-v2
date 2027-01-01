@@ -19,3 +19,10 @@ The crack law is not touched.
 - the heat the vessel takes in all is what it was (the shares sum to 1): heating times of a beaker, a flask and a tube reported,
   each moved reading listed;
 - every puzzle and experiment on the runners before the ask.
+
+## First numbers (18 mL tube, 50 and 250 mL beakers, 250 mL flask; valves 0.2, 0.65, 1; flame off at 60 and 90 C)
+- before: all 18 tube rows crack (six of them 4 to 9 s into the flame, water in them); all 24 beaker and flask rows whole.
+- after: all 42 whole. To 60/90 C a tube takes about half the time, a beaker 11 to 20 % more, a flask 23 to 32 % more.
+- dry, then cold water: still cracks, all 7. NOT ACCEPTED: dry tubes, the 250 mL beaker and the flask crack 0.1 s after the
+  flame meets them (2.8, 4.8, 48.5, 48.0 s before). Glass 1.5 mm thick does not carry a gradient across it in 0.1 s
+  (shock::relax_s): `through` takes the slab as steady at once. To settle before anything else.

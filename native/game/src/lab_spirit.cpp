@@ -355,9 +355,16 @@ auto Lab::Impl::set_spirits() -> void {
 			const flame::Flame f = flame::burnt(s, kg_s / kg_mol, flame::burnt_j_mol(table(), flame::fuel_gas(table(), s.fuel)), x.spirit.radiant_fraction, air_k);
 			if (f.kelvin > wall_k) {
 				const double share = knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, reached_m2(f, items[static_cast<size_t>(x.under)]), wall_k) : 1.0;
-				into = share * f.carries_w_k;
-				plume *= std::max(1.0 - share * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
+				double drawn_w = 0.0;
+				into = wash_walls(items[static_cast<size_t>(x.under)], x.cell, &f, share * f.carries_w_k, wall_k, &drawn_w); // (Stage 1839)
+				plume *= std::max(1.0 - drawn_w / (f.carries_w_k * (f.kelvin - air_k)), 0.0);
 			}
+			if (!(f.kelvin > wall_k)) {
+				wash_walls(items[static_cast<size_t>(x.under)], x.cell, nullptr, 0.0, 0.0);
+			}
+		}
+		if (over && !(kg_s > 0.0)) {
+			wash_walls(items[static_cast<size_t>(x.under)], x.cell, nullptr, 0.0, 0.0);
 		}
 		set_if(x.spirit.plume, plume);
 		if (over) {

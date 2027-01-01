@@ -109,7 +109,7 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	std::vector<EdgeId> laid(v != nullptr ? v->rings.size() : 0), stray;
 	for (const int32_t at : w.edges_of(x.cell)) {
 		const Edge &e = w.edges()[static_cast<size_t>(at)];
-		if (!e.open || !(e.b == x.cell) || e.phases != PHASES_NONE || e.feeds || e.conductance != 0.0 || at == x.heats.index || at == x.gas.plume.index || at == x.gas.radiates.index || at == x.gas.air.index) {
+		if (!e.open || !(e.b == x.cell) || e.phases != PHASES_NONE || e.feeds || e.conductance != 0.0 || at == x.heats.index || (v != nullptr && std::any_of(v->flame_faces.begin(), v->flame_faces.end(), [&](EdgeId f) { return f.index == at; })) || at == x.gas.plume.index || at == x.gas.radiates.index || at == x.gas.air.index) {
 			continue;
 		}
 		size_t ring = 0;
@@ -169,6 +169,65 @@ auto Lab::Impl::gas_of(const Item &x, double valve) const -> flame::Gas {
 	return g;
 }
 
+// (Stage 1839, GAME_SPEC §7) a flame's gas washes a vessel's floor and its wall, falling along it (flame::reached_m2, whose
+// whole was given to the floor alone: a tube's few cm2 took what all its outside was worked out to, and cracked as the flame
+// went off). Each ring its share of the same sum, by its own temperature. F none: nothing
+double Lab::Impl::wash_walls(Item &v, CellId from, const flame::Flame *f, double into, double floor_k, double *drawn_w) {
+	World &w = world();
+	const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
+	const bool walls_heat = f != nullptr && into > 0.0 && g != nullptr && v.rings.size() > 1 && knob_on(v, knobs::Knob::WallCapacity);
+	if (drawn_w != nullptr) {
+		*drawn_w = f != nullptr ? into * (f->kelvin - floor_k) : 0.0;
+	}
+	if (walls_heat && (v.flame_faces.size() != v.rings.size() || !(v.flame_from == from))) {
+		for (const EdgeId e : v.flame_faces) { // (another flame's: nothing more through them)
+			if (e.index >= 0) {
+				w.set_conductance(e, 0.0);
+			}
+		}
+		v.flame_from = from;
+		v.flame_faces.assign(v.rings.size(), EdgeId{});
+		for (size_t r = 1; r < v.rings.size(); ++r) {
+			for (const int32_t at : w.edges_of(from)) {
+				const Edge &e = w.edges()[static_cast<size_t>(at)];
+				if (e.open && e.a == v.rings[r] && e.b == from && e.phases == PHASES_NONE && !e.feeds && !(e.soot > 0.0)) {
+					v.flame_faces[r] = EdgeId{ at };
+				}
+			}
+			if (v.flame_faces[r].index < 0) {
+				w.connect(v.rings[r], from, PHASES_NONE, &v.flame_faces[r], 0.0);
+			}
+		}
+	}
+	std::vector<double> share;
+	if (walls_heat) {
+		std::vector<double> tops;
+		for (const walls::Ring &r : rings_now(v, g)) {
+			if (!r.floor) {
+				tops.push_back(r.to);
+			}
+		}
+		share = flame::reached_shares(*f, *g, tops);
+	}
+	double drawn = 0.0, floor = into;
+	for (size_t r = 1; r < v.flame_faces.size(); ++r) {
+		const EdgeId e = v.flame_faces[r];
+		if (e.index < 0 || !w.edges()[static_cast<size_t>(e.index)].open) {
+			continue;
+		}
+		const double c = r < share.size() ? into * share[r] : 0.0;
+		if (w.edges()[static_cast<size_t>(e.index)].conductance != c) {
+			w.set_conductance(e, c);
+		}
+		floor -= c;
+		drawn += f != nullptr ? c * (f->kelvin - kelvin(v.rings[r])) : 0.0;
+	}
+	if (drawn_w != nullptr && f != nullptr) {
+		*drawn_w = drawn + floor * (f->kelvin - floor_k);
+	}
+	return std::max(floor, 0.0);
+}
+
 auto Lab::Impl::set_burner(Item &x) -> void {
 	if (!x.gas.on || x.retired) {
 		return;
@@ -216,6 +275,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		set_if(x.gas.plume, least.mol_s * j_mol / (b.adiabatic_k - T0));
 		set_if(x.gas.radiates, 0.0);
 		if (over) {
+			wash_walls(items[static_cast<size_t>(x.under)], flame_cell(x), nullptr, 0.0, 0.0);
 			set_if(x.heats, burns ? 0.0 : x.full * x.valve);
 		}
 		lay_soot(x, nullptr);
@@ -228,13 +288,16 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	const double left = in_barrel ? flame::left_by_barrel(f, air_k) : 1.0;
 	double into = 0.0, plume = f.carries_w_k; // W/K, from the flame to what stands over it and to the air
 	if (over) {
-		const Item &v = items[static_cast<size_t>(x.under)];
+		Item &v = items[static_cast<size_t>(x.under)];
 		const double wall_k = heated_k(x);
 		const double m2 = reached_m2(f, v);
 		// (H10 off: its gas leaves at the temperature of what it heats)
 		const double mouth_k = air_k + left * (f.kelvin - air_k), over_wall = in_barrel ? std::max((mouth_k - wall_k) / (f.kelvin - wall_k), 0.0) : 1.0;
 		into = over_wall * f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);
-		plume = std::max(f.carries_w_k - into * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
+		double drawn_w = 0.0;
+		const double floor = wash_walls(v, flame_cell(x), &f, into, wall_k, &drawn_w);
+		plume = std::max(f.carries_w_k - drawn_w / (f.kelvin - air_k), 0.0);
+		into = floor;
 		if (!knob_on(x, knobs::Knob::BurnerLosses)) {
 			into += plume + light; // (H9 off: those two held off, set_knobs' masks)
 		}
@@ -308,6 +371,11 @@ auto Lab::Impl::burn_soot_off(Item &x) -> void {
 auto Lab::Impl::set_burners() -> void {
 	for (Item &x : items) {
 		set_burner(x);
+	}
+	for (size_t i = 0; i < items.size(); ++i) { // (Stage 1839) taken off its flame: nothing more through its wall's edges to it
+		if (!items[i].flame_faces.empty() && std::none_of(items.begin(), items.end(), [&](const Item &b) { return b.kind == Kind::Burner && b.under == static_cast<int>(i) && b.heats.index >= 0; })) {
+			wash_walls(items[i], items[i].flame_from, nullptr, 0.0, 0.0);
+		}
 	}
 }
 
