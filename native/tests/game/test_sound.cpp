@@ -903,22 +903,24 @@ static size_t loudest(const std::vector<double> &x) {
 	return at;
 }
 
-TEST_CASE("sound: a set-down's blow weighs the glass once: with its own mass of sand in it a beaker is set down twice as hard (Stage 1810)") {
-	const auto ring = [](const char *contents) { // (its ring 10 to 40 ms after the onset: dry sand leaves its modes as they are)
-		const std::vector<double> x = placed_heard(std::string(R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": )") + contents + "}", On::bench);
-		const size_t at = loudest(x), ms = RATE / 1000;
-		REQUIRE(at + 40 * ms < x.size());
-		double sum = 0.0;
-		for (size_t n = at + 10 * ms; n < at + 40 * ms; ++n) {
-			sum += x[n] * x[n];
+TEST_CASE("sound: what is set down weighs its glass once: a 100 g beaker 100 g and its air, with 50 g of sand and 60 g of water 210 g (Stage 1810)") {
+	const auto weighs = [](const char *contents) {
+		std::string why;
+		auto l = lab::Lab::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": )") + contents + "}]}", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		const lab::LabView seen = l->view();
+		for (const lab::ItemView &v : seen.items) {
+			if (v.id == "v") {
+				// (the trap: its glass stands among its contents' rows too)
+				CHECK(std::any_of(v.contents.begin(), v.contents.end(), [](const lab::SubstanceView &s) { return s.wall && s.g > 99.0; }));
+				return lab::set_down_g(v);
+			}
 		}
-		return std::sqrt(sum);
+		return 0.0;
 	};
-	const double empty = ring("{}"), sand = ring(R"({"quartz": {"g": 100, "particles": 100000}})");
-	REQUIRE(empty > 0.0);
-	MESSAGE("a 100 g beaker's ring with 100 g of sand in it over its ring empty: " << sand / empty << " (its momentum: 2; the glass counted twice: 1.5)");
-	CHECK(sand / empty > 1.75);
-	CHECK(sand / empty < 2.25);
+	CHECK(weighs("{}") == doctest::Approx(100.3).epsilon(0.002)); // (250 mL of air: 0.3 g)
+	CHECK(weighs(R"({"quartz": {"g": 50, "particles": 50000}, "water": {"g": 60}})") == doctest::Approx(210.2).epsilon(0.002));
 }
 
 TEST_CASE("sound: a beaker standing still is not knocked as if set down: what is set into it alone stops (Stage 1810)") {
@@ -929,7 +931,7 @@ TEST_CASE("sound: a beaker standing still is not knocked as if set down: what is
 	const double into = peak(placed_heard(std::string(light) + R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [34, 15], "contents": {}})", On::glass));
 	REQUIRE(alone > 0.0);
 	double s = 0.0;
-	const double wood = knock_pa(50e-6, data().hand_m_s, data().contact_wood_s, &s), touch = touch_s(1e-3, data().hand_m_s, false);
+	const double wood = knock_pa(50e-6, data().hand_m_s, touch_s(1e-3, data().hand_m_s, Ground::wood), &s), touch = touch_s(1e-3, data().hand_m_s, Ground::glass);
 	const double own = knock_pa(50e-6, data().hand_m_s, touch, &s) / wood, still = knock_pa(1000e-6, data().hand_m_s, touch, &s) / wood;
 	MESSAGE("a light 50 mL beaker set into a 1000 mL one, its peak over its peak on the bench: " << into / alone << " (its own knock on glass over on wood: " << own << "; the still one's, were it set down: " << still << ")");
 	CHECK(into / alone > 0.6 * own);
@@ -939,10 +941,12 @@ TEST_CASE("sound: a beaker standing still is not knocked as if set down: what is
 TEST_CASE("sound: glass touches glass as long as Hertz's law has it: longer the heavier, shorter the faster and on steel; a hand's set-down is slower than the fall a grain is measured by (Stage 1810)") {
 	// (He and Wettlaufer, Soft Matter 10, 2264, 2014, eq. 1a: 100 g on a 2 mm foot, E* of borosilicate on itself 32.8 GPa, at 0.1 m/s)
 	const double e = 63e9 / (2.0 * (1.0 - 0.04));
-	CHECK(touch_s(0.1, 0.1, false) == doctest::Approx(2.8683 * std::pow(0.01 / (2e-3 * e * e * 0.1), 0.2)).epsilon(1e-3));
-	CHECK(touch_s(0.2, 0.1, false) / touch_s(0.1, 0.1, false) == doctest::Approx(std::pow(2.0, 0.4)));
-	CHECK(touch_s(0.1, 0.2, false) / touch_s(0.1, 0.1, false) == doctest::Approx(std::pow(2.0, -0.2)));
-	CHECK(touch_s(0.1, 0.1, true) < touch_s(0.1, 0.1, false));
+	CHECK(touch_s(0.1, 0.1, Ground::glass) == doctest::Approx(2.8683 * std::pow(0.01 / (2e-3 * e * e * 0.1), 0.2)).epsilon(1e-3));
+	CHECK(touch_s(0.2, 0.1, Ground::glass) / touch_s(0.1, 0.1, Ground::glass) == doctest::Approx(std::pow(2.0, 0.4)));
+	CHECK(touch_s(0.1, 0.2, Ground::glass) / touch_s(0.1, 0.1, Ground::glass) == doctest::Approx(std::pow(2.0, -0.2)));
+	CHECK(touch_s(0.1, 0.1, Ground::steel) < touch_s(0.1, 0.1, Ground::glass));
+	CHECK(touch_s(data().set_down_g * 1e-3, data().hand_m_s, Ground::wood) == doctest::Approx(data().contact_wood_s)); // (as the user heard it)
+	CHECK(touch_s(0.2, 0.1, Ground::wood) / touch_s(0.1, 0.1, Ground::wood) == doctest::Approx(std::pow(2.0, 0.4)));
 	CHECK(data().hand_m_s < std::sqrt(2.0 * 9.80665 * data().set_down_cm * 1e-2));
 }
 
@@ -958,10 +962,10 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 				v[k] = j.at(k);
 			}
 			for (const double share : { 0.0, 0.8 }) {
-				v["contents"] = nlohmann::json::object();
+				v.erase("contents"); // (empty: none told, as the palette's)
 				if (share > 0.0) {
-					if (v.at("glassware") == "gas_syringe") {
-						continue; // (its plunger pushed in: it holds no water)
+					if (v.at("glassware") == "gas_syringe" || v.at("glassware") == "thermometer") {
+						continue; // (its plunger pushed in: it holds no water; a thermometer comes filled)
 					}
 					v["contents"]["water"] = { { "g", share * v.at("volume_ml").get<double>() } };
 				}

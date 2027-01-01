@@ -256,15 +256,6 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		out.strikes.push_back(k);
 		sounds[static_cast<size_t>(i)] = 1;
 	};
-	// (Stage 812) a set-down's blow as its momentum: its wall's mass and what is in it (g), (Stage 1810) at the hand's speed,
-	// over those strike_pa_s was heard by (set_down_g from set_down_cm)
-	const auto set_down_g = [&](int i) {
-		double g = std::max(view.items[static_cast<size_t>(i)].wall_g, 0.0);
-		for (const SubstanceView &s : view.items[static_cast<size_t>(i)].contents) {
-			g += s.wall ? 0.0 : std::max(s.g, 0.0); // (Stage 1810: its glass is among its contents' rows too: once)
-		}
-		return g > 0.0 ? g : d.set_down_g;
-	};
 	// (Stage 1796; the user, 2026-12-31: "it should be synced to actual drops which fall") each drop that has landed since the last
 	// frame, as the picture lands it: one sound each, of its own size and speed. In liquid deep enough to hold its bubble,
 	// that bubble; on the glass's floor, or a film over it, a soft blow by its momentum. A frame longer than a second: its
@@ -320,8 +311,10 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		for (const ItemView &u : view.items) {
 			on_metal = on_metal || (u.under >= 0 && static_cast<size_t>(u.under) < count && view.items[static_cast<size_t>(u.under)].id == v.id);
 		}
-		const double g = set_down_g(i);
-		const double contact = in >= 0 || on_metal ? sound::touch_s(g * 1e-3, d.hand_m_s, in < 0) : d.contact_wood_s;
+		// (Stage 812) its blow as its momentum: its mass, (Stage 1810) at the hand's speed, over those strike_pa_s was heard by
+		// (d.set_down_g from set_down_cm)
+		const double whole = lab::set_down_g(v), g = whole > 0.0 ? whole : d.set_down_g;
+		const double contact = sound::touch_s(g * 1e-3, d.hand_m_s, in >= 0 ? sound::Ground::glass : on_metal ? sound::Ground::steel : sound::Ground::wood);
 		const double blow = sound::grain_pa_s(g, d.hand_m_s);
 		strike(i, blow, contact, -1.0, true);
 		strike(in, blow, contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)

@@ -195,9 +195,11 @@ double tick_pa_s(double grain_g, double m_s, double glass_mm);
 // force (U'' half a cosine's cycle, its peak pi^2 v / (2 tau^2)), cos(theta) knock_cos (every direction's rms); its time
 // no shorter than the sphere's own 2a/c (past ka of 1 its radiation no longer grows). Returns its peak, and its time.
 double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s);
-// (Stage 1810) how long a glass vessel of `kg` set down at m_s touches glass, or steel: Hertz's impact of a rounded foot on a
-// flat, 2.8683 (m^2 / (R E*^2 v))^(1/5), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (He and Wettlaufer 2014, eq. 1a)
-double touch_s(double kg, double m_s, bool steel);
+// (Stage 1810) how long a glass vessel of `kg` set down at m_s touches glass, steel or the bench's wood: Hertz's impact of a rounded foot on a
+// flat, 2.8683 (m^2 / (R E*^2 v))^(1/5), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (He and Wettlaufer 2014, eq. 1a);
+// on wood, whose give is not known, by the same law from contact_wood_s, a vessel's of set_down_g at hand_m_s
+enum class Ground { wood, glass, steel };
+double touch_s(double kg, double m_s, Ground on);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);

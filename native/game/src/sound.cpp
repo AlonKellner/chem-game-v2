@@ -307,13 +307,17 @@ double tick_pa_s(double grain_g, double m_s, double glass_mm) {
 	return d.air_kg_m3 * grain_g * 1e-3 * m_s / (2.0 * PI * d.listener_m * surface_kg_m2);
 }
 
-double touch_s(double kg, double m_s, bool steel) {
+double touch_s(double kg, double m_s, Ground on) {
 	const Data &d = data();
 	if (!(kg > 0.0) || !(m_s > 0.0)) {
 		return d.contact_glass_s;
 	}
+	if (on == Ground::wood) {
+		const double by = kg * 1e3 / d.set_down_g;
+		return d.contact_wood_s * chem::portable::pow(by * by * d.hand_m_s / m_s, 0.2);
+	}
 	const double glass = (1.0 - d.glass_poisson * d.glass_poisson) / d.glass_e_pa;
-	const double other = steel ? (1.0 - d.steel_poisson * d.steel_poisson) / d.steel_e_pa : glass;
+	const double other = on == Ground::steel ? (1.0 - d.steel_poisson * d.steel_poisson) / d.steel_e_pa : glass;
 	const double e = 1.0 / (glass + other);
 	return 2.8683 * chem::portable::pow(kg * kg / (d.foot_m * e * e * m_s), 0.2);
 }

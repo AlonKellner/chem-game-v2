@@ -1,11 +1,11 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-01, Stage 1810; a set-down weighs its glass once, and only what is set down knocks)
+## Unreleased (2027-01-01, Stage 1810; glass is set down as a hand sets it down)
 
-- `docs/TDD_1810_SET_DOWN_ONCE.md`. Two faults in the sound of glass set down. A vessel's glass was weighed twice, so an empty one
-  rang twice as hard as it should; and a vessel standing still was knocked as if it too had been set down when another was set
-  into it. A small beaker set into a large one is about a third quieter (37.0 to 23.5 sone). It is still loud: the hand's speed and
-  the time glass touches glass wait for the user's ear.
+- `docs/TDD_1810_SET_DOWN_ONCE.md`. The user: placing a small beaker in a larger one "is a very jarring sound". It falls from 37 to 5.5 sone; a
+  beaker on the bench from 9.9 to 3.3, on a burner's stand from 24 to 5. A vessel's glass was weighed twice; a vessel standing still knocked as
+  if it too had been set down; the hand let go 1 cm up; glass touched glass too briefly. No placing is louder than 16 sone now.
+  Pours, drips, fizz and the burner sound as they did.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

@@ -1,47 +1,70 @@
-# Stage 1810: a set-down weighs its glass once, and only what is set down knocks
+# Stage 1810: glass is set down as a hand sets it down
 
 The user, 2026-12-31: "Placing sounds are too extreme. [...] for example placing a small beaker in a larger one is a very jarring
-sound." GAME_SPEC §13.22. This stage mends the two plain faults found on the way (the inbox, request 2185); the cure waits for the user's ear.
+sound." And on the samples, 2027-01-01: "placing sounds: take the new ones." GAME_SPEC §13.22; the inbox, request 2185.
 
-## The faults
+## What was wrong
 
 1. **The glass weighed twice.** A blow is the momentum of what is set down (Stage 812): its wall and its contents. A vessel's contents list
-   its glass too (`SubstanceView::wall`), so an empty vessel's blow was doubled, and a loaded one's too great by its glass.
+   its glass too (`SubstanceView::wall`), so an empty vessel's blow was doubled.
 2. **The one standing still knocked.** A vessel set down is heard by its own stop (Stage 980). Set into another, the other was given such a
-   stop too, by its own size, though it never moved. It is struck, so it still rings.
+   stop too, though it never moved. It is struck, so it still rings.
+3. **The hand dropped it.** A set-down was a fall of 1 cm: 0.44 m/s. It is 0.10 m/s now (`hand_m_s`). The fall stays as the scale a grain's
+   landing is measured by.
+4. **Glass touched glass too briefly.** 0.05 ms, by ear (steel 0.2 ms): the shorter, the brighter. Hertz's impact gives it now (`touch_s`; He and
+   Wettlaufer 2014, eq. 1a): 0.24 ms for a 30 g beaker on glass, 0.33 ms for a 100 g one on steel. How much the
+   bench's wood gives is not known: it keeps the 0.5 ms heard for the 100 g beaker, and the same law from there (a heavier vessel longer, as its
+   mass to the 0.4).
+
+0.10 m/s and the foot's rounding of 2 mm are choices: no measured figure was found.
 
 ## The calibration stands
 
-Stage 980 set `set_down_pa_s` (1.45 Pa s) "where the beaker's first swing is the knock's peak". Measured through the mixer alone, an empty 250 mL
-beaker: the knock 0.746 Pa, the ring's first swing 0.732 Pa at 1.45, 1.465 at the doubled blow. So 1.45 was right with the glass
-weighed once, and no number moves. Grains, bursts and cracks are driven by it and are as they were.
+Stage 980 set `set_down_pa_s` (1.45 Pa s) "where the beaker's first swing is the knock's peak". Through the mixer alone, an empty 250 mL
+beaker: the knock 0.746 Pa, the ring's first swing 0.732 Pa at 1.45, 1.465 at the doubled blow. So 1.45 was right with the glass weighed once.
 
 ## Measured
 
-The small beaker (50 mL) set into the large one (1000 mL), by the screen; loudness by ISO 532-1 (time varying), at the ears, no volume or limiter:
+By the screen, at the ears, with no volume or limiter; loudness by ISO 532-1, sharpness by DIN 45692 (MoSQITo 1.2.1):
 
-| | peak, Pa | loudest, sone |
+| | before | now |
 |---|---|---|
-| as it was | 4.53 | 37.0 |
-| the still one's knock gone | 4.60 | 33.8 |
-| the glass weighed once | 2.24 | 27.7 |
-| both (this stage) | 2.31 | 23.5 |
+| 50 mL beaker into a 1000 mL one | 37.0 sone, 6.7 acum | 5.5 sone, 4.1 acum |
+| 250 mL beaker on the bench | 9.9 sone, 4.3 acum | 3.3 sone, 4.5 acum |
+| 250 mL beaker on a burner's stand | 24.1 sone, 6.6 acum | 5.0 sone, 4.8 acum |
 
-| test (`test_sound.cpp`) | before | after |
+The first, each fault mended alone: the still one's knock gone 33.8 sone; the glass weighed once 27.7; both 23.5. The rest is the hand and the touch.
+
+**Sharpness is a reading, not a limit.** Before any number was seen a ceiling of 2.5 acum was set beside that of 16 sone. It is not met, and not
+moved. The sound stands because the user heard it and took it.
+
+**Every placing** (`test_sound.cpp`): each vessel of the palette, empty and four fifths full of water, carried by hand to the bench, into a
+2 L beaker and onto a burner's stand, wherever it goes: 
+
+| | placed | the loudest |
 |---|---|---|
-| a 100 g beaker's ring with 100 g of sand in it over its ring empty (by momentum 2) | 1.40 | 1.86 |
-| a light 50 mL beaker's peak set into a 1000 mL one over its peak on the bench (its own knocks' ratio 14.1) | 43.8 | 12.4 |
-| an empty 250 mL beaker on the bench: its ring 10 to 40 ms after the onset under the onset's peak (recordings -7 to -23 dB) | -18.9 dB | -22.3 dB |
+| on the bench | 64 of 64 | 8.2 sone, the 2 L beaker, empty |
+| in the beaker | 42 of 64 | 12.1 sone, the 1 L beaker, empty |
+| on the stand | 64 of 64 | 11.6 sone, the 3 L bell jar, empty |
 
-The last is near the recordings' quiet end.
+None reaches the limiter at the volume the game starts with (0.5). The sweep found what the three samples could not: with 0.5 ms on wood whatever the
+mass, five heavy placings on the bench broke the ceiling (the bell jar full of water, 3.3 kg, 25 sone). Hence the law on wood too.
+
+The tests' loudness (`loudness_iso532.hpp`) is held to the standard's sone (1 kHz at 40, 60 and 80 dB) and to MoSQITo on a ring and a click, within 1 %.
+On nine sounds, three of them placings, the two differed by 0.3 % at most.
+
+**Everything else is as on main, sample for sample**: a pour from a lip, a burette's stream and its drips, grains on dry glass, a fizz, a burner under a
+boil, glass cracked by cold water, 15 s of each by the screen, hashed on both builds. All seven are the same.
 
 ## Left over
 
-- 23.5 sone is over the ceiling of 16 set for placing sounds before any number was seen. What is left is the hand's speed (a drop of 1 cm, 0.44 m/s)
-  and the contact's time (0.05 ms by ear; Hertz's law gives about 0.2 ms for this glass): the next stage's, with the ceiling's test,
-  once the user has heard the samples (`inbox/sounds/softclink`).
+- An empty 250 mL beaker's ring, 10 to 40 ms after the onset, is 22.9 dB under the onset's peak: inside the recordings' -7 to -23 dB (Stage 980), at
+  their quiet end.
+- How much a hand that still holds the glass damps its ring: no source found, left out.
+- What is set on is taken as not moving; a light beaker under a heavy one would touch it a little shorter.
 
 | Phase | |
 |---|---|
-| The two faults, a test for each that fails on main | done |
-| The ceiling for every placing sound | the next stage |
+| The two faults, a test for each | done |
+| The hand's speed, Hertz's touch, taken by the user's ear | done |
+| The ceiling of 16 sone over every placing | done |
