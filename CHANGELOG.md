@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1810.1 (2027-01-01, Stage 1809; a secret bench's pour and fill bars write no mL of what it keeps)
+
+- `docs/TDD_1809_SECRET_AIM.md`. `paint_bar` decides by its own item whether mL are written (Stage 1776 left the aim's bars out); the target's "after" and beds are hidden too where the pour's source keeps its volume.
+
 ## 0.1810.0 (2027-01-01, Stage 1810; glass is set down as a hand sets it down)
 
 - `docs/TDD_1810_SET_DOWN_ONCE.md`. The user: placing a small beaker in a larger one "is a very jarring sound". It falls from 37 to 5.5 sone; a
