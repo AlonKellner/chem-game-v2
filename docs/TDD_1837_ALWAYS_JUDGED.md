@@ -21,3 +21,5 @@ A cup boiled away still does not win. What the share of a half lets through: a t
 
 `test_sorted_1837.cpp`: what is judged and said, and a save; where a cup counts, at each edge; and the user's own play by hand. In
 `test_sorted_1825.cpp` the case "one with under three quarters of its first water is not counted" holds the new rule.
+
+passes on base: sorting goal: a save of a bench with three in a rectangle and not judged, as Stage 1825 could leave one, is judged at the first look after it is loaded, and said then (Stage 1837): Stage 1825 already judged three that it counts at the first look after a load, and not by the load; the case holds that this stage, which changes which cups count, keeps it (asked by the Judge, question 2262).
