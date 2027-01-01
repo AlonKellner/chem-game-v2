@@ -439,12 +439,30 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 		}
 		moving.push_back(thing);
 	}
+	// (Stage 1803, GAME_SPEC §13.24) A VESSEL IN THE HAND carries what stands in it, as a real hand does: a cup with a
+	// thermometer in it is carried as the pair, not refused because the thermometer "depends on where it stands" (the
+	// Judge, 2179, and the user's 2026-12-29). Only the hand's own carry does this, and only downward: what stands in
+	// the held thing, and what stands in that.
+	std::vector<int> passengers;
+	const auto a_passenger = [&passengers](int thing) { return std::find(passengers.begin(), passengers.end(), thing) != passengers.end(); };
 	for (size_t k = 0; k < moving.size(); ++k) { // (Stage 423, GAME_SPEC §13 rack) a holder carries what it holds
 		if (moving[k] < n) {
 			for (const int held : places_of(*this, items[static_cast<size_t>(moving[k])])) {
 				if (held >= 0 && items[static_cast<size_t>(held)].place == Place::Bench && std::find(moving.begin(), moving.end(), held) == moving.end()) { // (Stage 468: a centrifuge's inside goes with it)
 					moving.push_back(held);
 				}
+			}
+		}
+	}
+	for (size_t k = 0; k < moving.size(); ++k) { // (Stage 1803) and the hand's vessel carries what stands in it
+		if (moving[k] >= n || !(items[static_cast<size_t>(moving[k])].in_hand || a_passenger(moving[k]))) {
+			continue;
+		}
+		for (size_t j = 0; j < items.size(); ++j) {
+			const int inner = static_cast<int>(j);
+			if (items[j].place == Place::In && items[j].stands_in == moving[k] && std::find(moving.begin(), moving.end(), inner) == moving.end()) {
+				moving.push_back(inner);
+				passengers.push_back(inner);
 			}
 		}
 	}
@@ -465,11 +483,12 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 	for (const int thing : moving) {
 		if (thing < n) {
 			const Item &x = items[static_cast<size_t>(thing)];
-			if (x.kind == Kind::Tray || x.place != Place::Bench || joined(x)) {
+			if (!a_passenger(thing) && (x.kind == Kind::Tray || x.place != Place::Bench || joined(x))) { // (Stage 1803: a passenger stands IN the hand's vessel)
 				why = refuse("cannot_moved_not_bench_joined_something", "\"{id}\" cannot be moved as it is: it is not on the bench, or it is joined to something", { { "id", x.id } });
 				return false;
 			}
-			if (const int fixed = fixed_under(thing); fixed >= 0) { // (a balance under it goes with it: Stage 50)
+			const int under_it = fixed_under(thing); // (Stage 1803: what the hand carries in it is no reason to refuse)
+			if (const int fixed = under_it >= 0 && a_passenger(under_it) ? -1 : under_it; fixed >= 0) { // (a balance under it goes with it: Stage 50)
 				why = refuse("cannot_moved_depends_where_stands", "\"{id}\" cannot be moved as it is: \"{id2}\" depends on where it stands", { { "id", x.id }, { "id2", items[static_cast<size_t>(fixed)].id } });
 				return false;
 			}
@@ -2377,7 +2396,9 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			}
 			return false;
 		}
-		if (has_standing(from) || items[static_cast<size_t>(from)].stands_in >= 0) { // (Stage 71) it cannot be tipped as it stands
+		// (Stage 71) it cannot be tipped as it stands; (Stage 1803) unless a hand is holding it, which holds what stands
+		// in it as well -- a cup with a thermometer in it is poured from the hand as it is in a real lab (the Judge, 2179)
+		if ((has_standing(from) && !items[static_cast<size_t>(from)].in_hand) || items[static_cast<size_t>(from)].stands_in >= 0) {
 			why = refuse("take_out_first", "\"{id}\" {value}: take it out first", { { "id", items[static_cast<size_t>(from)].id }, { "value", (items[static_cast<size_t>(from)].stands_in >= 0 ? "stands in a vessel" : "has a vessel standing in it") } });
 			return false;
 		}
@@ -2705,7 +2726,11 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		}
 		// (Stage 79) one standing in another vessel moves from that one into this
 		const bool moving = i.place == Place::In && i.stands_in >= 0 && i.stands_in != outer;
-		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i) || (burner && i.under >= 0)) {
+		// (Stage 1803) what stands IN the vessel goes with it, so it is no reason to refuse standing it somewhere: a cup
+		// with a thermometer in it goes into the bath as the pair (the Judge, 2179). Anything else under it still is.
+		const int pins = fixed_under(inner);
+		const bool pinned = pins >= 0 && !(items[static_cast<size_t>(pins)].place == Place::In && items[static_cast<size_t>(pins)].stands_in == inner);
+		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || pinned || i.drains_to >= 0 || outlet_of(i) || (burner && i.under >= 0)) {
 			why = refuse("cannot_moved_joined_something", "\"{id}\" cannot be moved as it is: it is joined to something", { { "id", i.id } });
 			return false;
 		}

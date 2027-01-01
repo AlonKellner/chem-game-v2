@@ -291,35 +291,51 @@ TEST_CASE("in hand: a vessel lifted out of the bath is stood into another withou
 	}
 }
 
-// What hangs on the lifted vessel, as the lab stands today. A thermometer standing in a cup PINS it: main refuses to
-// stand such a cup in a bath ("cannot be moved as it is: it is joined to something") and refuses to carry it anywhere,
-// alone or with the thermometer named too ("\"thermo\" depends on where it stands"). The hand may still lift it, as it
-// could before this stage, and then it can only be let go again where it was. The case writes that down as it is --
-// a lift that cannot be carried is a half-state, and whether the lift should be refused instead is the Judge's to say.
-TEST_CASE("in hand: a cup pinned by its thermometer is lifted, carried nowhere, and let go where it was (Stage 1803)") {
+// The Judge, 2179: "The thermometer: do NOT refuse the lift. It goes with the cup, as in a real hand, so the cup can
+// be carried, poured from and stood in the bath with it." Main refused the carry -- "cannot be moved as it is:
+// \"thermo\" depends on where it stands" -- because anything standing IN a vessel pins it (Stage 71). A vessel IN THE
+// HAND now carries what stands in it instead, as a real hand does, and nothing else about a move changes.
+TEST_CASE("in hand: a cup carries its thermometer, and is poured from and stood in a bath with it (Stage 1803)") {
 	const std::string rigged = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22], "contents": {"water": {"g": 100}}},
+		{"id": "bath", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 200, "at": [30, 22], "contents": {"water": {"g": 400}}},
+		{"id": "far", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [44, 22]},
 		{"id": "thermo", "kind": "vessel", "glassware": "thermometer", "volume_ml": 0.6, "wall": "glass", "wall_g": 0.5, "at": [18, 22]}]})";
 	std::unique_ptr<lab::Lab> lab = bench(rigged);
 	command(*lab, R"({"do": "stand", "item": "thermo", "in": "cup"})");
-	REQUIRE(thing(lab->view(), "thermo")->stands_in == "cup");
-	const int was_col = thing(lab->view(), "cup")->col, was_row = thing(lab->view(), "cup")->row;
-
+	const std::map<std::string, long long> before = all_matter(*lab);
 	std::string why;
-	CHECK_MESSAGE(lab->command(R"({"do": "lift", "item": "cup"})", why), "a cup with a thermometer in it is not lifted: " << why);
-	CHECK_MESSAGE(thing(lab->view(), "thermo")->stands_in == "cup", "the thermometer was left behind when the cup was lifted");
-	CHECK_MESSAGE(!lab->command(R"({"do": "move", "items": ["cup"], "by": [-8, 0]})", why), "the cup was carried off alone, leaving its thermometer");
-	MESSAGE("the cup alone: " << why);
-	CHECK_MESSAGE(!lab->command(R"({"do": "move", "items": ["cup", "thermo"], "by": [-8, 0]})", why), "the pinned pair was carried");
-	MESSAGE("the pair: " << why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "cup"})", why), why);
 
-	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "cup"})", why), why);
-	const lab::LabView v = lab->view();
-	const lab::ItemView *cup = thing(v, "cup"), *thermo = thing(v, "thermo");
-	CHECK(!cup->in_hand);
-	CHECK(cup->col == was_col);
-	CHECK(cup->row == was_row);
-	CHECK_MESSAGE(thermo->stands_in == "cup", "the thermometer did not stay in the cup it was put in");
+	// CARRIED, which main refused: the pair moves together and stays a pair
+	REQUIRE_MESSAGE(lab->command(R"({"do": "move", "items": ["cup"], "by": [8, 0]})", why), why);
+	const lab::LabView moved = lab->view();
+	const lab::ItemView *cup = thing(moved, "cup"), *thermo = thing(moved, "thermo");
+	CHECK_MESSAGE(thermo->stands_in == "cup", "the thermometer was left behind when the hand carried the cup");
+	const bool together = thermo->col == 26 && cup->col == 18; // each carried the same eight squares, keeping its own place in the pair
+	CHECK_MESSAGE(together, "the cup went to [" << cup->col << ", " << cup->row << "] and its thermometer to ["
+			<< thermo->col << ", " << thermo->row << "]: the hand did not carry them as one");
+
+	// the carry moved no matter at all: nothing has run yet, so this is the hand's own doing and nothing else
+	const std::map<std::string, long long> carried = all_matter(*lab);
+	CHECK_MESSAGE(before == carried, "carrying the cup and its thermometer moved matter");
+
+	// POURED FROM, with the thermometer still in it
+	const double was = thing(lab->view(), "cup")->liquid_ml;
+	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "cup", "to": "far", "ml": 5})", why), why);
+	std::string ran;
+	REQUIRE_MESSAGE(lab->advance(600, ran), ran);
+	const double gave = was - thing(lab->view(), "cup")->liquid_ml;
+	MESSAGE("poured from the hand with a thermometer in it: " << gave << " mL of its " << was << " mL");
+	CHECK_MESSAGE(gave > 4.5, "a cup with a thermometer in it poured " << gave << " mL where 5 mL was asked");
+
+	// STOOD IN THE BATH with it, which main refused as well ("it is joined to something")
+	REQUIRE_MESSAGE(lab->command(R"({"do": "stand", "item": "cup", "in": "bath"})", why), why);
+	const lab::LabView in_bath = lab->view();
+	CHECK_MESSAGE(thing(in_bath, "cup")->stands_in == "bath", "the cup with its thermometer did not go into the bath");
+	CHECK_MESSAGE(thing(in_bath, "thermo")->stands_in == "cup", "the thermometer left the cup when the cup went into the bath");
+	// (no conservation check across the pour: it runs ten seconds of the lab, in which an open vessel gives water to
+	// the room's air, and the room is not one of the vessels all_matter weighs)
 }
 
 // The same edge at the burner: while the cup is held, another vessel goes over the lamp. The cup is put down where it
@@ -521,4 +537,45 @@ TEST_CASE("in hand: the pointer lifts the cup out of the ice bath and carries it
 	const double gave = was - thing(ui->lab().view(), "cup")->liquid_ml;
 	MESSAGE("carried by the pointer and poured: the cup gave " << gave << " mL of its " << was << " mL");
 	CHECK_MESSAGE(gave > 4.5, "the cup carried by the screen's own hand poured " << gave << " mL where 5 mL was asked");
+}
+
+// The user, 2026-12-29T18:42:50Z: "The same is true for any rigged vessel." The Judge, 2179, asks what a lift does to
+// each rig. This case reads all four on one bench and writes down what the lab does: the funnel standing on the flask,
+// the tube laid from the flask to another vessel, the clamp, and the rack.
+TEST_CASE("in hand: every rig a vessel can be in, and what a lift does to it (Stage 1803)") {
+	const std::string rigged = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 90, "at": [16, 22], "contents": {"water": {"g": 50}}},
+		{"id": "funnel", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [16, 12]},
+		{"id": "far", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [40, 22]},
+		{"id": "clamped", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [30, 22], "clamped": true}]})";
+	std::unique_ptr<lab::Lab> lab = bench(rigged);
+	std::string why;
+
+	SUBCASE("a funnel standing on the flask comes with it, and is still on it when it is let go") {
+		command(*lab, R"({"do": "attach", "item": "funnel", "to": "flask"})");
+		REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "flask"})", why), why);
+		const lab::ItemView *on = thing(lab->view(), "funnel");
+		MESSAGE("the funnel while the flask is held: place \"" << on->place << "\", on \"" << on->stands_in << "\"");
+		REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "flask"})", why), why);
+		const lab::ItemView *after = thing(lab->view(), "funnel");
+		CHECK_MESSAGE(after->place != "cabinet", "the funnel was put away when the flask it sat on was lifted");
+	}
+
+	SUBCASE("a clamped vessel is no thing a hand lifts at all: main's own rule since Stage 1199") {
+		const bool took = lab->command(R"({"do": "lift", "item": "clamped"})", why);
+		CHECK_MESSAGE(!took, "a clamped vessel was lifted out of its clamp");
+		MESSAGE("the clamp: " << why);
+	}
+
+	SUBCASE("a tube laid from the flask to another vessel: what the lift does to it, written down") {
+		const bool laid = lab->command(R"({"do": "tubing", "from": "flask", "to": "far"})", why);
+		MESSAGE("laying a tube from the flask to the far beaker: " << (laid ? std::string("done") : why));
+		if (laid) {
+			REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "flask"})", why), why);
+			const lab::LabView v = lab->view();
+			MESSAGE("tubes while the flask is held: " << v.tubings.size());
+			REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "flask"})", why), why);
+			MESSAGE("tubes after it is let go: " << lab->view().tubings.size());
+		}
+	}
 }

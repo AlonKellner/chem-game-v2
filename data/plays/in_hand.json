@@ -117,9 +117,33 @@
 			"frames": 30
 		},
 		{
+			"to": "item:funnel",
+			"frames": 20,
+			"mark": "pour"
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "pour",
+			"shot": "inhand-5b-the-funnel-took-it"
+		},
+		{
+			"frames": 30
+		},
+		{
 			"to": "item:cup",
 			"frames": 30,
 			"button": "click",
+			"mark": "let go"
+		},
+		{
+			"key": "escape",
+			"frames": 20,
+			"mark": "let go"
+		},
+		{
+			"to": "item:cup",
+			"frames": 20,
 			"mark": "let go"
 		},
 		{
