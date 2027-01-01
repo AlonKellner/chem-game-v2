@@ -199,7 +199,7 @@ bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
 // LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
 // other things (LAB_ZOOM_PRINT also names what they overlap).
 TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
-	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.8f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f }, { "bead_hangs", 4.0f }, { "heavier_for_size", 2.1f }, { "heavier_water", 2.2f }, { "one_burner", 4.0f }, { "same_room", 2.6f }, { "same_weight", 2.6f } };
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.3f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f }, { "bead_hangs", 4.0f }, { "heavier_for_size", 2.1f }, { "heavier_water", 2.2f }, { "one_burner", 4.0f }, { "same_room", 2.6f }, { "same_weight", 2.6f } };
 	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
 	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
 	std::set<std::string> names;

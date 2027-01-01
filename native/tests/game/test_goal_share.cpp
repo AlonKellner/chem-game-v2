@@ -362,7 +362,9 @@ TEST_CASE("goal share: a saved lab with a salt dissolving saves again as the sam
 }
 
 TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken limit on a dissolved ion holds the percent down: chalk lying in the salt cup (ions enough) 0 % (Stage 1758, the Judge's rule)") {
-	std::unique_ptr<lab::Ui> ui = puzzle("nothing_takes");
+	std::string why; // (Stage 1801: the puzzle has one goal now; its bench before, kept for this rule)
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("native/tests/data/two_cups_two_goals.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
 	must(*ui, tipping("salt", "water", "sodium_chloride"));
 	must(*ui, tipping("chalk", "water", "calcium_carbonate"));
 	must(*ui, R"({"do": "wait", "seconds": 5})");

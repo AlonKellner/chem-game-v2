@@ -524,17 +524,8 @@ TEST_CASE("puzzles: 3, two in one cup: both solids into the one cup of water, st
 	CHECK(c < 19.0); // the saltpetre took heat as it dissolved
 }
 
-TEST_CASE("puzzles: 5, what nothing takes: the salt into the water, the chalk into the acid, the sand handed in; the sand in acid stays whole (Stage 1250)") {
-	auto l = bench_of("data/puzzles/nothing_takes.json");
-	must(*l, tip("salt", "water", "sodium_chloride"));
-	must(*l, tip("chalk", "acid", "calcium_carbonate"));
-	must(*l, stir("water"));
-	must(*l, stir("acid"));
-	must(*l, wait_s(300));
-	must(*l, nlohmann::json{ { "do", "submit" }, { "item", "sand" }, { "slot", 3 } });
-	must(*l, wait_s(1));
-	CHECK(all_met(*l));
-	auto sand = bench_of("data/puzzles/nothing_takes.json");
+TEST_CASE("puzzles: 5, what nothing takes: sand in acid stays whole (Stage 1250; the puzzle's ways: test_puzzle_nothing_takes_1801.cpp)") {
+	auto sand = bench_of("native/tests/data/two_cups_two_goals.json");
 	must(*sand, tip("sand", "acid", "quartz"));
 	must(*sand, stir("acid"));
 	must(*sand, wait_s(600));
