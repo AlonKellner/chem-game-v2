@@ -82,12 +82,11 @@ lab::OpticsRoom cube_room() {
 	const double white = 0.7305, ruled = 0.55, sq = 40.0, share = 2.0 / sq - 1.0 / (sq * sq);
 	r.beyond = white - share * (white - ruled);
 	r.cube = 3840.0;
-	r.cube_cell = 240.0;
-	r.edge = 0.0;
+	r.cube_cell = 0.0; // (Stage 1807) no cells along its edges; its four side walls a black paint's, as the game's
+	r.edge = chem::optics::colour(*chem::optics::surface("room_black")).y;
 	r.cube_x = 500.0;
 	r.cube_y = 500.0;
-	const double black = 1.0 - (14.0 / 16.0) * (14.0 / 16.0);
-	r.front = (1.0 - black) * r.beyond;
+	r.front = (2.0 * r.beyond + 4.0 * r.edge) / 6.0;
 	r.face_white = white;
 	r.face_ruled = ruled;
 	r.face_pitch = sq;
@@ -342,13 +341,17 @@ TEST_CASE("reflection: a crystal's face on a beaker's glass turns its Fresnel sh
 	scene_with(0.0f, -1.0f, straight_print, straight);
 	scene_with(static_cast<float>(std::sin(0.3)), static_cast<float>(-std::cos(0.3)), turned_print, turned);
 	const int x = static_cast<int>(X) + 45;
+	const double r_edge = cube_room().edge;
 	for (const double nm : { 450.0, 550.0, 650.0 }) {
 		CAPTURE(nm);
 		const double shown = lab::optics_through(plain, x, middle, nm), lit = lab::optics_through(straight, x, middle, nm), turned_lit = lab::optics_through(turned, x, middle, nm);
-		// its share, 0.2, of the room's front face (the white of its ruled squares, 0.73), as the truth's ray brings it
+		// its share, 0.2, of the room's front face (the white of its ruled squares, 0.73), as the truth's ray brings it;
+		// (Stage 1807) turned, it sends the ray to a side wall, painted black: a little, not nothing, as the truth has it
 		CHECK(lit - shown > 0.1);
-		CHECK(turned_lit - shown > 0.1);
+		CHECK(turned_lit - shown > 0.2 * 0.5 * r_edge);
+		CHECK(turned_lit - shown < 0.2 * 2.0 * r_edge);
 		CHECK(lit == doctest::Approx(lab::optics_point_truth(straight, x + 0.5, middle + 0.5, nm)).epsilon(1e-4));
+		CHECK(turned_lit == doctest::Approx(lab::optics_point_truth(turned, x + 0.5, middle + 0.5, nm)).epsilon(1e-4));
 		MESSAGE("at " << nm << " nm: the crystal alone " << shown << ", its face met straight on " << lit << ", turned " << turned_lit);
 	}
 	// ray by ray, the pass's walk is the truth's; and what its pixels show

@@ -320,7 +320,11 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 	// through the jar's glass, low in it, the flask's blue liquid behind: less of the red than beside the flask
 	const int px = static_cast<int>(rect[0] + rect[2] / 2), py = static_cast<int>(rect[1] + rect[3]) - 12;
 	const double through_both = lab::optics_through(held, px, py, 650.0);
-	CHECK(lab::optics_through(held, px, py, 650.0) == doctest::Approx(lab::optics_area_through(held, px, py, 650.0, 8)).epsilon(0.05));
+	// (Stage 1807) what is drawn, the pass with its corrections (O27), is the truth's over the pixel: the room's side walls
+	// black, the glass's middle mirrors the white front where the pass alone gives every branch but one the room's mean
+	const double drawn = lab::optics_through_corrected(held, px, py, 650.0, 8), truth = lab::optics_area_through(held, px, py, 650.0, 8);
+	CHECK(drawn == doctest::Approx(truth).epsilon(0.05));
+	MESSAGE("through the jar at 650 nm: the pass alone " << through_both << ", with its corrections " << drawn << ", the truth " << truth);
 	// put back (Escape, Stage 27): it stands again, on the bench's layer (Stage 738: rested over the flask, the pair's chips
 	// are about it, and the first Escape closes them)
 	if (float cx = 0.0f, cy = 0.0f; p.ui->locate("panel:cancel", cx, cy)) {
