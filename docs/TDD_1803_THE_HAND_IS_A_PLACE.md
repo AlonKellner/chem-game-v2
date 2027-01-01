@@ -22,14 +22,18 @@ words describe it.
 **The hand is a place of its own.** A vessel in it is out of the bath, off the burner, out of the clamp, and nothing it
 was rigged to reaches it. Where it came from is remembered only as the WAY BACK, not as a second home:
 
-- `take_into_hand`: the HEAT of the burner it was over is cut first (the flame is left burning, with nothing over it;
-  the rig's RECORD stands -- see "The rig's record is the picture's" below), then
-  `leave_bath_exchange` takes away what the bath GIVES it -- the mouths disconnected, the faces it touched, the walls
-  forgotten -- while where it stands is kept until it is really elsewhere, and the square it stood on is copied onto it
-  so the hand starts where the thing was.
-- `out_of_hand`: if the hand carried it anywhere at all, it is put down there, as any lifted vessel is. If the hand
-  never moved -- let go over nothing valid -- it goes back: stood again in the vessel it came out of, and rigged again
-  to the burner it came off. If the old place is taken by then, it is put down beside it and the bench says so.
+- `take_into_hand`: the HEAT of the burner it was over is cut (the flame is left burning; the rig's RECORD stands, see
+  below) and its handle forgotten, for the kernel may give that edge to something else; a vessel in a bath leaves it
+  (`leave_bath`, main's own) and is held over the bath's square.
+- `out_of_hand`: put on another square or in another vessel meanwhile, it stays there. Given no place, it goes back:
+  stood again in the vessel it came out of, rigged again over its burner, poured from or not. If the old place is taken
+  by then, it is put down beside it and the bench says so.
+- `off_burner`: the burner whose vessel is really somewhere else lets go of it and stays where it is seen, under where the
+  vessel stood. (Left as it was, it went back in one frame to the square it had before it was ever put under anything.)
+
+An earlier form had the screen say `"carried": true` at the let-go. It is gone: since the hand keeps hold while the chips
+ask, a thing either has a new place or it has not, and the lab can see which. With it, a cup whose chips were dismissed
+was left standing on its bath's own square.
 
 ## The four rows, and what each was measured against
 
@@ -41,10 +45,10 @@ was rigged to reaches it. Where it came from is remembered only as the WAY BACK,
    changes it, because the cup carries its own hot wall. The honest control is the SAME cup with the flame snuffed at
    the moment of the lift: 0.5440186967 C burning against 0.5440182003 C snuffed, a difference of 5e-7 C over 30 s.
    The burner gives a held vessel nothing. (The limit, written before that run: equal within 0.02 C.)
-3. **heldsaved** -- the HAND survives a save (Stage 1559, main's own case), the WAY BACK does not. None of `was_in`,
-   `was_under` or the remembered square is written, so a held vessel loaded from a save lets go where it stands -- the
-   same answer the rule gives when the old place is taken. The heat's cut crosses the save with the hand: the loaded
-   bench holds the cup over the burning lamp for 30 s and raises it by less than the limit, as the live one does.
+3. **heldsaved** -- the HAND survives a save (Stage 1559). The way back is not written, and need not be: the burner's
+   record of the vessel crosses the save, and a vessel out of a bath is held over the bath's own square, which no two
+   else share. So the loaded lab puts it back as the lab that saved does, to the same digest ten seconds on. The heat's
+   cut crosses too: the loaded bench holds the cup over the burning lamp for 30 s and raises it by less than the limit.
 4. **heldrigged** -- a cup lifted out of the bath is stood into the flask with no set-down in between.
 
 ## The rig's record is the picture's, and it is not cut at the lift
@@ -67,22 +71,35 @@ eye metric, in a frame of 0.031 ns, with no cause the game knew.
 
 **The rule now.** The lift cuts the heat. The record goes when the vessel is really somewhere else:
 
-- carried off by a `move` while held, or let go on a different square: the burner loses its vessel there, where the
-  vessel is already elsewhere, and the screen's own fade takes the tripod out over ITS clock (Stage 547), which runs.
-- let go on the very square it was lifted from -- a guided pour lifts the beaker clear, pours and puts it down where it
-  stood -- that is the way back, not a new place: the rig is never cut at all. Cutting it here only moved the flash one
-  tick later, which is the first thing the row said when the lift stopped cutting.
-- a held vessel is no thing its burner holds down (it may be carried), and a burner whose vessel is in the hand is free
-  for another vessel to be set over it -- the held one's way back is left pointing at it, to be found taken when the
-  hand lets go ("put down beside ..., its place is taken").
+- carried off by a `move` while held, or let go somewhere else: the burner loses its vessel there, and the screen's own
+  fade takes the tripod out over ITS clock (Stage 547), which runs.
+- let go where it was lifted from -- a guided pour lifts the beaker clear, pours and puts it down where it stood -- the rig
+  is made again by its own law.
+- a held vessel is no thing its burner holds down (`fixed_under`, the one place that says so), and a burner whose vessel
+  is in the hand is free for another: the held one finds its place taken when the hand lets go.
+- on its tripod a vessel is raised over its squares, and the screen took its place from the square under the
+  pointer: clicked up and clicked down without moving, a beaker went two squares up and lost its burner (`debug.4`). What
+  is raised is on its own place where it is SEEN there again (`own_place`).
 
-**The same law for the bath.** A bath is a holder like a burner, so it answers the same way. `leave_bath` is in two
-halves now: `leave_bath_exchange` -- the mouths, the faces it touches, the walls it shared -- which the hand takes away
-at the lift, and `leave_bath_place` -- `stands_in` and the bath's own shape -- which is given up when the vessel is
-really somewhere else. The bath's shape holds the room the vessel takes up in it, and Stage 646's `risen_out_ml` glides
-that out as the vessel rises, counting what STILL STANDS IN; given up at the lift, the level fell in a frame of no lab
-time, 102 tiles of it (charles, `sm1_rows.3`; with the take-out left out, that row passes). Letting go where it stood
-makes the rig and the bath again by their own laws, from a clean record.
+## Out of a bath: the rise is fixed once it is clear
+
+`sm1_rows.3` (charles): the syringe lifted out of the cold bath changed at once, 85.07 on the eye over 36 tiles. Two
+explanations of mine were tried and were wrong. First, that the bath's record had to stand as the burner's does: `leave_bath`
+was cut in two halves for it, and is whole again. Second, that the bath's square copied onto the vessel moved it: with
+its own square kept the row failed with the same numbers. Then the two scenes the walk keeps were printed body by body:
+at the lift the syringe fell 183 px in one frame, from y 453.3 to 636.5, back into the bath. `lift_need()` says how far a
+thing rises to be clear of where it stood: its foot over the mouth while its place is `"in"`, half its width on the bench.
+The lab's lift makes the place `"bench"`, and the thing already clear was measured again by the other rule. It is fixed now
+at the moment the thing is clear (`rose`), for that hold, and measured anew in the next.
+
+## The flame between the bench and the hand
+
+Stage 557's rule, the user's, is kept: what is in the hand is before a flame and is no floor for it. But it was a yes or a
+no, so the flame under a beaker went free in one frame as the hand took it (13.85 on the eye, 29 tiles) and flattened in
+one as it landed (4.63, 31 tiles): the walk of a beaker lifted off a lit Bunsen, carried away, brought back and set down.
+The screen has each body's depth between the bench's plane and the hand's already (`Nearness`, Stage 557), so a vessel is a
+floor by how near the bench's plane it is, and by how much of the flame it covers (`floor_share`). One reading
+(`flame_floor`) where three loops asked the same question.
 
 **A vessel held in the flame is drawn in it and not heated.** That is the user's rule (2026-12-29), and the control
 holds it: 30 s in the hand over a burning lamp raises it 0.5440186967 C against 0.5440182003 C with the flame snuffed,
@@ -114,13 +131,9 @@ back where they were**, and no species moved by a single unit of 1e-12 mol.
    sentence -- `"cup" stands in "bath": take it out first`. The screen now asks for a vessel standing in another too.
    The case drives the pointer as a person does, on puzzle 22's own bench, and pours 5.000375453373046 mL; with the
    screen put back as main has it, the same case fails on that sentence.
-2. **A save keeps the hand; the way back it does not keep.** I built this the other way first -- the save written from
-   a copy with the hand emptied, the cup put back in its bath -- and main said no in a case of its own: Stage 1559's
-   "a bench saved with a cup in the hand opens again with it in the hand" (`test_marks`). Main wins, and `lab_save.cpp`
-   is main's line again. What does NOT outlive a save is the way back: `was_in`, `was_under`, `was_col`, `was_row` are
-   derived, never written, so a cup opened in the hand is held by a hand that does not remember the bath and letting go
-   of it over nothing leaves it where the hand is. The lab that wrote the save still has its way back. The two cases
-   walk both halves. No digest moves: places are not digested.
+2. **A save keeps the hand.** I first wrote the save with the hand emptied, and main said no in a case of its own (Stage
+   1559: "a bench saved with a cup in the hand opens again with it in the hand"), so the save is as main writes it. Loaded,
+   what the hand holds goes back where it came from, as above. No digest moves.
 3. **The thermometer goes with the cup.** Main refused the carry, the pour and the standing, each by the Stage 71 rule
    that anything standing IN a vessel pins it. A vessel IN THE HAND now takes its passengers into a move, is tipped
    with them, and may be stood in a bath with them. Nothing outside the hand changes.
@@ -132,8 +145,10 @@ back where they were**, and no species moved by a single unit of 1e-12 mol.
 
 ## Tests
 
-`native/tests/game/test_in_hand.cpp`: 14 cases, 1117 assertions. Written before the mend, and failing on it
-(`"cup" is not a thing on the bench a hand lifts`).
+`native/tests/game/test_in_hand.cpp`, the first of them written before the mend and failing on it (`"cup" is not a thing on
+the bench a hand lifts`). The last six drive the pointer at a person's pace with every frame walked for SM1: off a lit
+burner and back; off it and down elsewhere; past a lit burner not its own; out of a bath, let go before it is clear,
+lifted out, and lifted again from the bench; and a game opened from a save with the hand full, over a burner and over a bath.
 
 ## The stills
 
