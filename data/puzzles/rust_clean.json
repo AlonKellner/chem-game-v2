@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				6,
+				5,
 				22
 			],
 			"label": "rust and chalk",
@@ -40,7 +40,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				13,
+				12,
 				23
 			],
 			"label": "strong hydrochloric acid",
@@ -61,7 +61,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				19,
+				18,
 				23
 			],
 			"label": "vinegar",
@@ -82,7 +82,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				25,
+				24,
 				23
 			],
 			"label": "water",
@@ -100,7 +100,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				34,
+				30,
 				15
 			],
 			"label": "funnel with paper"
@@ -113,7 +113,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				34,
+				30,
 				22
 			],
 			"label": "flask"

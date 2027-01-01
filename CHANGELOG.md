@@ -283,6 +283,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1834.0 (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
+
+- `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
+  2.2x. Every puzzle is laid out now but "Carry it safely" and "A little tells all", and two kept a little wider for their labels.
+
 ## 0.1833.0 (2027-01-01, Stage 1833; eighteen more puzzles laid out in shelves)
 
 - `docs/TDD_1833_SHELVES_BATCH_4.md`. Eighteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the

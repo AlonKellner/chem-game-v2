@@ -18,7 +18,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				5,
+				7,
 				22
 			],
 			"label": "saltpetre water, clear",
@@ -39,7 +39,7 @@
 			"wall": "glass",
 			"wall_g": 230,
 			"at": [
-				14,
+				13,
 				20
 			],
 			"celsius": 0.01,
@@ -62,7 +62,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				26,
+				19,
 				23
 			],
 			"label": "a pinch of table salt",
@@ -81,7 +81,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				32,
+				23,
 				23
 			],
 			"label": "a spoonful of saltpetre",
@@ -100,7 +100,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				38,
+				28,
 				15
 			],
 			"label": "funnel with paper"
@@ -113,7 +113,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				40,
+				30,
 				22
 			],
 			"label": "flask"
