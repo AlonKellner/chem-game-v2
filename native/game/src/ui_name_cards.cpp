@@ -142,7 +142,7 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 	for (const NameSpot &s : name_spots) {
 		float x = s.box.x, y = s.box.y;
 		if (from_panel(x, y)) { // (a panel's where it is open; shut, not on the screen)
-			out.push_back(NameSpot{ s.name, Rect{ x, y, s.box.w, s.box.h }, 0 });
+			out.push_back(NameSpot{ s.name, Rect{ x, y, s.box.w, s.box.h }, 0, s.clear });
 		}
 	}
 	for (const typeset::Laid &l : shown_text.laid) { // Ui::show_text's names, where they lie now (§13.25: on the screen)
@@ -232,6 +232,13 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	const float h = card_laid(content, 0.0f, 0.0f, w).h;
 	if (const SignBadge *b = word.level == 0 ? sign_badge(word.name) : nullptr; b != nullptr) {
 		card.at = sign_card_place(*b, w, h); // (Stage 1367) a sign's panel: on the screen, never over its vessel
+		name_cards.push_back(std::move(card));
+		return;
+	}
+	if (word.clear.w > 0.0f) { // (Stage 1814) the goal's row and its line stay readable: under them, or past their end where the screen has no room there
+		const float under = word.clear.y + word.clear.h + CARD_GAP;
+		const bool room = under + h <= 1076.0f;
+		card.at = Rect{ std::clamp(room ? word.box.x : word.clear.x + word.clear.w + CARD_GAP, 4.0f, 1916.0f - w), room ? under : 1076.0f - h, w, h };
 		name_cards.push_back(std::move(card));
 		return;
 	}

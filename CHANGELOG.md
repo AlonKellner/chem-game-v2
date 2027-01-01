@@ -6,6 +6,12 @@
   tipped into cool water. Each holds its own temperature while there is water to boil or ice to melt. Whoever solved the puzzle before stays solved.
 - "Where a crystal starts" asks for 1.4 g of solid saltpetre and 1.2 g on the paper (2 g and 1.4 g before): five minutes of cold and ten of stirring win it.
 
+## Unreleased (2027-01-01, Stage 1814; a goal of several parts shows how near it is, and what holds it back)
+
+- `docs/TDD_1814_GOAL_PROGRESS.md`. Look stage (`SHOW_FIRST.md`), rough. A goal of two or more parts fills by the geometric mean of its parts, and the part furthest from met is written under its
+  row: its name, what is there, what is asked. Its name opens its card and its compendium page.
+  It comes with the first change in the goal's vessel, and never on a secret bench. Ten ions' cards and pages begin in plain words.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
