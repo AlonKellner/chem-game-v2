@@ -230,15 +230,19 @@ stir.
 falls back to a gentle one, turbulence that does not move the surface, like a weak stir bar.
 
 ### 5. What nothing takes (I)
-**Asked:** dissolve everything on the tray that will dissolve, and hand in what will not. *Bench: a dish each of table salt, chalk and sand,
-1 g each (sand 1.1 g since Stage 1785); water; acid.*
-**First:** so far everything has gone into something. Sand into water: nothing. Sand into acid: nothing, not even a bubble.
-**Solved:** salt into water, chalk into acid, and all of the sand handed in.
+**Asked:** all of the sand on the paper, with under 0.2 g of salt and chalk in it. *Bench: 2.2 g of sand mixed into 2 g of table salt, 2.2 g of sand mixed
+into 2 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
+**First:** water into both cups. In one the salt goes and sand is left. In the other nothing goes at all.
+**Then:** acid into that one. It fizzes, the chalk goes, and sand is left again. One cup's sand is not enough for the goal (3.4 g).
+**Solved:** both cups through one paper, and a little clean water after them.
 *Some solids go into nothing on the bench. Sand is one.*
 
-**Run:** both. Barium sulfate stands in for sand: 1.00 g stays whole in water and 0.99 g in acid, also when boiled (`a24`; T-PUZ-4).
+**The user, 2026-12-31 (Stage 1801):** with a dish of each, the player could hand the sand in "without ever learning that sand doesn't dissolve in anything".
+Now the sand of both cups must be left behind by the liquid that took its partner. It is played behind 9, for pouring off, the paper and rinsing must be known.
 
-**Section summary:** water takes salt and saltpetre, together if it must. Acid takes chalk by changing it. Sand goes into nothing.
+**Run:** both, and by hand with sloppy pours: 97 to 99 % of the sand reaches the paper (77 % is asked). Acid for both cups wins too.
+
+**Section summary:** water takes salt and saltpetre, together if it must. Acid takes chalk by changing it.
 
 ## Wait, or stop it on the paper
 
@@ -309,7 +313,7 @@ paper.
 **Run:** both.
 
 **Section summary:** what sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes
-through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often.
+through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often. Sand goes into nothing (5).
 
 ## A liquid gets full
 

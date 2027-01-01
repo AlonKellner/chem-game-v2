@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1801; "What nothing takes" can't be won without its premise)
+
+- "What nothing takes" is a new bench: the sand is mixed into the salt and into the chalk, and the one goal is the sand of both on the paper. Each
+  partner must be dissolved away from sand that stays. It is played tenth now, behind "Rinse, and rinse again"; the four before it move up by one.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
