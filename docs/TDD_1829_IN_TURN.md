@@ -16,3 +16,4 @@ Stage 1823 had tried it with limits on the chloride; acid poured first then lost
 `test_goal_in_turn_1829.cpp`, five cases: the order; what is forgiven (acid first, a drop that does not turn it, soda twice); saved and loaded between
 two stages; what is refused; the card. Main's case of puzzle 43 (`test_puzzles_1305.cpp`) and its solution are as they were: acid first, then soda,
 acid, soda solves it still.
+Changed line of a main test: `test_goal_labels_seen.cpp` counts the goals of every puzzle, 139 for 137, this puzzle's two more.
