@@ -10,9 +10,10 @@
 
 #include <algorithm>
 #include <cmath>
-#include <functional>
+#include <fstream>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -26,9 +27,10 @@ struct Played {
 	std::unique_ptr<lab::Ui> ui;
 	std::vector<float> out = std::vector<float>(2 * 800);
 
-	explicit Played(const std::string &items) {
+	explicit Played(const std::string &items) : Played(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + items + "]}", true) {}
+	Played(const std::string &bench, bool) {
 		std::string why;
-		ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + items + "]}", why);
+		ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
 		ui->audit_sound();
 		ui->whole_view();
@@ -234,6 +236,18 @@ TEST_CASE("sound: AU2 holds as things fall into glass: a pour, a burette drippin
 		}
 	}
 	MESSAGE("what falls is heard at most by " << 100.0 * most << " % of its fall");
+}
+
+TEST_CASE("sound: AU2 holds as a pipette runs dry over a beaker: once empty it is not heard (Stage 1820)") {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/hold_salt.json");
+	std::ostringstream text;
+	text << in.rdbuf();
+	Played p(text.str(), true);
+	p.tell(R"({"do": "fill", "item": "pipette", "from": "cup_1"})");
+	p.tell(R"({"do": "attach", "item": "pipette", "to": "cup_2"})");
+	p.frames(900);
+	REQUIRE(p.item("pipette").condensed_ml < 0.01);
+	MESSAGE("a pipette's drops: " << p.holds("a pipette run dry", Cause::Landing));
 }
 
 TEST_CASE("sound: AU2 holds as a bench fizzes and as a burner is lit, burns, strikes back and goes out, and water heats to its boil over it (Stage 1820)") {

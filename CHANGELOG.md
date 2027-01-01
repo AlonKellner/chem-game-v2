@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1820; every sound is paid for)
+
+- `docs/TDD_1820_SOUND_ENERGY.md`. The user: "If sounds are produced without enough energy spent to make them, the invariant should fail." Each
+  sound is charged to the body that lost the energy for it (AU2). It found two: glass cracking sounded by more than its crack lets go, and
+  a screw cap by a rubber stopper's blow. Both are softer now. Everything else sounds as it did.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
