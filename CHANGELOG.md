@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-31, Stage 1790; labels under the foot, names, title above the checklist)
 
-- A vessel's labels stand under its foot (the plate nearest, the goal's label under it, its arrow pointing up), the plain `label` is shown where no `labels` list stands, the open puzzle's number and title stand above the checklist, the opening view keeps a band under the lowest feet. A look stage (inbox/SHOW_FIRST.md).
+- A vessel's labels stand under its foot (the plate nearest, the goal's label under it, its arrow pointing up), the plain `label` is shown where no `labels` list stands, the open puzzle's number and title stand above the checklist, the opening view keeps a band under the lowest feet; a plate takes the room between its neighbours' middles and is cut at a whole word with "..." where it does not fit, and a vessel behind the cabinet or a panel shows no plate. A look stage (inbox/SHOW_FIRST.md).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
