@@ -203,11 +203,11 @@ double Lab::Impl::wash_walls(Item &v, CellId from, const flame::Flame *f, double
 	if (walls_heat) {
 		std::vector<double> tops;
 		for (const walls::Ring &r : rings_now(v, g)) {
-			if (!r.floor) {
-				tops.push_back(r.to);
-			}
+			tops.push_back(r.to); // (the floor's own first: its glass's edge is the floor's, walls::rings_of)
 		}
 		share = flame::reached_shares(*f, *g, tops);
+		share[1] += share[0]; // (its base and that edge)
+		share.erase(share.begin());
 	}
 	double drawn = 0.0, floor = into;
 	for (size_t r = 1; r < v.flame_faces.size(); ++r) {

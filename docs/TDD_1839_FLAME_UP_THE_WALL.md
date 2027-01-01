@@ -20,14 +20,20 @@ The crack law is not touched.
   each moved reading listed;
 - every puzzle and experiment on the runners before the ask.
 
-## First numbers (18 mL tube, 50 and 250 mL beakers, 250 mL flask; valves 0.2, 0.65, 1; flame off at 60 and 90 C)
-- before: all 18 tube rows crack (six of them 4 to 9 s into the flame, water in them); all 24 beaker and flask rows whole.
-- after: all 42 whole. To 60/90 C a tube takes about half the time, a beaker 11 to 20 % more, a flask 23 to 32 % more.
-- dry, then cold water: still cracks, all 7. NOT ACCEPTED: dry tubes, the 250 mL beaker and the flask crack 0.1 s after the
-  flame meets them (2.8, 4.8, 48.5, 48.0 s before). Glass 1.5 mm thick does not carry a gradient across it in 0.1 s
-  (shock::relax_s): `through` takes the slab as steady at once. To settle before anything else.
-- why: a dry vessel's lower ring is the 2 to 3 mm over its foot (walls::split), which takes the flame's peak flux; a wet one's
-  is its whole wet wall, the same flux averaged. `shock::slab` gives the inside face q t / 6k with the inside insulated (dry), q t
-  / 2k with water taking it (wet), so the wet foot, read at its peak, would be worse, not better. The stress must not depend on
-  where the ring is cut: read it at the flux where it is highest on the ring, for both, or spread as the glass and a gauze
-  spread it. So "all 42 whole" above is NOT yet an answer either.
+## Numbers (18 mL tube, 50 and 250 mL beakers, 250 mL flask; valves 0.2, 0.65, 1; flame off at 60 and 90 C)
+
+| | before | after |
+|---|---|---|
+| 18 rows, a tube with water | all crack (6 of them 4 to 9 s into the flame) | all whole |
+| 24 rows, beakers and a flask with water | all whole | all whole |
+| 7 rows, dry, 2 min in the flame | 3 tubes, the 250 mL beaker and the flask crack in it (2.8 to 48.5 s) | all whole in it |
+| the same 7, cold water then poured in | crack | all crack ("a sudden cold on its hot glass") |
+
+- Times to 60 and 90 C: a tube about half what it was; a 50 mL beaker 18 to 23 % more, a 250 mL one 15 to 19 %, a flask 24 to 33 %.
+- A fault of this stage's own on the way: the floor's ring has its glass's edge too (walls::rings_of, 0 to the floor's
+  thickness), and the first cut gave that edge's flame to the ring over it, 1 mm tall in a dry vessel: 2.9e5 W/m2 where 1.1e5
+  is, and every dry one cracked at 0.1 s.
+- NOT shown by these: a ring is read at its mean flux. A wet wall is one ring (about 7 cm of a tube), its foot takes about three
+  times its mean (1.1e5 W/m2 against 3.4e4), and read there, with water inside taking it (q t / 2k), a 1.8 mm wall would stand
+  over the limit (about 85 K of 52). The model has three wall cells, so what the glass and a film spread at the foot is not in it.
+  Dry, the worst is the 25 g tube, at 97 % of what cracks it.
