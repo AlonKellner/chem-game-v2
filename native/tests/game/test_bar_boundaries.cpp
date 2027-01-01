@@ -3063,7 +3063,7 @@ TEST_CASE("at a person's pace, a vessel carried keeps its title in every frame, 
 	REQUIRE(p.ui->locate("item:beaker", vx, vy));
 	p.reach(vx, vy, 0.7, 0.3);
 	REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
-	const float dy0 = ty - vy;
+	(void)ty;
 	p.ui->pointer(p.x, p.y, true);
 	p.ui->frame(1.0 / 60.0);
 	p.ui->draw();
@@ -3091,7 +3091,6 @@ TEST_CASE("at a person's pace, a vessel carried keeps its title in every frame, 
 		float nx = 0.0f, ny = 0.0f;
 		REQUIRE_MESSAGE(p.ui->locate("vessel-title:beaker", nx, ny), "the title is there after the set-down, frame " << k);
 	}
-	(void)dy0;
 }
 
 // (Stage 1812, the inbox q2209) the title is held to the SEEN vessel in every frame, whichever way it is taken: pressed and dragged, or clicked, carried and clicked
@@ -3127,6 +3126,11 @@ TEST_CASE("at a person's pace, a title stays over the vessel seen, in every fram
 			p.y = vy + 1.5f * static_cast<float>(k);
 			step(!by_click);
 			follows(k, "carry");
+			if (k == 60) { // (Stage 1832, owed from 1812) the vessel MOVED: a take that failed would keep the title over a vessel that stayed, and pass
+				float sx = 0.0f, sy = 0.0f;
+				REQUIRE(p.ui->locate("seen:beaker", sx, sy));
+				CHECK_MESSAGE(std::hypot(sx - vx, sy - vy) > 100.0f, way << "the vessel seen did not move with the hand: " << (sx - vx) << "," << (sy - vy) << " from its start");
+			}
 		}
 		if (by_click) {
 			step(true);
