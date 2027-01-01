@@ -41,8 +41,11 @@ It does not crack, and at under half its strength it is not warned of either. Wi
 
 - `test_shock.cpp`: fused silica's strength is its maker's, and the step into water that would reach it is about 1945 K. Changed: the case of soda-lime
   glass, fused silica and porcelain no longer holds fused silica to 547 K, which was the stand-in's figure.
+- Both new cases fail on main (the fail-first run).
 - `test_puzzle_dish_texts.cpp`: the runs of the table above, in both puzzles.
 
 ## Owed by Stage 1795
 
 passes on base: puzzle texts: the puzzles that boil several cups dry in one dish say to let the dish cool between them (Stage 1654): salt_from_two had the text already
+
+passes on base: measured: soda-lime glass cracks at about 31 K in water, porcelain at 300 K (Stage 714): main's own case, its fused silica line moved to a case of its own; what is left is as it was
