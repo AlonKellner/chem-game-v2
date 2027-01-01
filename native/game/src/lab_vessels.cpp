@@ -1210,6 +1210,13 @@ auto Lab::Impl::rest_depth(const Item &x) const -> double {
 }
 
 auto Lab::Impl::leave_bath(int inner) -> void {
+	leave_bath_exchange(inner);
+	leave_bath_place(inner);
+}
+
+// (Stage 1803) WHAT IT GETS: the mouths, the faces it touches, the walls it shared. A hand takes this away the moment
+// it takes the vessel -- a thing in the hand is given nothing by what it stood in (the user, 2026-12-29)
+auto Lab::Impl::leave_bath_exchange(int inner) -> void {
 	Item &i = items[static_cast<size_t>(inner)];
 	if (i.stands_in < 0) {
 		return;
@@ -1232,12 +1239,23 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	}
 	i.lift_cm = 0.0;
 	i.bath_held = false;
-	i.stands_in = -1;
 	i.walls_were.clear();
 	items[static_cast<size_t>(outer)].walls_were.clear();
 	forget_walls(i);
 	forget_walls(items[static_cast<size_t>(outer)]);
 	repoint_mouths(); // (Stage 101) from under a bell jar, open to the room again
+}
+
+// (Stage 1803) WHERE IT STANDS: the bath's own shape holds the room the vessel takes up in it, and the screen glides
+// that out as the vessel rises (Stage 646's risen_out_ml, which counts what still stands in). Given up at the lift, the
+// bath's level fell in a frame of no lab time -- the lab's clock stands still while a hand is at work (sm1_rows.3)
+auto Lab::Impl::leave_bath_place(int inner) -> void {
+	Item &i = items[static_cast<size_t>(inner)];
+	if (i.stands_in < 0) {
+		return;
+	}
+	const int outer = i.stands_in;
+	i.stands_in = -1;
 	std::string ignored;
 	reshape_bath(outer, ignored);
 	if (is_rod(i)) {

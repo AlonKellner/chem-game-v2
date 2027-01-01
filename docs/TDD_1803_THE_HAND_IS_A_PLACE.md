@@ -22,7 +22,8 @@ words describe it.
 **The hand is a place of its own.** A vessel in it is out of the bath, off the burner, out of the clamp, and nothing it
 was rigged to reaches it. Where it came from is remembered only as the WAY BACK, not as a second home:
 
-- `take_into_hand`: the burner it was over is cut off first (the flame is left burning, with nothing over it), then
+- `take_into_hand`: the HEAT of the burner it was over is cut first (the flame is left burning, with nothing over it;
+  the rig's RECORD stands -- see "The rig's record is the picture's" below), then
   `leave_bath` takes it properly out of what it stood in -- the mouths disconnected, the bath reshaped, the walls
   forgotten, the rods split -- and the square it stood on is copied onto it so the hand starts where the thing was.
 - `out_of_hand`: if the hand carried it anywhere at all, it is put down there, as any lifted vessel is. If the hand
@@ -39,10 +40,53 @@ was rigged to reaches it. Where it came from is remembered only as the WAY BACK,
    changes it, because the cup carries its own hot wall. The honest control is the SAME cup with the flame snuffed at
    the moment of the lift: 0.5440186967 C burning against 0.5440182003 C snuffed, a difference of 5e-7 C over 30 s.
    The burner gives a held vessel nothing. (The limit, written before that run: equal within 0.02 C.)
-3. **heldsaved** -- the way back belongs to the hand, and a hand does not survive a save. None of `was_in`, `was_under`
-   or the remembered square is written, so an older game reads these saves unchanged, and a held vessel loaded from a
-   save lets go where it stands -- the same answer the rule gives when the old place is taken.
+3. **heldsaved** -- the HAND survives a save (Stage 1559, main's own case), the WAY BACK does not. None of `was_in`,
+   `was_under` or the remembered square is written, so a held vessel loaded from a save lets go where it stands -- the
+   same answer the rule gives when the old place is taken. The heat's cut crosses the save with the hand: the loaded
+   bench holds the cup over the burning lamp for 30 s and raises it by less than the limit, as the live one does.
 4. **heldrigged** -- a cup lifted out of the bath is stood into the flask with no set-down in between.
+
+## The rig's record is the picture's, and it is not cut at the lift
+
+A burner keeps a record of the vessel over it (`under`). The heat runs along an edge of its own; the RECORD is what the
+picture is drawn from -- the tripod under the vessel, its gauze, the burner's own place on the screen. I cut both at
+the lift, and that was wrong in a way no case of mine caught and `sm1_rows.5` did.
+
+**The measurement.** Quota's eleventh step pours the beaker into the funnel, and the beaker stands over a lit burner.
+The lab's clock STANDS STILL while a hand is at work, so everything a gesture says falls on one tick. A probe on every
+command the lab was told at the failing tick, 1332.263209 s -- the row's own time to six decimals -- printed:
+
+    {"do":"lift","item":"beaker"}
+    {"about":true,"do":"pour","from":"beaker","ml":100.0,"to":"funnel"}
+    {"carried":true,"do":"set_down","item":"beaker"}
+
+and a count of the cuts over that one walk: **340**. Switched runs, one knob at a time: with the cut left out the row
+PASSES; with the soot left out it still fails. So it is the record the eye sees, not the soot -- 6 tiles, 78.06 on the
+eye metric, in a frame of 0.031 ns, with no cause the game knew.
+
+**The rule now.** The lift cuts the heat. The record goes when the vessel is really somewhere else:
+
+- carried off by a `move` while held, or let go on a different square: the burner loses its vessel there, where the
+  vessel is already elsewhere, and the screen's own fade takes the tripod out over ITS clock (Stage 547), which runs.
+- let go on the very square it was lifted from -- a guided pour lifts the beaker clear, pours and puts it down where it
+  stood -- that is the way back, not a new place: the rig is never cut at all. Cutting it here only moved the flash one
+  tick later, which is the first thing the row said when the lift stopped cutting.
+- a held vessel is no thing its burner holds down (it may be carried), and a burner whose vessel is in the hand is free
+  for another vessel to be set over it -- the held one's way back is left pointing at it, to be found taken when the
+  hand lets go ("put down beside ..., its place is taken").
+
+**The same law for the bath.** A bath is a holder like a burner, so it answers the same way. `leave_bath` is in two
+halves now: `leave_bath_exchange` -- the mouths, the faces it touches, the walls it shared -- which the hand takes away
+at the lift, and `leave_bath_place` -- `stands_in` and the bath's own shape -- which is given up when the vessel is
+really somewhere else. The bath's shape holds the room the vessel takes up in it, and Stage 646's `risen_out_ml` glides
+that out as the vessel rises, counting what STILL STANDS IN; given up at the lift, the level fell in a frame of no lab
+time, 102 tiles of it (charles, `sm1_rows.3`; with the take-out left out, that row passes). Letting go where it stood
+makes the rig and the bath again by their own laws, from a clean record.
+
+**A vessel held in the flame is drawn in it and not heated.** That is the user's rule (2026-12-29), and the control
+holds it: 30 s in the hand over a burning lamp raises it 0.5440186967 C against 0.5440182003 C with the flame snuffed,
+a difference of 5e-7 C. It holds across a save too: the record crosses the save with the hand, the heat's cut path
+crosses with it, and the loaded bench raises the held cup by the same nothing over half a minute.
 
 ## The rule is one rule
 

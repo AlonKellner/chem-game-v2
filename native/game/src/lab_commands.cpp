@@ -2053,10 +2053,14 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		// "carried" is what the screen says of a hand that took it clear of where it stood (Stage 557). Carried, it
 		// stays where the hand left it, and whatever it was let go of over asks what to do with it. A set_down with no
 		// "carried" -- a key's, a test's, the lab's own -- is letting go over nothing, and the way back is taken.
-		if (c.value("carried", false)) {
-			// (Stage 1803) put down somewhere else: the burner it was lifted off loses its vessel HERE, where the hand
-			// has already carried it away and the screen's own fade takes the tripod out over its clock (Stage 547).
-			// Cut at the lift instead, the whole rig moved in a frame of no time
+		// (Stage 1803) CARRIED, but let go on the very square it was lifted from, is not carried anywhere: a guided pour
+		// lifts the beaker clear, pours it and lets it go where it stood, and that is the way back, not a new place.
+		// Taken for a carry, the burner under it lost its vessel at the let-go and the rig moved in a frame of no time
+		// -- the same flash as at the lift, one tick later (sm1_rows.5, where it moved when the lift stopped cutting)
+		const bool went_nowhere = x.was_col >= 0 && x.col == x.was_col && x.row == x.was_row;
+		if (c.value("carried", false) && !went_nowhere) {
+			// put down somewhere else: the burner it was lifted off loses its vessel HERE, where the hand has already
+			// carried it away and the screen's own fade takes the tripod out over its clock (Stage 547)
 			if (x.was_under >= 0 && x.was_under < static_cast<int>(items.size())) {
 				Item &flame = items[static_cast<size_t>(x.was_under)];
 				if (flame.under == at) {
@@ -2065,6 +2069,12 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 						lay_soot(flame, nullptr);
 					}
 				}
+			}
+			// and the bath it stood in loses it here too, where the hand has carried it away: the exchange went at the
+			// lift, the place goes now, and the bath's level falls with the screen's own glide behind it (Stage 646)
+			if (x.place == Place::In && x.stands_in >= 0) {
+				leave_bath_place(at);
+				x.place = Place::Bench;
 			}
 			x.was_in = x.was_under = x.was_col = x.was_row = -1; // the way back is spent: it stays where the hand left it
 		} else {
@@ -2106,10 +2116,13 @@ bool Lab::Impl::take_into_hand(int at, std::string &why) {
 	}
 	Item &v = items[static_cast<size_t>(at)];
 	if (v.place == Place::In && v.stands_in >= 0) {
+		// (Stage 1803) the EXCHANGE goes at once -- nothing the bath has reaches a vessel in the hand -- and WHERE it
+		// stands is kept until it is really somewhere else, as the burner's record is. The bath's own shape holds the
+		// room the vessel takes up in it, and the screen glides that out as the vessel rises (Stage 646); given up
+		// here, the bath's level fell in a frame of no lab time, 102 tiles of it (sm1_rows.3, charles's syringe)
 		v.was_in = v.stands_in;
 		const int outer = v.stands_in;
-		leave_bath(at);
-		v.place = Place::Bench;
+		leave_bath_exchange(at);
 		v.col = items[static_cast<size_t>(outer)].col; // (it is held over the square it was taken from until the hand moves)
 		v.row = items[static_cast<size_t>(outer)].row;
 		v.was_col = v.col;
@@ -2137,9 +2150,21 @@ auto Lab::Impl::out_of_hand(int at) -> void {
 	if (back_in >= 0 && !run(json{ { "do", "stand" }, { "item", x.id }, { "in", items[static_cast<size_t>(back_in)].id } }, no)) {
 		taken(back_in);
 	}
-	if (back_under >= 0 && back_under < static_cast<int>(items.size())
-			&& !run(json{ { "do", "heat" }, { "burner", items[static_cast<size_t>(back_under)].id }, { "vessel", x.id } }, no)) {
-		taken(back_under); // another vessel went over the burner while this one was held
+	if (back_under >= 0 && back_under < static_cast<int>(items.size())) {
+		// (Stage 1803) the record stood while the hand held it (the picture is drawn from it), so the rig is made again
+		// by its own law from a clean record -- the heat's path and all -- and only a burner that has taken another
+		// vessel meanwhile says the place is taken
+		Item &was_over = items[static_cast<size_t>(back_under)];
+		const bool still_its_own = was_over.under == at;
+		if (still_its_own) {
+			was_over.under = -1;
+		}
+		if (!run(json{ { "do", "heat" }, { "burner", was_over.id }, { "vessel", x.id } }, no)) {
+			if (still_its_own) {
+				was_over.under = at;
+			}
+			taken(back_under); // another vessel went over the burner while this one was held
+		}
 	}
 }
 
@@ -3835,6 +3860,9 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 
 // (Stage 180) a command, and the reason it was refused for: the one that made its text (else its text, unnamed)
 bool Lab::command(std::string_view command_json, std::string &why) {
+	if (const double t = static_cast<double>(ticks()) / TICKS_PER_SECOND; t > 63.0 && t < 66.0) {
+		fprintf(stderr, "PROBECMD %.6f s: %.*s\n", t, static_cast<int>(command_json.size()), command_json.data());
+	}
 	return command(command_json, why, {});
 }
 
