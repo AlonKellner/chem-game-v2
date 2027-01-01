@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1822.0 (2027-01-01, Stage 1822; "Where a crystal starts" asks a lower share on the paper)
+
+- `docs/TDD_1822_CRYSTAL_SHARE.md`. Its second goal asks for 32 % saltpetre on the paper, not 40: five minutes of cold and ten of
+  stirring now win with a third to spare on the share too, as Stage 1816 gave them on the grams. Without the seed nothing comes, as before.
+
 ## 0.1820.0 (2027-01-01, Stage 1820; every sound is paid for)
 
 - `docs/TDD_1820_SOUND_ENERGY.md`. The user: "If sounds are produced without enough energy spent to make them, the invariant should fail." Each

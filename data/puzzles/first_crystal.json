@@ -1,7 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"tools": ["reference:solubility"],
-	"note": "Puzzle 25 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3; Stage 1783, the user: far more forgiving; Stage 1806: not without its seed; Stage 1816: goals of 1.4 g and 1.2 g, so that five minutes of cold and ten of stirring win, and the 1 g spoonful tipped on the paper does not): the first crystal. 15.3 g of saltpetre dissolved in 90 g of water, no grain left; an ice bath of 90 g of ice and 410 g of water; a pinch of table salt (0.1 g) and a spoonful of saltpetre (1 g in ten thousand grains); a funnel with paper over a flask: cold, the water holds more than it should until a grain of its own kind is put in. Goal 1 reads the solid saltpetre of the whole level, the spoonful's gram in it from the start; goal 2 the funnel's, its mass and its share of what lies there. The fill and the ice are the window (Stage 1294's model): without the seed the ice is gone before a crystal starts, however long it is stirred, with a tenth more ice too; seeded, over 2.4 g lie in the cup after a quarter of an hour. The edge comes from the first-speck law, still the soluble salts' stand-in: test_puzzle_first_crystal_1806.cpp fails if it moves.",
+	"note": "Puzzle 25 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3; Stage 1783, the user: far more forgiving; Stage 1806: not without its seed; Stage 1816: goals of 1.4 g and 1.2 g, so that five minutes of cold and ten of stirring win, and the 1 g spoonful tipped on the paper does not; Stage 1822: 32 % of the paper's, not 40, a third under what the shortest way gives): the first crystal. 15.3 g of saltpetre dissolved in 90 g of water, no grain left; an ice bath of 90 g of ice and 410 g of water; a pinch of table salt (0.1 g) and a spoonful of saltpetre (1 g in ten thousand grains); a funnel with paper over a flask: cold, the water holds more than it should until a grain of its own kind is put in. Goal 1 reads the solid saltpetre of the whole level, the spoonful's gram in it from the start; goal 2 the funnel's, its mass and its share of what lies there. The fill and the ice are the window (Stage 1294's model): without the seed the ice is gone before a crystal starts, however long it is stirred, with a tenth more ice too; seeded, over 2.4 g lie in the cup after a quarter of an hour. The edge comes from the first-speck law, still the soluble salts' stand-in: test_puzzle_first_crystal_1806.cpp fails if it moves.",
 	"grid": [
 		56,
 		30
@@ -137,8 +137,8 @@
 		},
 		{
 			"id": "crystals",
-			"name": "1.2 g of saltpetre on the paper, at least 40 % of what lies there",
-			"label": "1.2 g saltpetre in the funnel, 40 % pure",
+			"name": "1.2 g of saltpetre on the paper, at least 32 % of what lies there",
+			"label": "1.2 g saltpetre in the funnel, 32 % pure",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -156,7 +156,7 @@
 						"measure": "purity"
 					},
 					"compare": "at_least",
-					"value": 40
+					"value": 32
 				}
 			]
 		}
