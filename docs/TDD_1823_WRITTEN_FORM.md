@@ -54,3 +54,5 @@ twice, gives 0.42 g. The hour with the iron is now a quarter of one: it gives th
 `test_written_form_1823.cpp`, three cases: 43 in order; 43 with the acid first, and with a drop of acid after the blue; the benches as written.
 Changed in main's tests: `test_puzzles_1305.cpp` (43) no longer pours acid first, which now ends the bench: that part is the new file's second
 case; `test_puzzles_1327.cpp` (74) uses the one acid, its two checks as they were. `puzzle_solutions.json`: 43 and 74.
+
+passes on base: puzzles: 43, blue, yellow, blue: the caustic soda turns the cup blue, the acid yellow, the soda blue again; the colour follows the pH (Stage 1305): the chemistry of the three pours, which this stage leaves as it is; only its acid-first opening went, to the new file
