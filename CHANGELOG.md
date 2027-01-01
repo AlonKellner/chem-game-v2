@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1821; the ends of the puzzles' written solutions are rows of the names' cases)
+
+- `docs/TDD_1821_NAMES_ENDS.md`. 125 rows more of a composition and the title common sense gives it (31 of them held aside):
+  what the puzzles' written solutions leave in their vessels, a dissolved salt as its ions. Nothing in the game changes.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

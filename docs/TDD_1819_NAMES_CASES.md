@@ -47,5 +47,5 @@ prints what a new name brings to every other, before and after.
 
 ## Left
 
-- The ends of the puzzles' written solutions are not rows yet.
+- The ends of the puzzles' written solutions: Stage 1821 (`docs/TDD_1821_NAMES_ENDS.md`).
 - No source opened gave brine or baryta water a composition: their rows are the benches' and reasoned.
