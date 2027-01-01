@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1812; shares on the second card, tags stay on a held vessel)
+
+- Each row of a layer's second card leads with its share of the layer's mass, largest first ("< 0.1 %" for traces, "? %" where the mass is kept). A vessel in the hand keeps its readings and title. By SHOW_FIRST.md: no TDD; the title-opens-the-list, pour-bar and funnel-label parts are not in this stage.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
