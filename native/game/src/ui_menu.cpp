@@ -460,7 +460,7 @@ auto Ui::Impl::paint_menu() -> void {
 		if (e.yours) {
 			text(row.x + row.w - 270, row.y + 26, "yours", GUIDE, 16); // (Stage 220) one the player authored
 		} else if (!e.pack.empty()) {
-			text(row.x + row.w - 270, row.y + 26, "pack: " + (e.pack.size() > 14 ? e.pack.substr(0, 13) + "~" : e.pack), GUIDE, 14); // (Stage 245)
+			text(row.x + row.w - 270, row.y + 26, "pack: " + (e.pack.size() > 14 ? typeset::start_of(e.pack, 13) + "~" : e.pack), GUIDE, 14); // (Stage 245)
 		}
 		if (e.puzzle) {
 			// (Stage 1180) its kind, and its section's title (its lesson)
@@ -469,7 +469,7 @@ auto Ui::Impl::paint_menu() -> void {
 			text(row.x + row.w - 270, row.y + 26, kind == KIND.end() ? e.kind : kind->second, GUIDE, 15); // (where "yours" is)
 			const SectionView *s = section_of(e.section);
 			if (s && experiment_minutes.count(e.id) == 0) { // (where its minutes are)
-				text(row.x + row.w - 470, row.y + 60, s->title.size() > 56 ? s->title.substr(0, 55) + "~" : s->title, DIM, 13);
+				text(row.x + row.w - 470, row.y + 60, s->title.size() > 56 ? typeset::start_of(s->title, 55) + "~" : s->title, DIM, 13);
 			}
 		}
 		if (e.puzzle && done.count(e.id) != 0) {

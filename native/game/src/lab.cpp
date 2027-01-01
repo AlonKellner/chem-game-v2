@@ -1199,7 +1199,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (of_person) {
 				g.slot = 0;
 			}
-			if ((!of_person && !Impl::slot_of(j, g.slot, why)) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			const bool sorts = j.contains("sort"); // (Stage 1825) vessels put in a rectangle: no terms, no slot, no item
+			if (sorts && (!of_person || j.contains("terms") || j.contains("for_s"))) {
+				why = "the bench's goal \"" + g.id + "\": one with a \"sort\" has no \"terms\", \"slot\", \"item\" or \"for_s\"";
+				return nullptr;
+			}
+			if ((!of_person && !Impl::slot_of(j, g.slot, why)) || !(sorts ? impl->sort_from(j.at("sort"), g.sort, why) : impl->terms_from(j.value("terms", json()), g.terms, why))) {
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}

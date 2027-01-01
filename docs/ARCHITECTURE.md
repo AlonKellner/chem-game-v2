@@ -1248,7 +1248,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `ui.hpp`: `Ui::window` (out of sight, minimised or not drawn, is minimised; `window_out`). Tests: `test_sleep.cpp`.
 - (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `frame_log.hpp`: `FrameSample`, `FrameStats`, `FrameLog` (`record`, `frames`, `stats`, `cpu_rate`, `launch_s`, `overlay_lines`, `to_json`, `write`, `parse`; pure: the host gives the numbers); `ui.hpp`: `Ui::KeyFrameLog` (F3), `KeyFrameLogSave` (F4), `frame_note`, `set_frame_log_dir`, `frame_log_shown`, `write_frame_log`; `src/ui_frame_log.cpp` `paint_frame_log` (the corner, drawn only while on; `locate("frame_log")`). Test: `test_frame_log.cpp`.
 - (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`, GAME_SPEC §13.25) `text_metrics.hpp` (`lab::typeset`: `Face`, `width`,
-  `advance`, `advance_units`, `holds`, `decode`; `SUB_SCALE`, `SUB_DROP`, `SUPER_RISE`, `ADVANCE_STEP`), `src/text_metrics.cpp`
+  `advance`, `advance_units`, `holds`, `decode`, and since Stage 1827 `start_of`, `end_of`, `drop_last`, `check_TX2`; `SUB_SCALE`, `SUB_DROP`, `SUPER_RISE`, `ADVANCE_STEP`), `src/text_metrics.cpp`
   (`data/font_metrics.json` embedded as `lab/font_metrics_data.hpp`, read once); `text_spans.hpp` (`Run`, `lay`, `Placed`,
   `box_of`, `wrap`, `lay_block`, `Laid`, `formula_runs`, `markup`, `Inks`, `check_TX1`), `src/text_spans.cpp`; `ui.hpp`:
   `Ui::show_text`; `ui_impl.hpp`: `ShownText`, `shown_text`, `paint_shown_text`, `text_in` (`src/ui_text.cpp`; a run's Text
@@ -2454,3 +2454,5 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1823, `docs/TDD_1823_WRITTEN_FORM.md`) no header: puzzles' benches, their words and `docs/roadmap/puzzles_written.json`.
 - (Stage 1828, `docs/TDD_1828_TWO_RED_TESTS.md`) no header: one bench's pipette, and `test_secret_log.cpp`'s branch for a bench that keeps only what forms.
 - (Stage 1824, `docs/TDD_1824_PLAY_NOTES.md`, GAME_SPEC §13) `actions.cpp` `could_return`: a drained paper with its residue, off its flask, has the chip "attach" over a free mouth. Test: `test_play_notes_1824.cpp`.
+- (Stage 1825, `docs/TDD_1825_SORTED.md`, GAME_SPEC §13.5 "A sorting goal") `GoalSort` in `Goal` (lab.hpp); `sort_goal` (lab_items.cpp) judges it in `detect_goals`; `paint_sorted`, `sort_again_shown` (ui_goal_strip.cpp) its ticks, crosses and "start again" (`sorted:again`).
+- (Stage 1826, `docs/TDD_1826_LABELLAYOUT.md`, GAME_SPEC §13.10) `ui_labels.cpp` `wrap_plate`/`wrap_at`: a plate too wide for its room is set in two to four lines (`HudLabel::shown` carries the line breaks, `plate_lines`, `plate_width`; the stack's height grows by `LINE` per extra line) before it is cut; a cut narrows the plate's own width, not the room's.
