@@ -57,7 +57,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				12,
+				13,
 				23
 			],
 			"label": "iron dust",
@@ -76,7 +76,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				22,
+				18,
 				15
 			],
 			"label": "funnel with paper"
@@ -89,7 +89,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				22,
+				18,
 				22
 			],
 			"label": "flask"
@@ -102,7 +102,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				28,
+				24,
 				22
 			],
 			"label": "flask"
@@ -113,7 +113,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				36,
+				29,
 				26
 			]
 		}
