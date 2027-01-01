@@ -8678,11 +8678,6 @@
 			{
 				"do": "wait",
 				"seconds": 30
-			},
-			{
-				"do": "submit",
-				"item": "funnel_2",
-				"slot": 1
 			}
 		],
 		"up_to_the_mark": [
