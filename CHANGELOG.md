@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1845.1 (2027-01-01, Stage 1844; held over the sink it pours)
+
+- `docs/TDD_1844_SINK_IN_HAND.md`. A vessel in the hand, held with the button over a tap's sink, pours into it, by the pour's
+  own bar (the user, 2026-12-27); held over the tap it fills, as it did; a click over the sink stands it under the tap.
+  A script pours there too: `pour {from, to: <tap>}`.
+
 ## 0.1845.0 (2027-01-01, Stage 1845; which atom came from which molecule)
 
 - `docs/TDD_1845_ATOM_SOURCES.md`. For every equation the game can tell which molecule each atom came from and where it goes: by rule,

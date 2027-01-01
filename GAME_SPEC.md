@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1845.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1845.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7114,6 +7114,11 @@ cabinet, unlimited). Items:
   is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
   its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
   it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
+  (Stage 1844, the user's: "holding over the sink should trigger a pour interaction where the held object is pouring")
+  **Poured into its sink**: a pour's target may be the tap, for its sink: what is poured falls the vessel's own height
+  into the sink and goes down its drain, counted there. With the vessel in the hand, a press over the sink (its rim's
+  width, under what hangs, no vessel there) held a quarter of a second pours, by a pour's own hand and bar; a click puts
+  the vessel down under the spout, as before.
   (Stage 1398, the inbox's q1372: "follow the pour bar's gesture exactly") **Held under it**: `fill {tap, item, to_ml}`
   fills `item`, an open vessel a hand holds under the spout, wherever it stands on the bench, as one standing there is
   filled; it is what the tap runs into until the fill ends or the handle is turned (a hand shutting it), then let go

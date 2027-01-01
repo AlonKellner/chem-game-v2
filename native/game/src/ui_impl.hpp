@@ -3033,6 +3033,15 @@ struct Ui::Impl {
 	void chip_let_go();
 	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
+	// (Stage 1844, the user: "holding over the sink should trigger a pour interaction where the held object is pouring") the
+	// tap whose sink the place is over, under what hangs and with no vessel there, for what the hand carries; pressed
+	// there it is put down as ever, held SINK_HOLD_S it pours, by the one pour's hand and bar
+	int sink_under(float x, float y) const;
+	void sink_hold_frame();
+	Rect poured_at(int carried, int target) const; // the mouth a hand's pour comes down into: the target's, or over its sink
+	static constexpr double SINK_HOLD_S = 0.25; // (a click is shorter: it stands the vessel under the tap)
+	int sink_press = -1;
+	double sink_since = 0.0;
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
 	// a tutorial (§13.2), and real time for its pointer's pulse
