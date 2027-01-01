@@ -1,7 +1,9 @@
 {
 	"format": "chem-bench/2",
-	"tools": ["reference:solubility"],
-	"note": "Puzzle 25 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3; Stage 1783, the user: far more forgiving): the first crystal. 16 g of saltpetre dissolved in 80 g of water, no grain left; an ice bath of 250 g of ice and 250 g of water; a pinch of table salt (0.1 g) and a spoonful of saltpetre (1 g in ten thousand grains); a funnel with paper over a flask: cold, the water holds more than it should until a grain of its own kind is put in. Goal 1 reads the solid saltpetre of the whole level, the spoonful's gram in it from the start; goal 2 the funnel's, its mass and its share of what lies there. The fill is the window (Stage 1294's model): cooled ten minutes and stirred unseeded another fifteen it stays clear; seeded, stirred ten minutes, it gives over 4 g. The edge comes from the first-speck law, still the soluble salts' stand-in.",
+	"tools": [
+		"reference:solubility"
+	],
+	"note": "Puzzle 25 (Stage 1353; PUZZLE_WALKTHROUGHS.md, iteration 3; Stage 1783, the user: far more forgiving; Stage 1806: not without its seed): the first crystal. 15.3 g of saltpetre dissolved in 90 g of water, no grain left; an ice bath of 90 g of ice and 410 g of water; a pinch of table salt (0.1 g) and a spoonful of saltpetre (1 g in ten thousand grains); a funnel with paper over a flask: cold, the water holds more than it should until a grain of its own kind is put in. Goal 1 reads the solid saltpetre of the whole level, the spoonful's gram in it from the start; goal 2 the funnel's, its mass and its share of what lies there. The fill and the ice are the window (Stage 1294's model): without the seed the ice is gone before a crystal starts, however long it is stirred, with a tenth more ice too; seeded, over 2.4 g lie in the cup after a quarter of an hour. The edge comes from the first-speck law, still the soluble salts' stand-in: test_puzzle_first_crystal_1806.cpp fails if it moves.",
 	"grid": [
 		56,
 		30
@@ -24,10 +26,10 @@
 			"label": "saltpetre water, clear",
 			"contents": {
 				"water": {
-					"g": 80
+					"g": 90
 				},
 				"potassium_nitrate_aq": {
-					"mol": 0.158254
+					"mol": 0.151331
 				}
 			}
 		},
@@ -46,11 +48,11 @@
 			"label": "ice bath",
 			"contents": {
 				"ice": {
-					"g": 250,
-					"particles": 5000
+					"g": 90,
+					"particles": 1800
 				},
 				"water": {
-					"g": 250
+					"g": 410
 				}
 			}
 		},
@@ -122,8 +124,8 @@
 	"goals": [
 		{
 			"id": "grown",
-			"name": "3 g of solid saltpetre in the level",
-			"label": "3 g solid saltpetre in the level",
+			"name": "2 g of solid saltpetre in the level",
+			"label": "2 g solid saltpetre in the level",
 			"terms": [
 				{
 					"quantity": {
@@ -131,14 +133,14 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 3
+					"value": 2
 				}
 			]
 		},
 		{
 			"id": "crystals",
-			"name": "2 g of saltpetre on the paper, at least 40 % of what lies there",
-			"label": "2 g saltpetre in the funnel, 40 % pure",
+			"name": "1.5 g of saltpetre on the paper, at least 40 % of what lies there",
+			"label": "1.5 g saltpetre in the funnel, 40 % pure",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -148,7 +150,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 2
+					"value": 1.5
 				},
 				{
 					"quantity": {

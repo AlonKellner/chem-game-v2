@@ -575,13 +575,18 @@ it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding). On
 hour; stirred, 6.3 g at 10 minutes and 7.25 g at 20: hence "and stir".
 
 ### 25. Where a crystal starts (R) (the user's 19)
-**Asked:** 3 g of solid saltpetre in the level (it fills as the crystals come); then 2 g of saltpetre in the funnel, at least 40 % of what lies there. *Bench: 16 g of saltpetre dissolved in 80 mL of water at room temperature, no grain left; the
-cold bath (250 g of ice, 250 g of water); a funnel; a dish with a pinch of table salt, a dish with a spoonful of saltpetre (1 g).*
+**Asked:** 2 g of solid saltpetre in the level (it fills as the crystals come); then 1.5 g of saltpetre in the funnel, at least 40 % of what lies there. *Bench: 15.3 g of saltpetre dissolved in 90 mL of water at room temperature, no grain left; the
+cold bath (90 g of ice, 410 g of water); a funnel; a dish with a pinch of table salt, a dish with a spoonful of saltpetre (1 g).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
 **Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes.
 **Solved:** the salt's pinch, and stir: nothing. The spoonful of saltpetre, and stir: crystals run out from it, and grams of them lie in the cup.
 Take the cup out of the bath, and filter.
 *A crystal starts far sooner on one of its own kind.*
+
+**Stage 1806 (no crystal without the seed), measured:** the water is thinner (17 g in 100 g, was 20) and the ice less, so the bath warms before a crystal starts
+by itself: no seed, or the table salt, stirred two hours: 0 g, with a tenth more ice too. Seeded after 5 to 20 min of cold and stirred 15 to 40: 2.9 to 3.9 g in
+the cup, 2.8 to 3.8 g on the paper, in one pour. After an hour in the bath 3.2 g is left. The seed in warm water dissolves, and crystals come only after some 50
+minutes. What Stages 1783 and 1634 measured, below, is of the fuller cups before it.
 
 **Stage 1783 (the user, 2026-12-29: "way more forgiving, so the player has way over 2g"), measured:** twice the water and salt, ten times the seed, a bath that stays cold. Cooled 5 min and stirred 10: 4.4 g in the cup; stirred 20: 5.7 g. Unseeded or with the salt's pinch it is clear after 10 min of cold and 15 of stirring. The runs below are of the older, smaller cup (8 g in 40 g of water).
 
