@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): puzzle 24's own bench, \"Cooling for a change\". The cup stood in the ice bath, lifted straight out of it by the hand, carried over the funnel, poured into it with both readings in sight, and let go over nothing, which puts it back in the bath. The moments of the stage's rule, as the built screen draws them (LAB_SHOTS).",
+	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): puzzle 22's own bench, \"Cooling for a change\". The cup stood in the ice bath, lifted straight out of it by the hand, carried over the funnel, poured into it with both readings in sight, and let go over nothing, which puts it back in the bath. The moments of the stage's rule, as the built screen draws them (LAB_SHOTS). The whole view is taken before the cup is: a target past the view presses \"whole\", and that lets go of what is held.",
 	"steps": [
 		{
 			"frames": 20
@@ -52,6 +52,14 @@
 				"in": "bath"
 			},
 			"frames": 2
+		},
+		{
+			"to": "view:whole",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"frames": 30
 		},
 		{
 			"rest": true,

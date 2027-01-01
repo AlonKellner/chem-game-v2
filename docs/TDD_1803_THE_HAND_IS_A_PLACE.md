@@ -97,6 +97,15 @@ Main had one more of these, found by the same walk: pressed by a hand that is mo
 until that had gone 4 px and then went to its rise at once (22.6 on the eye in a view seen 2.3 times closer). It rises from
 the press itself now (`taken`).
 
+## The chips, asked after a drag
+
+The stills found this and no case had: the pointer's case poured by a lab command, never by the chips. A vessel dragged over
+another and let go goes home while the chips ask (main's way: it waits on its own square). Out of a bath, home is the bath,
+and "pour" was refused there: `"cup" stands in "bath": take it out first`, the user's own sentence. Such a vessel has no
+square of its own to wait on, so it is held over the other while they ask, as one carried by a click is (Stage 647), and
+goes home when they are shut (`home_in`, `home_after`). One case presses each answer over the funnel and over its own bath,
+every frame walked for SM1.
+
 ## The flame between the bench and the hand
 
 Stage 557's rule, the user's, is kept: what is in the hand is before a flame and is no floor for it. But it was a yes or a
@@ -171,11 +180,10 @@ lifted out, and lifted again from the bench; and a game opened from a save with 
 
 ## The stills
 
-`data/plays/in_hand.json` (LAB_SHOTS -> build/inhand): the bench, the 50 mL jar stood in the 250 mL beaker, the jar
-lifted out and held, carried over the conical flask, 5 mL poured from the hand, and let go on bare bench. NOT puzzle
-24's own bench: a play cannot open a puzzle today -- "menu:puzzles" pressed through the harness opens the supplies
-panel, and "experiment:cold_back" finds no row, the puzzle list not being the experiments list. The puzzle's own cup
-out of its own bath is tested natively, on `data/puzzles/cold_back.json` itself.
+`data/plays/in_hand.json` (`LAB_SHOTS=... make pass-cost PLAY=...`), on puzzle 22's own bench: the cup in the ice bath, lifted
+out, held over the funnel, 5 mL poured from the hand, and let go over the bath, the chips asking.
+`data/plays/in_hand_flame.json`: a beaker over a lit Bunsen, lifted, carried away and set down elsewhere. (Both take the view
+whole before anything is in hand: a target past the view presses "whole", and that lets go of what is held.)
 
 ## The only new words
 

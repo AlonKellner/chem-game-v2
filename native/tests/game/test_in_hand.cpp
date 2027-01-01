@@ -1067,3 +1067,44 @@ TEST_CASE("in hand: what a vessel is given while it is held stays when it is let
 		}
 	}
 }
+
+// (Stage 1803) what a player does, chips and all: the cup out of its bath, let go over the funnel (or over its own bath
+// again), and each of the chips' answers. While they ask, the hand has it
+TEST_CASE("in hand: a cup out of its bath let go over a vessel is held while the chips ask, and each answer does what it says (Stage 1803)") {
+	json b = json::parse(pupil::read("data/puzzles/cold_back.json"));
+	b.erase("goals");
+	struct Row {
+		std::string over, chip, ends_in;
+		bool pours;
+	};
+	for (const Row &row : { Row{ "funnel", "panel:pour", "bath", true }, Row{ "funnel", "panel:cancel", "bath", false }, Row{ "funnel", "", "bath", false }, Row{ "bath", "panel:pour", "bath", true }, Row{ "bath", "panel:stand", "bath", false }, Row{ "bath", "panel:cancel", "bath", false } }) {
+		CAPTURE(row.over);
+		CAPTURE(row.chip);
+		HandWalk h(b.dump(), { R"({"do": "stand", "item": "cup", "in": "bath"})" });
+		h.ui->whole_view();
+		h.frames(60, false);
+		const double was = h.item("cup").liquid_ml;
+		h.reach_to("item:cup");
+		h.begin();
+		const float cx = h.x, cy = h.y;
+		float tx = 0.0f, ty = 0.0f;
+		REQUIRE(h.ui->locate("item:" + row.over, tx, ty));
+		h.glide(cx, cy - 150.0f, 30, true);
+		h.glide(tx, ty - 10.0f, 30, true);
+		h.frames(10, true);
+		CHECK(h.item("cup").in_hand);
+		h.frames(30, false);
+		float px = 960.0f, py = 250.0f; // (no chip named: a press on none of them, which shuts them)
+		REQUIRE((row.chip.empty() || h.ui->locate(row.chip, px, py)));
+		CHECK(h.item("cup").in_hand); // (still asked: the hand has it)
+		CHECK(h.item("cup").stands_in.empty());
+		h.glide(px, py, 20, false);
+		h.frames(3, true);
+		h.frames(300, false);
+		h.held_smooth();
+		MESSAGE(row.chip << " over the " << row.over << ": " << was << " mL before, " << h.item("cup").liquid_ml << " after; \"" << h.ui->message() << "\"");
+		CHECK((h.item("cup").liquid_ml < was - 1.0) == row.pours);
+		CHECK_FALSE(h.item("cup").in_hand);
+		CHECK(h.item("cup").stands_in == row.ends_in);
+	}
+}

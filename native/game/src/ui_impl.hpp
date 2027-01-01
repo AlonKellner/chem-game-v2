@@ -2261,6 +2261,8 @@ struct Ui::Impl {
 	// panel, the notebook), px and py are the screen's pixels there, and what is in hand, drawn in the room, was laid out
 	// from them as if they were the room's: the hand's point is the room's wherever the view is (hand_px, hand_py)
 	bool hand_held = false;
+	std::string home_in; // (Stage 1803) the vessel what is in hand was taken out of: no square of its own to wait on while the chips ask; let go with no place given, it goes down into it again
+	bool home_after = false; // (Stage 1803) held for chips its let-go opened: shut with nothing chosen, it goes back where it was
 	float held_x = 0, held_y = 0, hand_px = 0, hand_py = 0;
 	double held_since = -1.0e9; // (and over HAND_S from then, its foot to over the other's mouth)
 	float hand_x() const { return hand_held && drag >= 0 ? held_x : hand_px; }

@@ -1878,7 +1878,9 @@ auto Ui::Impl::lands() -> void {
 			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
 			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
 			Landing &l = landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
-			if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
+			if (i == drag && !home_in.empty() && view.items[static_cast<size_t>(i)].place != "in") {
+				l.out_of = home_in; // (Stage 1803) not put into the one it was held over: on its way home
+			} else if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
 				const Rect into = drawn(in);
 				const double down_cm = static_cast<double>(into.y + into.h - (from_r.y + from_r.h)) / static_cast<double>(glass_px_per_cm());
 				l.hand_s = std::max(HAND_S, down_cm / INTO_CM_S);

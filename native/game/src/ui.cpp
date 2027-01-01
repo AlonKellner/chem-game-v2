@@ -920,6 +920,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
 		}
 		if (!m.panel && m.tap_fill < 0) { // (Stage 1398: nor held under a tap)
+			if (std::exchange(m.home_after, false) && m.hand_held && m.drag >= 0 && !m.pouring) {
+				m.put_back(); // (Stage 1803) the chips shut with nothing chosen: where it was
+			}
 			m.hand_held = false; // (Stage 647: the panel closed)
 		}
 		const bool pressed = down && !m.down, released = !down && m.down;
