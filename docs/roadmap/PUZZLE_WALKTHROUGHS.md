@@ -575,7 +575,7 @@ it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding). On
 hour; stirred, 6.3 g at 10 minutes and 7.25 g at 20: hence "and stir".
 
 ### 25. Where a crystal starts (R) (the user's 19)
-**Asked:** 2 g of solid saltpetre in the level (it fills as the crystals come); then 1.4 g of saltpetre in the funnel, at least 40 % of what lies there. *Bench: 15.3 g of saltpetre dissolved in 90 mL of water at room temperature, no grain left; the
+**Asked:** 1.4 g of solid saltpetre in the level (it fills as the crystals come); then 1.2 g of saltpetre in the funnel, at least 40 % of what lies there. *Bench: 15.3 g of saltpetre dissolved in 90 mL of water at room temperature, no grain left; the
 cold bath (90 g of ice, 410 g of water); a funnel; a dish with a pinch of table salt, a dish with a spoonful of saltpetre (1 g).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
 **Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes.

@@ -831,29 +831,35 @@ const lab::ItemView &item_of(const lab::LabView &v, const char *id) {
 }
 } // namespace
 
-TEST_CASE("puzzles: 15, water three ways: the cup boils empty waiting at 100 C, the tube freezes waiting at 0 C (Stage 1265)") {
+TEST_CASE("puzzles: 15, where the number waits: on the full flame the open cup waits at 100 C and the one the ice is tipped into at 0 C, both five minutes and more (Stage 1265; Stage 1816)") {
 	auto l = bench_of("data/puzzles/water_three_ways.json");
 	must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", "cup" } });
-	must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0.3 } });
-	must(*l, nlohmann::json{ { "do", "stand" }, { "item", "tube" }, { "in", "bath" } });
-	bool boiled_at_100 = false, froze_at_0 = false;
-	for (int i = 0; i < 40; ++i) {
-		must(*l, wait_s(30));
+	must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 1 } });
+	must(*l, nlohmann::json{ { "do", "tip" }, { "from", "ice" }, { "to", "cool" }, { "species", "ice" }, { "all", true } });
+	must(*l, wait_s(300));
+	CHECK_FALSE(all_met(*l)); // (the ice's five minutes at most: the water came to the boil in them)
+	// from the boil to 20 min: each stands still, and neither runs out
+	for (int m = 6; m <= 20; ++m) {
+		must(*l, wait_s(60));
 		const lab::LabView v = l->view();
-		const lab::ItemView &cup = item_of(v, "cup");
-		const lab::ItemView &tube = item_of(v, "tube");
-		const double water = grams_in(*l, "cup", "water"), ice = grams_in(*l, "tube", "ice");
-		boiled_at_100 = boiled_at_100 || (water > 5.0 && water < 25.0 && std::abs(cup.celsius - 100.0) < 1.5);
-		froze_at_0 = froze_at_0 || (ice > 1.0 && ice < 9.0 && std::abs(tube.celsius) < 1.0);
-		if (i % 4 == 3) {
-			MESSAGE((30 * (i + 1)) << " s: the cup " << water << " g at " << cup.celsius << " C; the tube " << ice << " g of ice at " << tube.celsius << " C");
-		}
+		CHECK_MESSAGE(std::abs(item_of(v, "cup").celsius - 100.0) < 1.0, m << " min: " << item_of(v, "cup").celsius << " C");
+		CHECK_MESSAGE(std::abs(item_of(v, "cool").celsius) < 0.5, m << " min: " << item_of(v, "cool").celsius << " C");
+		CHECK_MESSAGE((m < 11 || all_met(*l)), m << " min");
 	}
-	CHECK(boiled_at_100);
-	CHECK(froze_at_0);
+	CHECK(grams_in(*l, "cup", "water") > 5.0);
+	CHECK(grams_in(*l, "cool", "ice") > 5.0);
+}
+
+TEST_CASE("puzzles: 15, where the number waits: a cup only warmed, its flame put out before it boils, and a cup the ice stays out of, are not met (Stage 1816)") {
+	auto l = bench_of("data/puzzles/water_three_ways.json");
+	must(*l, nlohmann::json{ { "do", "heat" }, { "burner", "burner" }, { "vessel", "cup" } });
+	must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 1 } });
+	must(*l, wait_s(120));
 	must(*l, nlohmann::json{ { "do", "valve" }, { "burner", "burner" }, { "to", 0 } });
-	CHECK(all_met(*l));
-	CHECK(item_of(l->view(), "tube").celsius < -5.0);
+	must(*l, wait_s(600));
+	for (const lab::Goal &g : l->view().goals) {
+		CHECK_FALSE_MESSAGE(g.met, g.id);
+	}
 }
 
 // (Stage 1739, Judge 2026-12-29) the oil of puzzle 1 let go with 3.5, 3.75 or 4.0 g left in the beaker wins the step at 60 and at 45 frames a second: the oil in C (20 g or more), the water

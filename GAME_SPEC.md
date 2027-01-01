@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1814.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1816.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9226,8 +9226,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
   is more; a temperature, a pH or two bounds keep their way from where they began. The goal's share is the shares' geometric mean: a part at nothing holds the whole at 0. (Replaced 2027-01-01, for the user's
   "geometric mean of the sub goals": Stage 1758's rules, above, that a goal's share is its weakest term's way, that a broken limit holds it at 0 %, and that a second portion of a solid tipped in never
   lowers it: it does once, at the tip, and rises from there.) It is never full before every term is met, and WHEN a goal is met is untouched. Under its row stands the part furthest from met, in words: its everyday
-  name, its state where the substance has more than one in the lab, what is there now, what is asked ("chloride ion: 0.046 g now, at most 0.040 g"; "table salt, solid: none now, at least
-  2.100 g"). It comes once the goal's vessel holds anything and has changed since the bench was opened, and changes its part only when that one is met or another is clearly further off. The name is a
+  name, its state where the substance has more than one in the lab, what is there now, what is asked ("chloride ion: 0.046 g now, at most 0.04 g"; "table salt, solid: none now, at least
+  2.1 g", what is asked written without the zeros that say nothing). It comes once the goal's vessel holds anything and has changed since the bench was opened, and changes its part only when that one is met or another is clearly further off. The name is a
   name as any other: a rest on it opens its card, under the line, so that the row and its figures stay readable, a press its compendium page; an ion's page and card begin with what it is in plain words (data/names.json `plain`), the card with the first sentence of them; the preview of one not met yet has none. The rows under it make room, eased (SM1). A
   bench that keeps what it holds secret has no such line: that something else is in a cup is what it asks.
 - **The goal list** (Stage 1722, `docs/TDD_1722_GOAL_LIST.md`; supersedes the strip's chips). Every game goal is a row of the list in the room's top-left corner:

@@ -3,9 +3,9 @@
  "note": "Every written puzzle (PUZZLE_WALKTHROUGHS.md): shipped and compared with its text, or not built, with a reason, an owner and a date. Written by tools/written_puzzles.py (Stage 1750).",
  "unbuilt": {
   "16": {
-   "reason": "being built by Puzzle, with 15 and 77",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "reason": "built on the branch stage-1817, which waits for a tube that survives its flame going off (Mishap, due 2027-01-05)",
+   "owner": "Year1",
+   "until": "2027-01-07"
   },
   "31": {
    "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
@@ -194,11 +194,10 @@
   "15": {
    "id": "water_three_ways",
    "text": "2c0420a56e41c4e9",
-   "bench": "90fed55a24389043",
+   "bench": "cd700f627d05aa6e",
    "says": "differs",
-   "differs": "two sealed tubes, past 105 °C and below −5 °C, are written; the bench has an open cup to boil dry and one tube to freeze (being built)",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "differs": "two open beakers held at 100 and 0 °C for five minutes each; the sealed tubes that pass both, and the tubes the beakers hold, are Stage 1817's two puzzles",
+   "allowed": "the user, 2026-12-29T18:09:04Z: three puzzles, open beakers first"
   },
   "17": {
    "id": "up_to_the_mark",
@@ -272,8 +271,8 @@
   },
   "25": {
    "id": "first_crystal",
-   "text": "729ef7d6e815c48e",
-   "bench": "d62d0df23e51e939",
+   "text": "560f9b3ca14630dc",
+   "bench": "9cc28c8cbf65baf0",
    "says": "same"
   },
   "26": {
