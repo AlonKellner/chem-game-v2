@@ -1698,6 +1698,7 @@ Record<Goal> make_goal_record() {
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		truth<Goal>("kept", &Goal::kept, "kept").when([](const Goal &g) { return g.kept; }).since(1802),
 		truth<Goal>("reached", &Goal::reached, "reached").when([](const Goal &g) { return g.reached; }).since(1802),
+		text<Goal>("after", &Goal::after, "after").when([](const Goal &g) { return !g.after.empty(); }).since(1829),
 		object<Goal>("sort", { text<Goal>("place", IN(sort.place)), plain<Goal>("of", IN(sort.of), schema::ARRAY), plain<Goal>("right", IN(sort.right), schema::ARRAY), num<Goal>("left", IN(sort.left)),
 			nums<Goal>("first", IN(sort.first)), truth<Goal>("judged", IN(sort.judged)), plain<Goal>("in", IN(sort.in), schema::ARRAY) }).when([](const Goal &g) { return !g.sort.place.empty(); }).since(1825),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),

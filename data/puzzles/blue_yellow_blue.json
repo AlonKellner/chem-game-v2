@@ -1,7 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"tools": ["reference:dyes"],
-	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. A goal is a state, not a sequence: the cup blue again with acid in it (the dye nearly all in its blue form, and at least 1 mmol of chloride), which the walkthrough's base, acid, base meets.",
+	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. (Stage 1829) Three goals in the written order, each counted only once the one before it has been reached: the dye nearly all in its blue form, nearly none of it, nearly all again. The cup opens yellow, which counts for nothing before the first blue, and acid poured first does no harm.",
 	"grid": [
 		56,
 		30
@@ -18,7 +18,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				8,
+				11,
 				23
 			],
 			"label": "dye: yellow in acid, blue in base",
@@ -60,7 +60,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				22,
+				21,
 				23
 			],
 			"label": "caustic soda",
@@ -76,11 +76,12 @@
 	],
 	"goals": [
 		{
-			"id": "blue_again",
-			"name": "blue again, after the acid",
-			"label": "the cup blue, with acid in it",
+			"id": "blue",
+			"name": "the cup blue",
+			"label": "first blue",
 			"slot": 1,
 			"item": "cup",
+			"kept": true,
 			"terms": [
 				{
 					"quantity": {
@@ -89,14 +90,43 @@
 					},
 					"compare": "at_least",
 					"value": 4.5e-06
-				},
+				}
+			]
+		},
+		{
+			"id": "yellow",
+			"name": "then the cup yellow",
+			"label": "then yellow",
+			"slot": 2,
+			"item": "cup",
+			"kept": true,
+			"after": "blue",
+			"terms": [
 				{
 					"quantity": {
-						"what": "chloride_ion",
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 5e-07
+				}
+			]
+		},
+		{
+			"id": "blue_again",
+			"name": "then the cup blue again",
+			"label": "then blue again",
+			"slot": 3,
+			"item": "cup",
+			"after": "yellow",
+			"terms": [
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
 						"measure": "mol"
 					},
 					"compare": "at_least",
-					"value": 0.001
+					"value": 4.5e-06
 				}
 			]
 		}
