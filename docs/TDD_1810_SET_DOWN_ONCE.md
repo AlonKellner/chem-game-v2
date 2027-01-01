@@ -56,6 +56,13 @@ On nine sounds, three of them placings, the two differed by 0.3 % at most.
 **Everything else is as on main, sample for sample**: a pour from a lip, a burette's stream and its drips, grains on dry glass, a fizz, a burner under a
 boil, glass cracked by cold water, 15 s of each by the screen, hashed on both builds. All seven are the same.
 
+## Shown on main
+
+The sweep fails there. Three cases do not compile there: they test functions this stage adds (`set_down_g`, `touch_s`). The still vessel's knock and the
+glass weighed twice were each shown failing on main by sound, at this stage's first commit (run 53119711725).
+
+passes on base: loudness: 1 kHz at 40 dB is 1 sone, 60 dB 4 and 80 dB 16; a ring and a click are as the published method has them (Stage 1810): it tests the tests' own measure, not the game
+
 ## Left over
 
 - An empty 250 mL beaker's ring, 10 to 40 ms after the onset, is 22.9 dB under the onset's peak: inside the recordings' -7 to -23 dB (Stage 980), at
