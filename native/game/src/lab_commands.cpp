@@ -1984,7 +1984,10 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		return false;
 	}
 	Item &x = items[static_cast<size_t>(at)];
-	if (x.kind == Kind::Mark || (lift && x.place != Place::Bench)) { // (set down wherever it went: stowed, trashed)
+	// (Stage 1803) a vessel STANDING IN another is a thing a hand lifts too: the hand is a place of its own, so the
+	// bath, the clamp or the rack lets go of it and it is held as any other vessel is (the user, 2026-12-31).
+	const bool from_within = lift && x.place == Place::In && x.stands_in >= 0 && x.kind == Kind::Vessel;
+	if (x.kind == Kind::Mark || (lift && x.place != Place::Bench && !from_within)) { // (set down wherever it went: stowed, trashed)
 		why = refuse("not_lifted_from_bench", "\"{id}\" is not a thing on the bench a hand lifts", { { "id", id } });
 		return false;
 	}
@@ -1992,10 +1995,69 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		why = lift ? refuse("in_hand_already", "\"{id}\" is in the hand already", { { "id", id } }) : refuse("not_in_hand", "\"{id}\" is not in the hand", { { "id", id } });
 		return false;
 	}
+	if (lift && !take_into_hand(at, why)) { // (Stage 1803) what it was in or under lets go, and it remembers
+		return false;
+	}
 	x.in_hand = lift;
 	track_hold(x, lift); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
+	if (!lift) {
+		out_of_hand(at); // (Stage 1803) let go over nothing valid: back where it was, as it was
+	}
 	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
 	return true;
+}
+
+// (Stage 1803, GAME_SPEC §13.24) The hand takes AT: the place it was in lets go of it, and it remembers that place so
+// that letting go over nothing valid can put it back. Nothing of the old place reaches it while it is held -- no cold
+// of the bath it stood in, no flame of the burner that was under it -- which is the user's `heldoff` in one rule rather
+// than a case for each holder. A flame with nothing over it stays burning, as a flame does.
+bool Lab::Impl::take_into_hand(int at, std::string &why) {
+	Item &x = items[static_cast<size_t>(at)];
+	x.was_col = x.col;
+	x.was_row = x.row;
+	x.was_in = x.was_under = -1;
+	for (size_t b = 0; b < items.size(); ++b) { // the burner under it, before the bath: unheat reads where the vessel is
+		if (items[b].kind == Kind::Burner && items[b].under == at) {
+			const std::string burner = items[b].id;
+			if (!run(json{ { "do", "unheat" }, { "burner", burner } }, why)) {
+				return false;
+			}
+			x.was_under = find(burner); // (the lab may have moved things: by id, not by the index read before)
+			break;
+		}
+	}
+	Item &v = items[static_cast<size_t>(at)];
+	if (v.place == Place::In && v.stands_in >= 0) {
+		v.was_in = v.stands_in;
+		const int outer = v.stands_in;
+		leave_bath(at);
+		v.place = Place::Bench;
+		v.col = items[static_cast<size_t>(outer)].col; // (it is held over the square it was taken from until the hand moves)
+		v.row = items[static_cast<size_t>(outer)].row;
+		v.was_col = v.col;
+		v.was_row = v.row;
+	}
+	return true;
+}
+
+// (Stage 1803) The hand lets go of AT. It was carried by `move`, which changes its square, so a hand that let go over
+// nothing valid left it on the square it was taken from: that, and only that, is what goes back -- into the vessel it
+// stood in, under the burner it was over. Where its old place is taken or gone it stays where it is and says so.
+auto Lab::Impl::out_of_hand(int at) -> void {
+	Item &x = items[static_cast<size_t>(at)];
+	const int back_in = x.was_in, back_under = x.was_under;
+	const bool moved = x.col != x.was_col || x.row != x.was_row;
+	x.was_in = x.was_under = x.was_col = x.was_row = -1;
+	if (moved || (back_in < 0 && back_under < 0)) {
+		return; // set down somewhere of its own: it stays there, as any vessel set down does
+	}
+	std::string no;
+	if (back_in >= 0 && !run(json{ { "do", "stand" }, { "item", x.id }, { "in", items[static_cast<size_t>(back_in)].id } }, no)) {
+		note(Notice::Event, x.id, "put down beside \"" + items[static_cast<size_t>(back_in)].id + "\", its place is taken");
+	}
+	if (back_under >= 0 && back_under < static_cast<int>(items.size())) {
+		run(json{ { "do", "heat" }, { "burner", items[static_cast<size_t>(back_under)].id }, { "vessel", x.id } }, no);
+	}
 }
 
 bool Lab::Impl::cmd_tie(const json &c, std::string &why) {
