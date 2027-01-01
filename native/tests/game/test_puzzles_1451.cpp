@@ -72,6 +72,12 @@ std::string lower(std::string s) {
 	return s;
 }
 
+// (Stage 1825) a cup of puzzle 27 stood in its rectangle, in the place the cup's own number gives it
+nlohmann::json put_in(const std::string &cup, bool salt) {
+	const int k = cup.back() - '1';
+	return nlohmann::json{ { "do", "move" }, { "items", { cup } }, { "by", { (salt ? 7 : 29) + 4 * (k / 2) - 3 * (k + 1), -11 } } };
+}
+
 } // namespace
 
 TEST_CASE("pipette (a few drops): puzzle 27 solved with it, a pipette of each cup boiled dry on the dish, nothing else taken from the cups (Stage 1451)") {
@@ -93,7 +99,7 @@ TEST_CASE("pipette (a few drops): puzzle 27 solved with it, a pipette of each cu
 		const double got = grams_in(*l, "dish", "sodium_chloride") - crust;
 		MESSAGE(cups[i] << ": " << (was - item(*l, cups[i]).liquid_ml) << " mL drawn, " << got * 1000 << " mg of crust");
 		CHECK((got > 0.005) == salt[i]);
-		must(*l, pour_all(cups[i], salt[i] ? "jug_salt" : "jug_water"));
+		must(*l, put_in(cups[i], salt[i]));
 	}
 	MESSAGE("taken from the six cups: " << taken << " mL");
 	CHECK(taken < 1.5); // (a pipette of each, 0.2 mL: the 2 mL pours took 12)
