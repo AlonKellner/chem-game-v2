@@ -72,7 +72,7 @@ auto Ui::Impl::follow_signs() -> void {
 		const bool carried = i == drag && (carrying || moved);
 		const bool standing = (v.place == "bench" || v.place == "under") && visible(i) && !hidden(i);
 		// its top-right corner on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
-		const Rect r = on_screen(i == drag ? taken(drawn(i)) : seen(i));
+		const Rect r = on_screen(seen_now(i));
 		std::vector<const ReactionSign *> order; // (those running first: a stopped one never takes a running one's badge)
 		for (const bool running : { true, false }) {
 			for (const ReactionSign &one : v.reactions) {

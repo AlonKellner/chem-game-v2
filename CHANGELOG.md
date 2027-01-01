@@ -2,7 +2,7 @@
 
 ## Unreleased (2027-01-01, Stage 1812; shares on the second card, tags stay on a held vessel)
 
-- Each row of a layer's second card leads with its share of the layer's mass, largest first ("< 0.1 %" for traces, "? %" where the mass is kept). A vessel in the hand keeps its readings and title. By SHOW_FIRST.md: no TDD; the title-opens-the-list, pour-bar and funnel-label parts are not in this stage.
+- Each row of a layer's second card leads with its share of the layer's mass, largest first ("< 0.1 %" for traces, "? %" where the mass is kept, and then by name). A title rested on 0.5 s opens the list of every part with its share, as many as the screen has room for, then "N more not listed"; a compound pressed on it opens its page. A vessel in the hand keeps its readings and title, held to where it is seen (one function, `seen_now`, for tags, titles, labels and signs), taken by a drag or by a click. Own tests at a person's pace; docs/TDD_1812_PARTS_ON_THE_TITLE.md.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

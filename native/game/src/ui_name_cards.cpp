@@ -251,7 +251,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if ((v.place == "bench" || v.place == "under") && visible(i) && !hidden(i)) {
-			vessels.push_back(on_screen(i == drag ? taken(drawn(i)) : seen(i)));
+			vessels.push_back(on_screen(seen_now(i)));
 		}
 	}
 	const auto meets = [](const Rect &a, const Rect &b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; };

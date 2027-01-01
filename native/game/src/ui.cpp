@@ -3499,6 +3499,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		return i >= 0 && i == m.drag && centre(m.drawn(i));
 	}
+	if (after("seen:", rest)) { // (Stage 1812) the item where it is seen now, in the hand or not
+		const int i = index_of(rest);
+		return i >= 0 && centre(m.on_screen(m.seen_now(i)));
+	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);
 		return i >= 0 && m.view.items[static_cast<size_t>(i)].kind != "tray" && m.visible(i) && !m.hidden(i) && centre(m.rect(i)); // (not scrolled out of the cabinet's sight: Stage 48)

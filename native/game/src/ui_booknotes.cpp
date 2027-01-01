@@ -972,7 +972,11 @@ auto Ui::Impl::share_rows(const std::vector<SubstanceView> &in, bool mass_hidden
 		total_g += c.g;
 	}
 	std::vector<std::pair<std::string, std::string>> rows;
-	for (const SubstanceView &c : in) {
+	std::vector<SubstanceView> ordered = in; // (Stage 1812) where the mass is hidden, the order would tell it: by name then
+	if (mass_hidden) {
+		std::stable_sort(ordered.begin(), ordered.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.species < b.species; });
+	}
+	for (const SubstanceView &c : ordered) {
 		if (rows.size() == most) {
 			break;
 		}

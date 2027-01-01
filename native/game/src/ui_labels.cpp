@@ -282,7 +282,7 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 		std::reverse(w.labels.begin(), w.labels.end()); // (Stage 1790) the plate (the player's own, the puzzle's) nearest the foot, the goal's under it
 		// its mouth on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
-		const Rect r = on_screen(i == drag ? taken(drawn(i)) : seen(i));
+		const Rect r = on_screen(seen_now(i));
 		w.ax = r.cx();
 		w.ay = r.y + r.h; // (Stage 1790) the vessel's FOOT: its labels stand under it, the arrow pointing up
 		if (v.place == "on" && v.on >= 0 && v.on < static_cast<int>(view.items.size())) { // a funnel on a flask: the flask's foot (the lab's own `on`)

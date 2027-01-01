@@ -75,14 +75,14 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		// (Stage 1798, SM1) while a hover bar stands over this vessel's tags, they ease away (as labels under chips do): never two writings over each other
 		bool under_bar = false;
 		if (slot_card.open && slot_card.at.w > 0.0f) { // (the second card open: nothing of a tag or a title is painted over it)
-			const Rect here = on_screen(i == drag ? taken(drawn(i)) : drawn(i));
+			const Rect here = on_screen(seen_now(i));
 			const Rect c = slot_card.at;
 			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (only where its tags and title stand: about its middle)
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
 			under_bar = zone.x < c.x + c.w && c.x < zone.x + zone.w && zone.y < c.y + c.h && c.y < zone.y + zone.h;
 		}
 		if (!under_bar && !card_facts && !hud_bars_last.empty()) { // (the older card's rows: no bar alone, the tags stand as on main)
-			const Rect here = on_screen(i == drag ? taken(drawn(i)) : drawn(i));
+			const Rect here = on_screen(seen_now(i));
 			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (what its tags and title may span, about its middle)
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
 			for (const auto &[bk, b] : hud_bars_last) {
@@ -130,7 +130,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir });
 			}
 		}
-		const Rect e = on_screen(i == drag ? taken(drawn(i)) : drawn(i));
+		const Rect e = on_screen(seen_now(i));
 		const auto tag_w = [&](const Tag &g) {
 			const float vw = static_cast<float>(lab::typeset::width(g.value, L::VALUE_SIZE, lab::typeset::Face::Bold));
 			const float uw = static_cast<float>(lab::typeset::width(g.unit, L::UNIT_SIZE, lab::typeset::Face::Regular));
@@ -304,8 +304,11 @@ auto Ui::Impl::paint_parts_card() -> void {
 		}
 	}
 	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
-	constexpr size_t MOST_ROWS = 12;
 	constexpr float ROW_H = 24.0f, PAD = 14.0f;
+	// (Stage 1812) every part, as many as the screen has room for above or below the title; only then "N more not listed"
+	const Rect &room_pill = tr->second;
+	const float room = std::max(1064.0f - (room_pill.y + room_pill.h), room_pill.y);
+	const size_t MOST_ROWS = static_cast<size_t>(std::max(3.0f, std::floor((room - 2.0f * PAD - 20.0f + 8.0f) / ROW_H)));
 	const auto rows = share_rows(in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS);
 	if (rows.empty()) {
 		parts_card.open = false;
