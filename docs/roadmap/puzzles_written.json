@@ -458,7 +458,7 @@
   "55a": {
    "id": "make_solids",
    "text": "41d4ed420fcaed58",
-   "bench": "d3d009fce07dda81",
+   "bench": "e0fe6b45dc1cd9be",
    "says": "same"
   },
   "56": {
@@ -620,7 +620,7 @@
   "76": {
    "id": "three_metals",
    "text": "66ee6ae836327b07",
-   "bench": "31f3e4dbaf83b842",
+   "bench": "9e62216d0c0a0a42",
    "says": "differs",
    "differs": "no burner is written; a burner stands there",
    "owner": "Puzzle",
