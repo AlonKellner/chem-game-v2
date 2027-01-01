@@ -27,3 +27,10 @@ Stills of the built screen and the pace-hold/fail-first runs are the Judge's rem
 checked by reading only.
 
 passes on base: threaded: the pour panel's pour runs beside the frames: the panel away, the pour drawn as it goes, nothing waited for; a pointer and keys meanwhile done after it in their order, a second pour among them, as on a screen that waits (Stage 527): it is main's own test with one line changed (rest frames 240 before the two screens' draws are compared); it passes on main because main's tags do not ease with frames there; it is not a test of this stage.
+
+## The slot_card gesture (Watch's finding on main, gestures_4.1)
+
+By hand at a person's pace (`bar boundaries: at a person's pace, a slot rested on opens its compounds' card...`, Stage 1773) a player still reaches a compound
+on the second card and its press opens the page: the way is whole. Only the script aimed at the bar's old place: Stage 1798 widened the hover bar's columns
+by 24 px each, so the layers' column is 60 px right of the mL column's middle (`HOVER_LAYERS_DX`), not 36; the script's `+36,-40` fell on the mL
+column, no second card opened, and the press went to the vessel. The script says `+60,-40` now; the gesture stays. The new gesture `parts_card` does the same for the parts card.
