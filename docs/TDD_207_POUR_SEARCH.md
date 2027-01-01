@@ -50,7 +50,7 @@ The user, 2026-12-05, at Stage 174's sign-off: "GPU cost after landing"; then "P
 - `ui: a hand pouring asks its vessel's law at a few tilts a frame ...` (new): a full bottle poured by hand, five
   seconds and let go: 18 tables at the press, 4.4 a frame held (9 at the most), 5 at the most let go. With Stage
   174's search put back for the run: 42 at the press, 32.3 a frame held, 42 at the most; the case fails there.
-- `ui: a hand's pour takes five seconds ...` and `ui: a hand goes to its pouring place ...`: as at Stage 174: 240.9
+- `ui: a hand's pour takes two seconds ...` and `ui: a hand goes to its pouring place ...`: as at Stage 174: 240.9
   mL, the first out at 0.53 s, the most 99.5 mL/s at 2.56 s; 30 mL, 12.15 at 2.56 s; turning and moving as smooth.
 - **The CPU** (the cost play through `Ui::frame`, the machine at a load of 52 to 57: settled 1.2 to 1.3 ms a frame
   there, 0.7 at the first measure): the lab's frame while poured 63 ms before (on the same loaded machine), 17.5 with

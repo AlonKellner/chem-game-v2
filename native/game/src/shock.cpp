@@ -39,6 +39,7 @@ const Data &data() {
 			x.poisson = m.at("poisson").get<double>();
 			x.expansion = m.at("expansion_per_k").get<double>();
 			x.rated_dt = m.value("rated_dt_k", 0.0);
+			x.tensile = m.value("strength_mpa", 0.0) * 1e6;
 			x.strength_as = m.value("strength_as", std::string{});
 			x.conductivity = m.value("conductivity", 0.0);
 			x.density = m.value("density_g_cm3", 0.0) * 1000.0;
@@ -94,6 +95,9 @@ double water_effusivity(const chem::SpeciesTable &table, double kelvin) {
 }
 
 double strength(const Material &m, const chem::SpeciesTable &table) {
+	if (m.tensile > 0.0) {
+		return m.tensile;
+	}
 	const Material *rated = &m;
 	if (!(m.rated_dt > 0.0)) {
 		rated = m.strength_as.empty() ? nullptr : material(m.strength_as);
