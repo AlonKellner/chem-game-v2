@@ -424,7 +424,7 @@ auto Ui::Impl::paint_notices() -> void {
 		if (hear[static_cast<size_t>(n->level)]) {
 			std::string line = when(n->ticks) + "  " + n->says;
 			if (line.size() > 42) {
-				line = line.substr(0, 40) + ".."; // short of the lights' button (Stage 90)
+				line = typeset::start_of(line, 40) + ".."; // short of the lights' button (Stage 90)
 			}
 			text(MENU_X + 16, MENU_CARD.y + MENU_CARD.h - 14, line, level_colour(n->level), 14); // (Stage 779: the clock's menu's foot)
 			break;

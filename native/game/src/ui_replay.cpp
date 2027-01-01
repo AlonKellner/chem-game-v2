@@ -331,7 +331,7 @@ std::string kind_of(const std::string &line) {
 }
 
 std::string shortened(const std::string &line) {
-	return line.size() > 200 ? line.substr(0, 200) + "..." : line;
+	return line.size() > 200 ? typeset::start_of(line, 200) + "..." : line;
 }
 
 } // namespace

@@ -518,7 +518,7 @@ auto Ui::Impl::paint_comp_entry(const CompKept &k, const CompEntry &e, const Rec
 			std::string sci = row.scientific;
 			if (sx0 + static_cast<float>(typeset::width(sci, 13.0f)) > fx - 12.0f) { // (a long one shortened before the formula)
 				while (!sci.empty() && sx0 + static_cast<float>(typeset::width(sci + "...", 13.0f)) > fx - 12.0f) {
-					sci.pop_back();
+					typeset::drop_last(sci);
 				}
 				sci += "...";
 			}
