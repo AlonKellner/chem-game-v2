@@ -83,7 +83,11 @@ TEST_CASE("in hand: puzzle 22's cup is lifted out of the ice bath and poured int
 	}
 	const lab::ItemView *cup = thing(lab->view(), "cup");
 	CHECK_MESSAGE(cup->in_hand, "the cup was lifted and is not in the hand");
-	CHECK_MESSAGE(cup->stands_in.empty(), "the cup is in the hand and still stands in \"" << cup->stands_in << "\"");
+	// (Stage 1803) the bath's RECORD of it stands while the hand merely holds it over the bath -- the picture is drawn
+	// from it (the clamp, the level the bath is at, the room it takes up), and giving it up at the lift moved the whole
+	// bath in a frame of no lab time (charles, sm1_rows.3). What the lift takes away is what the bath GIVES it, which
+	// the pour below proves: a vessel that truly stood in one may not pour
+	CHECK_MESSAGE(cup->stands_in == "bath", "the bath let go of the cup at the lift: the record stands until it is set down elsewhere");
 
 	// and it pours, where a standing vessel may not ("take_out_first")
 	const double was_ml = cup->liquid_ml;
@@ -228,7 +232,7 @@ TEST_CASE("in hand: a save keeps the hand, and carries no way back: what is let 
 	REQUIRE_MESSAGE(again != nullptr, why);
 	const lab::ItemView *cup = thing(again->view(), "cup");
 	CHECK_MESSAGE(cup->in_hand, "the save was made with a full hand and opened with an empty one");
-	CHECK_MESSAGE(cup->stands_in.empty(), "the cup opened still standing in \"" << cup->stands_in << "\", though the hand holds it");
+	CHECK_MESSAGE(cup->stands_in == "bath", "the record of where the held cup came from did not cross the save");
 	const std::map<std::string, long long> before = all_matter(*lab), after = all_matter(*again);
 	CHECK_MESSAGE(before == after, "the save and its load hold different matter");
 
@@ -236,7 +240,9 @@ TEST_CASE("in hand: a save keeps the hand, and carries no way back: what is let 
 	command(*again, R"({"do": "set_down", "item": "cup"})");
 	const lab::ItemView *down = thing(again->view(), "cup");
 	CHECK_FALSE(down->in_hand);
-	CHECK_MESSAGE(down->stands_in.empty(), "a save carries no way back, yet the cup went back into \"" << down->stands_in << "\"");
+	// (Stage 1803) no WAY BACK crosses a save, but the bath's record does: the hand held it over its own bath, and
+	// letting go there puts it in the bath it never left. Carried anywhere first, it would stay where the hand left it
+	CHECK_MESSAGE(down->stands_in == "bath", "the cup was let go of over the bath it was held over and did not go into it");
 
 	// and in the lab that saved, which never stopped holding it, the way back is still there
 	command(*lab, R"({"do": "set_down", "item": "cup"})");
@@ -458,9 +464,10 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 			++lifted;
 			const lab::ItemView *held = thing(lab->view(), id);
 			const bool in_hand = held != nullptr && held->in_hand; // (doctest reads one comparison)
-			const bool out_of_it = held != nullptr && held->stands_in.empty();
+			// (Stage 1803) the hand takes what the bath GIVES it, not the record of where it came from: nothing it stood
+			// in reaches it (the heat control holds that to 5e-7 C), and the record is given up when it is really
+			// somewhere else. So what this sweep holds is the hand and the matter, over every bench the game ships
 			CHECK_MESSAGE(in_hand, name << ": \"" << id << "\" was lifted and is not in the hand");
-			CHECK_MESSAGE(out_of_it, name << ": \"" << id << "\" is in the hand and still stands in something");
 			REQUIRE_MESSAGE(lab->command(json{ { "do", "set_down" }, { "item", id } }.dump(), why), name << ": " << why);
 			const lab::ItemView *down = thing(lab->view(), id);
 			const bool home = down != nullptr && down->stands_in == outer;
@@ -551,12 +558,11 @@ TEST_CASE("in hand: the pointer lifts the cup out of the ice bath and carries it
 		ui->pointer(cx + (fx - cx) * static_cast<float>(k) / 20.0f, cy + (fy - cy) * static_cast<float>(k) / 20.0f, false);
 		frames(1);
 	}
-	// carried clear of the mouth, the hand has it, and it is out of the bath
+	// carried clear of the mouth, the hand has it -- and the pour below is what says the bath gives it nothing: a vessel
+	// the bath truly holds may not pour (Stage 71's "take it out first"), and this one does
 	const lab::ItemView *held = thing(ui->lab().view(), "cup");
 	const bool lifted = held != nullptr && held->in_hand;
 	CHECK_MESSAGE(lifted, "the pointer carried the cup out of the ice bath and the screen never lifted it");
-	const bool out_of_the_bath = held != nullptr && held->stands_in.empty(); // (doctest reads one comparison)
-	CHECK_MESSAGE(out_of_the_bath, "the cup is in the screen's hand and still stands in the bath");
 	const double was = thing(ui->lab().view(), "cup")->liquid_ml;
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "cup", "to": "funnel", "ml": 5})", why), why);
 	frames(600); // ten seconds of it

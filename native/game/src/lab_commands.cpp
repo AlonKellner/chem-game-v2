@@ -2865,7 +2865,10 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		double across = gi->diameter * gi->diameter;
 		int beside = 0;
 		for (const Item &other : items) {
-			if (other.stands_in == outer && !other.retired) {
+			// (Stage 1803) what a HAND holds takes up no room on the floor, though the bath still records where it
+			// stood: the hand has it, and another vessel may be set into the bath while it is held (the held one then
+			// finds its place taken when it is let go)
+			if (other.stands_in == outer && !other.retired && !other.in_hand) {
 				const glass::Vessel *g = outside_glass(other);
 				across += g != nullptr ? g->diameter * g->diameter : 0.0;
 				++beside;
@@ -2911,6 +2914,15 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 		if (syringe_of(i) != nullptr && i.mouth.index >= 0 && !dipped(i) && world().disconnect(i.mouth) == Refusal::None) {
 			i.mouth = EdgeId{};
 			open_mouth(i);
+		}
+		// (Stage 1803) a vessel the HAND holds took no room in the room check above, and this one has taken its place:
+		// its record goes here, as a burner's does when another vessel is set over it, so that the hand finds the place
+		// taken when it lets go and the bench says so in its own words
+		for (size_t h = 0; h < items.size(); ++h) {
+			if (items[h].in_hand && items[h].stands_in == outer && static_cast<int>(h) != inner) {
+				leave_bath_place(static_cast<int>(h));
+				items[h].place = Place::Bench;
+			}
 		}
 		if (!reshape_bath(outer, why)) {
 			return false;
