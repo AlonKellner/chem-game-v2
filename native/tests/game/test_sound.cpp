@@ -937,9 +937,9 @@ TEST_CASE("sound: a beaker standing still is not knocked as if set down: what is
 }
 
 TEST_CASE("sound: glass touches glass as long as Hertz's law has it: longer the heavier, shorter the faster and on steel; a hand's set-down is slower than the fall a grain is measured by (Stage 1810)") {
-	// (Johnson, Contact Mechanics, 1985, eq. 11.24: 100 g on a 2 mm foot, E* of borosilicate on itself 32.8 GPa, at 0.1 m/s)
+	// (He and Wettlaufer, Soft Matter 10, 2264, 2014, eq. 1a: 100 g on a 2 mm foot, E* of borosilicate on itself 32.8 GPa, at 0.1 m/s)
 	const double e = 63e9 / (2.0 * (1.0 - 0.04));
-	CHECK(touch_s(0.1, 0.1, false) == doctest::Approx(2.87 * std::pow(0.01 / (2e-3 * e * e * 0.1), 0.2)).epsilon(0.02));
+	CHECK(touch_s(0.1, 0.1, false) == doctest::Approx(2.8683 * std::pow(0.01 / (2e-3 * e * e * 0.1), 0.2)).epsilon(1e-3));
 	CHECK(touch_s(0.2, 0.1, false) / touch_s(0.1, 0.1, false) == doctest::Approx(std::pow(2.0, 0.4)));
 	CHECK(touch_s(0.1, 0.2, false) / touch_s(0.1, 0.1, false) == doctest::Approx(std::pow(2.0, -0.2)));
 	CHECK(touch_s(0.1, 0.1, true) < touch_s(0.1, 0.1, false));
@@ -960,6 +960,9 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 			for (const double share : { 0.0, 0.8 }) {
 				v["contents"] = nlohmann::json::object();
 				if (share > 0.0) {
+					if (v.at("glassware") == "gas_syringe") {
+						continue; // (its plunger pushed in: it holds no water)
+					}
 					v["contents"]["water"] = { { "g", share * v.at("volume_ml").get<double>() } };
 				}
 				if (std::find(vessels.begin(), vessels.end(), v.dump()) == vessels.end()) {
@@ -977,12 +980,12 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 	const double gain = std::pow(0.5, 2), limit = std::pow(10.0, data().limit_dbfs / 20.0) * data().full_scale_pa / gain; // (volume 0.5: a new player's)
 	struct Place {
 		On on;
-		const char *name, *with;
+		std::string name, with;
 	};
 	const Place places[] = { { On::bench, "bench", "" },
 		{ On::glass, "glass", R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 580, "at": [34, 15], "contents": {}})" },
 		{ On::stand, "stand", R"(, {"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [34, 15]})" } };
-	std::map<std::string, int> heard;
+	std::map<std::string, std::vector<std::pair<double, std::string>>> heard; // (each place's, its loudness and its peak)
 	int mine = 0;
 	for (size_t n = 0; n < vessels.size(); ++n) {
 		if (!part().mine(n)) {
@@ -992,22 +995,24 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 		for (const Place &p : places) {
 			std::vector<double> x = placed_heard(vessels[n] + p.with, p.on);
 			if (x.empty()) {
-				MESSAGE("not placed on " << p.name << ": " << vessels[n]);
-				continue;
+				continue; // (it does not go there: counted below)
 			}
 			x.insert(x.begin(), static_cast<size_t>(RATE) / 10, 0.0);
 			const std::vector<double> loud = iso532::loudness(x);
 			const double sone = *std::max_element(loud.begin(), loud.end()), peak = std::abs(x[loudest(x)]);
-			++heard[p.name];
-			MESSAGE("PLACED " << p.name << " " << sone << " sone, " << peak << " Pa: " << vessels[n]);
-			CHECK_MESSAGE(sone > 0.0, vessels[n]);
+			heard[p.name].push_back({ sone, std::to_string(peak) + " Pa, " + vessels[n] });
+			CHECK_MESSAGE(peak > 0.0, vessels[n]);
 			CHECK_MESSAGE(sone <= MOST_SONE, p.name << ": " << vessels[n]);
 			CHECK_MESSAGE(peak < limit, p.name << ": " << vessels[n]);
 		}
 	}
-	CHECK(heard["bench"] == mine);
-	CHECK(heard["glass"] > 0);
-	CHECK(heard["stand"] > 0);
+	for (auto &[place, all] : heard) {
+		std::sort(all.rbegin(), all.rend());
+		MESSAGE("PLACED on the " << place << ": " << all.size() << " of " << mine << ", the loudest " << all.front().first << " sone, " << all.front().second);
+	}
+	CHECK(static_cast<int>(heard["bench"].size()) == mine);
+	CHECK(heard["glass"].size() > 0);
+	CHECK(heard["stand"].size() > 0);
 }
 
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {

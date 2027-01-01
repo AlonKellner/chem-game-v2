@@ -196,7 +196,7 @@ double tick_pa_s(double grain_g, double m_s, double glass_mm);
 // no shorter than the sphere's own 2a/c (past ka of 1 its radiation no longer grows). Returns its peak, and its time.
 double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s);
 // (Stage 1810) how long a glass vessel of `kg` set down at m_s touches glass, or steel: Hertz's impact of a rounded foot on a
-// flat, 2.87 (m^2 / (R E*^2 v))^(1/5), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (Johnson, Contact Mechanics, 1985, section 11.4)
+// flat, 2.8683 (m^2 / (R E*^2 v))^(1/5), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (He and Wettlaufer 2014, eq. 1a)
 double touch_s(double kg, double m_s, bool steel);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`

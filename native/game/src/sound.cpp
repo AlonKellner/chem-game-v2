@@ -315,7 +315,7 @@ double touch_s(double kg, double m_s, bool steel) {
 	const double glass = (1.0 - d.glass_poisson * d.glass_poisson) / d.glass_e_pa;
 	const double other = steel ? (1.0 - d.steel_poisson * d.steel_poisson) / d.steel_e_pa : glass;
 	const double e = 1.0 / (glass + other);
-	return 2.87 * chem::portable::pow(kg * kg / (d.foot_m * e * e * m_s), 0.2);
+	return 2.8683 * chem::portable::pow(kg * kg / (d.foot_m * e * e * m_s), 0.2);
 }
 
 double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s) {
