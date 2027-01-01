@@ -216,7 +216,7 @@ TEST_CASE("puzzle Where a crystal starts: on the screen goal 1's row tells its p
 	for (const lab::DrawCommand &c : d.commands) {
 		if (c.type == lab::DrawCommand::Text) {
 			const std::string t = d.text.c_str() + c.first;
-			told = told || (t.find("at least 2") != std::string::npos && t.find("now ") != std::string::npos);
+			told = told || (t.find("at least 1.4") != std::string::npos && t.find("now ") != std::string::npos);
 		}
 	}
 	CHECK(told);
