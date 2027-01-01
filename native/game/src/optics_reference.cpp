@@ -213,6 +213,15 @@ double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double
 	return shader::bubble_weight(x_cm, z_cm, t, n, chord_cm, r0, u, end_cm, shrink, sigma, section_cm, seed);
 }
 
+bool optics_carry_slipped(double slip, double waited, double turning) {
+	shader::carry_slip = static_cast<decltype(shader::carry_slip)>(slip);
+	shader::carry_turning = static_cast<decltype(shader::carry_turning)>(turning);
+	const bool out = shader::carry_slipped(static_cast<decltype(shader::carry_slip)>(waited));
+	shader::carry_slip = 0;
+	shader::carry_turning = 1;
+	return out;
+}
+
 void optics_coat(const std::vector<float> &block, double x, double y, double fine, double out[4]) {
 	OpticsScene alone; // (the block is all coat_seen reads)
 	alone.images = block;
@@ -2753,6 +2762,9 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.ratio = ratio_mode_;
 	f.bare = bare_ || carry_; // (what is carried is a body's: a pixel of the wall holds nothing of one)
 	f.carry = carry_;
+	f.slip = slip_;
+	f.slip_every = slip_every_;
+	f.slipped_a_frame = slipped_a_frame();
 	f.urgent_interleaved = urgent_interleaved_;
 	f.urgent_fill = urgent_fill_;
 	f.carry_from = seen_revision_;
@@ -2799,6 +2811,10 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	urgent_ = f.urgent;
 	urgent_kept_ = std::max(static_cast<int64_t>(urgent_), urgent_kept_ - urgent_kept_ / 8);
 	urgent_waiting_ = f.urgent_waiting;
+	slipped_ = f.slipped;
+	slipped_waiting_ = f.slipped_waiting;
+	behind_ = f.behind;
+	behind_waiting_ = f.behind_waiting;
 	rested_ = f.rested;
 	laid_ = f.laid;
 	++frame_;
@@ -3121,6 +3137,10 @@ std::string check_O49(const OpticsScene &before, const OpticsScene &now, int ste
 	return "";
 }
 
+double OpticsFrames::slipped_a_frame() const {
+	return slipped_a_frame_ > 0.0 ? slipped_a_frame_ : optics_moved_a_frame();
+}
+
 std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before, int64_t urgent_before) {
 	char buffer[240];
 	const int most = optics_colour_stride_most();
@@ -3162,6 +3182,18 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 		if (moves < most && static_cast<double>(traced) > 1.5 * (a_frame + over) + 4.0 * tile) {
 			std::snprintf(buffer, sizeof buffer, "O42: %lld pixels of %lld that look through a carried vessel and another traced again in a frame that has room for %.0f (%lld counted before it: a stride of %d)",
 					static_cast<long long>(traced), static_cast<long long>(frames.urgent()), a_frame, static_cast<long long>(urgent_before), moves);
+			return buffer;
+		}
+	}
+	// (Stage 1759) and those slipped from their turned body, by the frame's own count: at once within their bound, the rest one
+	// in the longest stride
+	if (frames.slipped() > 0) {
+		const double whole = static_cast<double>(frames.step()) * frames.step(), a_frame = frames.slipped_a_frame() / whole;
+		const int64_t traced = frames.slipped() - frames.slipped_waiting();
+		const double over = std::max(static_cast<double>(frames.slipped()) - a_frame, 0.0) / most;
+		if (static_cast<double>(traced) > 1.5 * (a_frame + over) + 4.0 * tile) {
+			std::snprintf(buffer, sizeof buffer, "O42: %lld pixels of %lld slipped from their turned body traced again in a frame that has room for %.0f", static_cast<long long>(traced),
+					static_cast<long long>(frames.slipped()), a_frame);
 			return buffer;
 		}
 	}

@@ -326,6 +326,7 @@ Held held_over_cup(double g, bool lift = true) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	Held h;
 	h.hand = std::make_unique<lab::HandPlayer>(std::move(ui), lab::TextLimits{}, "test");
 	if (lift) {

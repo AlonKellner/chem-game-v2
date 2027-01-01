@@ -1,5 +1,6 @@
 {
- "_": "The user's file: changed at the user's word alone, and signed by the user alone (Stage 1591). A stage needs a passing review where the session that asks its sign-off is named here, or where any model that wrote it is not one of the trusted ones, or is not known.",
- "sessions": ["Flow", "Puzzle", "Year1", "Speed"],
- "trusted_models": ["claude-opus-", "claude-fable-"]
+ "_": "The user's file: changed at the user's word alone, and signed by the user alone (Stage 1591). Their word of 2026-12-31T16:22:39Z (Stage 1786): \"Yes: from now on, no session's stage needs a review before landing, whichever model wrote it; one review a day after landing, and repairs come first. Perhaps a review a day after landing is too much, but maybe a review after the full tests and verification on main is fully reported, that could be in less than a day.\" It ends their rule of 2026-12-26 that a stage Sonnet wrote never lands unread. Before landing the Judge rules on each changed line of main's tests (places.json).",
+ "before_landing": false,
+ "sessions": [],
+ "trusted_models": ["claude-"]
 }

@@ -30,7 +30,7 @@ TEST_CASE("puzzle 2a: its words ask for the gear: each piece named against its b
 		CHECK(has(third, "lowest"));
 		CHECK(has(third, "since the bench opened"));
 		CHECK(has(third, "does not come back"));
-		CHECK(has(third, "the three beaker goals are lost"));
+		CHECK((has(third, "bars kept full") && has(third, "is lost")));
 		CHECK(has(e.at("explain"), "at its lowest"));
 	}
 	CHECK(seen == 1);

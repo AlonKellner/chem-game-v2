@@ -784,9 +784,9 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "came_down" }, "(Stage 513) what came to lie in the step, each of its cloud's sizes its own: set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "attaches" }, "(Stage 1166) what share of its grains' meetings hold, read from its salt as its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
-	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share", "landed_drops_m3", "landed_else_m3" },
+	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share", "landed_drops_m3", "landed_else_m3", "fell" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
-	f.push_back(derived<Item>({ "foot.aired", "foot.drips_m3_s", "foot.streams_m3_s", "foot.drop_for", "foot.drop_m3", "foot.jets_m3_s", "foot.drop_rim_cm", "foot.drop_share", "foot.landed_drops_m3", "foot.landed_else_m3" },
+	f.push_back(derived<Item>({ "foot.aired", "foot.drips_m3_s", "foot.streams_m3_s", "foot.drop_for", "foot.drop_m3", "foot.jets_m3_s", "foot.drop_rim_cm", "foot.drop_share", "foot.landed_drops_m3", "foot.landed_else_m3", "foot.fell" },
 		"what a coat's foot does and what a drop of it is, worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "landed_m3", "landed_w", "landed_cm", "landed_from", "landed_m_s", "landed_drops" }, "(Stage 716) what has landed in it from a stream or as drops, for the screen's plumes: counted from nought at a load"));
 	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
@@ -1690,11 +1690,13 @@ Record<Goal> make_goal_record() {
 		whole<Goal>("since", &Goal::since, "since").when([](const Goal &g) { return g.for_s > 0.0; }).since(1169),
 		text<Goal>("hint", &Goal::hint, "hint").when([](const Goal &g) { return !g.hint.empty(); }).since(1209),
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
+		truth<Goal>("kept", &Goal::kept, "kept").when([](const Goal &g) { return g.kept; }).since(1802),
+		truth<Goal>("reached", &Goal::reached, "reached").when([](const Goal &g) { return g.reached; }).since(1802),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
 		derived<Goal>({ "progress" }, "(Stage 1227) how near it is, worked out again from its terms' readings each step and after a load"),
 		// (Stage 1644) lost for good, and the lab's words for why: both made again every step by detect_goals from the
 		// terms' own `worst`, which IS saved -- a loaded bench remembers what reached the person and says so again
-		derived<Goal>({ "lost", "lost_says" }, "(Stage 1644) made again each step from the terms' worst readings, which are saved") });
+		derived<Goal>({ "lost", "lost_says", "open_says" }, "(Stage 1644) made again each step from the terms' worst readings, which are saved") });
 }
 
 // ------------------------------------------------------------- the bench (GAME_SPEC §13)

@@ -73,7 +73,7 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	auto t = played("fizz");
 	const std::string first = t->look();
 	CHECK(has(first, "tutorial:card \"Step 1 of 3: Malachite into the acid\""));
-	CHECK(has(first, "item:jar \"jar, beaker\", item, at square:"));
+	CHECK(has(first, "item:jar \"jar, beaker\", item: 100 % malachite Cu2CO3(OH)2; 1.1 mL, 2.00 g, 20 \xC2\xB0""C, at square:")); // (Stage 1792: the title and readings standing over it are told)
 	CHECK(names_wrong(t->ui(), first) == "");
 	CHECK(names_wrong(t->ui(), "item:nowhere, item\n") != ""); // (the check fires)
 	took(*t, "click item:jar");

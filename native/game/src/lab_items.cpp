@@ -430,11 +430,22 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		}
 		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
 		const bool stands = i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand;
+		if (mark.w > 1 || mark.h > 1) { // (Stage 1799) a mark of a rectangle: the thing stands whole inside it
+			return stands && i.col >= mark.col && i.row >= mark.row && i.col + i.w <= mark.col + mark.w && i.row + i.h <= mark.row + mark.h ? 1.0 : 0.0;
+		}
 		return stands && stands_on_square(i.col, i.row, i.w, i.h, mark.col, mark.row) ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5)
 		const int g = find_goal(q.item);
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;
+	}
+	if (of_level(table(), q)) { // (Stage 1783) a goal of the level: its grams in every vessel, as `measure` reads them of the view
+		const SpeciesId s = table().find(q.what);
+		double g = 0.0;
+		for (const Item &x : items) {
+			g += x.kind == Kind::Vessel && !x.retired && x.place != Place::Cabinet && x.place != Place::Trash ? grams(x, s) : 0.0;
+		}
+		return g;
 	}
 	if (!item_read_view(q)) {
 		return std::nullopt;
@@ -597,6 +608,9 @@ auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 }
 
 auto Lab::Impl::goal_met(const Goal &g) const -> bool {
+	if (g.kept && g.reached) {
+		return true; // (Stage 1802) done, and it stays done
+	}
 	if (!goal_holds(g)) {
 		return false;
 	}
@@ -663,19 +677,22 @@ static bool amount_asked(const GoalTerm &t) {
 
 auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
-	double least = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	const bool level = of_level(table(), g); // (Stage 1783) of no one vessel: what every vessel holds
+	const bool there = i >= 0 || level;
+	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
+	double least = there && !g.terms.empty() ? 1.0 : 0.0;
 	// (Stage 1758, the Judge's rule) a broken upper limit on a SOLID (by the kernel's table) lies there and is not gone yet: its way
 	// is how much of what came in has gone, not 0, so a salt dissolving rises with it; a heap that just lies reads 0
 	bool solid_broke = false;
 	double solid_way = 1.0;
-	double least_rest = i >= 0 && !g.terms.empty() ? 1.0 : 0.0;
+	double least_rest = there && !g.terms.empty() ? 1.0 : 0.0;
 	for (GoalTerm &t : g.terms) {
-		const std::optional<double> v = i >= 0 ? reading(Quantity{ items[static_cast<size_t>(i)].id, t.quantity.what, t.quantity.measure }) : std::nullopt;
+		const std::optional<double> v = there ? reading(Quantity{ of, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
 			t.started = true;
 			// (Stage 1513, PUZZLES.md §8 rule 3) a slot goal asking for at least an amount measures from what an empty slot
 			// holds, 0: 0.54 g of the 0.9 asked handed in at once is 60 %, not where its first hand-in stood
-			t.from = g.item.empty() && amount_asked(t) ? 0.0 : *v;
+			t.from = !level && g.item.empty() && amount_asked(t) ? 0.0 : *v;
 		}
 		// (Stage 1644) a safety bar's progress is judged by its WORST, as goal_holds judges it: read as it stands, the
 		// chip on a lost goal climbed back as the bar healed -- to a half for 2a's held goals, with the beaker on its
@@ -689,7 +706,7 @@ auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 			// salt tipped in two portions reads the second portion's way from its tip, not 0; emptied (nothing in the slot) starts afresh
 			const double cur = v.value_or(0.0);
 			// `track` false (after a load): the history stays as saved, so the saved lab saves again as the same text (D2, D7)
-			if (i < 0) {
+			if (!there) {
 				put = -1.0;
 				if (track) {
 					t.put = t.seen = -1.0;
@@ -769,6 +786,9 @@ auto Lab::Impl::safety_bar(const std::string &what) -> bool {
 auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell) -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
+	if (g.kept && g.reached) {
+		return; // (Stage 1802) what is done cannot be lost
+	}
 	for (GoalTerm &t : g.terms) {
 		if (!safety_bar(t.quantity.what)) {
 			continue;
@@ -857,6 +877,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
 		}
 		const bool now = goal_met(g);
+		g.reached = g.reached || (g.kept && now); // (Stage 1802)
 		if (now != g.met) {
 			g.met = now;
 			if (!quiet) {
@@ -864,6 +885,33 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 			}
 		}
 		goal_progress(g); // (Stage 1227)
+		// (Stage 1799) WHY IT STANDS OPEN: the thing is where the goal wants it, only the gear it was carried in is short; said while it stands so
+		g.open_says.clear();
+		if (!g.met && !g.lost && !g.item.empty()) {
+			const int at = find(g.item);
+			bool rest = at >= 0, short_gear = false;
+			std::string pieces;
+			for (const GoalTerm &t : g.terms) {
+				const std::optional<double> v = rest ? reading(Quantity{ g.item, t.quantity.what, t.quantity.measure }) : std::nullopt;
+				if (!v) {
+					rest = false;
+				} else if (t.quantity.what == "worn_throughout") {
+					if (!meets(t.comparison, *v, std::nullopt) && items[static_cast<size_t>(at)].unguarded.count(t.quantity.measure) > 0) {
+						std::string piece = t.quantity.measure;
+						std::replace(piece.begin(), piece.end(), '_', ' ');
+						pieces += (pieces.empty() ? "" : " and ") + piece;
+						short_gear = true;
+					}
+				} else if (!meets(t.comparison, *v, std::nullopt)) {
+					rest = false;
+				}
+			}
+			if (rest && short_gear && !items[static_cast<size_t>(at)].in_hand) {
+				std::string noun = g.item;
+				std::replace(noun.begin(), noun.end(), '_', ' ');
+				g.open_says = "The " + noun + " was carried without " + pieces + ". Put " + (pieces == "lab coat" ? "it" : "them") + " on and carry it again.";
+			}
+		}
 	}
 	// (Stage 1644, found in review) the latch: once every game goal has been met at one detection, the bench stays
 	// SOLVED for the rest of the run, whatever a later loss unmeets. It is read where the loss is worded, and nothing

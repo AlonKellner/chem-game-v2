@@ -3479,6 +3479,20 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 	return surface::puddle(surface::of(table(), whole_column ? column : world().snapshot_cell(x.cell), whole_column ? kelvin(x) : kelvin(x.cell)));
 }
 
+auto Lab::Impl::lands_in(const Air &x) const -> std::string {
+	if (x.lands.index < 0 || !world().edges()[static_cast<size_t>(x.lands.index)].open) {
+		return {};
+	}
+	const CellId into = world().edges()[static_cast<size_t>(x.lands.index)].b;
+	const auto at = std::find_if(items.begin(), items.end(), [&](const Item &t) { return t.kind == Kind::Vessel && t.cell == into; });
+	return at == items.end() ? std::string{} : at->id;
+}
+
+auto Lab::Impl::falling(const Air::Aloft &a, std::string into) -> Air::Fell {
+	const double down = GRAVITY * static_cast<double>(a.falls) / TICKS_PER_SECOND, along = a.cm_s * 1e-2;
+	return Air::Fell{ a.began, a.began + a.falls, a.all_m3, std::sqrt(down * down + along * along), std::move(into) };
+}
+
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
 }
@@ -3608,8 +3622,8 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		x.owed_began = timed && x.owed_m3 > 0.0 ? now : -1;
 		exits = left / dt;
 		Item::Aloft a;
-		a.m3 = left;
-		a.all_m3 = left / x.drop_share;
+		a.m3 = o.left >= 0.0 ? std::min(left, o.left) : left; // (Stage 1794) a last drop is what is left
+		a.all_m3 = a.m3 / x.drop_share;
 		a.began = a.ended = now;
 		a.drop = true;
 		a.head_cm = o.head_cm;
@@ -3619,7 +3633,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			a.cm_s = o.law / x.drop_share * 1.0e6 / (3.14159265358979323846 * exit.a0 * exit.b0);
 		}
 		a.falls = falls(0.0, a.cm_s);
-		made_of(a, left);
+		made_of(a, a.m3);
 		x.aloft.push_back(a);
 	};
 	// (Stage 1279, GAME_SPEC §4.3) the air's cell is made, and its drains joined, at a step's boundary only: after a
@@ -3646,11 +3660,12 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			x.owed_m3 += o.law * dt; // (Stage 1279) a stream begins at the next step, with this one's owed
 		} else if (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share) {
 			// a stream (or what is no liquid, which hangs from nothing): and with it what was owed
-			const double leaves = o.law * dt + x.owed_m3;
+			// (Stage 1794) its last step's length is of what was left; the drain is asked for its law's, so that none stays
+			const double asked = o.law * dt + x.owed_m3, leaves = o.left >= 0.0 ? std::min(asked, o.left) : asked;
 			x.owed_m3 = 0.0;
 			x.owed_began = -1;
-			x.streams_m3_s = o.law;
-			exits = leaves / dt;
+			x.streams_m3_s = std::min(o.law, leaves / dt);
+			exits = asked / dt;
 			stream_leaves(leaves, leaves / x.drop_share, false);
 		} else {
 			x.drips_m3_s = o.law;
@@ -3730,6 +3745,10 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		(a.solid ? due_solids : due) += a.m3 * part;
 		if (!a.solid) {
 			(a.drop ? x.landed_drops_m3 : x.landed_else_m3) += a.m3 * part; // (Stage 1190) by how it left
+		}
+		if (a.drop && part > 0.0) { // (Stage 1796)
+			std::erase_if(x.fell, [&](const Air::Fell &f) { return f.at < now - static_cast<int64_t>(TICKS_PER_SECOND); });
+			x.fell.push_back(falling(a, lands_in(x)));
 		}
 		if (!a.open && last <= now + step && (last > first || part > 0.0)) {
 			x.let_go = a.drop ? x.let_go : a.ended;

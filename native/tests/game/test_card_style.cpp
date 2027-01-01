@@ -91,6 +91,7 @@ TEST_CASE("card style: at a person's pace, a vessel's hover card and a word's na
 	Look hover;
 	{
 		Person p("layers");
+		p.ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		float vx = 0.0f, vy = 0.0f;
 		REQUIRE_MESSAGE(p.ui->locate("item:beaker", vx, vy), "the beaker on the layers bench");
 		p.reach(vx, vy, 0.7, 0.8);
@@ -159,6 +160,7 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 		std::string why;
 		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 		ui->whole_view();
 		float px = 960.0f, py = 140.0f;
 		const auto reach_to = [&](float tx, float ty) {
@@ -216,6 +218,7 @@ TEST_CASE("card style: at a person's pace, a burner's knob card is the hover car
 	"goals": [{"id": "red", "name": "the copper, pure", "slot": 1, "terms": [
 		{"quantity": {"what": "copper", "measure": "g"}, "compare": "at_least", "value": 0.9}]}]})", why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_card_facts(true); // (Stage 1773: the older card's rows, which this reads; the player's default is the bar alone)
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(1.0 / 60.0);
 		ui->draw();

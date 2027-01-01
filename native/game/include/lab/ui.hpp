@@ -231,6 +231,11 @@ public:
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);
+	// (Stage 1773) a vessel's hover card tells its name, reading and rows (the debug panel's "facts"); off as opened, the layers bar
+	// alone.
+	void set_card_facts(bool on);
+	// (Stage 1773) the contents title a vessel's hover card stands above it with ("" none: no such vessel, empty, or the bench keeps its contents)
+	std::string vessel_title(std::string_view id) const;
 	bool infrared() const;
 	// (Stage 90) the room's lights, a share of their full light (the top bar's "lights"; Stage 1222: a dimmer, where it is
 	// set, 0.01 to 1; the room drawn follows it over some 0.25 s)
@@ -442,6 +447,7 @@ public:
 	void sound(float *lr, int frames, int rate);
 	double volume() const;
 	bool muted() const;
+	uint64_t drops_heard() const; // (Stage 1796) how many drops the sound has let land (a test's count)
 	// (Stage 1079, GAME_SPEC §13.23) asleep: the player away, the game spends next to nothing. Watched (a host's window a
 	// person plays, not a play's), it falls asleep after the settings' `sleep_min` of the screen's clock with no input (0:
 	// never); sleep(true) at once (Z on the keyboard, the settings' "sleep now", a host's window minimised). It dozes first
@@ -691,6 +697,8 @@ public:
 	// document that is not one.
 	std::string settings() const;
 	bool set_settings(std::string_view settings_json, std::string &why);
+	// (Stage 1792) the standing tags and titles over every vessel at rest (default on); off: over the hovered one alone
+	void set_standing_tags(bool on);
 	bool take_settings_changed();
 	std::string player() const;
 	std::vector<std::string> export_formats() const;
@@ -803,6 +811,7 @@ public:
 private:
 	explicit Ui(std::unique_ptr<Impl> impl);
 	bool locate_screen(std::string_view what, float &x, float &y) const; // (Stage 301) locate's, on the screen (a half's)
+	const DrawList &drawn_list(); // (Stage 1778: draw()'s, before DL1 reads it)
 	std::unique_ptr<Impl> impl_;
 };
 

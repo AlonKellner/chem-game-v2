@@ -1203,6 +1203,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
+			if (of_person && std::any_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) { return t.quantity.measure != "g" && impl->table().has(impl->table().find(t.quantity.what)); })) { // (Stage 1783)
+				why = "the bench's goal \"" + g.id + "\": a goal of the level (no \"slot\", no \"item\") reads a substance in \"g\"";
+				return nullptr;
+			}
 			// (Stage 1169) a vessel of the bench judged where it stands, and a time its terms must hold; (Stage 1327) or a
 			// balloon, by what it holds (gas_ml)
 			if (j.contains("item")) {
@@ -1219,6 +1223,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					return nullptr;
 				}
 				g.for_s = j.at("for_s").get<double>();
+			}
+			if (j.contains("kept")) { // (Stage 1802) once met it stays met
+				if (!j.at("kept").is_boolean()) {
+					why = "the bench's goal \"" + g.id + "\": its \"kept\" is true or false";
+					return nullptr;
+				}
+				g.kept = j.at("kept").get<bool>();
 			}
 			if (j.contains("label")) { // (Stage 1722) the goal list's row
 				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || chars_of(j.at("label").get<std::string>()) > 40) {

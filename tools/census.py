@@ -38,6 +38,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import playing # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUDGET_MS = 1000.0 / 120.0
 CLOSE_SECONDS = 60 # (Stage 537) and before a close view: a person's first minute (the median experiment takes 100 s)
@@ -307,7 +310,7 @@ def windows():
 	"""Game windows open that are not a timed run's: a person playing (make run) shares the GPU, and its frames would
 	be the census's (a timed run plays a snapshot under the caches' gpu/, tools/gpu_snapshot.py; a headless one draws none)."""
 	listed = subprocess.run(["pgrep", "-fl", "godot"], capture_output=True, text=True).stdout.splitlines()
-	return [l for l in listed if " --path " in l and "chem-game-v2/gpu/" not in l and "--headless" not in l]
+	return [l for l in listed if " --path " in l and "chem-game-v2/gpu/" not in l and "--headless" not in l and playing.asleep(l.split()[0]) is None] # (Stage 1797)
 
 
 def wait_for_windows():

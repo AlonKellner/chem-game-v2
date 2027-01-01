@@ -60,6 +60,10 @@ void scales(const Quantity &q, double out[3]);
 std::vector<std::string> goal_quantities(const chem::SpeciesTable &table);
 // a known quantity name (one of the five, or a species of the table) and measure
 bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why);
+// (Stage 1783, GAME_SPEC §13.5 "A goal of the level") a quantity of no item: a substance's grams in every vessel out of
+// the cabinet and the trash; and a goal of such terms, that names no item and no slot
+bool of_level(const chem::SpeciesTable &table, const Quantity &q);
+bool of_level(const chem::SpeciesTable &table, const Goal &g);
 
 const char *op_name(Comparison::Op op); // "above", "below", "at least", ...
 bool op_of(std::string_view name, Comparison::Op &op); // "above", "below", "at_least", "at_most", "reaches", "between", "outside"
@@ -82,6 +86,8 @@ double grams_in(const ItemView &v, const std::string &part, const std::string &s
 // (Stage 148: `table`, the one its item names, ItemView::table; none: the built-in one)
 double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table = nullptr);
 double purity(const ItemView &v, const std::string &species);
+// (Stage 1802) its share of the solids there alone, 0 to 1, by mass: what wets them not counted, whatever else is solid counted; 0 with no solid
+double solid_share(const ItemView &v, const std::string &species);
 const SubstanceView *substance(const ItemView &v, const std::string &species);
 const ItemView *item_of(const LabView &view, const std::string &id);
 

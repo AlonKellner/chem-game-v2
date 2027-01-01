@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1775.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1802.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5421,7 +5421,7 @@ of every ray through its area, and its colour is their average (a box filter).
     before, rounded: pictures carried many times over never drift a pixel from their body), and before a frame's passes each
     pixel the body bends takes the state of the pixel it came from (its estimate, its history, its noise), under a key that is
     no content's. Such a pixel is traced again on its tile's turn exactly as before (its own beam stands no more), so a frame
-    traces no more than it did (a fresh body, below, the one exception); what waits shows the body where it is, within a pixel. A pixel the body bent before, which
+    traces no more than it did (a fresh body and a slipped pixel, below, the exceptions); what waits shows the body where it is, within a pixel. A pixel the body bent before, which
     another body bends now, starts again at once and shows no ghost of it; over the bare wall the wall was shown at once
     already. Said for the frames that stepped the scene before, once; a view's own move carries every pixel its own way
     (Stage 42) and no body's carry is taken with it. **Turned** (Stage 1737, `docs/TDD_1737_WHAT_TURNS.md`): a body that
@@ -5432,7 +5432,14 @@ of every ray through its area, and its colour is their average (a box filter).
     so where a turn moves a place less than half a pixel a frame (near its pivot) the pixel takes its own state and lags: by
     at most half a pixel for each frame it has waited, at most seven (`O42`), about 3.5 pixels, until its tile's turn traces
     it anew (a straight carry, by its body's rounded places, does not lag). What it holds turns with it, a liquid's level too
-    (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn. **Fresh**
+    (measured: left to its own turn, worse), until that turn. A turn of more than 30° in one carry waits its turn.
+    **Slipped** (Stage 1759, `docs/TDD_1759_SLIPPED.md`): a pixel that takes its own state under a turn, the place it takes a
+    quarter of a pixel or more from that pixel's middle once multiplied by the frames its state has waited and one more, those
+    frames no more than the scenes in a row its body has turned (`carry_slipped`; one that stood showed where it stood; in a
+    row: the screen's frames one after another, a still scene or a pause ending it), is marked (`CARRIED_BEHIND`) and traced by a count
+    and a stride of its own, in no other's (`slipped_stride`), CPU and GPU alike: at once while the frame's slipped pixels
+    before it are fewer than `MOVED_A_FRAME` (4096), past it one in 8 (`COLOUR_STRIDE_MOST`) on its tile's turn, as the moved pixel it was, so a frame traces at most
+    4096 of them and an eighth of the rest; its lag stays about under a quarter of a pixel. **Fresh**
     (Stage 1737): a body that bends the view, of the same form, whose rectangle changed size and whose area is at most 4096
     pixels (`FRESH_MOST_PX`), carried by nothing else (a pour's narrowing stream, a falling drop, a body clipped at the
     screen's edge, a vessel growing as it is lifted), has its pixels traced afresh that frame, their history begun again,
@@ -8224,10 +8231,16 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
-  a leader line to it (a hovered thing's card stays while the pointer is on it): its name, its first reading large, its
-  level the pour's own bar (its layers, bed, marks and notes), what it holds whole beside a green accent (its liquid, its
-  solids, its gas, its mass; inbox request 587, the user: "details by level"); **the pointer on a layer**, in the vessel
-  upright or on the card's bar, tells that layer's own (its volume, temperature, species by mass). **A gas burner**
+  a leader line to it (a hovered thing's card stays while the pointer is on it). (Stage 1773, S3) **A vessel's card is its
+  layers bar alone**, the pour's own bar with its mL (its layers, bed, marks and notes); its **contents title** stands above
+  the vessel (the purity share of all the contents together, then the heaviest thing's everyday name and its formula
+  small: "90 % water H2O". Whole per cent; from 99 a decimal, from 99.99 two, always rounded down near the top; "100 %" only
+  where nothing at all but the air's dissolved gases and water's own ions is in it; "hidden" where the bench hides the
+  contents; none for an empty vessel; a dissolved salt counts as the one salt, not its ions); a **second card**, opened by resting 0.2 s on a slot of the layers' column,
+  holds that layer's title, which layer it is and its compounds, each a link to its compendium page (8 at most, the rest
+  counted); it is in the element tree (a region and a button for each link). The older rows (name, first reading, what it
+  holds, each layer's volume, temperature and species by mass; inbox request 587) are the debug panel's **facts** switch,
+  off as opened. **A non-vessel's card** (a balloon, a burner, a balance, a mark) keeps its own. **A gas burner**
   hovered, or under what is, shows its gas and air as two knobs on a card of their own, **turned by the
   pointer**: pressed within a knob, its share follows the pointer's angle round the knob's centre (inbox request 587:
   "I can't control burners at all"). The details' panel tells it in full behind its booknote and in the debug view.
@@ -8483,6 +8496,10 @@ go. Never refused: where it may not do what is hoped (more than the vessel holds
 right button pins the same chips (its slider at 50 mL, as before); the keys' Shift+Enter is the right button; the element
 tree names each chip `panel:<name>`, so every player reaches what the rule gives.
 
+**What goes with the hand is never its target** (Stage 1782; the user's play, 2026-12-31). What stands on or in the thing in hand, or has a place of it (a rack's
+tubes), at any depth, goes with it, so the hand is never over it: no chips, no pour, no drop and no question between the two, by hover, by either button or by a chip.
+Where it stood, the left button puts down what is in hand, as on any bare place, and the right button says what it goes with.
+
 | Gesture | Command |
 |---|---|
 | carry an item to a free cell of the bench | `place` |
@@ -8505,7 +8522,7 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 | drag a Bunsen's second slider, "air"; click its "with gas" (Stage 523) | `collar`; `collar` `to` null, or to where its valve stands |
 | click a spirit burner's "light" or "cap" (Stage 124) | `light`, `snuff` |
 | carry a spirit burner onto a balance; a vessel onto a spirit burner (Stage 124) | `weigh` (`onto`); `heat` |
-| click a vessel's stir button | `stir` |
+| click a vessel's stir button (on the bench, or, Stage 1783, standing in a bath) | `stir` |
 | with a stoppered or capped vessel in hand, move it quickly up and down; or, with it in hand or chosen, press S (Stage 560) | `shake`, at the hand's own speed and strokes a second, while it lasts; S: a second of a steady one, up to ten (§13 Shaken by hand) |
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
@@ -8875,7 +8892,7 @@ so the sessions' records are unchanged.
   - **The quantities**, in three kinds:
     - **a material** the item holds (a species, not its wall): its mass (`g`), amount (`mol`),
       volume (`ml`, Stage 28: a solid's or a liquid's own, a solute's apparent, a gas's share of the
-      gas), purity (`purity`), and for a solid its particle count (`count`) and size (`size`);
+      gas), purity (`purity`), its share of the solids alone (`solid_share`, Stage 1802: a bench's conditions and goals may ask it; no button of the picker offers it), and for a solid its particle count (`count`) and size (`size`);
     - **the vessel**: its temperature (`celsius`), its pressure (`kpa`, Stage 28: an open one's is
       the room's), its liquid's pH (`ph`, Stage 43: while it holds one; a goal's term can read
       it too), the mass of all it holds (`mass_g`), its liquid (`liquid_ml`), its liquid over what
@@ -9181,6 +9198,17 @@ does not judge the player: it says what is wanted, and whether what is there mee
   a submit with no slot never chooses it. A goal may give `"for_s"`: it is met only once its terms have held that long
   without a break, on the lab's clock (the clock's speed does not change it; the inbox's answer to q1084). A break
   starts its time again. The time since its terms began to hold is saved with the goal, history like the rest.
+- **A goal of the level** (Stage 1783, `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`). A game goal that names no `"slot"` and no `"item"`, and whose
+  terms are substances in `"g"`, reads what every vessel holds together, wherever it is moved (the cabinet's and the trash's not counted):
+  crystals growing in a cup and then on a filter's paper are the same crystals. Its way is measured from what the level held as it opened. A substance
+  read in another measure beside no slot and no item is refused as the bench opens. (A goal with neither, of the person's own quantities, stays the person's.)
+- **A kept goal** (Stage 1802, `docs/TDD_1802_COPPER_STAGES.md`). A game goal may say `"kept": true`: once it has been met it stays met, though what
+  met it is changed or gone after: a stage on the way (copper burnt black, which the next step dissolves). It reads done in the list and on its label, its card
+  tells no "now", and it can't be lost. Without the key a goal is live, as before: met while its terms hold. That it was reached is history, saved with the
+  goal (`reached`) and in no digest; a bench without a kept goal saves no word of it. A state gone back to from before it was met, or the bench begun again,
+  has it not met. A game older than this stage refuses a bench or a save that says `kept`, naming the key, as it does any key it has not learnt.
+- **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
+  iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
   inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
   1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
@@ -9449,6 +9477,9 @@ stand on.
   about a puzzle that cannot be finished): each listed puzzle has a solution in `native/tests/data/puzzle_solutions.json`,
   its walk-through as the lab's commands, played on its own bench as the game opens it, to the puzzle solved; a new puzzle
   comes with its solution.
+  **And none is won by a hair** (Stage 1785, §18 PZ2): a goal that asks for at least so many grams leaves its written solution at
+  least 8 % over, since a hand loses more than a script. The goals left out are named in the test with a reason: where nothing
+  lost is the lesson, or where nothing can be (a lump handed over whole).
   (Stage 1382, the user's look of 2026-12-25: open in full it covered much of the screen) A puzzle's card is folded to a
   small "help" tab (`booknote:help`) as a panel to its booknote: the pointer resting on the tab, or the keys' focus on
   it or on a name in the card, opens it; a click on the tab pins it open or lets it go; the pointer gone from the card,
@@ -10124,8 +10155,8 @@ be edited): a level edited is another challenge (T-COM-1).
   characters, saved, not digested); **goal**, one for each bench goal that judges it where it stands, in the goal's
   name, met as the goal is; and the player's own. Each is shown in the HUD, the same size at every zoom, above its
   vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
-  it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); under an open panel it is not
-  shown. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
+  it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); (Stage 1781, GL1) it is kept clear of the checklist, the help card and an open panel: where its place over its mouth is free of them it stands there, else
+  in its short form (the tab: number and sign) there or beside the cover, never over another vessel's mouth, its leader slanting to it; the pointer on it grows it to its words. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
   then the text. A secret bench shows them: they are what their author wrote. (Stage 1558, the user 2026-12-26) **A label is constant by default:** its words are the bench's own and do not change when the
   contents do, so a puzzle controls exactly what a label says; only a very specific label would update by itself, as an explicit
   opt-in kind, and none is declared that way yet. (Stage 1342) A given label stays on its
@@ -11059,8 +11090,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
-  speed; the air goes into bubbles of a spread of sizes, each ringing as a bubble does. A drop landing rings once in
-  most drops, a bubble of half its size. Every frame from the lab's own state: the receiver and its level now.
+  speed; the air goes into bubbles of a spread of sizes, each ringing as a bubble does; it is heard while a length
+  of it lands, from its front's landing to its end's. (Stage 1796, `docs/TDD_1796_DROPS_IN_STEP.md`; the user,
+  2026-12-31) Every drop the lab lands is heard once, as it is seen to land: a bubble of half its own size, swinging as
+  its own speed, so its sound's energy goes as its fall's; on bare glass, or a film too thin for that bubble, a soft blow
+  on the floor by its momentum. No drop, no sound. Every frame from the lab's own state: the receiver and its level now.
 - **A vessel's column**: the open air over a vessel's liquid (none stoppered) rings with whatever sounds in it, a
   quarter-wave resonator for its length and its mouth, so a vessel filling sings higher as its liquid rises, and a
   fizz in a tall cylinder rings lower than in a beaker.
@@ -11086,7 +11120,7 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
 - **At the clock's speed** (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`; the user, 2026-12-24): a vessel's
-  events (its bubbles, a stream's air, drops, grains on glass) come as often as the clock makes them: at 10x ten times as
+  events (its bubbles, a stream's air, grains on glass; its drops one by one, each the lab's own: Stage 1796) come as often as the clock makes them: at 10x ten times as
   many a second, at 1/10x a tenth, each sounding as it does; its steady sounds (a splash, a boil's burble, a flame's roar,
   a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x: neither denser nor louder;
   in slow motion each event at its own pitch, only rarer (the user's choice, q1104: B, with A's slow motion; Stage
@@ -12376,12 +12410,14 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | PG2 | A page lists the reactions seen with its substance, and no secret (Stage 1488; §13.28; `lab::check_PG2`, `lab/reaction_log.hpp`): the rows a substance's page lists are every row of the reaction log that takes or makes it and may be shown on its page (`lab::shown_as`: a row of a secret bench not yet solved on no page, one hiding its products not on a page of what it makes), each once, the newest first; checked as each page is laid; the self-test lists a row that holds no substance of it, misses one, lists one twice, lists them oldest first, names a row the log has not, lists a secret row, and lists a row hiding its products on its product's page | exact | 1488 |
 | LG1 | A row of the reaction log's tab never changes its height or its top at once (Stage 1488, SM1; §13.29; `lab::check_LG1`, `lab/reaction_log.hpp`): a row's height eases from where it stood to what its words now need (its bench solved: a secret row's one line of words becomes its equation), the rows under it moving with it and the scroll limit with the total; one row's height or top, frame by frame, moves no more than 600 px a second times the frame (10 px at 60 a second); held in the person-paced test of a puzzle solved with the tab open; the self-test fires on a row jumped at once, a jump back, and a height that is not a number | a hundredth | 1488 |
 | BM1 | As the pointer goes one way, no line of the pair it drives goes the other (Stage 1709; §13; `lab::check_BM1`, `lab/bar_monotone.hpp`; the user, 2026-12-28: "full monotonicity guaranteed"): frame by frame, by the drawn lines, the pouring pair's lines go the pointer's way from the press and the target pair's, by conservation, the opposite. **What is claimed:** the target (`bar_target`) is monotone everywhere; the drawn line is monotone everywhere except the 0.25 s after the pointer crosses from one column to the other, counted from the crossing frame, when it glides to the pointer's (`CROSS_EASE_S`, Stage 1678's ease, unchanged) and BM1 does not judge it. The liquid's own motion (a pour, a surface rising) is told apart and not counted; held by the person-paced sweeps `bar target monotone: ...` (1, 0.5 and 0.25 px a frame, both sides, at least 90 % of the frames judged in those without crossings; for those with crossings the share judged is printed), and by a crossing 40 px above the foot followed by a 100 px climb at 2 px a frame, whose lines are the target's from 0.25 s on. **Self-test:** fires on a line turned back, on a target line going up, and passes over the frames of a crossing's glide; holds a steady sweep | 1e-4 px | 1709 |
+| DL1 | Every polygon drawn can be cut into triangles (Stage 1778; §13.1; `lab::check_DL1`, `lab/drawable.hpp`; the user's play, 2026-12-31: "Invalid polygon data, triangulation failed"): each polygon of each list `Ui::draw` gives its host is cut by Godot 4.7's own rule (`core/math/triangulate.cpp`, its float arithmetic, whose rounding is what refuses a sliver), so the host draws all of it. A piece the view's edge cuts off a polygon is drawn from an eighth of a px² a corner up (`cut_is_drawn`; the most the rounding can be off by); under it nothing is given to the host. Read in every frame drawn: in lab_tests a fault fails the case that drew it (`test_main.cpp`), in the game the first of a screen is told in the log with its colour and points. **Self-test:** fires on a polygon that crosses itself, on two points and on a sliver at (1501, 1040) which is cut well at the origin; passes over whole ones, turned either way, with a corner turned in, or flat | exact | 1778 |
 | PT1 | A hidden slot of the periodic table shows nothing of its element (Stage 1411; §13.33; `lab::ptable::check_PT1`, `lab/periodic_table.hpp`): no word drawn in a hidden slot's rectangle, nor its tree's label or value, is its element's symbol, name or standard atomic weight (any element `data/elements.json` has of its number); held on the screen with every element of the file looked at but four, each slot's drawn text and tree words. **Self-test:** fires on a hidden slot told by its name, its symbol drawn and its weight drawn (`periodic table: PT1 holds ... and fires on ...`) | exact | 1411 |
 | RB1 | The compendium's body in a rectangle stays in it (Stage 1649; §13.33; `refbody::check_RB1`, `refbody::check_RB1_names`, `test_reference_body.cpp`): no command it draws (a rectangle, an outline, a line, a disc, a polygon's points, a text at its size and width) and no name it is found at (`compendium:`, `ptable:`, `page:`: the tree's rectangles) is outside the rectangle it was given, in a tall narrow one, a small one and the least that shows; held on the list, a page, the table and an element's page. **Self-test:** fires on a command moved out of the rectangle, a text enlarged past its right edge and a name found elsewhere (`reference body: RB1 fires ...`) | exact | 1649 |
 | PV1 | A page's preview shows exactly the page's head (Stage 1691; §13.28; `check_PV1`, `test_compendium_preview.cpp`): each text it draws is a text the page draws in the same face, none is of the page's body (its calculators, sources, reactions seen, source markers, headings), and each command is within its card. **Self-test:** fires on a body text, a text the page does not draw and a command outside the card (`preview: PV1 fires ...`) | exact | 1691 |
 | HV1 | A hovered name's card, a compound's or (Stage 1714) an element's, shows its own head and never another's (an element's: its name first, no "open the page" line, and a click on the name opened that element's page) (Stage 1699; §13.26; `check_HV1`, `test_name_cards.cpp`): its first text is the species' title; each text in the accent is the title or one of its elements' names; none is a chip, a property's label or the "open the page" line; and a click on the name opened the page of the same species; and nothing the card draws lies outside its rectangle (no text ends past its right edge or lies below it) and its "made of" line breaks only between names, "made of" and the first name on one line (`check_HV1_inside`). **Self-test:** fires on another species' name, a phase chip, a property's label, the open-the-page line, a missing title and a click that opened another page (`name cards: HV1 fires ...`), and on a text past the edge, a text below the card and a "made" alone on its line (`name cards: HV1's second clause fires ...`) | exact | 1699 |
 | PG3 | A preview of a species not yet met draws every text of its names in the unmet look (Stage 1691; §13.28; `check_PG3`, `test_compendium_preview.cpp`): its title, its scientific name and each piece of its formula are grey and plain (`cards::UNMET`), the title is among them and every piece is drawn, and no text is in a met name's accent; swept over every species the compendium can keep, each with a page whose facts are each sourced (PG1). **Self-test:** fires on a title in the accent, and on a title, a scientific name or a formula piece drawn bold or in a met name's ink, a piece missing and a card with no text (`preview: PG3 fires ...`) | exact | 1691 |
 | PZ1 | Every puzzle can be solved (Stage 1439; §13.7; `test_puzzle_solutions.cpp`): each puzzle the game lists has a solution, its walk-through as the lab's commands (`native/tests/data/puzzle_solutions.json`), and played on the bench the game opens for it, a frame after each, it ends with the puzzle solved; a solution cut short leaves it unsolved, and a step the bench refuses fails it | exact | 1439 |
+| PZ2 | No goal of grams is won by a hair (Stage 1785; §13.7; `test_puzzle_solutions.cpp`): at the end of each written solution every goal's "at least" of grams is exceeded by at least 8 %, but for the goals named there with a reason; a goal barely met is told as tight, and a name left out that is no goal of the game fails it | 8 % | 1785 |
 | LW1 | A lump goes into the jar it is meant for (Stage 1540; §13.7; `test_lump_width.cpp`): on every bench a puzzle opens, every lump (a solid of one piece) is narrower than the inside of each measuring cylinder standing on it, so what the picture shows (a lump in the jar, the water risen by its room) is what the physics reads; a sphere of V mL is (6V/pi)^(1/3) wide and a 100 mL cylinder 29 mm outside (ISO 4788) of glass about 2 mm thick is about 25 mm inside. **Self-test:** fires on a 10 mL lead lump (26.7 mm) and an 18.5 mL aluminium lump (32.8 mm) in a 100 mL cylinder, and not on a 5 mL lump or a powder (`puzzles: LW1 fires ...`) | exact | 1540 |
 | CP1 | The calculator's prediction is the bench's own (Stage 1391; §13.32; `lab::predict::check_CP1`, `lab/predict.hpp`): of two substances, each net process that joins them, seen on either side (1 % of its scarcer reactant and a micromole), is on the other by its key (the formulas it takes and forms, terms of at least 5 % of its largest), and their shares of their scarcer reactants are within 5 points, or a tenth of the larger; held over every pair the data's tutorials and puzzles mix (the calculator's hidden tube against a player's beakers poured together; 219 pairs), but those it does not ask (an ion alone; more than a beaker holds), each with why. **Self-test:** fires on a share moved past its tolerance, a process dropped from either side and a product added (`calculator: CP1 fires on ...`) | 5 points, or a tenth | 1391 |
 | CA1 | A calculator's result is its formula's (Stage 1432; §13.34; `lab::calcs::check_CA1`, `lab/calculators.hpp`): every result shown equals its formula evaluated over the inputs and the results shown above it, in its stated unit (within 1e-12 of it), its unit is the formula's dimension (a temperature's point or difference too), every name its formula names is there, and a result is refused only where its formula gives none; held over the given calculators at 400 sets of values and over puzzle 53's. **Self-test:** fires on a result's value moved, a unit of the wrong dimension, one of the right dimension not converted, a name that is not there, a result refused that its formula gives, a result shown over an earlier one moved, and a result missing (`calculators: CA1 holds ...`) | 1e-12, relative | 1432 |

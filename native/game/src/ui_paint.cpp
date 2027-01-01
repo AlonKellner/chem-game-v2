@@ -425,6 +425,9 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 	} else if (v.place == "bench" && v.inverted && v.pours_into >= 0) {
 		text(r.x + r.w + 6, r.y + 16, label, WALL_INK, 14); // upside down over another: beside it, where it is (Stage 27)
 	} else if (v.place == "bench") {
+		if (!strip_title().empty()) { // (Stage 1799) a puzzle's plates stand at the foot and name it: nothing is written under a label
+			return;
+		}
 		const Rect c = foot(v);
 		text(c.x + 2, c.y + c.h - 10, label, WALL_INK, 14);
 	} else if (v.place == "cabinet") {
@@ -508,6 +511,7 @@ auto Ui::Impl::paint_reagent(const Rect &box, uint32_t rgb, bool solid) -> void 
 // scene and reads the wall, ui_compose.cpp's room_now; the screen's own paint goes on from it)
 auto Ui::Impl::paint_under() -> void {
 	list.commands.clear();
+	focus_cards_from = focus_cards_to = 0;
 	list.points.clear();
 	list.text.clear();
 	list.images.clear();
@@ -561,6 +565,7 @@ auto Ui::Impl::paint_under() -> void {
 	// ---- the optical pass goes here: what is in the vessels and the balloons
 	list.above = static_cast<int32_t>(list.commands.size());
 	room_paint = 0;
+	paint_rectangles(); // (Stage 1799) the first of what is over the pass: under the vessels' overlays, tags, labels and cards (under the pass its colours were lit grey)
 }
 
 auto Ui::Impl::paint() -> void {
@@ -747,7 +752,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		}
 		if (faint_last && !pour) { // (the last pair stands while it eases out)
 			faint_paint = true;
+			bar_hides_mL = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(faint_last->item)].id, "volume"); // (Stage 1776: the faint bar writes a bed's and a surface's mL only where the bench tells the volume)
 			paint_bar(*faint_last, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false);
+			bar_hides_mL = false;
 			faint_paint = false;
 		}
 		// (the press that kept it: its pair 62 % to whole, the target's in, over VEIL_EASE_S)
@@ -1364,13 +1371,13 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	if (g->nominal_ml > 0.0) {
 		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), BAR_WRITING);
 	}
-	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
+	for (auto it = bounds.rbegin(); it != bounds.rend() && !bar_hides_mL; ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
 	}
 	BarSaid &told = bar.item == drag ? pour_said : into_said; // (Stage 1231) as painted, for who reads the screen
-	told.held = v.held_ml() * bar.scale;
+	told.held = bar_hides_mL ? 0.0 : v.held_ml() * bar.scale;
 	told.bounds.clear();
-	for (size_t k = 0; k + 1 < bounds.size(); ++k) {
+	for (size_t k = 0; !bar_hides_mL && k + 1 < bounds.size(); ++k) {
 		told.bounds.push_back(bounds[k] * bar.scale);
 	}
 	for (const Note &n : notes) {
@@ -1731,12 +1738,54 @@ auto Ui::Impl::mark_chip(int i) const -> Rect {
 	return Rect{ x - 0.5f * w, y - 0.5f * MARK_CHIP_H, w, MARK_CHIP_H };
 }
 
+// (Stage 1799) the rectangles of the marks: painted FIRST, under the vessels, their tags, the labels and the cards
+auto Ui::Impl::paint_rectangles() -> void {
+	const int was = room_paint;
+	room_paint = 0;
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "mark" || v.place != "bench" || v.label.empty() || !(v.w > 1 || v.h > 1)) {
+			continue;
+		}
+		{ // a dashed outline in its goal's colour, its name a label at its foot
+			uint32_t colour = 0x8a8a8affu;
+			for (const Goal &g : view.goals) {
+				for (const GoalTerm &t : g.terms) {
+					if (t.quantity.what == "on_mark" && t.quantity.measure == v.id) {
+						colour = goal_colour(g);
+					}
+				}
+			}
+			const Rect d = drawn(static_cast<int>(i));
+			float x0 = d.x, y0 = d.y, x1 = d.x + d.w, y1 = d.y + d.h;
+			to_screen(x0, y0);
+			to_screen(x1, y1);
+			const auto dashed = [&](float ax, float ay, float bx, float by) {
+				const float len = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), dx = (bx - ax) / len, dy = (by - ay) / len;
+				for (float s = 0.0f; s < len; s += 16.0f) {
+					const float e = std::min(s + 9.0f, len);
+					line(ax + dx * s, ay + dy * s, ax + dx * e, ay + dy * e, colour, 3.0f);
+				}
+			};
+			dashed(x0, y0, x1, y0);
+			dashed(x1, y0, x1, y1);
+			dashed(x1, y1, x0, y1);
+			dashed(x0, y1, x0, y0);
+			continue;
+		}
+	}
+	room_paint = was;
+}
+
 auto Ui::Impl::paint_marks() -> void {
 	const int was = room_paint;
 	room_paint = 0;
 	for (size_t i = 0; i < view.items.size(); ++i) {
 		const ItemView &v = view.items[i];
 		if (v.kind != "mark" || v.place != "bench" || v.label.empty()) {
+			continue;
+		}
+		if (v.w > 1 || v.h > 1) { // (Stage 1799) a rectangle: painted first (paint_rectangles)
 			continue;
 		}
 		const Rect c = mark_chip(static_cast<int>(i));
@@ -1817,7 +1866,19 @@ auto Ui::Impl::paint_screen_own() -> void {
 	paint_next(); // (Stage 1670) a solved puzzle's way on, over the card's blank tab row where it is pinned open
 	paint_menu();
 	if (tutorial && !menu) {
+		// (Stage 1773, the review) the hover cards stand over a lesson's arrows and frames and under the panels: the guide's commands
+		// are put in before the cards (drawn once, their fades would darken twice); the tables' panel range moves with them
+		const size_t guide_from = list.commands.size();
 		paint_guide();
+		const size_t guide_to = list.commands.size();
+		if (!notebook_open && draft.edit == Draft::None && focus_cards_from < focus_cards_to && focus_cards_to <= guide_from && guide_from < guide_to) { // (a frame round a part of the notebook or of an open editor stays over its panel, as on main)
+			const auto first = list.commands.begin() + static_cast<std::ptrdiff_t>(focus_cards_from);
+			std::rotate(first, list.commands.begin() + static_cast<std::ptrdiff_t>(guide_from), list.commands.begin() + static_cast<std::ptrdiff_t>(guide_to));
+			if (static_cast<size_t>(list.panel_first) >= focus_cards_from) {
+				list.panel_first += static_cast<int32_t>(guide_to - guide_from);
+				list.panel_end += static_cast<int32_t>(guide_to - guide_from);
+			}
+		}
 	}
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all
 	paint_keep(); // and the closing question over that

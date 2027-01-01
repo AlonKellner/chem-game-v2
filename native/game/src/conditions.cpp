@@ -215,6 +215,17 @@ double purity(const ItemView &v, const std::string &species) {
 	return all > 0.0 ? grams(v, species) / all : 0.0;
 }
 
+double solid_share(const ItemView &v, const std::string &species) {
+	double all = 0.0, own = 0.0; // (Stage 1802) the walls not counted
+	for (const SubstanceView &s : v.contents) {
+		if (!s.wall && s.phase == 's') {
+			all += s.g;
+			own += s.species == species ? s.g : 0.0;
+		}
+	}
+	return all > 0.0 ? own / all : 0.0;
+}
+
 std::optional<double> measure(const LabView &view, const Quantity &q) {
 	// (Stage 1550, GAME_SPEC §13.24) the person's four bars. They are the PERSON's, not any item's, so the quantity
 	// names no item and whatever item a goal is judged on is ignored here. Each is 1 whole and 0 gone.
@@ -280,6 +291,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			return std::nullopt;
 		}
 		const bool stands = thing->place == "bench" && thing->col >= 0 && thing->row >= 0 && !thing->in_hand;
+		if (mark->w > 1 || mark->h > 1) { // (Stage 1799) a mark of a rectangle: the thing stands whole inside it
+			return stands && thing->col >= mark->col && thing->row >= mark->row && thing->col + thing->w <= mark->col + mark->w && thing->row + thing->h <= mark->row + mark->h ? 1.0 : 0.0;
+		}
 		return stands && stands_on_square(thing->col, thing->row, thing->w, thing->h, mark->col, mark->row) ? 1.0 : 0.0;
 	}
 	if (q.what == "met") { // a goal (§13.5): 1 while it is met
@@ -300,6 +314,13 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			}
 		}
 		return std::nullopt;
+	}
+	if (q.item.empty() && of_level(table_of(view.table), q)) { // (Stage 1783) (a vessel named: its own table reads it, the view's is not asked)
+		double g = 0.0;
+		for (const ItemView &i : view.items) {
+			g += i.kind == "vessel" && i.place != "cabinet" && i.place != "trash" ? grams(i, q.what) : 0.0;
+		}
+		return g;
 	}
 	const ItemView *v = item_of(view, q.item);
 	if (v == nullptr) {
@@ -527,6 +548,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	}
 	if (q.measure == "purity") {
 		return 100.0 * purity(*v, q.what);
+	}
+	if (q.measure == "solid_share") { // (Stage 1802)
+		return 100.0 * solid_share(*v, q.what);
 	}
 	return q.measure == "count" ? count : q.measure == "size" ? size : q.measure == "mol" ? mol : q.measure == "ml" ? ml : g;
 }
@@ -796,7 +820,7 @@ std::string unit(const Quantity &q) {
 	if (fixed(q.what)) {
 		return "mL";
 	}
-	return q.measure == "count" ? "" : q.measure == "size" ? "um" : q.measure == "purity" ? "%" : q.measure == "mol" ? "mol" : q.measure == "ml" || q.measure == "rests_ml" ? "mL" : "g";
+	return q.measure == "count" ? "" : q.measure == "size" ? "um" : q.measure == "purity" || q.measure == "solid_share" ? "%" : q.measure == "mol" ? "mol" : q.measure == "ml" || q.measure == "rests_ml" ? "mL" : "g";
 }
 
 std::string label(const LabView &view, const Quantity &q) {
@@ -916,7 +940,7 @@ std::string label(const LabView &view, const Quantity &q) {
 	} else if (q.what == "met") {
 		what = "met";
 	} else {
-		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : q.measure == "sink_g" ? " in its sink" : q.measure == "drain_g" ? " down its drain" : ""); // (Stage 1682)
+		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "solid_share" ? " of the solids" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : q.measure == "sink_g" ? " in its sink" : q.measure == "drain_g" ? " down its drain" : ""); // (Stage 1682)
 	}
 	const std::string u = unit(q);
 	return q.item + ": " + what + (u.empty() ? "" : " (" + u + ")");
@@ -936,7 +960,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap") { // (Stage 1033) a tap in %, as its panel
 		return fmt("%.1f ", value) + unit(q);
 	}
-	if (q.measure == "purity") {
+	if (q.measure == "purity" || q.measure == "solid_share") {
 		return fmt("%.3f %%", value);
 	}
 	if (q.what == "mass_g") {
@@ -1065,6 +1089,14 @@ std::vector<std::string> goal_quantities(const chem::SpeciesTable &table) {
 	return out;
 }
 
+bool of_level(const chem::SpeciesTable &table, const Quantity &q) {
+	return q.item.empty() && q.measure == "g" && table.has(table.find(q.what));
+}
+
+bool of_level(const chem::SpeciesTable &table, const Goal &g) {
+	return g.item.empty() && g.slot <= 0 && !g.terms.empty() && std::all_of(g.terms.begin(), g.terms.end(), [&table](const GoalTerm &t) { return of_level(table, t.quantity); });
+}
+
 bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why) {
 	if (q.what == "flame_umol" && q.measure != "g") {
 		// (Stage 90) one element of a flame's load, by its symbol
@@ -1121,8 +1153,8 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "no quantity or species \"" + q.what + "\"";
 		return false;
 	}
-	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g") {
-		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"rests_ml\", or at a water tap \"sink_g\" or \"drain_g\"";
+	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "solid_share" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g") {
+		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"solid_share\", \"rests_ml\", or at a water tap \"sink_g\" or \"drain_g\"";
 		return false;
 	}
 	return true;

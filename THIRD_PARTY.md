@@ -5,7 +5,7 @@ Chem Game's own code is under the MIT licence ([LICENSE](LICENSE)). Its data is 
 
 | What | Where | Copyright | Licence | In a packaged game |
 |---|---|---|---|---|
-| Godot Engine 4.7 | the engine the game runs in | 2014-present Godot Engine contributors; 2007-2014 Juan Linietsky, Ariel Manzur | MIT, below | yes |
+| Godot Engine 4.7 | the engine the game runs in; the rule by which it cuts a polygon, in `native/game/src/drawable.cpp` (after its `core/math/triangulate.cpp`) | 2014-present Godot Engine contributors; 2007-2014 Juan Linietsky, Ariel Manzur | MIT, below | yes |
 | what Godot itself takes from others | inside Godot | each its own | listed in Godot's `COPYRIGHT.txt`, packed beside the game as `GODOT_COPYRIGHT.txt` | yes |
 | godot-cpp | `native/extern/godot-cpp` | 2017-present Godot Engine contributors | MIT, below | yes |
 | JSON for Modern C++ 3.11.3 | `native/extern/nlohmann` | 2013-2023 Niels Lohmann | MIT, below | yes |

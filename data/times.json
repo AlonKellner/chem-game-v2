@@ -49,7 +49,7 @@
 		},
 		"boiling": {
 			"screen_s": 293.5,
-			"reading_s": 161.5,
+			"reading_s": 161.0,
 			"minutes": 8
 		},
 		"boiling_point": {
@@ -74,7 +74,7 @@
 		},
 		"capillary": {
 			"screen_s": 10.1,
-			"reading_s": 124.5,
+			"reading_s": 123.5,
 			"minutes": 2
 		},
 		"carbonate": {
@@ -109,12 +109,12 @@
 		},
 		"copper_cycle": {
 			"screen_s": 155.0,
-			"reading_s": 334.0,
+			"reading_s": 333.5,
 			"minutes": 8
 		},
 		"copper_ore": {
-			"screen_s": 383.8,
-			"reading_s": 432.5,
+			"screen_s": 385.8,
+			"reading_s": 432.0,
 			"minutes": 14
 		},
 		"crystal_violet": {
@@ -123,8 +123,8 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 257.9,
-			"reading_s": 912.5,
+			"screen_s": 260.0,
+			"reading_s": 914.5,
 			"minutes": 20
 		},
 		"density_column": {
@@ -134,7 +134,7 @@
 		},
 		"dilution": {
 			"screen_s": 43.9,
-			"reading_s": 127.5,
+			"reading_s": 129.0,
 			"minutes": 3
 		},
 		"divider": {
@@ -309,7 +309,7 @@
 		},
 		"neutralisation": {
 			"screen_s": 59.1,
-			"reading_s": 175.0,
+			"reading_s": 176.5,
 			"minutes": 4
 		},
 		"oil_and_water": {
@@ -334,7 +334,7 @@
 		},
 		"precipitate": {
 			"screen_s": 80.8,
-			"reading_s": 202.5,
+			"reading_s": 202.0,
 			"minutes": 5
 		},
 		"prepare": {
@@ -354,7 +354,7 @@
 		},
 		"rate": {
 			"screen_s": 87.0,
-			"reading_s": 181.0,
+			"reading_s": 180.5,
 			"minutes": 4
 		},
 		"rates": {
@@ -384,12 +384,12 @@
 		},
 		"seed": {
 			"screen_s": 56.1,
-			"reading_s": 183.5,
+			"reading_s": 186.0,
 			"minutes": 4
 		},
 		"separate": {
 			"screen_s": 117.3,
-			"reading_s": 242.5,
+			"reading_s": 243.0,
 			"minutes": 6
 		},
 		"separating_funnel": {
@@ -424,7 +424,7 @@
 		},
 		"solution_heat": {
 			"screen_s": 112.3,
-			"reading_s": 261.0,
+			"reading_s": 264.0,
 			"minutes": 6
 		},
 		"specific_heat": {
@@ -509,7 +509,7 @@
 		},
 		"vacuum": {
 			"screen_s": 125.7,
-			"reading_s": 223.0,
+			"reading_s": 222.5,
 			"minutes": 6
 		},
 		"vapour": {
@@ -524,7 +524,7 @@
 		},
 		"yield": {
 			"screen_s": 191.8,
-			"reading_s": 396.5,
+			"reading_s": 396.0,
 			"minutes": 10
 		}
 	}

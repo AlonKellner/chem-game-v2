@@ -7,6 +7,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <memory>
@@ -378,4 +379,140 @@ TEST_CASE("drops: what stood out over a lip toward its next drop is drawn back b
 	CHECK(std::fabs(item(ui->lab(), "beaker").condensed_ml - in_beaker) < 1.0e-4);
 	CHECK(std::fabs(item(ui->lab(), "acid").condensed_ml - in_acid) < 1.0e-4);
 	CHECK_FALSE(ui->lab().failed());
+}
+
+namespace {
+// what leaves a tip still: a stream or drops it says it gives, or a length aloft that is leaving
+bool leaves_still(const lab::ItemView &v) {
+	bool open = v.drains_ml_s > 0.0 || v.drips_ml_s > 0.0;
+	for (const lab::ItemView::Aloft &a : v.aloft) {
+		open = open || a.open;
+	}
+	return open;
+}
+} // namespace
+
+TEST_CASE("drops: a tip run empty has no stream: nothing leaves a drained pipette or burette, nothing hangs aloft of it, and nothing is heard (Stage 1794)") {
+	struct Row {
+		const char *bench, *tip;
+		std::vector<std::string> steps;
+		double seconds;
+	};
+	const Row rows[] = {
+		{ "data/puzzles/hold_salt.json", "pipette", { R"({"do": "fill", "item": "pipette", "from": "cup_1"})", R"({"do": "attach", "item": "pipette", "to": "cup_2"})" }, 10.0 },
+		{ "data/benches/titration.json", "burette", { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})", R"({"do": "pour", "from": "base", "to": "burette", "ml": 5})", R"({"do": "attach", "item": "burette", "to": "flask"})", R"({"do": "cap", "item": "burette", "to": 1})" }, 60.0 },
+	};
+	for (const Row &r : rows) {
+		CAPTURE(r.tip);
+		auto ui = open(r.bench);
+		for (const std::string &s : r.steps) {
+			must(*ui, s);
+		}
+		bool ran = false;
+		float loudest = 0.0f, last = 0.0f; // (of what the game plays, all along and in its last second)
+		std::vector<float> out(1600);
+		for (int i = 0; i < static_cast<int>(r.seconds * 60.0); ++i) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, 48000);
+			for (const float f : out) {
+				loudest = std::max(loudest, std::fabs(f));
+				last = i >= static_cast<int>((r.seconds - 1.0) * 60.0) ? std::max(last, std::fabs(f)) : 0.0f;
+			}
+			ran = ran || leaves_still(item(ui->lab(), r.tip));
+		}
+		const lab::ItemView v = item(ui->lab(), r.tip);
+		CHECK(ran); // (it ran, while it had something in it)
+		MESSAGE(r.tip << ": " << v.condensed_ml << " mL left, drains " << v.drains_ml_s << " mL/s, drips " << v.drips_ml_s << " mL/s, " << v.aloft.size() << " aloft");
+		CHECK_FALSE(leaves_still(v));
+		CHECK(v.aloft.empty());
+		CHECK(loudest > 0.0f);
+		CHECK(last == 0.0f);
+	}
+}
+
+TEST_CASE("drops: at a person's pace each drop is heard once, as it is seen to land, and nothing is heard between: a pipette over a beaker, a burette, a lip (the user, 2026-12-31; Stage 1796)") {
+	struct Row {
+		const char *what, *bench, *from;
+		std::vector<std::string> steps;
+		double seconds;
+	};
+	const Row rows[] = {
+		{ "a pipette", "data/puzzles/hold_salt.json", "pipette", { R"({"do": "fill", "item": "pipette", "from": "cup_1"})", R"({"do": "attach", "item": "pipette", "to": "cup_2"})" }, 12.0 },
+		{ "a burette", "data/benches/titration.json", "burette", { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})", R"({"do": "pour", "from": "base", "to": "burette", "ml": 40})", R"({"do": "attach", "item": "burette", "to": "flask"})", R"({"do": "cap", "item": "burette", "to": 0.02})" }, 15.0 },
+		{ "a lip", "data/benches/demo.json", "acid", { R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 30})", R"({"do": "hold", "item": "acid", "over": "beaker"})" }, 12.0 },
+	};
+	for (const Row &r : rows) {
+		CAPTURE(r.what);
+		auto ui = open(r.bench);
+		for (const std::string &s : r.steps) {
+			must(*ui, s);
+		}
+		if (std::string(r.from) == "acid") { // (turned until its lip lets go, as Stage 174's case)
+			for (double rate = 0.6; rate < 1.0; rate += 0.001) {
+				must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate) + "}");
+				ui->frame(1.0 / 60.0);
+				const lab::ItemView v = item(ui->lab(), "acid");
+				if (v.drips_ml_s > 0.0 || v.pours_ml_s > 0.0) {
+					break;
+				}
+			}
+		}
+		// each frame: what is heard in it, and the drops the lab has in the air, each with when it lands on the clock
+		std::vector<float> out(1600);
+		std::vector<double> loud;
+		std::vector<int64_t> lands; // (each drop once)
+		std::vector<int> seen; // the frame each is down in
+		int streamed = -1; // the last frame with a stream in the air
+		const int frames = static_cast<int>(r.seconds * 60.0);
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, 48000);
+			double sum = 0.0;
+			for (const float f : out) {
+				sum += static_cast<double>(f) * f;
+			}
+			loud.push_back(std::sqrt(sum / static_cast<double>(out.size())));
+			const int64_t now = ui->lab().view().ticks;
+			for (const lab::ItemView::Aloft &a : item(ui->lab(), r.from).aloft) {
+				streamed = a.drop ? streamed : k;
+				const int64_t at = now + std::llround((a.falls_s - a.began_s) * 6.0e7);
+				if (a.drop && std::none_of(lands.begin(), lands.end(), [&](int64_t l) { return std::llabs(l - at) < 1000; })) {
+					lands.push_back(at);
+				}
+			}
+			while (seen.size() < lands.size() && lands[seen.size()] <= now) {
+				seen.push_back(k);
+			}
+		}
+		// what is heard anew: louder by half than the frame before, and a tenth of the loudest (the room's echo of a drop is some
+		// 2 % of it; one that lands late in a frame grows into the next)
+		const double least = 0.1 * *std::max_element(loud.begin(), loud.end());
+		std::vector<int> heard;
+		for (int k = 1; k < frames; ++k) {
+			if (loud[static_cast<size_t>(k)] > 1.5 * loud[static_cast<size_t>(k) - 1] && loud[static_cast<size_t>(k)] > least && (heard.empty() || k - heard.back() > 2)) {
+				heard.push_back(k);
+			}
+		}
+		// (after a stream its splash and the room must die first)
+		const int from = streamed < 0 ? 1 : streamed + 60;
+		std::erase_if(heard, [&](int k) { return k < from; });
+		std::erase_if(seen, [&](int k) { return k < from; });
+		if (!heard.empty() && !seen.empty() && heard.back() < seen.back() && seen.back() >= frames - 2) {
+			seen.pop_back(); // (the last lands as the test ends)
+		}
+		MESSAGE(std::string(r.what) << ": " << seen.size() << " drops seen to land, " << heard.size() << " heard, from frame " << from);
+		int late = 0, early = 0;
+		for (size_t i = 0; i < std::min(heard.size(), seen.size()); ++i) {
+			late = std::max(late, heard[i] - seen[i]);
+			early = std::max(early, seen[i] - heard[i]);
+		}
+		MESSAGE(std::string(r.what) << ": out of the speakers at most " << late << " frames late, " << early << " early");
+		CHECK(seen.size() >= 2);
+		CHECK(heard.size() == seen.size());
+		for (size_t i = 0; i < std::min(heard.size(), seen.size()); ++i) {
+			CAPTURE(i);
+			CHECK(std::abs(heard[i] - seen[i]) <= 1);
+		}
+		CHECK_FALSE(ui->lab().failed());
+	}
 }

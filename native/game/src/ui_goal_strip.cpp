@@ -38,7 +38,13 @@ constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW
 } // namespace
 
 auto Ui::Impl::goal_plain(const Goal &g) const -> bool {
-	return g.shown == "box" || (g.item.empty() && g.slot <= 0) || (view.secret && !g.item.empty() && goal_counted(g, g.item));
+	const bool level = goal_of_level(g); // (Stage 1783: it has a way, as a vessel's)
+	return g.shown == "box" || (g.item.empty() && g.slot <= 0 && !level) || (view.secret && (level || !g.item.empty()) && goal_counted(g, g.item));
+}
+
+// (Stage 1783, GAME_SPEC §13.5 "A goal of the level") a goal of what every vessel holds together
+auto Ui::Impl::goal_of_level(const Goal &g) const -> bool {
+	return of_level(table_of(view.table), g);
 }
 
 // the goals it shows: the bench's game goals handed in to a slot (no item: a vessel's own goal is on its label), in order
@@ -54,12 +60,22 @@ auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 
 // where the stack begins: the room's top-left corner, right of a left panel that is open
 // (Stage 1574) its top: 76, or under the shadow lab's switch while a pair stands (it covered "both": Playtest's find)
+// (Stage 1790) the open puzzle's number and title stand above the checklist: its row begins TITLE_H lower
+constexpr float TITLE_H = 28.0f;
+auto Ui::Impl::strip_title() const -> std::string {
+	if (!lab || shown_k < 0 || shown_k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(shown_k)].puzzle) {
+		return {};
+	}
+	return catalogue[static_cast<size_t>(shown_k)].title; // ("12. Title": the place in the sequence, Stage 1648)
+}
+
 auto Ui::Impl::goal_strip_y() const -> float {
+	const float title = strip_title().empty() ? 0.0f : TITLE_H;
 	if (lab && lab.held->ideal() != nullptr) {
 		const Rect s = shadow_rect(0);
-		return std::max(76.0f, s.y + s.h + 8.0f);
+		return std::max(76.0f + title, s.y + s.h + 8.0f);
 	}
-	return 76.0f;
+	return 76.0f + title;
 }
 
 auto Ui::Impl::goal_strip_x() const -> float {
@@ -188,9 +204,10 @@ auto Ui::Impl::held_in_slot(int slot) const -> std::string {
 // a goal's way as the strip shows it, 0 to 1: its progress (the lab's); its terms met of all, counted; a box's, 0 or 1
 auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 	const std::string held = goal_held(g);
+	const bool there = !held.empty() || goal_of_level(g);
 	met_terms = 0;
 	for (const GoalTerm &t : g.terms) {
-		const std::optional<double> now = held.empty() ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
+		const std::optional<double> now = !there ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 		met_terms += now && meets(t.comparison, *now, std::nullopt) ? 1 : 0;
 	}
 	if (g.met) {
@@ -451,9 +468,7 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 	const float sz = k.text_size;
 	const uint32_t open_colour = mix(LOOK_BLUE, LOOK_GREEN, k.met);
 	const uint32_t c = mix(open_colour, LOOK_RED, k.lost);
-	if (k.arrow) {
-		polygon({ r.cx() - 8.0f, r.y + r.h, r.cx() + 8.0f, r.y + r.h, r.cx(), r.y + r.h + 8.0f }, faded(c, a));
-	}
+	// (Stage 1790: no pointer under the bench label's tab: its leader's arrow runs up to the vessel's foot)
 	rect_fill(r, faded(0xffffffffu, a));
 	// the lower edge: its track, and what has been done
 	const Rect track{ r.x + k.tab + 1.0f, r.y + r.h - 5.0f, r.w - k.tab - 2.0f, 4.0f };
@@ -496,14 +511,14 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 	if (k.number > 0) { // (none in author mode, where the strip has no rows)
 		text(r.x + 24.0f, mid_y + sz * 0.33f, "#" + std::to_string(k.number), faded(0xffffffffu, a), sz - 1.0f);
 	}
-	text(r.x + k.tab + 8.0f, mid_y + sz * 0.33f, k.words, faded(LOOK_INK, a), sz);
+	text(r.x + k.tab + 8.0f, mid_y + sz * 0.33f, k.words, faded(LOOK_INK, a * k.words_alpha), sz);
 	// its tail: the share, or the word that replaces it
 	const auto tail = [&](const std::string &s, float share) {
 		if (share > 0.0f) {
-			text(r.x + r.w - 8.0f - static_cast<float>(typeset::width(s, sz - 1.0f)), mid_y + sz * 0.33f, s, faded(c, a * share), sz - 1.0f);
+			text(r.x + r.w - 8.0f - static_cast<float>(typeset::width(s, sz - 1.0f)), mid_y + sz * 0.33f, s, faded(c, a * share * k.words_alpha), sz - 1.0f);
 		}
 	};
-	tail("done", k.met);
+	tail(k.keeping ? "so far" : "done", k.met);
 	tail("lost", k.lost * (1.0f - k.met));
 	if (k.share > 0.0f) {
 		tail(std::to_string(std::min(99, static_cast<int>(std::floor(k.fill * 100.0f)))) + " %", k.share * (1.0f - k.met) * (1.0f - k.lost));
@@ -513,6 +528,22 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 // (Stage 1772) how far a goal's row and label are lit by the pointer on either: the eased hover share
 auto Ui::Impl::goal_lit(const std::string &id) const -> float {
 	return (id == goal_hover_id ? goal_hover_a : 0.0f) > (id == goal_hover_prev ? goal_hover_prev_a : 0.0f) ? goal_hover_a : (id == goal_hover_prev ? goal_hover_prev_a : 0.0f);
+}
+
+auto Ui::Impl::goal_keeping(const Goal &g) const -> bool {
+	if (!g.met || g.lost || g.terms.empty()) {
+		return false;
+	}
+	for (const GoalTerm &t : g.terms) {
+		bool bar = false;
+		for (int j = 0; j < 4; ++j) {
+			bar = bar || t.quantity.what == GEAR[j].word;
+		}
+		if (!bar) {
+			return false;
+		}
+	}
+	return std::any_of(view.goals.begin(), view.goals.end(), [&](const Goal &o) { return o.id != g.id && !o.met; });
 }
 
 auto Ui::Impl::goal_has_row(const Goal &g) const -> bool {
@@ -536,6 +567,7 @@ auto Ui::Impl::goal_look_of(const Goal &g, const Rect &r, float alpha, float tex
 	k.words = goal_words(g);
 	k.lit = goal_lit(g.id);
 	k.lost = lost_eased(g);
+	k.keeping = goal_keeping(g);
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t i = 0; i < goal_chips.size() && i < goals.size(); ++i) {
 		if (goals[i]->id == g.id) {
@@ -550,6 +582,13 @@ auto Ui::Impl::goal_look_of(const Goal &g, const Rect &r, float alpha, float tex
 	return k;
 }
 
+// (Stage 1799) a goal's colour, as its look paints it: open blue, green as it is met, red as it is lost (a mark's rectangle wears it)
+auto Ui::Impl::goal_colour(const Goal &g) const -> uint32_t {
+	const GoalLook k = goal_look_of(g, Rect{}, 1.0f, 13.0f, 40.0f);
+	const float met = goal_has_row(g) ? k.met : g.met ? 1.0f : 0.0f;
+	return mix(mix(LOOK_BLUE, LOOK_GREEN, met), LOOK_RED, k.lost);
+}
+
 auto Ui::Impl::paint_goal_strip() -> void {
 	// (Stage 1644) why a goal is lost, FIRST and on its own guards: with no chip standing -- puzzle 2a, whose goals are
 	// all on their vessels' labels -- the strip has nothing to paint and the reason still belongs at its corner
@@ -559,6 +598,10 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	}
 	const std::vector<const Goal *> goals = strip_goals();
 	const float a = goal_strip_alpha;
+	if (const std::string title = strip_title(); !title.empty()) { // (Stage 1790)
+		bold(goal_strip_shown_x + 4.0f, goal_strip_shown_y - 10.0f, title, faded(LOOK_INK, a), 17); // (the checklist's own dark ink: white was unreadable on the grey room)
+	}
+	int side = 0; // (Stage 1799) the plates under the bars' panel
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		const Goal &g = *goals[k];
 		const GoalChip &c = goal_chips[k];
@@ -574,11 +617,50 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		look.met = c.met;
 		look.share = c.share;
 		look.lost = lost_eased(g);
+		look.keeping = goal_keeping(g);
 		look.lit = goal_lit(g.id);
 		if (!goal_plain(g) && goal_counted(g, goal_held(g)) && !g.terms.empty()) {
 			look.terms = g.terms.size();
 		}
 		paint_goal_look(look);
+		// (Stage 1799) a goal of the person points at what it is about: the gear's icons it asks worn, or the four bars; a thin line in its colour
+		if (g.item.empty() && g.slot <= 0) {
+			float tx0 = 0.0f, ty0 = 0.0f, tx1 = 0.0f, ty1 = 0.0f;
+			bool any = false;
+			const auto take = [&](const Rect &t) {
+				tx0 = any ? std::min(tx0, t.x) : t.x;
+				ty0 = any ? std::min(ty0, t.y) : t.y;
+				tx1 = any ? std::max(tx1, t.x + t.w) : t.x + t.w;
+				ty1 = any ? std::max(ty1, t.y + t.h) : t.y + t.h;
+				any = true;
+			};
+			for (const GoalTerm &t : g.terms) {
+				for (int j = 0; j < 4; ++j) {
+					if (t.quantity.what == "worn" && t.quantity.measure == GEAR[j].piece) {
+						take(gear_rect(j));
+					}
+					if (t.quantity.what == GEAR[j].word) {
+						take(person_bar(j));
+					}
+				}
+			}
+			if (any) { // a plate under the panel, its arrow up, as every goal's label: side by side, #1 at the gear, #5 at the bars
+				float base = gear_rect(0).x, under = 0.0f;
+				for (int j = 0; j < 4; ++j) {
+					base = std::min(base, gear_rect(j).x);
+					under = std::max(under, person_bar(j).y + person_bar(j).h);
+				}
+				GoalLook l = look;
+				l.r = Rect{ base + 6.0f + static_cast<float>(side) * 272.0f, under + 13.0f, 262.0f, r.h };
+				l.arrow = true;
+				paint_goal_look(l);
+				const uint32_t col = faded(goal_colour(g), a);
+				line(l.r.x + l.r.w / 2.0f, l.r.y, l.r.x + l.r.w / 2.0f, under + 2.0f, col, 1.5f);
+				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f - 4.0f, under + 8.0f, col, 1.5f);
+				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f + 4.0f, under + 8.0f, col, 1.5f);
+				++side;
+			}
+		}
 	}
 	// (Stage 1722) the hover card: the goal's whole name (and its label where the row cut it), its state, beside its row;
 	// the one a pointer has left is still fading out as the next comes in
@@ -621,7 +703,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 						limit += " and " + shown(t.quantity, c.b);
 					}
 					std::string now; // (the review) none where the bench hides live values (`card_values: false`)
-					if (const std::optional<double> v = held.empty() || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
+					if (const std::optional<double> v = (held.empty() && !goal_of_level(g)) || !view.limits.card_values || (g.kept && g.met) /* (Stage 1802: done; what is there now no longer tells) */ ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
 						now = "now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
 					}
 					std::vector<std::string> own = wrapped(term_plain(t) + ": " + limit, 44);
@@ -666,6 +748,15 @@ auto Ui::Impl::goal_lost_words() const -> std::string {
 	return std::string();
 }
 
+auto Ui::Impl::goal_open_words() const -> std::string { // (Stage 1799) the reason a goal stands open, while the lost one's is none
+	for (const Goal &g : view.goals) {
+		if (g.game && !g.lost && !g.met && !g.open_says.empty()) {
+			return g.open_says;
+		}
+	}
+	return std::string();
+}
+
 auto Ui::Impl::goal_lost_line() const -> std::string {
 	if (!lost_shown()) { // (what the lab was last told the hand holds: tell_hand's own reckoning, not the cursor's)
 		return std::string();
@@ -674,7 +765,10 @@ auto Ui::Impl::goal_lost_line() const -> std::string {
 	// goal is drawn on its label, so its strip is empty. The reason still belongs at the strip's corner, which is the
 	// place the game keeps for goal news whether or not a chip is standing there (measured: without this the words
 	// never reach the screen in the one puzzle they were asked for).
-	return goal_lost_words(); // (found in review: the same loop stood twice, and goal_lost_words was called by nothing)
+	if (const std::string lost = goal_lost_words(); !lost.empty()) {
+		return lost;
+	}
+	return goal_open_words(); // (Stage 1799: none lost: why one stands open) (found in review: the same loop stood twice, and goal_lost_words was called by nothing)
 }
 
 void Ui::Impl::goal_lost_draw() {
@@ -697,7 +791,7 @@ void Ui::Impl::goal_lost_draw() {
 	// is an inset box. The words stay Text commands drawn inside its rect, which is what the person-paced test reads
 	floating_card(r, a);
 	for (std::size_t k = 0; k < lines.size(); ++k) {
-		text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(k) * 17.0f, lines[k], faded(INK, a), 13);
+		text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(k) * 17.0f, lines[k], faded(goal_lost_words().empty() ? mix(INK, LOOK_BLUE, 0.6f) : INK, a), 13); // (Stage 1799) an open reason in the open colour
 	}
 }
 

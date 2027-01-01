@@ -105,6 +105,19 @@ double settled_through(const OpticsScene &scene, int x, int y, double nm, int po
 
 } // namespace
 
+TEST_CASE("measured: fused silica bends light as Malitson measured it: 1.4584 at the sodium line, and conducts and holds heat as listed (Stage 1795)") {
+	const chem::SpeciesId silica = chem::builtin_species().find("fused_silica");
+	// Malitson 1965's indices at 20 C, computed of his equation, at the F, D and C lines: 1.46313, 1.45840, 1.45637
+	CHECK(index_at(silica, 486.1) == doctest::Approx(1.46313).epsilon(3e-5));
+	CHECK(index_at(silica, 589.3) == doctest::Approx(1.45840).epsilon(3e-5));
+	CHECK(index_at(silica, 656.3) == doctest::Approx(1.45637).epsilon(3e-5));
+	CHECK(chem::optics::index_density(silica) == 2.203);
+	// its walls' (Wikipedia, Fused quartz): 1.3 W/(m K), 45.3 J/(mol K); as its shock's row has them
+	const chem::SpeciesDef &d = chem::builtin_species().species(silica);
+	CHECK(d.conductivity == 1.3);
+	CHECK(d.cp == doctest::Approx(45.3));
+}
+
 TEST_CASE("refraction: the indices of water and of laboratory glass, as measured (Stage 11)") {
 	// water at 20 °C: Daimon and Masumura's formula at the sodium D line, 1.333349; the handbook's 1.3330 is 3.5e-4 below
 	// it (Stage 128: the check had been to the handbook's, held by its absolute margin)

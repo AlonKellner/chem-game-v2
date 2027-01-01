@@ -193,12 +193,12 @@ std::unique_ptr<lab::Ui> copper_round_solved() {
 	return ui;
 }
 
-// a bench with a goal handed in to a slot (its chip on the strip), solved by progress: the strip's place shows
-std::unique_ptr<lab::Ui> slotted() {
+// a bench with goals on the strip (the last puzzle; one handed in to a slot: "copper_from_blue", Stage 1802), solved by progress: the strip's place shows
+std::unique_ptr<lab::Ui> slotted(const std::string &id = "copper_round") {
 	std::unique_ptr<lab::Ui> ui = screen(true);
 	std::string why;
-	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": ["copper_round"]})", why));
-	REQUIRE_MESSAGE(ui->choose("copper_round", why), why);
+	REQUIRE(ui->set_progress(R"({"format": "chem-progress/1", "done": [")" + id + "\"]}", why));
+	REQUIRE_MESSAGE(ui->choose(id, why), why);
 	frames(*ui, 60);
 	return ui;
 }
@@ -327,7 +327,7 @@ TEST_CASE("puzzle next: NX1, on a bench with a goal chip, the button stands clea
 		const std::vector<lab::a11y::Element> tree = ui->elements();
 		const std::optional<lab::a11y::Element> b = element(*ui, "puzzle:next_solved");
 		REQUIRE(b);
-		REQUIRE(chips_in(tree) == 1); // the chip is there to be cleared
+		REQUIRE(chips_in(tree) == 3); // the chips are there to be cleared
 		CHECK_MESSAGE(nx1(*b, tree).empty(), nx1(*b, tree));
 		for (const lab::a11y::Element &e : tree) {
 			if (e.name.rfind("goals:", 0) == 0) {
@@ -438,7 +438,7 @@ TEST_CASE("puzzle next: the card pinned open does not hide the button; the hand 
 	}
 	CHECK(last == 255.0f); // Storage lies nowhere near the button: it stands
 	// a goal's chip pressed pins Storage; the solved puzzle still shows its way on
-	std::unique_ptr<lab::Ui> pinned = slotted();
+	std::unique_ptr<lab::Ui> pinned = slotted("copper_from_blue");
 	std::string chip;
 	for (const lab::a11y::Element &e : pinned->elements()) {
 		chip = e.name.rfind("goals:", 0) == 0 ? e.name : chip;
@@ -452,7 +452,7 @@ TEST_CASE("puzzle next: the card pinned open does not hide the button; the hand 
 	}
 	CHECK(open);
 	CHECK(there(*pinned, "puzzle:next_solved"));
-	CHECK(drawn_share(*pinned, "back to the puzzles") == 255.0f);
+	CHECK(drawn_share(*pinned, "next puzzle") == 255.0f);
 }
 
 // the button's share after each frame, from the hand's move to the end
@@ -846,7 +846,25 @@ TEST_CASE("puzzle next: a marquee held down and dragged across its place on a zo
 			lowest = std::max(lowest, o.y + o.h);
 			leftmost = std::min(leftmost, o.x);
 		}
-		const float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
+		// (Stage 1790) the start is a truly empty place: 12 px under the lowest vessel or label (its foot labels stand there), else 12 px left of the leftmost
+		float low_all = lowest, left_all = leftmost;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("label:", 0) == 0 && e.w > 0.0f) {
+				low_all = std::max(low_all, e.y + e.h);
+				left_all = std::min(left_all, e.x);
+			}
+		}
+		float sx = std::max(30.0f, leftmost - 30.0f), sy = std::min(1040.0f, lowest + 30.0f);
+		if (low_all + 12.0f <= 1040.0f) {
+			sy = low_all + 12.0f;
+		} else {
+			sx = std::max(30.0f, left_all - 12.0f);
+		}
+		for (const lab::a11y::Element &e : ui->elements()) { // nothing drawn at the start
+			if ((e.name.rfind("label:", 0) == 0 || e.name.rfind("item:", 0) == 0) && e.w > 0.0f) {
+				REQUIRE_MESSAGE(!(sx >= e.x && sx <= e.x + e.w && sy >= e.y && sy <= e.y + e.h), "something lies at the marquee's start: " << e.name);
+			}
+		}
 		if (k == 1) {
 			std::string dump;
 			for (const Box &o : flat) {

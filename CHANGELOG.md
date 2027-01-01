@@ -277,6 +277,159 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1802.0 (2027-01-01, Stage 1802; a goal at each stage of "Copper, there and back")
+
+- `docs/TDD_1802_COPPER_STAGES.md`. "Copper, there and back" asks for 1 g of copper oxide, then 1 g of blue flakes, then 1 g of clean red
+  copper, all of one dish of dust. A goal may be `kept`: once met it stays done, though its copper goes on to the next stage.
+
+## 0.1801.1 (2027-01-01, Stage 1799; carry safely's goals point at rectangles)
+
+- "1 Carry it safely": the three placement goals point at dashed rectangles A, B, C (blue open, green met) that a vessel fits whole into; vessels read "empty", "acid, **dangerous**" (bold red), "very hot water"; the gear goal and a new last goal, "bars kept full" (lost for good once a bar falls), point at the gear and the bars. A mark may have a `size`.
+
+## 0.1801.0 (2027-01-01, Stage 1801; "What nothing takes" can't be won without its premise)
+
+- "What nothing takes" is a new bench: the sand is mixed into the salt and into the chalk, and the one goal is the sand of both on the paper. Each
+  partner must be dissolved away from sand that stays, and the sand rinsed with water: acid alone does not win. It is played tenth now, behind "Rinse, and rinse again"; the four before it move up by one.
+
+## 0.1797.2 (2026-12-31, Stage 1790; labels under the foot, names, title above the checklist)
+
+- A vessel's labels stand under its foot (the plate nearest, the goal's label under it, its arrow pointing up), the plain `label` is shown where no `labels` list stands, the open puzzle's number and title stand above the checklist, the opening view keeps a band under the lowest feet; a plate takes the room between its neighbours' middles and is cut at a whole word with "..." where it does not fit, and a vessel behind the cabinet or a panel shows no plate. A look stage (inbox/SHOW_FIRST.md).
+
+## 0.1797.1 (2026-12-31, Stage 1796; each drop heard as it lands)
+
+- Every drop is heard once, at the moment it is seen to land, by its own size and speed: a pipette, a burette, a dropper or
+  a vessel's lip. Before, the sound ticked drops of its own at the tip's rate, out of step with the ones drawn, and only six
+  in ten of them. A stream is heard while it lands, not while it leaves (`docs/TDD_1796_DROPS_IN_STEP.md`).
+
+## 0.1797.0 (2026-12-31, Stage 1797; a game asleep is nobody playing)
+
+- `docs/TDD_1797_ASLEEP_IS_AWAY.md`. A game started by `make run` tells this Mac's tools while it sleeps, so tests, builds and
+  screenshots go on beside it as if it were closed. Once it wakes no new run starts, and a run that measures time is ended and
+  thrown away. A shipped game writes nothing. No record moves.
+
+## 0.1795.1 (2026-12-31, Stage 1792; tags and a title stand over every vessel)
+
+- Over every vessel with something in it, at rest: its readings (volume, temperature, pH, mass, each with an up or down trend) as small tags, and the contents title under them (a rack tube: the title only). Crowded: the tags give way, then the title steps up. Look stage (SHOW_FIRST.md): rough, hover bars next.
+
+## 0.1795.0 (2026-12-31, Stage 1795; the small dish boiled dry is clear quartz)
+
+- "A little tells all" and "Name five clear cups": the dish the drops are boiled dry in is of clear fused silica (a new wall
+  material). It stands the full flame, and the next cup's cold drops at once, so there is no waiting between cups; the
+  crust shows through it. The glass pan is let cool three minutes before the ice, and the hint says so.
+
+## 0.1794.0 (2026-12-31, Stage 1794; an empty tip has no stream)
+
+- A pipette, burette, dropper or separating funnel run empty gives no stream, no drops and no sound: no more leaves a tip
+  than is in it. Before, its flow came from its height of liquid alone, and an empty one ran on, heard, with nothing in it.
+
+## 0.1793.0 (2026-12-31, Stage 1793; cool the water first, then add the grains)
+
+- "Where a crystal starts": the hints and the explanation say that the cup is cooled before the saltpetre goes in, for warm
+  water dissolves the grains. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
+## 0.1791.0 (2026-12-31, Stage 1791; the hints say what to stir)
+
+- "Cooling for a change": the second hint says still water grows crystals slowly, the third to stir the cup and not the bath.
+  Five other puzzles' hints and explanations name the vessel to stir. Text only (a look stage, `inbox/SHOW_FIRST.md`).
+
+## 0.1789.2 (2026-12-31, Stage 1787; a vessel's title is its purity share, name and formula)
+
+- `docs/TDD_1787_TITLE_SHARE.md`. The contents title reads "90 % water H2O" (share of all the contents, everyday name, formula small); "100 %" is written only for a vessel with nothing else in it (an invariant over every vessel of every bench and puzzle, with a self-test); a withheld title says "hidden". A tube in a rack or on a black card is drawn with it in a hand.
+
+## 0.1789.1 (2026-12-31, Stage 1783; "Where a crystal starts" forgives, and a goal may read the whole level)
+
+- `docs/TDD_1783_FIRST_CRYSTAL_FORGIVES.md`. Twice the water and saltpetre, a bigger bath and ten times the seed: over 4 g come where
+  3 g are asked and 2 g must reach the paper. Its first goal is the solid saltpetre of the whole level, filling as the crystals come
+  (GAME_SPEC §13.5 "A goal of the level"); its second the funnel's, its mass and its share at once. A cup that stands in a bath now has its stir button: there was no way to
+  stir it there on the screen, and this puzzle and "Cooling for a change" ask for it. No record moves.
+
+## 0.1789.0 (2026-12-31, Stage 1789; a gate red by main's known failures alone has passed)
+
+- `docs/TDD_1789_KNOWN_REDS_PASS.md`. make remote-check says so and names them, as make ask, make review and the land already did.
+  A stage not asked 8 hours after its first gate is cut (`docs/SESSIONS.md`). Tooling only: nothing of the lab moves.
+
+## 0.1788.1 (2026-12-31, Stage 1785; no puzzle's grams are won by a hair)
+
+- `docs/TDD_1785_GRAM_MARGINS.md`. A goal that asks for at least so many grams leaves its written solution at least 8 % to
+  spare (PZ2): 22 puzzles have a little more of the stuff on the bench, or ask a little less with a true label. "Wait
+  before you pour" stood at 0.1 % and has 11 %. No record moves.
+
+## 0.1788.0 (2026-12-31, Stage 1788; what landed is reviewed after main's full tests, and repairs come first)
+
+- `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`. Once main's full run and its verification have reported, everything landed since the last round is read, at most every
+  six hours. A session with an open blocker claims no new stage but its repair. The Judge may rule a test made looser `reasonable`, within bounds a program holds
+  (the user, 2026-12-31). The list of changed tests sees whole test files, ctest entries and tests switched off that it missed. Tooling only: nothing of the lab moves.
+
+## 0.1786.1 (2026-12-31, Stage 1781; every vessel goal's label is seen)
+
+- `docs/TDD_1781_GOAL_LABELS_SEEN.md`. A goal label is placed clear of the checklist and the help card: over its own vessel's mouth, else its short
+  form (the tab) there or beside it, never over another's mouth, and a balloon wears one. four_clear_cups showed two of five goals with no label; a check (GL1) now holds all
+  80 opening views to it.
+
+## 0.1786.0 (2026-12-31, Stage 1786; no review before landing, and every changed test line ruled on)
+
+- `docs/TDD_1786_REVIEWED_AFTER_LANDING.md`. The user, 2026-12-31: no stage needs a review before it lands. `make ask` lists each line of main's tests that a stage
+  changes or takes out, and it lands once the Judge has ruled on each. Tooling only: nothing of the lab moves.
+
+## 0.1782.0 (2026-12-31, Stage 1782; what stands in the thing you hold is in your hand too)
+
+- `docs/TDD_1782_HELD_WITH_THE_HAND.md`. The game crashed when a vessel was picked up with another in it and the place of the one inside was
+  pressed with the right button (the user's play of "Cooling for a change"). What goes with the hand is never what the hand is over now;
+  a rack's own tubes neither.
+
+## 0.1780.3 (2026-12-31, Stage 1778; every polygon drawn is one Godot can draw)
+
+- `docs/TDD_1778_POLYGONS_GODOT_DRAWS.md`. The user's play said "Invalid polygon data, triangulation failed": the outline of a tilted
+  vessel, cut by the view's edge, could leave a sliver of a pixel's fraction that Godot refuses. Such a sliver is no longer drawn, and
+  every polygon of every frame is held to Godot's own rule (DL1).
+
+## 0.1780.2 (2026-12-31, Stage 1779; a wait worth waiting, and slack in the swap)
+
+- `docs/TDD_1779_REAL_WAIT_AND_SLACK.md`. "Wait before you pour" has 9 g of coarse salt in place of 3 g of fine: about 100 s of stirring,
+  about 28 minutes left alone (before: seconds, either way). "The swap" has 5 % more salt and chalk, its goals as they were. "Clean sand, from a small jug" is now "Rinse, and rinse again". No record moves.
+
+## 0.1780.1 (2026-12-31, Stage 1777; make_solids says the solid stays in the flask)
+
+- `docs/TDD_1777_MAKE_SOLIDS_WORDS.md`. The last hint and the explanation of puzzle 55a say that a pair poured through a funnel leaves its solid in the flask, to be tipped into the funnel after the liquid. Words only; no digest moves.
+
+## 0.1780.0 (2026-12-31, Stage 1780; the carried play's graphics-card record held over every kept reading)
+
+- `docs/TDD_1780_CARRIED_HELD_OVER.md`. Main's carry hold broke on set down's worst frame (frame 535), which reads 14.3 %
+  or 17.1 % from run to run on the same code. Stage 1765 had lowered that row to 14.53 % because its three readings all fell
+  on the low values. It is back at 15.65 %, main's value before 1765, and so allows the 17.1. The other 23 rows that 1765
+  lowered hold every kept reading of the same code.
+
+## 0.1776.0 (2026-12-31, Stage 1776; a secret bench's hover card tells what the bench keeps)
+
+- `docs/TDD_1776_SECRET_CARD.md`. A vessel's hover card and bar no longer tell, on a secret bench, the species, the grams or the mL its
+  bench keeps, until it is solved (`paint_item_card`).
+
+## 0.1775.3 (2026-12-30, Stage 1765; the close-up carry record)
+
+- `docs/TDD_1765_CLOSE_UP_RECORD.md`. A bottle tilted, held and righted seen close (poured's near marks, twice the scale) is
+  held to O50 and a record of its own (`bench/carry/poured_near.json`, ctest `carry_record_poured_near`), as the far marks
+  are: no close-up frame shows more than 20 % of what a move changed from an earlier frame but three, each known wrong by
+  the user's word at its own share: 732 and 733 (tipping to pour, 22.22 and 21.43 %) and 854 (the turn from rest, 47.37 %).
+  A record that names its O50 frames holds their count, known ones counted (the close-up's 3, the slip's gain since 1759's
+  four-times starts tear none either way), and the slip's rule is held by the pass's own source, just under and past a
+  quarter pixel (`lab::optics_carry_slipped`).
+  The carried play on the graphics card is held to what it shows with the slip, the worst of three readings: the righting
+  torn 3.43 % in the mean (was 14.85), its worst frame 12.5 % (50), O50 broken in no frame (24); the pour 4.58 % (8.62), its
+  worst 13.79 % (31.25), no frame (13).
+  The slip turned off (`LAB_SLIP=0`, the carry study's too) fails both records by their shares.
+
+## 0.1775.2 (2026-12-30, Stage 1759; what turns slowly is not left behind)
+
+- `docs/TDD_1759_SLIPPED.md`. A turning vessel's pixels that its turn moves under half a pixel a frame, and that keep their
+  own pixel's state, no longer keep their old picture until their tile's turn: once one has slipped a quarter of a pixel
+  from its part (counting the frames its state waited, but no more than the frames its body has turned in a row, a pause in the hand starting the count again), it is
+  traced at once, on the CPU and the GPU alike, by a count of its own: at most 4096 in a frame, past that on its tile's turn. On
+  Flow's branches a righting that starts already moving (Stage 1739's let-go ease) then breaks O50 in no frame (35.4 % at
+  worst before, on its soft start); there one pixel waits 8 frames (O42's limit is 7), the start's own (two such frames
+  with the slip off); on 1739's present tip none. On main's own righting played
+  four times faster at its start, O50 still fails in one frame (508, 26.8 %; 4 frames without), the liquid's own lag.
+  `OpticsFrames::slip(false)` turns it off for a test's comparison.
+
 ## 0.1775.1 (2026-12-31, Stage 1772; goal look C: one tab-and-edge drawing for the checklist and the bench label)
 
 - `docs/TDD_1772_GOAL_LOOK_C.md`. A goal's row and its bench label are one drawing: a blue tab with the target sign and #n, a white field, the percent at the right, the lower edge filling up; met is a green tab with a tick and "done", lost red with a cross, hovered an orange edge. The label's second line "lost" is gone.
@@ -287,6 +440,7 @@
 
 ## 0.1771.3 (2026-12-31, Stage 1769; carry plays at the room's scales)
 
+- `docs/TDD_1773_COMPACT_HOVER_CARD.md`. A vessel's hover card holds its layers bar alone, with its mL; its name, reading and rows come back with the debug panel's "facts" switch (off as opened). The contents title stands above the vessel on the hover. A slot of the layers' column rested on 0.2 s opens a second card: the layer's contents title, then which layer, then its compounds, each a link to its page; one even margin about the writing, its width the real font's. Where a bench hides a vessel's contents the cards name none (the second card says "hidden"); where it hides the volume the bar says "hidden". Not done here: the reaction signs' badges and the card (Judge's own row), the cards that cover a neighbour (432 of 527 vessels' cards over the 80 benches; a proposal for the user). Nineteen steps in 14 tutorials now send the player to the details panel by a right-click (their times in data/times.json made again). The hover cards stand over a lesson's guide, drawn once. The top bar's words "eyes" and "hands" end inside their pill. A hovered vessel's element tells its title. The review's mend: a solution is titled by what is dissolved, not "water"; 19 tutorial steps in 14 tutorials say "Right-click" where a card used to read the vessel (their reading_s remade, each within 1 s); the second card is in the element tree and takes no press under a panel; a hidden volume is hidden in the facts' rows; the guide goes in before the hover cards; GAME_SPEC §13.1 told.
 - `docs/TDD_1769_PLAYS_AT_THEIR_SCALES.md`. A play may hold the room whole as its farthest zoom out (`whole_room`), as before Stage 1669; the four carry plays do. Run on the runners on this branch's tip: the long tier's carry_record, carry_record_over and carry_record_poured pass; on the Mac, carried_gpu holds (7 marks, torn 4.2 % in the mean). Not run: carried_over_gpu and carried_opaque_gpu, and the other zooming plays' marks (a table is left). The flag is cleared when its play is over, and `chem_tool record` refuses a play with it. The player's view is unchanged. No record moves.
 
 ## 0.1771.2 (2026-12-31, Stage 1770; puzzle 4's aim, from the bar's foot)

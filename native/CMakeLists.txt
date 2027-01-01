@@ -528,6 +528,11 @@ add_custom_command(
 # whatever links it, itself or through chem_capi (whose own archive does not take them).
 add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_BALLOON_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
 target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
+# (Stage 1778, GAME_SPEC §18 DL1) Godot's rule for a polygon, to the last bit: its areas summed as Godot's own build sums them, a product
+# rounded before it is added (fused, 7,069 of 300,000 pieces were answered otherwise)
+if(NOT MSVC)
+    set_source_files_properties(game/src/drawable.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+endif()
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
 # are not), so a sampler's call trees name the source's functions. A tree of its own (native/build-prof): never a
@@ -1217,17 +1222,21 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST carry_record_over APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_over PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     # (Stage 1737) a bottle tilted to pour into a beaker beside another, held and righted, the room whole in view: a body that
-    # turns, carried by its turn, held to O50 and its rows (its near marks, at twice the scale, measured for the TDD and not
-    # here: their eleven frames over O50 are not known wrong without the user's word, q1984)
+    # turns, carried by its turn, held to O50 and its rows (its near marks, at twice the scale: carry_record_poured_near)
     add_test(NAME carry_record_poured COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/poured.json --marks 'tilt far,held far,upright far' --step 6 --json carry_poured_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_poured_run.json")
     set_property(TEST carry_record_poured APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
     set_tests_properties(carry_record_poured PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    # (Stage 1765) its close-up marks, at twice the scale, held to a record of their own (bench/carry/poured_near.json): O50
+    # in every frame but the known ones (tools/carry_record.py KNOWN_WRONG, each the user's word), and every row as recorded
+    add_test(NAME carry_record_poured_near COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/poured.json --marks 'tilt near,held near,upright near' --step 6 --json carry_poured_near_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_poured_near_run.json --record ../../bench/carry/poured_near.json")
+    set_property(TEST carry_record_poured_near APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
+    set_tests_properties(carry_record_poured_near PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     if(CHEM_COVERAGE)
         # (Stage 925) in the coverage tree alone, one thread: on four the optics loop's shared counters are fought over
         # (a GitHub runner: carry_record not done in 3300 s on four threads, done in 1398 s on one), so the map never had
         # them and main's gates ran both at every change. The pool's own lines are carry_torn_without's (four threads).
         # Under ASan and in the gates the four threads stay: they are part of what these two test.
-        set_tests_properties(carry_record carry_record_over carry_record_poured PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
+        set_tests_properties(carry_record carry_record_over carry_record_poured carry_record_poured_near PROPERTIES PROCESSORS 1 ENVIRONMENT "LAB_THREADS=1")
     endif()
     # and its self-test: with no carry (the pass as it was before Stage 578) the close-up carry is torn past O50, and said so
     add_test(NAME carry_torn_without COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --marks close --step 6 --carry 0 > carry_without.txt && grep -q '^carry carried close: O50 does not hold' carry_without.txt")
@@ -1533,6 +1542,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
     # (Stage 1591) tools/review_gate.py: a stage that needs a review and has none that passes is neither signed nor landed
     add_test(NAME review_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_gate.py --self-test)
+    add_test(NAME changed_tests_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/changed_tests.py)
     # (Stage 1632) tools/review_audit.py: the reviews' daily audit, its scorecard, what became of each block
     add_test(NAME review_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_audit.py --self-test)
     # (Stage 1726) tools/meter.py: what 1 % of the week's usage costs by family of models, fitted to the monitor's readings
@@ -1541,6 +1551,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME landing_kind_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/landing_kind.py --self-test)
     # (Stage 1642) tools/review_shadow.py: twenty unreviewed Opus stages read after they landed
     add_test(NAME review_shadow_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_shadow.py --self-test)
+    # (Stage 1788) tools/review_landed.py: what landed is read after main's runs, its findings in one ledger, repairs first
+    add_test(NAME review_landed_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/review_landed.py --self-test)
     # (Stage 1599) tools/kernel_run.py: a kernel stage's ask names its run of every puzzle and experiment
     add_test(NAME kernel_run_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/kernel_run.py --self-test)
     # (Stage 1697) tools/fail_first.py: a stage's new test cases run on main without it

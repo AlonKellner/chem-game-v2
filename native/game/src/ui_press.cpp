@@ -22,7 +22,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 auto Ui::Impl::snap_to_mark(float x, float y, const ItemView &v, int &col, int &row) const -> void {
 	for (size_t m = 0; m < view.items.size(); ++m) {
 		const ItemView &k = view.items[m];
-		if (k.kind != "mark" || k.place != "bench" || k.col < 0 || !rect(static_cast<int>(m)).has(x, y) || v.kind == "mark") {
+		if (k.kind != "mark" || k.place != "bench" || k.col < 0 || !rect(static_cast<int>(m)).has(x, y) || v.kind == "mark" || k.w > 1 || k.h > 1) { // (Stage 1799: a rectangle is a place to fit into, not a tape to snap to)
 			continue;
 		}
 		row = std::clamp(k.row - v.h + 1, 0, std::max(0, view.rows - v.h));
@@ -831,6 +831,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 		if (!(mods & Ui::ModRight)) {
 			putting_down = true;
+		} else if (const int its = target < 0 ? item_at(x, y, -1, true) : -1; its >= 0 && carried_by(its, drag)) {
+			// (Stage 1782) where what is on or in it stood, or what a rack in the hand has in its places: it goes with it, and there is nothing to ask
+			message = "\"" + id(its) + "\" goes with \"" + id(drag) + "\": put \"" + id(drag) + "\" down first";
 		}
 		return;
 	}

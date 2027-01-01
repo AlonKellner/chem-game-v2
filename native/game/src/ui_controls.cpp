@@ -293,7 +293,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
 		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || view.items[static_cast<size_t>(i)].kind == "mark" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
-				!visible(i) || (place == "in") != in_front) {
+				!visible(i) || (place == "in") != in_front || (on_bench && except >= 0 && carried_by(i, except))) { // (Stage 1782: what is on or in the thing held goes with it)
 			continue;
 		}
 		if (!opened.empty() && view.items[static_cast<size_t>(i)].place != "circuit" && circuit_panel().has(x, y)) {
@@ -424,7 +424,7 @@ auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 	if (Rect track; valve_rect(index, track)) {
 		return false; // (Stage 686) a burette's, a pipette's: the readout draws its tap there, and no stirring
 	}
-	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass)
+	if (index != selected || v.kind != "vessel" || (v.place != "bench" && v.place != "in") || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass; Stage 1783: one that stands in a bath too)
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
@@ -434,7 +434,7 @@ auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 auto Ui::Impl::divider_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	Rect stir;
-	if (!stir_rect(index, stir) || v.glassware.empty() || v.syringe || v.sealed) {
+	if (!stir_rect(index, stir) || v.place != "bench" || v.glassware.empty() || v.syringe || v.sealed) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
@@ -2295,8 +2295,20 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 
 auto Ui::Impl::holder_of(int index) const -> int {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	const int on = v.place == "on" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : v.inverted ? v.pours_into : -1;
+	const int on = v.place == "on" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : v.inverted ? v.pours_into : v.place == "bench" && v.held_by >= 0 && v.held_by < static_cast<int>(view.items.size()) ? v.held_by : -1; // (Stage 1787: a tube in a rack goes with the rack in a hand)
 	return on == index ? -1 : on;
+}
+
+auto Ui::Impl::carried_by(int index, int held) const -> bool {
+	const auto with = [this](int i) { // (what it stands on or in; or the rack, card or centrifuge one of whose places it has: `move` carries that too)
+		const int by = view.items[static_cast<size_t>(i)].held_by;
+		return by >= 0 && by != i ? by : holder_of(i);
+	};
+	int at = index >= 0 && index < static_cast<int>(view.items.size()) ? with(index) : -1;
+	for (size_t k = 0; at >= 0 && at != held && k < view.items.size(); ++k) { // (no deeper than there are things)
+		at = with(at);
+	}
+	return at >= 0 && at == held;
 }
 
 auto Ui::Impl::hand_has(int index) const -> bool {
@@ -2349,7 +2361,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		r.x = hand_x() - grab_x; // (Stage 647: where the hand holds it)
 		r.y = hand_y() - grab_y + shake_offset(index); // (Stage 560)
 		tap_drawn(index, r); // (Stage 1398) held under a tap's nozzle
-		if (hand_held && to >= 0 && to < supply_base && to != index) {
+		if (hand_held && to >= 0 && to < supply_base && to != index && !carried_by(to, index)) { // (Stage 1782: what goes with the hand is drawn from it, never it from that)
 			// (Stage 647) the panel asking, its foot over the other's mouth: what it is put in goes down into it from there
 			const float over = seen(to).y - 4.0f - r.h;
 			const double u = std::clamp((clock - held_since) / HAND_S, 0.0, 1.0);

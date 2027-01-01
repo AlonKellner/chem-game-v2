@@ -221,6 +221,15 @@ struct ItemView {
 	};
 	std::vector<Aloft> aloft;
 	int lands_into = -1;
+	// (Stage 1796, GAME_SPEC §13.22 "Pouring") each drop of its tip's, its lip's or its foot's that landed in the clock's last
+	// second or is on its way down: when it left and when it lands on the clock (ticks), its volume, its speed then, and the vessel it lands
+	// in ("": the bench). What is heard of drops is by these, and nothing else is
+	struct Fall {
+		int64_t left = 0, at = 0;
+		double ml = 0.0, m_s = 0.0;
+		std::string into;
+	};
+	std::vector<Fall> drop_falls;
 	// (Stage 264, GAME_SPEC §11 Over the brim) What ran over its brim and is on its outside: each length as the air's are
 	// (`began_s`, `ended_s` since its first and last bit went over, `falls_s` its run down the wall) with its rivulet's
 	// half-width and its middle's depth on an upright wall (cm); `coat_stop_cm` where its rivulet ends over its base (a
@@ -797,6 +806,7 @@ struct Goal {
 	// under the goal strip -- in one place, so the screen never words it differently from the lab (inbox q1793).
 	bool lost = false;
 	std::string lost_says;
+	std::string open_says; // (Stage 1799) why it stands open while the thing is where it belongs: only the gear it was carried in was short; said under the strip in the open colour
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") the row's words in the goal list, at most 40 characters: an amount first, in g or mL of what the player
@@ -814,6 +824,10 @@ struct Goal {
 	std::string item{};
 	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
 	double for_s = 0.0;
+	// (Stage 1802, GAME_SPEC §13.5 "A kept goal") declared by its bench: once met it stays met, though what met it has changed
+	// or gone (copper burnt black, then dissolved); and whether it has been (history: saved). The bench begun again takes it back
+	bool kept = false;
+	bool reached = false;
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench"; puzzle system 7) a spoil: a mistake its bench declares (the same
 	// terms, item and time as a goal's), its hint, and whether it has spoilt the bench (once met, kept: history)

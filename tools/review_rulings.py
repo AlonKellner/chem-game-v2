@@ -15,6 +15,12 @@ unchanged: its author asks once more, naming the commit and the line of the mend
 (Stage 1705) `no_less`: a test only moved or reworded, by the inbox's own word that it judges no less than before (the user, 2026-12-28: "The rule
 itself: Recommendation approved"), its reason kept and told to the user each week (weekly). Refused where a number was changed (loosens),
 and from any session but the Judge's own, or from the one that asked.
+(Stage 1786) `stricter`: a program lists every changed line of a test, one made tighter too, and no_less is refused where a number changed: the
+Judge's own word that it judges more now, the old and the new figure and what would fail now in its reason (not_stricter). Kept in a list of its own
+(AUDIT/stricter.txt) and told to the user each week beside the others. `listed`: a place the program put.
+(Stage 1788) `reasonable`: a test made looser, by the Judge's own word (the user, 2026-12-31: "the Judge may approve test becoming looser if they think it is
+obviously reasonable and does not require my attention. Otherwise, approval required."): the old, the new, what no longer fails and why that is plain in its
+reason. Never of what the user keeps (users_own): a record, a known wrong, a skip, a test of measured data or of an invariant. A list of its own too.
 
 reviews/rulings/<branch>.json: {"branch", "places": [{n, file, line, hunk, was, now, basis, ruling, why, request, words, words_in, at}],
 "digest"}. `basis` "main": the hunk is of the branch against main; "own": of the stage's own earlier lines, which main never had."""
@@ -28,6 +34,8 @@ import time
 WORDS_LEAST = 12  # letters of a quoted word of the user's: a bare "yes" says nothing of what
 WHY_LEAST = 20
 RULER = "Judge"  # (Stage 1705) the session, by the inbox's own list (sessions.tsv), that alone may rule no_less
+RULINGS = ("allowed", "no_less", "stricter", "reasonable", "refused")
+REASONABLE_LEAST = 100  # (Stage 1788) letters of the reason a looser test is plainly right
 NO_LESS_LEAST = 60  # (Stage 1705) letters of the reason a place judges no less: what it checked, what it checks now, why nothing is lost
 ELSEWHERE = "or, where the mend stands elsewhere, make review-again PLACE={} MEND=file:line COMMIT= WHY="  # (Stage 1703)
 
@@ -56,7 +64,7 @@ def load(branch):
         return []
     try:
         rec = json.load(open(path(branch), encoding="utf-8"))
-        whole = rec["digest"] == digest(rec) and rec["branch"] == branch and all(p["ruling"] in ("pending", "allowed", "no_less", "refused") for p in rec["places"])
+        whole = rec["digest"] == digest(rec) and rec["branch"] == branch and all(p["ruling"] in ("pending", *RULINGS) for p in rec["places"])
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise ValueError(f"the rulings of {branch} cannot be read ({type(e).__name__})")
     if not whole:
@@ -135,7 +143,7 @@ def standing(places, against_main, text_of, judges, then_of=lambda p: []):
     def before(p):
         """(Stage 1748) The ruling P had, and the text it was on, kept beside the place as it is now: shown, and ruled anew."""
         got = {k: p[k] for k in ("ruling", "ruled_why", "ruled_at", "request", "words", "now") if k in p}
-        return {"earlier": [*p.get("earlier", []), {**got, "place": p.get("n")}]} if p["ruling"] in ("refused", "allowed", "no_less") else {}
+        return {"earlier": [*p.get("earlier", []), {**got, "place": p.get("n")}]} if p["ruling"] in RULINGS else {}
     for p in places:
         if p["basis"] == "main":
             if any(h["hunk"] == p["hunk"] for h in against_main):
@@ -216,7 +224,7 @@ def told(p, most=12):
     """A place in words, for the inbox and the author."""
     short = lambda lines: "\n".join(f"      {line[:200]}" for line in lines[:most]) + (f"\n      (and {len(lines) - most} more)" if len(lines) > most else "")
     return (f"PLACE {p['n']}: {p['file']}:{p['line']}{' (of the stage own lines, never on main)' if p['basis'] == 'own' else ''}\n    was:\n{short(p['was']) or '      (nothing)'}\n"
-            f"    now:\n{short(p['now']) or ('      (not found: its text changed; read the file)' if unseen(p) else '      (nothing)')}\n    the reviewer: {p.get('why') or ''}"
+            f"    now:\n{short(p['now']) or ('      (not found: its text changed; read the file)' if unseen(p) else '      (nothing)')}\n    {'the program' if p.get('listed') else 'the reviewer'}: {p.get('why') or ''}"
             + "".join(f"\n    {e.get('ruling', 'refused').upper()} before (request {e.get('request')}{', as place ' + str(e['place']) if e.get('place') else ''}): {e.get('ruled_why') or e.get('words') or ''}"
                       + (f"\n    it stood then as:\n{short(e['now']) or '      (nothing)'}" if "now" in e else "") for e in p.get("earlier", []))
             + (f"\n    ASKED AGAIN, the mend said to be at {p['mend']['file']}:{p['mend']['line']}, of {p['mend']['commit'][:9]}: {p['mend']['text'][:200]}\n    the author: {p['mend']['why']}" if "mend" in p else ""))
@@ -333,6 +341,115 @@ def loosens(was, now, stands=lambda line: False):
     return ""
 
 
+KNOWN = "native/tests/known_wrongs.json"
+FIGURE = re.compile(r"(?<![\w.])(?:\d[\d']*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def figures(text):
+    """The numbers of TEXT, each as a value."""
+    return [float(m[0].replace("'", "")) for m in FIGURE.finditer(text)]
+
+
+def not_stricter(was, now, why, stands=lambda line: False):
+    """(Stage 1786; the Judge, 2026-12-31) Why the lines NOW, for WAS, may not be ruled made tighter; "" where they may. Numbers alone changed in
+    lines else as they were, each old and new one in WHY with what would fail now; a limit seen to go the other way, a comparison changed or a check
+    gone is refused, so what is tighter in one respect and looser in another is the user's."""
+    old, new = [code(line) for line in was], [code(line) for line in now]
+    gone, come = [line for line in old if line and line not in new], [line for line in new if line and line not in old]
+    bones = lambda line: re.sub(NUMBER, "#", line).replace(" ", "")
+    pairs, rest = [], list(come)
+    for a in list(gone):
+        if b := next((b for b in rest if bones(a) == bones(b)), None):
+            pairs.append((a, b))
+            gone.remove(a)
+            rest.remove(b)
+    if not pairs:
+        return "no line has a number alone changed: which way it went cannot be told by two figures"
+    if less := loosens(gone, rest, stands):
+        return f"beside what is tighter, {less}"
+    told = figures(why)
+    for a, b in pairs:
+        for x, y in zip(re.finditer(NUMBER, a), re.finditer(NUMBER, b)):
+            u, v = figures(x[0].strip("+- ")), figures(y[0].strip("+- "))
+            if x[0] == y[0] or not u or not v:
+                continue
+            if u[0] not in told or v[0] not in told:
+                return f"WHY has not both figures, {x[0]} and {y[0]}, of: {b[:120]}"
+            before = a[:x.start()].rstrip()
+            under, over = bool(re.search(r"(?<![<])<=?$", before)), bool(re.search(r"(?<![->])>=?$", before))
+            signed = lambda m, k: -k[0] if m[0].lstrip().startswith("-") else k[0]
+            rose = signed(y, v) > signed(x, u)
+            if not (under or over) and (m := re.match(r"\s*(<|>)=?(?![<>=])", a[x.end():])):  # (Stage 1788) the number left of the comparison
+                under, over = m[1] == ">", m[1] == "<"
+            if not (under or over):
+                under = any(re.search(r"epsilon|toler|within|margin", m[1], re.I) and m.start(2) <= x.start() < m.end(2) for m in SPANS.finditer(a))
+            loop = bool(re.search(r"\b(?:for|while)\s*\(", a))
+            turned = bool(re.search(r"_FALSE|!\s*\(", a))
+            if (under or over) and not turned and rose == (under != loop):
+                return f"{'fewer turns of a loop' if loop else 'a limit made wider'}: {a[:120]} -> {b[:120]}"
+    return "" if re.search(r"\bfail", why) else "WHY says what would fail now that passed before"
+
+
+CASE = re.compile(r'\b(?:TEST_CASE|TEST_CASE_FIXTURE|SCENARIO)\w*\s*\((?:\s*\w+\s*,)?\s*"((?:\\.|[^"\\])*)"|^\s*(?:async\s+)?(?:def|func)\s+(\w+)')
+KEPT_CASE = re.compile(r"^(?:measured|reference body|invariants|sweeps|smooth|carry|pace|golden|digest)\b", re.I)  # (the names' own convention: what they are of)
+KEPT_FILE = re.compile(r"invariant|measured|sweep|smooth|carry|pace|golden|digest|verify|sources", re.I)
+PUT_ASIDE = re.compile(r"should_fail|may_fail|\bskip|SKIP|\bpending\s*\(|expected_failures", re.I)
+SPOKEN = ("GAME_SPEC.md", "docs/DATA_SOURCES.md")  # the catalogue of invariants, and the gates of measured data, each naming its tests
+
+
+def users_own(p, text_of, spoken):
+    """(Stage 1788; the user's word of 2026-12-31 leaves the Judge what is obviously reasonable; the bounds are the Judge's, the same day) Why the
+    place P may be made looser by the user's words alone; "" where the Judge may rule on it. SPOKEN: the text of the documents that name tests.
+    What cannot be told is the user's."""
+    if p.get("record") or p["file"] == KNOWN:
+        return "a record or a known wrong"
+    if KEPT_FILE.search(p["file"]):
+        return f"{p['file']} holds records, measured data or invariants to their word"
+    if any(PUT_ASIDE.search(line) and line not in p["was"] for line in p["now"]):  # (the line whole: a decorator stands on one that begins with *)
+        return "it puts a test aside"
+    if m := next((m for line in [*p["was"], *p["now"]] if (m := re.search(r"\bcheck_(?:[A-Z]+\d+\w*|all)\b", line))), None):
+        return f"it is of an invariant ({m[0]})"
+    lines, flat = text_of(p["file"]), lambda s: re.sub(r"\s+", " ", s)
+    if not lines or not spoken.strip() or not any(CASE.search(line) for line in lines):
+        return "what test it is of cannot be told (no test in the file, or the documents that name the gates and the invariants cannot be read)"
+    of = lambda line: next((a or b for a, b in CASE.findall(line)), None)
+    every = [n for line in lines if (n := of(line))]
+    around = next((n for line in reversed(lines[:max(p["line"], 1)]) if (n := of(line))), None)
+    gone = [n for line in p["was"] if (n := of(line))]
+    ends = next((k for k in range(min(p["line"], len(lines)) - 1, -1, -1) if of(lines[k]) or re.match(r"[})]", lines[k])), 0)
+    inside = around is not None and bool(of(lines[ends]))
+    named = lambda n: bool(KEPT_CASE.match(n) or flat(re.sub(r"\s*\(Stage[^)]*\)\s*$", "", n)) in flat(spoken) or re.search(r"\bcheck_[A-Z]+\d|\b(?:SM|C|D|T|RF|DL)\d+\b", n))
+    for n in [*gone, *([around] if inside else every)]:  # (outside any case a line may hold every one of the file)
+        if named(n):
+            return f"\"{n}\" is a test of measured data or of an invariant"
+    return ""
+
+
+def not_reasonable(was, now, why):
+    """(Stage 1788) What the reason WHY of a looser test leaves out; "" where nothing."""
+    bones, told = lambda line: re.sub(NUMBER, "#", line).replace(" ", ""), figures(why)
+    old, new = [code(line) for line in was], [code(line) for line in now]
+    for a in [line for line in old if line not in new]:
+        if b := next((b for b in new if b not in old and bones(a) == bones(b)), None):
+            for x, y in zip(re.findall(NUMBER, a), re.findall(NUMBER, b)):
+                if x != y and any(f and f[0] not in told for f in (figures(x.strip("+- ")), figures(y.strip("+- ")))):
+                    return f"WHY has not both figures, {x} and {y}, of: {b[:120]}"
+    return "" if re.search(r"\bfail", why) else "WHY says what no longer fails"
+
+
+def spoken_of(text_of):
+    """The documents of SPOKEN as the commit ruled on has them, and as main has: a name taken out of one is there still."""
+    import review_gate
+    out = []
+    for name in SPOKEN:
+        out += text_of(name)
+        try:
+            out += review_gate.git("show", f"{review_gate.MAIN}:{name}").splitlines()
+        except (review_gate.Unknown, OSError):
+            pass
+    return "\n".join(out)
+
+
 def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambda file: [], by=None):
     """The inbox's ruling on place N of REQUEST (of STAGE), once: the place. ValueError where it may not be given. TEXT_OF(file): its lines at
     the commit ruled on, by which a check only moved is told from one taken out. BY: caller()."""
@@ -353,22 +470,36 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
     elif ruling == "refused":
         if len(why.strip()) < WHY_LEAST:
             raise ValueError(f"a refusal says why ({WHY_LEAST} letters or more): the author reads it")
-    elif ruling == "no_less":
+    elif ruling in ("no_less", "stricter", "reasonable"):
         by = by or caller()
         if by["name"] != RULER:
-            raise ValueError(f"no_less is the {RULER}'s alone to give: this is {by['name'] or 'a session not in the list'} (sessions.tsv), in {by['worktree']}")
+            raise ValueError(f"{ruling} is the {RULER}'s alone to give: this is {by['name'] or 'a session not in the list'} (sessions.tsv), in {by['worktree']}")
         if by["session"] == p.get("asked_by"):
-            raise ValueError("not no_less: the session that asked does not clear its own place")
+            raise ValueError(f"not {ruling}: the session that asked does not clear its own place")
         if len(why.strip()) < NO_LESS_LEAST:
-            raise ValueError(f"no_less says what it checked before, what it checks now and why nothing is lost ({NO_LESS_LEAST} letters or more): the user reads it")
+            raise ValueError(f"{ruling} says what it checked before, what it checks now and why nothing is lost ({NO_LESS_LEAST} letters or more): the user reads it")
         if unseen(p):
             raise ValueError(f"not no_less: what stands at place {n} now was not found, so nothing can be compared with what it checked before. Refuse it, saying "
                              "so: the author puts back what it checked, or asks again naming the line that checks it now (make review-again)")
-        if less := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__):
+        known = lambda lines: {line.strip().rstrip(",") for line in lines}
+        if p["file"] == KNOWN and known(p["now"]) - known(p["was"]):
+            raise ValueError(f"not {ruling}: a known wrong put in or changed is the user's alone to accept: allowed, by their words")
+        if ruling == "reasonable":
+            if own := users_own(p, text_of, spoken_of(text_of)):
+                raise ValueError(f"not reasonable: {own}. Looser there is the user's own to allow, by their words")
+            if len(why.strip()) < REASONABLE_LEAST:
+                raise ValueError(f"reasonable says the old, the new, what no longer fails and why that is plain to one who does not know the reading ({REASONABLE_LEAST} letters or more)")
+            if lacks := not_reasonable(p["was"], p["now"], why):
+                raise ValueError(f"not reasonable: {lacks}")
+        elif ruling == "stricter":
+            stands = {code(line) for line in text_of(p["file"])}.__contains__
+            if less := "a record is not a line that judges: no_less, or allowed" if p.get("record") else not_stricter(p["was"], p["now"], why, stands):
+                raise ValueError(f"not stricter: {less}. What is looser in any respect takes the user's own words")
+        elif not p.get("record") and (less := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__)):
             raise ValueError(f"not no_less: {less}. It may be a loosening, which takes the user's own words; else a refusal")
         p["ruled_by"] = by
     else:
-        raise ValueError("a ruling is allowed, no_less or refused")
+        raise ValueError(f"a ruling is one of {', '.join(RULINGS)}")
     p.update(ruling=ruling, ruled_why=why.strip(), ruled_at=time.time())
     save(branch, places)
     return p
@@ -401,8 +532,13 @@ def weekly(now=None):
         return None
     try:
         rows = no_less(max(earlier, default=0), now)
+        count = len(rows)
+        if tighter := no_less(max(earlier, default=0), now, "stricter"):  # (Stage 1786)
+            rows += [f"\n{len(tighter)} more were ruled to judge more strictly than before:\n", *tighter]
+        if looser := no_less(max(earlier, default=0), now, "reasonable"):  # (Stage 1788)
+            rows += [f"\n{len(looser)} tests were made looser, which the Judge held to be plainly reasonable (your word of 2026-12-31):\n", *looser]
         if rows:
-            head = (f"\n## {time.strftime('%H:%M', time.gmtime(now))} Tests ruled to judge no less than before: this week's {len(rows)}\n"
+            head = (f"\n## {time.strftime('%H:%M', time.gmtime(now))} Tests ruled to judge no less than before: this week's {count}\n"
                     "Your rule of 2026-12-28 lets the Judge rule that a test only moved or reworded checks as much as before. These are all such rulings since the last list.\n"
                     "**Nothing is needed.** If one looks wrong to you, name its stage and place: it is then put back or asked of you.\n")
             with open(os.path.join(root(), "for_user.md"), "a", encoding="utf-8") as f:
@@ -413,19 +549,19 @@ def weekly(now=None):
     return len(rows)
 
 
-def no_less(since, until):
-    """The places ruled no_less in (SINCE, UNTIL], the oldest first, each in words."""
+def no_less(since, until, ruling="no_less"):
+    """The places ruled no_less (or RULING: stricter, Stage 1786; reasonable, Stage 1788) in (SINCE, UNTIL], the oldest first, each in words."""
     got = []
     for name in sorted(os.listdir(os.path.dirname(path("x")))) if os.path.isdir(os.path.dirname(path("x"))) else []:
         if name.endswith(".json"):
             try:
-                got += [(p["ruled_at"], name[:-5], p) for p in load(name[:-5]) if p["ruling"] == "no_less" and since < p["ruled_at"] <= until]
+                got += [(p["ruled_at"], name[:-5], p) for p in load(name[:-5]) if p["ruling"] == ruling and since < p["ruled_at"] <= until]
             except ValueError as e:
                 got.append((until, name[:-5], str(e)))  # (said, not passed over)
     short = lambda lines: " / ".join(line[:160] for line in lines[:6]) + (f" / (and {len(lines) - 6} more lines)" if len(lines) > 6 else "") or "(nothing)"
     return [f"- **{branch}: {p}**\n" if isinstance(p, str) else
             f"- **{branch}, place {p['n']}**, {p['file']}:{p['line']}, ruled {time.strftime('%m-%d', time.gmtime(at))} by {p['ruled_by']['name']} in {os.path.basename(p['ruled_by']['worktree'])}\n  before: `{short(p['was'])}`\n  now: `{short(p['now'])}`\n"
-            f"  why nothing is lost: {' '.join(p['ruled_why'].split())}\n" for at, branch, p in sorted(got, key=lambda g: g[:2])]
+            f"  {'why it is plain' if ruling == 'reasonable' else 'why nothing is lost'}: {' '.join(p['ruled_why'].split())}\n" for at, branch, p in sorted(got, key=lambda g: g[:2])]
 
 
 def in_the_way(found):

@@ -106,13 +106,16 @@ compose-study: chem-tool
 .PHONY: carry-study carry-check carry-record carry-gpu carry-gpu-record
 CARRIED ?= data/plays/carried.json
 CARRY_STEP := 6
-CARRY_RUN = build/carry/$(basename $(notdir $(CARRIED))).json
+# (Stage 1765) MARKS= the marks measured, RECORD= the record they are held to (bench/carry/<play>.json by default): poured's
+# close-up marks have a record of their own (make carry-check CARRIED=data/plays/poured.json MARKS='tilt near,held near,upright
+# near' RECORD=bench/carry/poured_near.json; the far marks alone: MARKS='tilt far,held far,upright far')
+CARRY_RUN = build/carry/$(basename $(notdir $(if $(RECORD),$(RECORD),$(CARRIED)))).json
 carry-study: chem-tool
 	@$(SLOT) --slots 4 --kind test --name "study carry $(notdir $(CARRIED)) $(MARKS)" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) $(if $(MARKS),--marks "$(MARKS)",) $(if $(STEP),--step $(STEP),) $(if $(TURNS),--turns $(TURNS),) $(if $(CARRY),--carry $(CARRY),) $(if $(SHOTS),--shots $(SHOTS),) $(if $(JSON),--json $(JSON),)
 carry-check carry-record: chem-tool
 	@mkdir -p build/carry
-	@LAB_THREADS=4 $(SLOT) --slots 4 --kind test --name "$@ $(notdir $(CARRIED))" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) --step $(CARRY_STEP) --json $(CARRY_RUN)
-	@python3 -I tools/carry_record.py $(if $(filter carry-record,$@),write,check) $(CARRY_RUN)
+	@LAB_THREADS=4 $(SLOT) --slots 4 --kind test --name "$@ $(notdir $(CARRIED))" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) $(if $(MARKS),--marks "$(MARKS)",) --step $(CARRY_STEP) --json $(CARRY_RUN)
+	@python3 -I tools/carry_record.py $(if $(filter carry-record,$@),write,check) $(CARRY_RUN) $(if $(RECORD),--record $(RECORD),)
 # (Stage 578) the same measure of the GPU's own frames: the play in the game, the governor off, each frame of a move as the
 # pass shows it read back and held to the truth of its scene (LAB_TEAR: ChemLab::tear_frame), against the record of what
 # stands on this machine (bench/carry/<play>_gpu.json; carry-gpu-record writes it). Headless first, then a window under a
@@ -488,7 +491,7 @@ plays:
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
 claim:
-	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic $(call text,TOPIC),) $(if $(N),--n $(N),) $(if $(WHO),--who $(call text,WHO),)
+	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic $(call text,TOPIC),) $(if $(N),--n $(N),) $(if $(WHO),--who $(call text,WHO),) $(if $(REPAIR),--repair $(call text,REPAIR),) $(if $(KIND),--kind $(call text,KIND),)
 claims:
 	@python3 -I tools/peers.py claims
 news:
@@ -848,7 +851,7 @@ shares-smoke: core
 # (Stage 1591, docs/TDD_1591_REVIEW_GATE.md; the user, 2026-12-26) the review a cheaper model's stage needs before its ask: make
 # review in its worktree, committed, in the background (some minutes; AGAIN=1: anew); make review-show [SHA=]; make review-check
 # [B=stage-N] whether a sign-off would be refused for it. The inbox's own way past it: make inbox-decide ... REVIEW_OVERRIDE='why'
-.PHONY: review review-show review-finals review-check review-audit review-card review-shadow
+.PHONY: review review-show review-finals review-check review-audit review-card review-shadow review-landed
 review:
 	@python3 -I tools/review_gate.py run $(if $(filter 1,$(AGAIN)),--again) $(if $(WITHOUT_GATE),--without-gate "$(WITHOUT_GATE)") $(if $(WHY),--after-pass $(call text,WHY))
 # (Stage 1767, docs/TDD_1767_A_PASS_ENDS_THE_ROUNDS.md) after two passes in a row a third read is refused but for WHY='...'; the open
@@ -887,6 +890,10 @@ strategy:
 	@python3 -I tools/review_audit.py strategy $(call text,WHAT) $(if $(BEGAN),--began $(call text,BEGAN)) $(if $(FIGURE),--figure $(call text,FIGURE)) \
 		$(if $(BY),--by $(call text,BY)) $(if $(ENDED),--ended $(if $(filter 1,$(ENDED)),,$(call text,ENDED)))
 # (Stage 1642, docs/TDD_1642_THE_SHADOW.md) Opus reads the unreviewed Opus stages landed since the last call, blocking nothing (SHOW=1: findings)
+# (Stage 1788, docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md) what landed read once main's full run and verify-main have reported, at most every 6 h;
+# SHOW=1 the open findings (ALL=1 every one), NUMBERS=1 what the trial is judged by
+review-landed:
+	@python3 -I tools/review_landed.py $(if $(filter 1,$(SHOW)),show $(if $(filter 1,$(ALL)),--all),$(if $(filter 1,$(NUMBERS)),numbers,run))
 review-shadow:
 	@python3 -I tools/review_shadow.py $(if $(filter 1,$(SHOW)),show,run)
 # (Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) a stage's sign-off asked of the inbox, not of the user
@@ -928,7 +935,8 @@ inbox-show:
 inbox-decide:
 	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY) $(if $(PROVISIONAL),--provisional $(call text,PROVISIONAL)) $(if $(REVIEW_OVERRIDE),--review-override $(call text,REVIEW_OVERRIDE))
 # (Stage 1696) a place that judges less, ruled on once: PLACE=n (or several under one ruling, 7,11-13: Stage 1748) RULING=allowed WORDS='the user's, as recorded', or RULING=refused WHY='...',
-# or (Stage 1705) RULING=no_less WHY='what it checked, what it checks now, why nothing is lost': a test only moved or reworded
+# or (Stage 1705) RULING=no_less WHY='what it checked, what it checks now, why nothing is lost': a test only moved or reworded; (Stage 1786) RULING=stricter WHY= the same three: made tighter;
+# (Stage 1788) RULING=reasonable WHY='the old, the new, what no longer fails, why that is plain': made looser, never a record, a known wrong, a skip, measured data or an invariant
 .PHONY: inbox-rule
 inbox-rule:
 	@python3 -I tools/inbox.py rule $(ID) $(RULING) --place $(call text,PLACE) $(if $(WORDS),--words $(call text,WORDS)) $(if $(WHY),--why $(call text,WHY))
@@ -1026,6 +1034,8 @@ prism-shots: native
 run play-ready: export SLOTS_FIRST := 1
 # (Stage 988) and every job it asks for, none other starting while it builds
 run play-ready: export SLOTS_USER := 1
+# (Stage 1797) while it sleeps nobody plays: it says so here (tools/playing.py)
+run: export LAB_ASLEEP_DIR := $(HOME)/Library/Caches/chem-game-v2/asleep
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)

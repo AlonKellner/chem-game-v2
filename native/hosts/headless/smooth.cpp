@@ -2,6 +2,7 @@
 // plays it and walked for what changes at once (lab/smooth.hpp): each frame that moves the picture by much played again
 // from before it in halves, to a tick of the lab's clock.
 #include "lab/colour.hpp"
+#include "lab/drawable.hpp"
 #include "lab/schema.hpp"
 #include "lab/smooth.hpp"
 #include "lab/smooth_screen.hpp"
@@ -202,7 +203,7 @@ int smooth(int argc, char **argv) {
 			measure.pixel = lab::optics_truth;
 			measure.confirm = false;
 		} else if (is("--dry")) {
-			dry = true; // (a study's: the play alone, nothing walked: what the play itself costs)
+			dry = true; // (the play alone, nothing walked, each frame drawn as a host draws it: held to DL1, Stage 1778)
 		} else if (is("--json")) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {
@@ -322,6 +323,14 @@ int smooth(int argc, char **argv) {
 		double walked_s = 0.0;
 		std::vector<Named> names;
 		long frames = 0;
+		long long drawn_polygons = 0; // (of --dry's frames)
+		std::string undrawable; // (Stage 1778) the first polygon of the play Godot could not draw
+		lab::set_drawable_fault([&undrawable](const std::string &fault) {
+			if (undrawable.empty()) {
+				undrawable = fault;
+			}
+			std::fprintf(stderr, "%s\n", fault.c_str());
+		});
 		struct Cost {
 			int64_t samples = 0;
 			double at = 0.0;
@@ -373,6 +382,7 @@ int smooth(int argc, char **argv) {
 			const size_t found_before = walk.report().found.size();
 			if (dry) {
 				pupil->ui->frame(seconds);
+				drawn_polygons += static_cast<long long>(std::count_if(pupil->ui->draw().commands.begin(), pupil->ui->draw().commands.end(), [](const lab::DrawCommand &c) { return c.type == lab::DrawCommand::Polygon; }));
 				return;
 			}
 			const lab::TutorialView &now = pupil->tutorial();
@@ -403,7 +413,8 @@ int smooth(int argc, char **argv) {
 		const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
 		const lab::SmoothReport &r = walk.report();
 		const std::string verdict = lab::check_SM1(r);
-		clean = clean && verdict.empty() && screen.failure().empty();
+		lab::set_drawable_fault({});
+		clean = clean && verdict.empty() && screen.failure().empty() && (!dry || undrawable.empty());
 		if (screen.halved() && half == 0) {
 			asked.insert(asked.begin() + static_cast<std::ptrdiff_t>(turn) + 1, Asked{ id, 1, from, to });
 		}
@@ -473,7 +484,10 @@ int smooth(int argc, char **argv) {
 			if (!screen.failure().empty()) {
 				std::printf("  a screen could not be placed: %s\n", screen.failure().c_str());
 			}
-			std::printf("  %s\n", verdict.empty() ? "SM1 holds" : verdict.c_str());
+			std::printf("  %s\n", dry ? "nothing walked" : verdict.empty() ? "SM1 holds" : verdict.c_str());
+			if (dry) {
+				std::printf("  %ld frames drawn, %lld polygons: %s\n", frames, drawn_polygons, undrawable.empty() ? "DL1 holds" : undrawable.c_str());
+			}
 			if (std::getenv("LAB_SMOOTH_STUDY") != nullptr) {
 				for (size_t k = 0; k < r.found.size() && k < 24; ++k) { // (what differed of itself in its shortest frame: SmoothMove::differ)
 					std::printf("  found %zu differs in:", k + 1);

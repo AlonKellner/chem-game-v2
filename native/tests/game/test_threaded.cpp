@@ -334,6 +334,8 @@ TEST_CASE("threaded: under a budget a tutorial's frames run on the stepping thre
 
 TEST_CASE("threaded: the pour panel's pour runs beside the frames: the panel away, the pour drawn as it goes, nothing waited for; a pointer and keys meanwhile done after it in their order, a second pour among them, as on a screen that waits (Stage 527)") {
 	std::unique_ptr<lab::Ui> plain = poured_about(false, 0.0), beside = poured_about(true, 6.0);
+	plain->set_standing_tags(false); // (Stage 1792: a screen that was not framed has no tags eased in, one that was has: the standing tags are timed by frames, this is about the work)
+	beside->set_standing_tags(false);
 	press(*plain, "pause"); // (no step but the pours' own)
 	press(*beside, "pause");
 	Hand hand{ *plain, {} };
@@ -442,6 +444,7 @@ TEST_CASE("threaded: the pour panel's vessel goes to the other's mouth, turns th
 TEST_CASE("threaded: a pour the lab refuses, given beside the frames, leaves the panel open and says why, as one waited for; asked for the lab at once, or closed, a screen waits for the pour's end (Stage 527)") {
 	std::unique_ptr<lab::Ui> plain = poured_about(false, 0.0), beside = poured_about(true, 6.0);
 	for (lab::Ui *ui : { plain.get(), beside.get() }) {
+		ui->set_standing_tags(false); // (Stage 1792: as above)
 		press(*ui, "pause");
 		Hand hand{ *ui, {} };
 		hand.over("acid", "flask");

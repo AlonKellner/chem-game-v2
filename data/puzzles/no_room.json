@@ -94,8 +94,8 @@
 		},
 		{
 			"id": "water_kept",
-			"name": "all of the water, clean, in B",
-			"label": "70 g water, no acid, no chalk",
+			"name": "at least 64 g of the 70 g of water, clean, in B",
+			"label": "64 g water, no acid, no chalk",
 			"slot": 2,
 			"item": "cup_b",
 			"terms": [
@@ -105,7 +105,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 69
+					"value": 64
 				},
 				{
 					"quantity": {
