@@ -291,7 +291,7 @@
 				33,
 				23
 			],
-			"label": "dye: yellow below pH 6, green between, blue above 7.6",
+			"label": "dye: yellow in acid, blue in base",
 			"contents": {
 				"water": {
 					"g": 10
@@ -312,7 +312,7 @@
 				36,
 				23
 			],
-			"label": "second dye: red or yellow",
+			"label": "second dye: red in acid, yellow in base",
 			"contents": {
 				"water": {
 					"g": 10
