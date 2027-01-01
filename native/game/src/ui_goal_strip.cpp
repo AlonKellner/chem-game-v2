@@ -1001,7 +1001,7 @@ auto Ui::Impl::paint_sorted() -> void {
 			}
 			const Rect r = on_screen(seen_now(i));
 			const bool good = g.sort.belongs(id);
-			const float cx = r.x + 2.0f, cy = r.y + 2.0f, u = 6.5f;
+			const float cx = r.x - 8.0f, cy = r.y + 0.5f * r.h, u = 6.5f; // (at its side: clear of the tags over its mouth)
 			circle(cx, cy, 14.0f, faded(0xffffffffu, a));
 			circle(cx, cy, 12.0f, faded(good ? LOOK_GREEN : LOOK_RED, a));
 			if (good) {

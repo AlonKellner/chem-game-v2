@@ -581,7 +581,7 @@ auto Lab::Impl::held_in(int slot) const -> int {
 // stands nowhere (on_mark), so the last one is judged as it is let go, not as it is carried over
 auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge` false, after a load: read again, never judged by it)
 	GoalSort &s = g.sort;
-	const auto liquid = [&](const std::string &id) { return reading(Quantity{ id, "liquid", "g" }).value_or(0.0); };
+	const auto liquid = [&](const std::string &id) { return reading(Quantity{ id, "liquid_ml", "" }).value_or(0.0); };
 	if (s.first.size() != s.of.size()) { // as the bench is opened
 		s.first.clear();
 		for (const std::string &id : s.of) {
