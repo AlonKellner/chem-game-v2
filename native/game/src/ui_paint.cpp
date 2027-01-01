@@ -985,7 +985,13 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	const double capacity = bar.capacity;
 	// (Stage 1809, GAME_SPEC §13.10 secret) a bar writes no mL of what its own vessel holds where the bench keeps the volume, whoever asked
 	// for it (the card's, the faint pair's, the pour's, the fill's); a caller may add a reason (the pour's target: its source keeps it)
-	bar_hides_mL = bar_hides_mL || (lab_view.secret && lab_view.limits.hides(v.id, "volume"));
+	const bool hides_asked = bar_hides_mL; // (the caller's reason, put back at the end: the own item's reason is this bar's alone)
+	struct PutBack {
+		bool &flag;
+		bool was;
+		~PutBack() { flag = was; }
+	} put_back{ bar_hides_mL, hides_asked };
+	bar_hides_mL = hides_asked || (lab_view.secret && lab_view.limits.hides(v.id, "volume"));
 	// (Stage 1685; the user, 2026-12-28 07:46Z "when the pouring is in progression, the bars should be semi transparent ... maybe 25% opacity")
 	// everything of a pour's bar but its target's line and words is drawn through `bar_veil` (eased between 1 and POUR_VEIL); the
 	// commands from here to the end are scaled after, but the solid ranges
