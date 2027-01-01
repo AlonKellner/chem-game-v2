@@ -18,9 +18,13 @@ Stirred 15 to 40 minutes after 5, 10 or 20 of cold: 48 to 52 %, as before.
 
 ## No way without the seed
 
-Left still or stirred, with the table salt or with nothing, 15 minutes to an hour, then filtered and left half an hour on the paper:
+Left still or stirred, with the table salt or with nothing, 15 minutes to an hour, then filtered and left two minutes on the paper:
 neither goal is met. In two hours of stirring, with a tenth more ice too, no crystal comes at all (Stage 1806's case), so there is
 nothing to have a share of. The spoonful tipped straight on the paper is pure and weighs 1 g: the 1.2 g keeps it out.
+
+Found on the way, on main too and no part of this change: two of those cups, left on the paper for about 25 minutes, break the kernel's own
+check T1 (a cell conducts 0.1 K past the warmest thing round it). It is in the error ledger for Chem; `inbox/evidence_t1_paper/` has the
+two sessions. So a cup without its seed was not held for longer on the paper.
 
 ## Tests
 
