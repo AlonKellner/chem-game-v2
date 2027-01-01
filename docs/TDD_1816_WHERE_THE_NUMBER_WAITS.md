@@ -34,3 +34,16 @@ With it, as the Judge asked (2027-01-01): Stage 1806 had lengthened the shortest
 for a goal of 2 g. The goals are lowered instead: 1.4 g of solid in the level (it was 2 g) and 1.2 g on the paper (it was 1.4 g). 1.2 and not 1:
 the spoonful on the bench is 1 g, and tipped straight on the paper it would meet a goal of 1 g. Nothing else of the puzzle changes; a cup with
 no seed, or with the table salt, still gives under 0.01 g in 15 minutes (`test_level_goal_1783.cpp`).
+
+## Its cases on main without it (`make fail-first`, on main with Stage 1814)
+
+Three fail there, as they should: puzzle 15 by two open cups, the four forgiving ways of "Where a crystal starts", and the figures of the goal's part
+("at most 0.1 g").
+
+passes on base: goal share: several measures: every one counts (Stage 1814: their geometric mean), and a term that has no way counts 0 or 100: A's water half way is held to 0 by the warmth asked beside it, never a hundred while one is open (Stage 1758): only its check of 100 % changed: it reads the start of the row now, whatever words follow
+passes on base: goal share: every goal of every shipped puzzle: its row at the start never says 100 %, its card holds no phase mark, no doubled unit and no empty or broken line (Stage 1758): the same: its check of 100 % reads the start of the row
+passes on base: puzzle Where a crystal starts: goal 1's percent rises from 0 as the saltpetre comes, never falls, and is still met once the crystals are on the paper (Stage 1783): read every second, not every 5 s, for the way is shorter with the lower goal; what it holds is as it was
+passes on base: puzzle Where a crystal starts: the spoonful tipped straight on the paper meets neither goal (Stage 1816): a guard on the lowered goal: main's 1.4 g is over the spoonful too, a goal of 1 g would fail it
+passes on base: puzzle Where a crystal starts: on the screen goal 1's row tells its percent and its card what the level holds now (Stage 1783): only its check changed: it reads the number, not "anything but 0 %"
+passes on base: puzzle 2a: the top bar's first goal is the gear, and a goal of the person is a row with no slot to open (Stage 1713, Stage 1722): the same: it reads the start of the row
+passes on base: puzzles: 15, where the number waits: a cup only warmed, its flame put out before it boils, and a cup the ice stays out of, are not met (Stage 1816): a guard: the wrong ways meet no goal, of the old bench either
