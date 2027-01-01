@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1805; pink rock salt is pink)
+
+- `docs/TDD_1805_PINK_SALT_PINK.md`. Pink rock salt was drawn cream, and the game named it "yellow" (the user's play notes,
+  puzzle 14). Its colour now comes from the USGS library's 2 % hematite in quartz, scaled by Kubelka and Munk to the
+  salt's iron share and grain size: the heap is drawn pink.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
