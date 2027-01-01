@@ -2402,13 +2402,13 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 // on the screen clear of the side tabs (44 px), and no word the bench drew at rest before the pointer came (a tag, a title, a plate; figures alone
 // are left out) stands drawn again at the same place inside the bar's or its titles' rectangle
 TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and no neighbour's word lies in it or its titles, over every puzzle's vessels (Stage 1798)") {
-	constexpr float SCREEN_W = 1920.0f, TABS = 44.0f, BAR_FULL_W = 112.0f, COL_HALF = 26.0f, TITLES = 248.0f;
-	size_t bars = 0, words = 0;
+	constexpr float SCREEN_W = 1920.0f, TABS = 44.0f, BAR_FULL_W = 112.0f, COL_HALF = 26.0f;
+	size_t bars = 0, words = 0, layered = 0;
 	const auto drawn_words = [](lab::Ui &ui) {
 		std::vector<std::tuple<std::string, float, float>> out;
 		const lab::DrawList &d = ui.draw();
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type != lab::DrawCommand::Text) {
+			if (c.type != lab::DrawCommand::Text || (c.color & 0xffu) < 16u) { // (a word eased to nothing is not there)
 				continue;
 			}
 			const std::string w(&d.text[static_cast<size_t>(c.first)]);
@@ -2430,6 +2430,8 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 		}
 		ui->set_card_facts(false);
 		ui->whole_view();
+		std::string adv;
+		lab_->advance(60, adv); // (a fresh view tells no layers before the lab has stepped)
 		const lab::LabView lv = lab_->view();
 		for (const lab::ItemView &iv : lv.items) {
 			float vx = 0.0f, vy = 0.0f;
@@ -2463,9 +2465,10 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 			const float left = bx - COL_HALF, right = left + BAR_FULL_W;
 			const std::string where = f.path().filename().string() + ": " + iv.id;
 			CHECK_MESSAGE(std::min(std::fabs(left - vx), std::fabs(right - vx)) <= 200.0f, where << ": the bar stands at " << left << ".." << right << ", its vessel's middle at " << vx);
-			const bool titles_right = right + TITLES <= SCREEN_W - TABS, titles_left = left - TITLES >= TABS;
-			CHECK_MESSAGE((left >= TABS && right <= SCREEN_W - TABS && (titles_right || titles_left)), where << ": the bar " << left << ".." << right << " and its titles do not lie on the screen clear of the side tabs");
-			const float zx = titles_right ? left : left - TITLES, zw = BAR_FULL_W + TITLES;
+			float zl = 0.0f, zr = 0.0f;
+			REQUIRE(ui->locate("card-zone:" + iv.id, zl, zr)); // (what the bar and its titles really cover)
+			CHECK_MESSAGE((zl >= TABS && zr <= SCREEN_W - TABS), where << ": the bar " << left << ".." << right << " and its titles do not lie on the screen clear of the side tabs");
+			const float zx = zl, zw = zr - zl;
 			for (const auto &[w, x, y] : drawn_words(*ui)) {
 				if (x < zx || x > zx + zw || y < bar_top - 8.0f || y > foot - 14.0f || w.size() < 2) { // (a plate stands under the foot, its top a few px into the band; a single letter is the bench's own marker)
 					continue;
@@ -2474,10 +2477,46 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 				++words;
 				CHECK_MESSAGE(!was, where << ": \"" << w << "\" stands where it did at rest (" << x << "," << y << "), inside the bar's rectangle " << zx << ".." << zx + zw << ", y " << bar_top << ".." << foot);
 			}
+			// (the Judge 01-01, fault 1) each layer's tag and title are its own: the volumes the titles' tags tell are the lab's own layers' (a bed's
+			// solids and the liquid over it each told apart), and they sum to the vessel's within a mL each
+			if (!iv.layers.empty() && !iv.contents.empty()) {
+				std::vector<double> told, own;
+				const lab::DrawList &dl = ui->draw();
+				for (const lab::DrawCommand &c : dl.commands) {
+					if (c.type != lab::DrawCommand::Text || c.x < zx || c.x > zx + zw || c.y < bar_top - 40.0f || c.y > foot) {
+						continue;
+					}
+					const std::string w(&dl.text[static_cast<size_t>(c.first)]);
+					double ml = 0.0;
+					if (w.find(" mL  ") != std::string::npos && w.find("\xC2\xB0" "C") != std::string::npos && std::sscanf(w.c_str(), "%lf mL", &ml) == 1) {
+						told.push_back(ml);
+					}
+				}
+				double sum = 0.0;
+				const double ps = iv.print_scale > 0.0 ? iv.print_scale : 1.0; // (its marks' print scale: a tag tells mL by the marks)
+				for (const lab::LayerView &l : iv.layers) {
+					if (l.liquid_ml > 0.0) {
+						own.push_back(l.liquid_ml * ps);
+					}
+					if (l.solid_ml > 0.0) {
+						own.push_back(l.solid_ml * ps);
+					}
+					own.push_back((l.liquid_ml + l.solid_ml) * ps); // (a layer whose solids are not the bed's: told whole)
+				}
+				if (!told.empty()) {
+					for (const double t : told) {
+						sum += t;
+						CHECK_MESSAGE(std::any_of(own.begin(), own.end(), [&](double o) { return std::fabs(o - t) <= 1.01; }), where << ": a layer's tag tells " << t << " mL, which no liquid or solid of the vessel's layers holds");
+					}
+					CHECK_MESSAGE(std::fabs(sum - iv.held_ml() * ps) <= static_cast<double>(told.size()) + 1.0, where << ": the layers' tags sum to " << sum << " mL, the vessel holds " << iv.held_ml());
+					++layered;
+				}
+			}
 		}
 	}
 	CHECK_MESSAGE(bars > 0, "no bar was reached: the test checked nothing");
 	CHECK_MESSAGE(words > 0, "no word lay in a bar's rectangle");
+	CHECK_MESSAGE(layered > 0, "no layer tag was read");
 }
 
 // (Stage 1773) the secret bench's two halves: unsolved, the cards name no compound of the cup (and the title is none); solved (its

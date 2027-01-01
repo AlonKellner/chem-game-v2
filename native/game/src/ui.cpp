@@ -3614,6 +3614,19 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return false;
 	}
+	if (after("card-zone:", rest)) { // (Stage 1798) what a card's bar and its titles really cover: x its left side, y its right side
+		const int i = index_of(rest);
+		for (const auto &[k, bar] : m.hud_bars) {
+			if (k == i && i >= 0) {
+				const Rect z = bar.zone();
+				x = z.x;
+				y = z.x + z.w;
+				covers(z);
+				return true;
+			}
+		}
+		return false;
+	}
 	if (after("card-layer:", rest)) { // (Stage 779) a layer on a card's bar, its middle: "card-layer:<id>@<k>", k from the top
 		const size_t at = rest.find('@');
 		const int i = index_of(rest.substr(0, at));

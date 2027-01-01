@@ -1155,6 +1155,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	{
 		std::vector<int> &held = slot_layers[bar.item];
 		held.assign(slots, -1);
+		slot_bed[bar.item] = false;
 		const int count = static_cast<int>(layers.size());
 		for (const Band &b : bands) {
 			held[std::min(b.slot, slots - 1)] = v.layers.empty() ? 0 : count - 1 - b.k;
@@ -1169,6 +1170,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 				}
 			}
 			held[0] = lowest;
+			slot_bed[bar.item] = true;
 		}
 	}
 	const auto layer_y = [&](double ml) {

@@ -2425,6 +2425,8 @@ struct Ui::Impl {
 		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
 		const glass::Vessel *g = nullptr;
 		bool titles_left = false; // (Stage 1798: the hover bar opened on its vessel's left: its titles stand on its outer side)
+		float titles_w = 0; // (Stage 1798) the width its titles and tags really take beside it (0 where it has none)
+		Rect zone() const { const float r = titles_w > 0.0f ? 8.0f + titles_w : 0.0f; return Rect{ titles_left ? left - r : left, foot - px, full() + r, px }; } // (what it and its titles really cover)
 		float wide = 0; // (Stage 1798) the hover bar's columns are wider by this, for a tag each
 		float w() const { return BAR_W + wide; }
 		float full() const { return 2.0f * w() + BAR_SIDE_GAP; }
@@ -2437,6 +2439,7 @@ struct Ui::Impl {
 		Rect pair() const { return Rect{ left, foot - px, full(), px }; } // (Stage 1665) both columns
 		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
 	};
+	std::map<int, bool> slot_bed; // (Stage 1798) by item: its bar's lowest slot holds the bed (its solids), not the liquid over it
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
 	std::vector<std::pair<int, Bar>> hud_bars_last; // (Stage 1798: the last frame's, for the tags painted before the cards: they ease away under a bar)
@@ -2674,7 +2677,8 @@ struct Ui::Impl {
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
 	Tags tags; // (Stage 1792) the standing tags' whole state
 	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
-	Title layer_title_of(const ItemView &v, int layer) const; // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
+	Title layer_title_of(const ItemView &v, int layer, int phases = 0) const; // phases: 0 all, 1 the liquid's own, 2 the solids'
+	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)

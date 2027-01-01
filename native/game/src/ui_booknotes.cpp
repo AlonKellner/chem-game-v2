@@ -946,7 +946,7 @@ void Ui::Impl::paint_title(float x, float baseline, const Title &t, uint32_t col
 	}
 }
 
-auto Ui::Impl::layer_title_of(const ItemView &v, int layer) const -> Title {
+auto Ui::Impl::layer_title_of(const ItemView &v, int layer, int phases) const -> Title {
 	const bool one = v.layers.size() <= 1;
 	const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::clamp<int>(layer, 0, static_cast<int>(v.layers.size()) - 1))] : nullptr;
 	const bool hidden = view.secret && view.limits.hides(v.id, "contents");
@@ -955,7 +955,7 @@ auto Ui::Impl::layer_title_of(const ItemView &v, int layer) const -> Title {
 	}
 	std::vector<SubstanceView> in;
 	for (const SubstanceView &c : l != nullptr && !l->contents.empty() ? l->contents : v.contents) {
-		if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G)) {
+		if (!c.wall && c.phase != 'g' && !(c.phase == 'a' && c.g < lab::mixtures::TRACE_G) && (phases == 0 || (phases == 2) == (c.phase == 's'))) {
 			in.push_back(c);
 		}
 	}
@@ -1275,6 +1275,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
 			bar_hides_mL = false;
 			bar_tagged = false;
+			float reach = 0.0f;
 			if (bar_only) { // (Stage 1798) each layer's title right of its slot, the slots evenly spaced as the bar draws them
 				const std::vector<int> &held_by = slot_layers[i];
 				const float slot_h = bar.px / static_cast<float>(std::max<size_t>(held_by.size(), 1));
@@ -1282,28 +1283,34 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					if (held_by[s] < 0 || static_cast<size_t>(held_by[s]) >= layer_titles.size()) {
 						continue;
 					}
-					const Title &t = layer_titles[static_cast<size_t>(held_by[s])];
+					// (the bed's slot is the lowest layer's solids, the liquid over it that layer's liquid: each its own)
+					const bool bed_on = slot_bed[i] && !v.layers.empty() && held_by[0] == held_by[s], solid_slot = bed_on && s == 0, liquid_slot = bed_on && s > 0 && !v.layers.empty() && v.layers[std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1)].solid_ml > 0.0;
+					const Title &t0 = layer_titles[static_cast<size_t>(held_by[s])];
+					const Title own = (solid_slot || liquid_slot) && !view.instruments && !(view.secret && view.limits.hides(v.id, "contents")) ? layer_title_of(v, held_by[s], solid_slot ? 2 : 1) : t0;
+					const Title &t = own.empty() ? t0 : own;
 					const float cy = bar.foot - (static_cast<float>(s) + 0.5f) * slot_h, tw = std::min(TITLES_MOST, title_width(t, 15.0f) + 20.0f);
 					// (the user, 2026-12-31: "each title should have its own tags") its volume and temperature above it
 					const LayerView *lv = v.layers.empty() ? nullptr : &v.layers[static_cast<size_t>(std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1))];
 					const bool hides_c = view.limits.withholds("celsius");
-					std::string tag = ml_hidden ? std::string() : text_of("%.0f mL", (lv != nullptr ? lv->liquid_ml + lv->solid_ml : held) * bar.scale);
+					std::string tag = ml_hidden ? std::string() : text_of("%.0f mL", (lv == nullptr ? held : solid_slot ? lv->solid_ml : liquid_slot ? lv->liquid_ml : lv->liquid_ml + lv->solid_ml) * bar.scale);
 					if (!hides_c && !view.instruments) {
 						const double tc = lv != nullptr ? lv->celsius : v.celsius;
 						tag += (tag.empty() ? "" : "  ") + text_of("%.0f \xC2\xB0" "C", std::fabs(tc) < 0.5 ? 0.0 : tc);
 					}
 					if (!tag.empty()) {
 						const float gw = static_cast<float>(lab::typeset::width(tag, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
+						reach = std::max(reach, gw);
 						const float gx = bar.titles_left ? bar.left - TITLES_GAP - gw : bar.left + bar.full() + TITLES_GAP;
 						inset_box(Rect{ gx, cy - 34.0f, gw, 20.0f });
 						bold(gx + 6.0f, cy - 19.0f, tag, INK, 12);
 					}
+					reach = std::max(reach, tw);
 					const float tx = bar.titles_left ? bar.left - TITLES_GAP - tw : bar.left + bar.full() + TITLES_GAP;
 					floating_card(Rect{ tx, cy - 10.0f, tw, 26.0f });
 					paint_title(tx + 10.0f, cy + 8.5f, t, INK, 15.0f);
 				}
 			}
-			hud_bars.emplace_back(i, bar);
+			hud_bars.emplace_back(i, bar).second.titles_w = reach;
 			paint_slot_card(i, Rect{ x, y, w, h });
 		}
 		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };

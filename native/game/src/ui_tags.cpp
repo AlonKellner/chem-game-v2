@@ -83,7 +83,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (what its tags and title may span, about its middle)
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
 			for (const auto &[bk, b] : hud_bars_last) {
-				const Rect bar_zone{ b.titles_left ? b.left - 270.0f : b.left - 2.0f, b.foot - b.px - 8.0f, b.full() + 272.0f, b.px + 16.0f };
+				const Rect bar_zone = b.zone();
 				under_bar = under_bar || (bar_zone.x < zone.x + zone.w && zone.x < bar_zone.x + bar_zone.w && bar_zone.y < zone.y + zone.h && zone.y < bar_zone.y + bar_zone.h);
 			}
 		}
@@ -131,7 +131,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const auto tag_w = [&](const Tag &g) {
 			const float vw = static_cast<float>(lab::typeset::width(g.value, L::VALUE_SIZE, lab::typeset::Face::Bold));
 			const float uw = static_cast<float>(lab::typeset::width(g.unit, L::UNIT_SIZE, lab::typeset::Face::Regular));
-			return std::max(vw, uw) + 2.0f * L::TAG_PAD + 9.0f; // (Stage 1798: the trend chevron's room is always kept: its coming moves no box)
+			return std::max(vw, uw) + 2.0f * L::TAG_PAD + (g.dir != 0 ? 9.0f : 0.0f);
 		};
 		const auto row_of = [&](size_t n) {
 			float w = 0.0f;
