@@ -3398,6 +3398,7 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		bool judged = false; // (Stage 1825) on a vessel a rectangle has judged: what it held alone, no tick or cross of its own beside the rectangle's
 		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
 		// word on its second line, and the lab's own sentence heard with it in the tree
 		bool lost = false;
@@ -4565,6 +4566,11 @@ struct Ui::Impl {
 	void tell_hand(); // (Stage 1559)
 	void paint_rectangles(); // (Stage 1799) the dashed outlines of the marks that are rectangles, painted under all
 	void paint_marks(); // (Stage 1559) a mark's letter
+	void paint_sorted(); // (Stage 1825) a sorting goal's ticks and crosses, and its "start again"
+	Rect sort_again_rect(const Goal &g) const;
+	const Goal *sort_again_shown() const; // the failed sorting goal whose "start again" stands on the screen
+	static constexpr const char *SORT_LOW = "too little left"; // said of a vessel that stands in the rectangle and is not counted
+	std::map<std::string, float> sort_low_eased; // such vessels, each's words' share (SM1)
 	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
 	static constexpr float MARK_CHIP_H = 24.0f;
 

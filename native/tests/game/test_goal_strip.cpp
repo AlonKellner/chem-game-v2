@@ -451,7 +451,7 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 			const nlohmann::json bench = nlohmann::json::parse(bench_text);
 			for (const nlohmann::json &g : bench["goals"]) {
 				if (("goals:" + g["id"].get<std::string>()) == e.name) {
-					words = g.value("label", g.value("name", std::string()));
+					words = g.value("label", g.value("name", std::string())) + (g.contains("sort") ? ": 0 of " + std::to_string(g["sort"]["right"].size()) : std::string()); // (Stage 1825: a sorting goal's row counts)
 				}
 			}
 			if (words.empty()) { // (a row the lab makes itself, not a bench's goal: the gear's)

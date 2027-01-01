@@ -38,5 +38,12 @@ double advance(char32_t c, float size, Face face);
 double width(std::string_view utf8, float size, Face face = Face::Regular);
 // UTF-8 decoded: each character's code point and its first byte
 std::u32string decode(std::string_view utf8);
+// (Stage 1827, GAME_SPEC §18 TX2) a text cut at a character, never inside one: its longest start, or end, of at most `bytes`
+// bytes that is whole characters; drop_last: its last character taken off
+std::string start_of(std::string_view utf8, size_t bytes);
+std::string end_of(std::string_view utf8, size_t bytes);
+void drop_last(std::string &utf8);
+// TX2: a text drawn is whole characters: "" when it holds, else which byte fails, and the text
+std::string check_TX2(std::string_view utf8);
 
 } // namespace lab::typeset

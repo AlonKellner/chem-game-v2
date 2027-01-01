@@ -86,7 +86,7 @@ auto Ui::Impl::tutor_layout() const -> std::vector<InspectWidget> {
 					  const std::function<std::string(int)> &title) {
 		for (int k = first; k < std::min(count, first + most); ++k) {
 			const std::string shown = std::to_string(k + 1) + ". " + title(k);
-			pressable(row + std::to_string(k), Rect{ x, y, w - 3 * 40, ROW_H - 4 }, shown.size() > 44 ? shown.substr(0, 41) + "..." : shown, k == chosen);
+			pressable(row + std::to_string(k), Rect{ x, y, w - 3 * 40, ROW_H - 4 }, shown.size() > 44 ? typeset::start_of(shown, 41) + "..." : shown, k == chosen);
 			if (k > 0) {
 				pressable(up + std::to_string(k), Rect{ x + w - 3 * 40 + 6, y, 34, ROW_H - 4 }, "^");
 			}
@@ -184,7 +184,7 @@ auto Ui::Impl::tutor_layout() const -> std::vector<InspectWidget> {
 					break;
 				}
 				const std::string &shown = choices[i].second;
-				pressable(choices[i].first, Rect{ x + static_cast<float>(i % static_cast<size_t>(columns)) * (cw + 6), cy, cw, 28 }, shown.size() > 26 ? shown.substr(0, 23) + "..." : shown);
+				pressable(choices[i].first, Rect{ x + static_cast<float>(i % static_cast<size_t>(columns)) * (cw + 6), cy, cw, 28 }, shown.size() > 26 ? typeset::start_of(shown, 23) + "..." : shown);
 			}
 			return out;
 		}
@@ -843,7 +843,7 @@ auto Ui::Impl::paint_tutor() -> void {
 			} else {
 				// (Stage 240) as much as its width holds: what is typed, its end; what is shown, its start
 				const size_t most = static_cast<size_t>(std::max(4.0f, (w.r.w - 16) / 8.0f));
-				const std::string fits = shown.size() <= most ? shown : typing ? "..." + shown.substr(shown.size() - (most - 3)) : shown.substr(0, most - 3) + "...";
+				const std::string fits = shown.size() <= most ? shown : typing ? "..." + typeset::end_of(shown, most - 3) : typeset::start_of(shown, most - 3) + "...";
 				text(w.r.x + 8, w.r.y + w.r.h / 2 + 6, fits, color, 15);
 			}
 			break;
