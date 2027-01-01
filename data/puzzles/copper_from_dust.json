@@ -134,5 +134,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "copper_burnt",
+			"name": "the flame burnt the dry copper, and the iron that could bring it back is gone",
+			"hint": "Dry, over the flame, the red grains turned black too: what could keep the air from them while they get hot?",
+			"for_s": 30,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.47
+				},
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.005
+				}
+			]
+		}
 	]
 }
