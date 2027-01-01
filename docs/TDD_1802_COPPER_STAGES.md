@@ -43,6 +43,7 @@ the last acid the metal tips with its spare iron, and goal 3 stays at 75 %.
 ## Tests
 
 `test_kept_goal_1802.cpp`, eight cases: kept against live, saved and loaded, gone back to, not lost by a burn, a wrong value refused; a share of the solids; the
-puzzle's solution in order with its spare, and the two cheats. Changed in main's tests: `test_puzzles_1337.cpp` no longer hands the funnel in
+puzzle's solution in order with its spare, and the two cheats. Changed in main's tests: `test_puzzle_solutions.cpp` (PZ2, the spare of a
+goal) weighs a kept goal at the most its solution had of it, not at the end; `test_puzzles_1337.cpp` no longer hands the funnel in
 (the goal is judged on it where it stands); `test_puzzle_next_1670.cpp` counts this puzzle's three rows, not one, and its
 press that opens Storage is made on "copper_from_blue", which still hands in.
