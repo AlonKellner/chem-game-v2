@@ -7,7 +7,7 @@
 
 ## Unreleased (2027-01-01, Stage 1828; two tests green again)
 
-- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the quartz dish, so the acid jug's labels stay at
+- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the ice bath, so the acid jug's labels stay at
   the jug with the Supplies open. The reaction log's test holds a puzzle that keeps only what forms.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
@@ -292,7 +292,7 @@
 - `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before
   it has been reached; acid first does no harm. Any bench's goal may say `"after"`.
 
-## Unreleased (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
+## 0.1831.3 (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
 
 - `docs/TDD_1825_SORTED.md`. The six cups themselves are put in two dashed rectangles, "salt water" and "water"; the jugs are gone. A rectangle
   says how many stand in it, and judges them once, at the third: all right, it passes for good; else it has failed until the puzzle is begun
