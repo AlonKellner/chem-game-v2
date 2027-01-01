@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-01, Stage 1831; the table of every hover-bar and pour-bar feature)
-
-- `docs/TDD_1831_ONEBARS_TABLE.md`. A table of 38 features of the hover and pour bars with the user's words and dates, code, tests on main, where each belongs in the one bar and how clashes are settled, with the three things owed from Stage 1812. Docs only: no behaviour, no record moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1831.0 (2027-01-01, Stage 1831; the table of every hover-bar and pour-bar feature)
+
+- `docs/TDD_1831_ONEBARS_TABLE.md`. A table of 38 features of the hover and pour bars with the user's words and dates, code, tests on main, where each belongs in the one bar and how clashes are settled, with the three things owed from Stage 1812. Docs only: no behaviour, no record moves.
 
 ## 0.1824.1 (2027-01-01, Stage 1823; the puzzles brought to their written form)
 
