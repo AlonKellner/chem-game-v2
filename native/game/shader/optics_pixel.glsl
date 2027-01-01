@@ -2690,10 +2690,6 @@ float face_span(int profile, float a, float b) {
 	float lo = min(a, b);
 	float hi = max(a, b);
 	float origin = face_origin(lo);
-	float face = floor((origin - FACE_X) / FACE_STRIDE + 0.5);
-	if (face > 0.5 && face < 4.5) {
-		return face_edge(); // (Stage 1807) the four side walls, painted black: the table's far left
-	}
 	float u0 = lo - origin;
 	float u1 = hi - origin;
 	float mean = 0.0;
@@ -8250,8 +8246,8 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			if (comes.x < 0.5) {
 				r.x = comes.y;
 				r.y = comes.z;
-			} else if (face.x >= 0.0) {
-				// (Stage 78) a face, ruled, its edge cells with it: where on it
+			} else if (face.x >= 0.0 && comes.x < 1.5) {
+				// (Stage 78) a face, ruled: where on it (Stage 1807: the front alone; a side wall is black, far left)
 				r.x = FACE_X + face.x * FACE_STRIDE + face.y;
 				r.y = FACE_Y + face.z;
 				h = route_mix(h, uint(face.x) + 50u);
