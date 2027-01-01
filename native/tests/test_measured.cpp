@@ -356,6 +356,33 @@ TEST_CASE("measured: sand reflects as the USGS library's Grand Isle dune sand, t
 	CHECK(s[400] < 0.34);
 }
 
+TEST_CASE("measured: pink rock salt reflects as table salt's grains holding hematite as the USGS library's 2 % mixture has it, by Kubelka and Munk (Stage 1805)") {
+	// splib07a Record 12536, 'Hematite.02+Quartz.98 GDS76' (2 wt% hematite GDS27 in pure crystal quartz under 250 um),
+	// Beckman, absolute reflectance, straight between its two channels about each wavelength (transcribed here apart from
+	// data/optics). Worked out here again: F = (1 - R)^2 / 2R; hematite's own F at 2 %, the mixture's less its matrix's
+	// (taken as the salt's 0.85); in the salt, at its mass share (one Fe2O3, 159.69 g/mol, to 12,000 NaCl, 58.443) and by
+	// its grains' weaker scattering, 1000 um over 250 um (S as 1/D); R back from F
+	const struct {
+		int nm;
+		double mixture;
+	} rows[] = { { 400, 0.24959 }, { 450, 0.24158 }, { 500, 0.24430 }, { 550, 0.26453 }, { 580, 0.39125 }, { 600, 0.51179 }, { 650, 0.59597 }, { 700, 0.66721 }, { 750, 0.71902 } };
+	const auto f = [](double r) { return (1.0 - r) * (1.0 - r) / (2.0 * r); };
+	const auto back = [](double k) { return 1.0 + k - std::sqrt(k * (k + 2.0)); };
+	const double share = 159.69 / (12000.0 * 58.443 + 159.69);
+	const double grain_um = std::cbrt(6.0 * (6.5 / 5720.0) / 2.17 / 3.14159265358979) * 1e4;
+	REQUIRE(grain_um == doctest::Approx(1000.0).epsilon(0.01));
+	const optics::Spectrum &s = optics::spectrum(builtin::pink_rock_salt);
+	REQUIRE(optics::kind(builtin::pink_rock_salt) == optics::Kind::Reflect);
+	for (const auto &row : rows) {
+		CAPTURE(row.nm);
+		const double want = back(f(0.85) + share * (f(row.mixture) - f(0.85)) / 0.02 * grain_um / 250.0);
+		CHECK(near(s[static_cast<size_t>(row.nm - 380)], want, 1e-4));
+	}
+	// hematite's shape: the blue and green taken, the red kept (table salt's 0.85 its ceiling)
+	CHECK(s[70] < s[220] - 0.08);
+	CHECK(s[320] < 0.85);
+}
+
 // ---- the long-wave infrared, 8-14 um (GAME_SPEC §12.1, Stage 46): each value at its source's own conditions
 
 namespace {
