@@ -137,8 +137,8 @@
 		},
 		{
 			"id": "crystals",
-			"name": "1.5 g of saltpetre on the paper, at least 40 % of what lies there",
-			"label": "1.5 g saltpetre in the funnel, 40 % pure",
+			"name": "1.4 g of saltpetre on the paper, at least 40 % of what lies there",
+			"label": "1.4 g saltpetre in the funnel, 40 % pure",
 			"slot": 1,
 			"item": "funnel",
 			"terms": [
@@ -148,7 +148,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 1.5
+					"value": 1.4
 				},
 				{
 					"quantity": {

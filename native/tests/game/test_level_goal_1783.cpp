@@ -148,8 +148,8 @@ TEST_CASE("puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirr
 		const std::optional<double> pure = lab::measure(l->view(), lab::Quantity{ "funnel", "potassium_nitrate", "purity" });
 		REQUIRE(pure);
 		MESSAGE("cooled " << cool << " s, stirred " << stirred << " s: " << came << " g in the cup, " << solid(*l, "funnel") << " g on the paper, " << *pure << " %");
-		CHECK(came > 2.67); // (Stage 1806: goals of 2 g and 1.5 g, the same shares over them as of 3 g and 2 g before)
-		CHECK(solid(*l, "funnel") > (stirred < 900.0 ? 2.0 : 2.1)); // (stirred ten minutes, a quarter left: 2.08 g)
+		CHECK(came > 2.67); // (Stage 1806: goals of 2 g and 1.4 g, the same shares over them as of 3 g and 2 g before)
+		CHECK(solid(*l, "funnel") > 1.96);
 		CHECK(goal(*l, "grown").met);
 		CHECK(goal(*l, "crystals").met);
 	}

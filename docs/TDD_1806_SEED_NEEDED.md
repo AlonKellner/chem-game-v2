@@ -6,8 +6,9 @@ physics is right (an overfull water starts by itself), so the bench changes, and
 ## The bench
 
 90 g of water with 15.3 g of saltpetre (17 g in 100 g; it was 80 g with 16 g, 20 in 100), a bath of 90 g of ice and 410 g of water (it was 250 and
-250). A thinner water starts later, and less ice is gone sooner: the bath is warm before a crystal starts. The goals are 2 g solid and 1.5 g
-on the paper (they were 3 g and 2 g). The whole cup goes through the 100 mL funnel in one pour.
+250). A thinner water starts later, and less ice is gone sooner: the bath is warm before a crystal starts. The goals are 2 g solid and 1.4 g
+on the paper (they were 3 g and 2 g). The whole cup goes through the 100 mL funnel in one pour; 95 g of the
+same water would spill 1 mL of it, so it stays at 90.
 
 | | measured |
 |---|---|

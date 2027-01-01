@@ -108,7 +108,7 @@ TEST_CASE("puzzle Where a crystal starts: seeded after 5, 10 or 20 minutes of co
 			run(*l, wait_s(120));
 			const double pure = lab::measure(l->view(), lab::Quantity{ "funnel", "potassium_nitrate", "purity" }).value_or(0.0);
 			MESSAGE("cooled " << cool << " s, stirred " << stirred << " s: " << came << " g grown, " << solid(*l, "funnel") << " g on the paper, " << pure << " %");
-			CHECK(solid(*l, "funnel") > 1.2 * 1.5);
+			CHECK(solid(*l, "funnel") > 1.4 * 1.4);
 			CHECK(pure > 1.2 * 40.0);
 			CHECK(met(*l, "grown"));
 			CHECK(met(*l, "crystals"));
