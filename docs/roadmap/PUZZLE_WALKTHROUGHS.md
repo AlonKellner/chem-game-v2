@@ -1601,7 +1601,7 @@ white together, no blue yet. All three handed in: met.
 caustic soda, iron dust, two cups of hydrochloric acid, a burner, a dish, two funnels, three flasks.*
 1. at least 1 g of copper oxide, wherever it is made;
 2. at least 1 g of blue flakes, wherever they are made;
-3. at least 1 g of red copper on the second funnel, with nothing else in it.
+3. at least 1 g of red copper on the second funnel, with no other solid in it.
 **First:** put the dust on the funnel as it is: the third goal is met, the first two are not.
 **Solved:** burn it black (63). Into hot acid: blue (63). Caustic soda: blue flakes (65). Filter, flakes into acid: blue again. Iron dust: red
 copper (64). Acid for the spare iron (74). Filter: 1.20 g.

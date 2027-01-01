@@ -97,7 +97,7 @@ TEST_CASE("kept goal: once met it stays met when what met it is gone, where the 
 	CHECK_FALSE(goal(*fresh, "once").met);
 }
 
-TEST_CASE("kept goal: a save holds what was reached, one made before holds what was not, and a bench without a kept goal saves no word of it (Stage 1802)") {
+TEST_CASE("kept goal: a save holds what was reached, one made before it was met goes back to not met, a save without the field loads with its goals live, and a bench without a kept goal saves no word of it (Stage 1802)") {
 	auto l = open(sands());
 	run(*l, wait_s(1));
 	const std::string before = l->save();
@@ -119,6 +119,12 @@ TEST_CASE("kept goal: a save holds what was reached, one made before holds what 
 	auto plain = open(sands(""));
 	run(*plain, tip("a", "b", "quartz"));
 	run(*plain, wait_s(2));
+	auto old = lab::Lab::load(plain->save(), why); // (as a save made before this stage: without the field its goals are live)
+	REQUIRE_MESSAGE(old != nullptr, why);
+	CHECK(goal(*old, "once").met);
+	run(*old, tip("b", "a", "quartz"));
+	run(*old, wait_s(2));
+	CHECK_FALSE(goal(*old, "once").met);
 	for (const char *key : { "\"kept\"", "\"reached\"" }) {
 		CHECK(l->save().find(key) != std::string::npos);
 		CHECK(plain->save().find(key) == std::string::npos);
@@ -145,6 +151,18 @@ TEST_CASE("kept goal: \"kept\" is true or false; anything else is refused as the
 	std::string why;
 	CHECK(lab::Lab::open(sands(R"("kept": "yes", )"), why) == nullptr);
 	CHECK_MESSAGE(why.find("kept") != std::string::npos, why);
+}
+
+TEST_CASE("solid share: a goal by a species' share of the solids counts every other solid and not the water (Stage 1802)") {
+	for (const char *other : { "iron", "iron_iii_hydroxide", "copper_oxide", "quartz", "" }) {
+		CAPTURE(other);
+		const std::string add = *other != '\0' ? std::string(R"(, ")") + other + R"(": {"g": 0.02, "particles": 1000})" : std::string();
+		auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+			{"id": "a", "at": [0, 0], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "contents": {"water": {"g": 5}, "copper": {"g": 1.2, "particles": 100000})" +
+				add + R"(}}], "goals": [{"id": "clean", "name": "clean", "slot": 1, "item": "a", "terms": [{"quantity": {"what": "copper", "measure": "solid_share"}, "compare": "at_least", "value": 99}]}]})");
+		run(*l, wait_s(0.1));
+		CHECK(goal(*l, "clean").met == (*other == '\0'));
+	}
 }
 
 namespace {

@@ -9207,6 +9207,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
   tells no "now", and it can't be lost. Without the key a goal is live, as before: met while its terms hold. That it was reached is history, saved with the
   goal (`reached`) and in no digest; a bench without a kept goal saves no word of it. A state gone back to from before it was met, or the bench begun again,
   has it not met. A game older than this stage refuses a bench or a save that says `kept`, naming the key, as it does any key it has not learnt.
+- **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
+  iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
   inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
   1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares

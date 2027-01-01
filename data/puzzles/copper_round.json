@@ -245,8 +245,8 @@
 		},
 		{
 			"id": "red",
-			"name": "at least 1 g of red copper on the second funnel, with nothing else in it",
-			"label": "1 g copper, nothing else",
+			"name": "at least 1 g of red copper on the second funnel, with no other solid in it",
+			"label": "1 g red copper, no other solid",
 			"slot": 1,
 			"item": "funnel_2",
 			"terms": [
@@ -260,27 +260,11 @@
 				},
 				{
 					"quantity": {
-						"what": "iron",
-						"measure": "g"
+						"what": "copper",
+						"measure": "solid_share"
 					},
-					"compare": "at_most",
-					"value": 0.005
-				},
-				{
-					"quantity": {
-						"what": "copper_oxide",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.005
-				},
-				{
-					"quantity": {
-						"what": "copper_hydroxide",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.005
+					"compare": "at_least",
+					"value": 99
 				}
 			]
 		}

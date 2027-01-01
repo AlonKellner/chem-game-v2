@@ -18,7 +18,7 @@ once. Three times the copper would let all three stand side by side, and would n
 |---|---|---|---|
 | copper oxide, kept | 1 g | every vessel together | 1.50 g |
 | blue flakes, kept | 1 g | every vessel together | 1.84 g |
-| copper, nothing else | 1 g; at most 0.005 g each of iron, oxide, flakes | the second funnel | 1.20 g |
+| red copper, no other solid | 1 g; 99 % of the solids there (`solid_share`, new: any other solid counts, rust too; water does not) | the second funnel | 1.20 g |
 
 ## The ways round it
 
