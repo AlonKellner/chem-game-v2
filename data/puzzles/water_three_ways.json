@@ -1,164 +1,139 @@
 {
-	"format": "chem-bench/2",
-	"note": "Puzzle 15 (Stage 1265; PUZZLE_WALKTHROUGHS.md, iteration 3): water three ways. 30 mL of water in a cup, 10 mL in a tube, a burner, a cold bath of 110 g of ice and 15 g of water with 40 g of salt stirred in as the bench is set out (R11 a22, D and E): boiled, the cup waits at 100 C until it is empty; in the bath the tube waits at 0 C while ice grows.",
-	"grid": [
-		56,
-		30
-	],
-	"room": {
-		"celsius": 20
-	},
-	"items": [
-		{
-			"id": "cup",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
-			"at": [
-				22,
-				22
-			],
-			"label": "water",
-			"contents": {
-				"water": {
-					"g": 30
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "water"
-				}
-			]
-		},
-		{
-			"id": "bath",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
-			"at": [
-				26,
-				22
-			],
-			"celsius": 0,
-			"label": "ice and salt, −22 °C",
-			"contents": {
-				"ice": {
-					"g": 110,
-					"particles": 2000
-				},
-				"water": {
-					"g": 15
-				},
-				"sodium_chloride": {
-					"g": 40,
-					"particles": 1000000
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "ice and salt"
-				}
-			]
-		},
-		{
-			"id": "tube",
-			"kind": "vessel",
-			"glassware": "test_tube",
-			"volume_ml": 18,
-			"wall": "glass",
-			"wall_g": 25,
-			"at": [
-				30,
-				23
-			],
-			"label": "water",
-			"contents": {
-				"water": {
-					"g": 10
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "water"
-				}
-			]
-		},
-		{
-			"id": "burner",
-			"kind": "burner",
-			"celsius": 1927,
-			"conductance": 0.25,
-			"at": [
-				32,
-				26
-			]
-		}
-	],
-	"setup": [
-		{
-			"do": "stir",
-			"vessel": "bath",
-			"on": true
-		},
-		{
-			"do": "wait",
-			"seconds": 60
-		},
-		{
-			"do": "stir",
-			"vessel": "bath",
-			"on": false
-		}
-	],
-	"goals": [
-		{
-			"id": "boiled",
-			"name": "the cup boiled empty",
-			"label": "cup empty: under 0.1 g water",
-			"slot": 1,
-			"item": "cup",
-			"terms": [
-				{
-					"quantity": {
-						"what": "water",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.1
-				}
-			]
-		},
-		{
-			"id": "frozen",
-			"name": "the tube's water frozen",
-			"label": "9.5 g ice, under 0.5 g water",
-			"slot": 2,
-			"item": "tube",
-			"terms": [
-				{
-					"quantity": {
-						"what": "ice",
-						"measure": "g"
-					},
-					"compare": "at_least",
-					"value": 9.5
-				},
-				{
-					"quantity": {
-						"what": "water",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.5
-				}
-			]
-		}
-	]
+ "format": "chem-bench/2",
+ "note": "Puzzle 15 (Stage 1816, the user 2026-12-29: open beakers that hold their temperature; Stage 1265's bench before): 170 g of water for the burner, 50 g of water for 80 g of ice. Open to the air, one waits at 100 C while it boils, the other at 0 C while its ice melts.",
+ "grid": [
+  56,
+  30
+ ],
+ "room": {
+  "celsius": 20
+ },
+ "items": [
+  {
+   "id": "cup",
+   "kind": "vessel",
+   "glassware": "beaker",
+   "volume_ml": 250,
+   "wall": "glass",
+   "wall_g": 80,
+   "at": [
+    20,
+    22
+   ],
+   "label": "water",
+   "contents": {
+    "water": {
+     "g": 170
+    }
+   },
+   "labels": [
+    {
+     "type": "given",
+     "text": "water"
+    }
+   ]
+  },
+  {
+   "id": "cool",
+   "kind": "vessel",
+   "glassware": "beaker",
+   "volume_ml": 250,
+   "wall": "glass",
+   "wall_g": 80,
+   "at": [
+    26,
+    22
+   ],
+   "label": "cool water",
+   "contents": {
+    "water": {
+     "g": 50
+    }
+   },
+   "labels": [
+    {
+     "type": "given",
+     "text": "cool water"
+    }
+   ]
+  },
+  {
+   "id": "ice",
+   "kind": "vessel",
+   "glassware": "beaker",
+   "volume_ml": 250,
+   "wall": "glass",
+   "wall_g": 80,
+   "at": [
+    32,
+    22
+   ],
+   "label": "ice, 0 °C",
+   "contents": {
+    "ice": {
+     "g": 80,
+     "particles": 2000
+    }
+   },
+   "labels": [
+    {
+     "type": "given",
+     "text": "ice"
+    }
+   ],
+   "celsius": 0
+  },
+  {
+   "id": "burner",
+   "kind": "burner",
+   "celsius": 1927,
+   "conductance": 0.25,
+   "at": [
+    14,
+    26
+   ]
+  }
+ ],
+ "goals": [
+  {
+   "id": "hot",
+   "name": "the water at 100 °C for five minutes",
+   "label": "98 to 102 °C for 5 min",
+   "slot": 1,
+   "item": "cup",
+   "for_s": 300,
+   "terms": [
+    {
+     "quantity": {
+      "what": "celsius"
+     },
+     "compare": "between",
+     "values": [
+      98,
+      102
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cold",
+   "name": "the cool water at 0 °C for five minutes",
+   "label": "−1 to 1 °C for 5 min",
+   "slot": 2,
+   "item": "cool",
+   "for_s": 300,
+   "terms": [
+    {
+     "quantity": {
+      "what": "celsius"
+     },
+     "compare": "between",
+     "values": [
+      -1,
+      1
+     ]
+    }
+   ]
+  }
+ ]
 }
