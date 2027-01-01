@@ -1677,7 +1677,7 @@ Record<GoalTerm> make_term_record() {
 	using T = GoalTerm;
 	const auto two = [](const T &t) { return t.comparison.op == Comparison::Between || t.comparison.op == Comparison::Outside; };
 	return unread<T>("goal's term",
-		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)) }).always().req(),
+		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)), text<T>("item", IN(quantity.item)).when([](const T &t) { return !t.quantity.item.empty(); }).since(1840) }).always().req(),
 			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
 			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two),
 			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),

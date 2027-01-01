@@ -216,5 +216,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "mixed",
+			"name": "the acid and the water met",
+			"hint": "The water is acid now and will not part from it again: which liquid has to leave its cup first, and where does it have to stop?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 26
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.001
+				}
+			]
+		}
 	]
 }

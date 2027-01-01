@@ -145,5 +145,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "rust_gone",
+			"name": "the strong acid took the rust",
+			"hint": "Too little rust is left: which liquid takes the chalk and leaves the rust?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron_iii_hydroxide",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.45
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.05
+				}
+			],
+			"for_s": 30
+		}
 	]
 }

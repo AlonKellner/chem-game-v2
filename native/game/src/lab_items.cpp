@@ -375,6 +375,14 @@ auto Lab::Impl::find_binned(const std::string &id) const -> int {
 	return -1;
 }
 
+auto Lab::Impl::level_grams(SpeciesId s, bool stored) const -> double {
+	double g = 0.0;
+	for (const Item &x : items) {
+		g += x.kind == Kind::Vessel && !x.retired && (stored || x.place != Place::Cabinet) && x.place != Place::Trash ? grams(x, s) : 0.0;
+	}
+	return g;
+}
+
 auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	// (Stage 1550, GAME_SPEC §13.24) the person's four bars: theirs, not any item's, so they are read before any item
 	// is looked for and whatever item a goal is judged on is ignored.
@@ -441,12 +449,7 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;
 	}
 	if (of_level(table(), q)) { // (Stage 1783) a goal of the level: its grams in every vessel, as `measure` reads them of the view
-		const SpeciesId s = table().find(q.what);
-		double g = 0.0;
-		for (const Item &x : items) {
-			g += x.kind == Kind::Vessel && !x.retired && x.place != Place::Cabinet && x.place != Place::Trash ? grams(x, s) : 0.0;
-		}
-		return g;
+		return level_grams(table().find(q.what), false);
 	}
 	if (!item_read_view(q)) {
 		return std::nullopt;
@@ -624,6 +627,17 @@ auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 	if (!g.sort.place.empty()) {
 		return g.sort.passed();
 	}
+	if (g.item == ANY_VESSEL) { // (Stage 1840) a spoil's: some one vessel, wherever it is, of which all its terms hold
+		return std::any_of(items.begin(), items.end(), [&](const Item &x) {
+			if (x.kind != Kind::Vessel || x.retired || x.place == Place::Trash) {
+				return false;
+			}
+			return std::all_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) {
+				const std::optional<double> v = reading(Quantity{ t.quantity.item.empty() ? x.id : t.quantity.item, t.quantity.what, t.quantity.measure });
+				return v && meets(t.comparison, *v, std::nullopt);
+			});
+		});
+	}
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	// (Stage 1644) A GOAL ABOUT THE PERSON NEEDS NO VESSEL. The four bars (§13.24) are the person's, not a vessel's:
 	// `reading` takes them whatever item is named, so a goal or spoil that names no item and no slot was asking about
@@ -636,7 +650,10 @@ auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 	}
 	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
 	for (const GoalTerm &t : g.terms) {
-		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
+		// (Stage 1840) a spoil's term may name its own thing; and what a spoil's term reads of the whole level counts Storage too: what is
+		// put away is not lost
+		const Quantity q{ t.quantity.item.empty() ? of : t.quantity.item, t.quantity.what, t.quantity.measure };
+		const std::optional<double> v = !g.hint.empty() && of_level(table(), q) ? std::optional<double>(level_grams(table().find(q.what), true)) : reading(q);
 		// (Stage 1644) A SAFETY TERM IS JUDGED BY THE WORST ITS BAR HAS READ, not by its reading now. The four bars
 		// fill again when nothing is harming the person (Stage 1550), so a goal read in the moment is met again a few
 		// minutes after a burn -- Watch played puzzle 2a bare-handed and found exactly that: the hands emptied, and
@@ -1039,7 +1056,7 @@ auto Lab::Impl::sort_from(const json &j, GoalSort &out, std::string &why) const 
 	return true;
 }
 
-auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const -> bool {
+auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why, bool own_items) const -> bool {
 	if (!j.is_array() || j.empty() || j.size() > 8) {
 		why = refuse("goal_has_terms_one_eight_quantity", "a goal has \"terms\": one to eight of {{\"quantity\": {{\"what\", \"measure\"}}, \"compare\", \"value\" | \"values\"}}");
 		return false;
@@ -1053,6 +1070,14 @@ auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::strin
 		}
 		term.quantity.what = t.at("quantity").at("what").get<std::string>();
 		term.quantity.measure = t.at("quantity").value("measure", std::string("g"));
+		if (t.at("quantity").contains("item")) { // (Stage 1840) a spoil's alone
+			const json &of = t.at("quantity").at("item");
+			if (!own_items || !of.is_string() || find(of.get<std::string>()) < 0) {
+				why = own_items ? "a spoil's term reads an \"item\" of the bench" : "only a spoil's term names its own \"item\"";
+				return false;
+			}
+			term.quantity.item = of.get<std::string>();
+		}
 		if (term.quantity.what == "met" || !valid(table(), term.quantity, why)) {
 			why = why.empty() ? refuse("goal_s_term_quantity_what_handed", "a goal's term is a quantity of what is handed in") : why;
 			return false;

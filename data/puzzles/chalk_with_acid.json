@@ -114,5 +114,23 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "chalk_gone",
+			"name": "the acid took the chalk",
+			"hint": "Chalk that has fizzed away does not come back: what could the acid meet before it meets the pile?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.98
+				}
+			],
+			"for_s": 30
+		}
 	]
 }
