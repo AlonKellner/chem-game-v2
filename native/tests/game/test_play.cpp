@@ -9,6 +9,7 @@
 #include <fstream>
 #include <map>
 #include <sstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -198,7 +199,9 @@ TEST_CASE("play: the hand's pour is one plan at 30, 60, 120 and 144 frames a sec
 		lab::Play play;
 		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
 		int64_t ticks_was = 0;
-		double held = -1.0, after = 0.0, told = 0.0, most = 0.0;
+		double held = -1.0, after = 0.0, told = 0.0, most = 0.0, drops = 0.0; // (drops: what left as drops, each counted once, by when it left)
+		std::set<int64_t> dropped;
+		double bottle_is = 0.0, apart = 0.0, clock = 0.0, first_s = -1.0, last_s = 0.0;
 		std::vector<double> flows; // (each frame from the first with flow: the stream's rate)
 		for (int i = 0; i < 6000 && play.next(*ui); ++i) {
 			ui->frame(1.0 / hz);
@@ -209,12 +212,21 @@ TEST_CASE("play: the hand's pour is one plan at 30, 60, 120 and 144 frames a sec
 				if (v.id != "acid") {
 					continue;
 				}
+				const double bottle_was = bottle_is;
+				bottle_is = v.liquid_ml;
 				if (v.pours_ml_s > 0.0 || held >= 0.0) {
-					held = held < 0.0 ? v.liquid_ml : held;
+					held = held < 0.0 ? std::max(v.liquid_ml, bottle_was) : held; // (the bottle before the step that first let go)
 					flows.push_back(v.pours_ml_s);
 					most = std::max(most, v.pours_ml_s);
 					told += v.pours_ml_s * lab_dt;
+					clock += lab_dt;
+					first_s = first_s < 0.0 && v.pours_ml_s > 0.0 ? clock - lab_dt : first_s;
+					last_s = v.pours_ml_s > 0.0 ? clock : last_s;
+					for (const auto &d : v.drop_falls) {
+						drops += dropped.insert(d.left).second ? d.ml : 0.0;
+					}
 					after = v.liquid_ml;
+					apart = std::max(apart, std::fabs(told - (held - v.liquid_ml))); // (at every frame: what is told of the steps so far against what has left)
 				}
 			}
 		}
@@ -226,10 +238,18 @@ TEST_CASE("play: the hand's pour is one plan at 30, 60, 120 and 144 frames a sec
 			steepest = std::max(steepest, std::fabs(flows[k] - flows[k - back]));
 		}
 		const double window = static_cast<double>(back) / hz; // s
-		MESSAGE(hz << " Hz: held " << held << " mL, most " << most << " mL/s (top " << top << "), steepest " << steepest << " mL/s over " << window << " s, told " << told << " mL, left the bottle " << held - after << " mL");
+		for (size_t k = back; k < flows.size(); ++k) {
+			if (std::fabs(flows[k] - flows[k - back]) >= steepest - 1e-12) {
+				MESSAGE("steepest at frame " << k << ": " << flows[k - back] << " -> " << flows[k]);
+			}
+		}
+		MESSAGE(hz << " Hz: held " << held << " mL, most " << most << " mL/s (top " << top << "), steepest " << steepest << " mL/s over " << window << " s, told " << told << " mL over " << last_s - first_s << " s (at most " << apart << " from what had left at a frame) and " << drops << " as drops, left the bottle " << held - after << " mL");
 		CHECK(most <= 1.095 * top);
 		CHECK(most >= 0.92 * top);
 		CHECK(steepest <= 0.08 * top * window * 60.0);
-		CHECK(std::fabs(told - (held - after)) <= 0.15);
+		CHECK(std::fabs(told + drops - (held - after)) <= 0.1); // (the drop that leaves when the plan ends is the one thing a flow does not tell: counted by its own record)
+		CHECK(last_s - first_s <= 1.5 + 1.0e-6); // (the entire pour lasts 1.5 seconds and not any longer: the first frame with a stream to the last)
+		CHECK(last_s - first_s >= 1.4);
+		CHECK(apart <= 0.1); // (and at every frame of the pour, step by step: the stream's told is what left in the steps so far, before that drop)
 	}
 }
