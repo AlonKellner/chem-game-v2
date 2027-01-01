@@ -32,12 +32,6 @@
 // The screen is 1920 x 1080: the cabinet on the left, the bench in the middle,
 // the outbox under it, the readouts on the right, the clock on top.
 namespace lab {
-
-// (Stage 1673; the user, 2026-12-27, play note 8) how many times quicker than it was a hand's pour is: its plan's five seconds, the
-// bar's second still and the way back, each over this (the chips' rest keeps its 0.3 s); the tests' timings say it
-	inline constexpr double HAND_POUR_PACE = 2.0;
-
-
 // (Stage 1326, GAME_SPEC §13 Booknotes) how long the pointer rests on a booknote before its panel opens: a hand that brushes
 // it on its way elsewhere (some 70 ms) opens nothing, as a person's hover means to
 inline constexpr double BOOKNOTE_REST_S = 0.15;
@@ -192,6 +186,8 @@ public:
 	// runs the clock slower, never the picture. 0 (as opened): no budget, every step a frame asks is run (up to
 	// twenty seconds' worth). The steps are the same steps however they fall into frames (D1).
 	void set_budget(double ms);
+	// (Stage 1754) for tests only: the length of a hand's pour plan (lab seconds; the user's is 1.5) and the clock's pace while it pours (1x). 0, 0: as opened
+	void set_pour_plan_for_test(double plan_seconds, double pace);
 	// (Stage 164, GAME_SPEC §13.1) The lab's steps on a thread of their own: a frame asks its steps of it and
 	// returns, and the screen is painted (draw(), optics()) while they run; anything else asked of the screen waits
 	// for them first, so a frame's steps are run for whoever looks. The same steps (D1). Under a budget the steps
@@ -279,7 +275,7 @@ public:
 	// held it back); 0 while paused
 	double achieved() const;
 	// (Stage 1673) what the steps of the last frame took of the budget (ms), and the frames made so far (a hand's
-	// pour frame is one, its HAND_POUR_PACE rounds one batch): both for tests
+	// pour frame is one): both for tests
 	double budget_used_ms() const;
 	uint64_t frames_made() const;
 	// What to paint now: the commands under the optical pass, the pass itself

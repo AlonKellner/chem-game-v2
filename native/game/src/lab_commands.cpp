@@ -2210,6 +2210,12 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 				return false;
 			}
 			x.tilt = rate;
+			// (Stage 1754) the flow the plan means over the frame this command begins, mL a second (none: the lip's law)
+			const bool planned_before = x.plan_ml_s > 0.0 || x.plan_ended;
+			x.plan_ml_s = c.contains("flow") ? std::max(number(c, "flow", 0.0), 0.0) : -1.0;
+			x.plan_ended = x.plan_ml_s == 0.0 || (x.plan_ml_s < 0.0 && planned_before);
+			// (and the line: mL to be left in the vessel at the most, a step moves no more than what is above it; none: no line)
+			x.plan_keep_m3 = c.contains("keep") ? std::max(number(c, "keep", 0.0), 0.0) * 1e-6 : -1.0;
 			return true;
 		}
 		const double volume = liquid_m3(x); // (all of a layered vessel's, Stage 47)
@@ -3809,12 +3815,12 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	// (Stage 528) A held pour's new tilt changes the lab, whatever else is so: the digest says each vessel's tilt. A hand
 	// gives one at every frame, and the two digests about it were a tenth of a frame
 	const bool tilts = [&] {
-		if (what != "pour" || c.size() != 3 || !c.contains("from") || !c.contains("rate") || !c.at("from").is_string() || !c.at("rate").is_number()) {
+		if (what != "pour" || c.size() != 3u + (c.contains("flow") ? 1u : 0u) + (c.contains("keep") ? 1u : 0u) || !c.contains("from") || !c.contains("rate") || !c.at("from").is_string() || !c.at("rate").is_number()) {
 			return false;
 		}
 		const int from = impl_->find(c.at("from").get<std::string>());
 		const double rate = c.at("rate").get<double>();
-		return from >= 0 && impl_->items[static_cast<size_t>(from)].pours_into >= 0 && rate != impl_->items[static_cast<size_t>(from)].tilt;
+		return from >= 0 && impl_->items[static_cast<size_t>(from)].pours_into >= 0 && (rate != impl_->items[static_cast<size_t>(from)].tilt || (c.contains("flow") && c.at("flow").is_number() && c.at("flow").get<double>() != impl_->items[static_cast<size_t>(from)].plan_ml_s) || (c.contains("keep") && c.at("keep").is_number() && c.at("keep").get<double>() * 1e-6 != impl_->items[static_cast<size_t>(from)].plan_keep_m3));
 	}();
 	// (only a guide longer than 1/60 s is taken back: one the step has made shorter stands, whatever is changed)
 	const bool longer = !waits && impl_->guide > STEP_TICKS;
