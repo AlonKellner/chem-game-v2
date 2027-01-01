@@ -1,24 +1,24 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): on the game's own bench, a beaker stood in a larger one as in an ice bath, then lifted out by the hand itself, carried over the flask, poured into it, and let go on bare bench. The four moments of the stage's rule, as the built screen draws them (LAB_SHOTS).",
+	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): on the game's own bench, the 50 mL jar stood in the 250 mL beaker as a cup stands in an ice bath, then lifted out by the hand itself, carried over the conical flask, poured into it, and let go on bare bench. The moments of the stage's rule, as the built screen draws them (LAB_SHOTS).",
 	"steps": [
 		{
 			"do": {
 				"do": "place",
-				"item": "jar",
+				"item": "beaker",
 				"at": [
-					30,
-					22
+					16,
+					12
 				]
 			}
 		},
 		{
 			"do": {
 				"do": "place",
-				"item": "beaker",
+				"item": "jar",
 				"at": [
-					12,
-					22
+					30,
+					12
 				]
 			}
 		},
@@ -28,7 +28,7 @@
 				"item": "flask",
 				"at": [
 					44,
-					22
+					12
 				]
 			}
 		},
@@ -36,8 +36,8 @@
 			"do": {
 				"do": "pour",
 				"from": "acid",
-				"to": "beaker",
-				"ml": 40
+				"to": "jar",
+				"ml": 20
 			}
 		},
 		{
@@ -49,18 +49,18 @@
 		{
 			"do": {
 				"do": "stand",
-				"item": "beaker",
-				"in": "jar"
+				"item": "jar",
+				"in": "beaker"
 			}
 		},
 		{
 			"rest": true,
 			"frames": 90,
 			"mark": "settled",
-			"shot": "inhand-2-beaker-stood-in-the-jar"
+			"shot": "inhand-2-jar-stood-in-the-beaker"
 		},
 		{
-			"to": "item:beaker",
+			"to": "item:jar",
 			"frames": 30,
 			"button": "click",
 			"mark": "lift"
@@ -69,7 +69,7 @@
 			"rest": true,
 			"frames": 60,
 			"mark": "lift",
-			"shot": "inhand-3-lifted-out-of-the-jar"
+			"shot": "inhand-3-lifted-out-of-the-beaker"
 		},
 		{
 			"to": "item:flask@0.5,-0.8",
@@ -85,7 +85,7 @@
 		{
 			"do": {
 				"do": "pour",
-				"from": "beaker",
+				"from": "jar",
 				"to": "flask",
 				"ml": 5
 			}
@@ -97,7 +97,7 @@
 			"shot": "inhand-5-poured-into-the-flask"
 		},
 		{
-			"to": "square:22,26",
+			"to": "square:24,16",
 			"frames": 30,
 			"button": "click",
 			"mark": "let go"

@@ -2051,12 +2051,17 @@ auto Lab::Impl::out_of_hand(int at) -> void {
 	if (moved || (back_in < 0 && back_under < 0)) {
 		return; // set down somewhere of its own: it stays there, as any vessel set down does
 	}
+	// (the indices keep: the lab never erases an item, it only changes where it stands)
 	std::string no;
+	const auto taken = [&](int other) { // the place it came from is not free any more: said in the same words for either
+		note(Notice::Event, x.id, "put down beside \"" + items[static_cast<size_t>(other)].id + "\", its place is taken");
+	};
 	if (back_in >= 0 && !run(json{ { "do", "stand" }, { "item", x.id }, { "in", items[static_cast<size_t>(back_in)].id } }, no)) {
-		note(Notice::Event, x.id, "put down beside \"" + items[static_cast<size_t>(back_in)].id + "\", its place is taken");
+		taken(back_in);
 	}
-	if (back_under >= 0 && back_under < static_cast<int>(items.size())) {
-		run(json{ { "do", "heat" }, { "burner", items[static_cast<size_t>(back_under)].id }, { "vessel", x.id } }, no);
+	if (back_under >= 0 && back_under < static_cast<int>(items.size())
+			&& !run(json{ { "do", "heat" }, { "burner", items[static_cast<size_t>(back_under)].id }, { "vessel", x.id } }, no)) {
+		taken(back_under); // another vessel went over the burner while this one was held
 	}
 }
 

@@ -293,3 +293,33 @@ TEST_CASE("in hand: a cup pinned by its thermometer is lifted, carried nowhere, 
 	CHECK(cup->row == was_row);
 	CHECK_MESSAGE(thermo->stands_in == "cup", "the thermometer did not stay in the cup it was put in");
 }
+
+// The same edge at the burner: while the cup is held, another vessel goes over the lamp. The cup is put down where it
+// stands and the bench says the same words it says of a bath, because the case is the same one -- the place it came
+// from is not free any more.
+TEST_CASE("in hand: the burner it was lifted off carries another vessel by the time it is let go (Stage 1803)") {
+	const std::string two = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [30, 22], "contents": {"water": {"g": 100}}},
+		{"id": "other", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [8, 22], "contents": {"water": {"g": 100}}},
+		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [44, 22]}]})";
+	std::unique_ptr<lab::Lab> lab = bench(two);
+	command(*lab, R"({"do": "heat", "burner": "lamp", "vessel": "cup"})");
+	command(*lab, R"({"do": "light", "burner": "lamp"})");
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	command(*lab, R"({"do": "heat", "burner": "lamp", "vessel": "other"})"); // the lamp's place, taken while the cup is held
+	std::string why;
+	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "cup"})", why), why);
+
+	const lab::LabView v = lab->view();
+	const int under = thing(v, "lamp")->under;
+	const bool still_other = under >= 0 && v.items[static_cast<size_t>(under)].id == "other";
+	CHECK_MESSAGE(still_other, "the cup put back took the lamp from the vessel that had gone over it");
+	bool said = false;
+	for (const lab::Notice &n : v.notices) {
+		if (n.says.find("its place is taken") != std::string::npos && n.item == "cup") {
+			said = true;
+			MESSAGE("the bench says: " << n.says);
+		}
+	}
+	CHECK_MESSAGE(said, "nothing was said when the cup could not go back over the lamp it was lifted off");
+}
