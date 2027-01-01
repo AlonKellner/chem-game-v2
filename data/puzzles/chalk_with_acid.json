@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				6,
+				10,
 				23
 			],
 			"label": "salt and chalk",
@@ -40,7 +40,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				14,
+				17,
 				23
 			],
 			"label": "hydrochloric acid",
@@ -61,7 +61,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				22,
+				25,
 				23
 			],
 			"label": "caustic soda",
@@ -82,7 +82,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				30,
+				13,
 				23
 			],
 			"label": "cup"
@@ -113,6 +113,24 @@
 					"value": 0.01
 				}
 			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "chalk_gone",
+			"name": "the acid took the chalk",
+			"hint": "Chalk that has fizzed away does not come back: what could the acid meet before it meets the pile?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.98
+				}
+			],
+			"for_s": 30
 		}
 	]
 }
