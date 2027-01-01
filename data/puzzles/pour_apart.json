@@ -16,7 +16,7 @@
 				19,
 				22
 			],
-			"label": "hydrochloric acid (bromothymol blue)",
+			"label": "hydrochloric acid, dyed",
 			"contents": {
 				"water": {
 					"g": 20
@@ -31,7 +31,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "hydrochloric acid (bromothymol blue)"
+					"text": "hydrochloric acid, dyed"
 				}
 			]
 		},
@@ -46,7 +46,7 @@
 				23,
 				22
 			],
-			"label": "oil (iodine) on water (bromothymol blue)",
+			"label": "dyed oil on dyed water",
 			"contents": {
 				"water": {
 					"g": 50
@@ -70,7 +70,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "oil (iodine) on water (bromothymol blue)"
+					"text": "dyed oil on dyed water"
 				}
 			]
 		},

@@ -86,7 +86,7 @@
 				18,
 				23
 			],
-			"label": "dye water: yellow, green, blue",
+			"label": "dye: yellow in acid, blue in base",
 			"contents": {
 				"water": {
 					"g": 10

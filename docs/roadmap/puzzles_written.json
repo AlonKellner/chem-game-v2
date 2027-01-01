@@ -194,7 +194,7 @@
   "15": {
    "id": "water_three_ways",
    "text": "2c0420a56e41c4e9",
-   "bench": "3e7d0b7c05bb9f69",
+   "bench": "90fed55a24389043",
    "says": "differs",
    "differs": "two sealed tubes, past 105 °C and below −5 °C, are written; the bench has an open cup to boil dry and one tube to freeze (being built)",
    "owner": "Puzzle",
@@ -380,7 +380,7 @@
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "22b54c2e28aae45d",
+   "bench": "0522224494a6062c",
    "says": "differs",
    "differs": "blue, then yellow, then blue is written; the one goal is the end alone, blue with acid in it",
    "owner": "Puzzle",
@@ -389,13 +389,13 @@
   "44": {
    "id": "two_dyes",
    "text": "191b1110880acbcb",
-   "bench": "d9545fd792729cf8",
+   "bench": "2153ea4242216eb1",
    "says": "same"
   },
   "45": {
    "id": "one_dye_a_little_base",
    "text": "7595ad2d8a536a91",
-   "bench": "b53b795df972fd63",
+   "bench": "8fa1b07d866de8c0",
    "says": "same"
   },
   "46": {
@@ -417,7 +417,7 @@
   "48": {
    "id": "green",
    "text": "f31d99300aa42f7a",
-   "bench": "86e492d74c799c39",
+   "bench": "18757efb0cf31cef",
    "says": "differs",
    "differs": "cups of 100 mL are written; two beakers of 250 mL stand there",
    "owner": "Puzzle",
@@ -498,7 +498,7 @@
   "61": {
    "id": "blue_no_base",
    "text": "74109f0fc8a8d9e9",
-   "bench": "345598a980e4818f",
+   "bench": "956e1d510713debc",
    "says": "same"
   },
   "62": {
@@ -566,7 +566,7 @@
   "68": {
    "id": "too_much",
    "text": "c25442567d9fb0f5",
-   "bench": "de49debc494487ed",
+   "bench": "93d359f6fb14e47c",
    "says": "same"
   },
   "69": {
@@ -620,7 +620,7 @@
   "76": {
    "id": "three_metals",
    "text": "66ee6ae836327b07",
-   "bench": "15e26104eff2d8f0",
+   "bench": "31f3e4dbaf83b842",
    "says": "differs",
    "differs": "no burner is written; a burner stands there",
    "owner": "Puzzle",

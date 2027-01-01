@@ -6,23 +6,29 @@ Rule (the inbox's, request 2194, for the user's 12-31 words): (1) a label names 
 | puzzle | was | now |
 |---|---|---|
 | bead_hangs | full salt water | salt water |
-| blue_no_base | vinegar with the dye: yellow below pH 6, green between, blue above 7.6 | vinegar with dye: yellow, green, blue |
-| blue_yellow_blue | water with the dye: yellow below pH 6, ... | dye water: yellow, green, blue |
-| green | thin acid with the dye: yellow below pH 6, ... | thin acid with dye: yellow, green, blue |
-| one_dye_a_little_base, three_metals, too_much, two_dyes | dye: yellow below pH 6, green between, blue above 7.6 | dye water: yellow, green, blue |
+| blue_no_base | vinegar with the dye: yellow below pH 6, green between, blue above 7.6 | vinegar with dye, blue in base |
+| blue_yellow_blue | water with the dye: yellow below pH 6, ... | dye: yellow in acid, blue in base (its explain said "blue is above 7.6": now "blue in base, yellow in acid") |
+| green | thin acid with the dye: yellow below pH 6, ... | thin acid with dye, blue in base |
+| one_dye_a_little_base, three_metals, too_much, two_dyes | dye: yellow below pH 6, green between, blue above 7.6 | dye: yellow in acid, blue in base (the Judge, request 2202: the dye's two colours are what the player needs) |
 | one_dye_a_little_base | caustic soda, by the drop | caustic soda |
-| two_dyes | second dye: red or yellow | second dye water: red or yellow |
+| two_dyes | second dye: red or yellow | second dye: red in acid, yellow in base (methyl orange, by the data) |
 | chalk_off_rust | vinegar's salt (sodium acetate) | vinegar's salt |
 | chalk_with_acid | caustic soda, 5 mL | caustic soda |
 | cold_back | saltpetre water, a few grains at the bottom | saltpetre water with grains |
 | salt_fire | clear water, a few grains at the bottom | water with grains of salt |
 | saltpetre_from_two | Chile saltpetre (sodium nitrate); potash salt (potassium chloride); a pinch of saltpetre (potassium nitrate) | Chile saltpetre; potash salt; a pinch of saltpetre |
 | spend_the_acid | white powder: salt and chalk | salt and chalk |
-| water_three_ways | ice and salt, −22 °C | ice and salt |
-| own_helper | brownish water with copper and iron in it (41 characters) | brownish water with copper and iron |
+| water_three_ways | (left as it is: Stage 1816 of Year1 gives it new labels) | |
+| own_helper | brownish water with copper and iron in it | brownish water with copper and iron |
 
 ## Left as they are (and why)
-pour_apart / one_cup_short: the dyes named ("hydrochloric acid (bromothymol blue)") are pinned by test_puzzle_labels (Stage 1687), so not touched: the Judge to rule. bead_hangs' "a tall glass" is in the equipment list of ui_labels.cpp. strong/thin acids and bases stay where the player chooses (chalk_off_rust, green, hot_without_fire, clean_chalk, pink_saved). Mystery answers (acid, water, full salt water in full_or_not) are the riddle's own.
+| pour_apart, one_cup_short | hydrochloric acid (bromothymol blue); oil (iodine) on water (bromothymol blue); water (bromothymol blue, bicarbonate); oil (iodine) | hydrochloric acid, dyed; dyed oil on dyed water; dyed water with baking soda; oil with iodine |
+
+Pins changed in `test_puzzle_labels.cpp` (for the Judge, the Stage 1687 pins, as places): the `label:acid:given` and `label:layers:given` checks of the pour_apart case, and the `label:cup_a`, `cup_b`, `cup_c` `:given` checks of the one_cup_short case (7 lines, each the new words of the table above).
+
+**Cut plates.** `test_labelwords_1815.cpp` draws every puzzle and reads the drawn texts: at the opening view no vessel's plate is cut to "..." in any of the 91. At the room's whole view the plates keep their size while the vessels draw small and near, and 14 puzzles cut some (who_goes_first, with nine "warm acid" cups, most); they are listed in the test, which fails when a puzzle leaves the list or joins it. Not fixed here: it is ui_labels' layout (a tier for every plate), a stage of Screen's, told to the Judge.
+
+bead_hangs' "a tall glass" is in the equipment list of ui_labels.cpp. strong/thin acids and bases stay where the player chooses (chalk_off_rust, green, hot_without_fire, clean_chalk, pink_saved). Mystery answers (acid, water, full salt water in full_or_not) are the riddle's own.
 
 ## Tests
 `test_labelwords_1815.cpp`: every vessel label over all puzzle benches fits 40 characters, says no mL/pH/°C (but the given ones) and no bracketed formula; no hint or explain of the 80 says the words taken out.
