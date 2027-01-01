@@ -43,9 +43,9 @@ drew dark (light 0.272, L* 59), darker than a person's sandbox sand.
   light to water, as the law has it.
 
 ## Records
-A reading moves wherever sand is drawn: "What nothing takes", "Rinse, and rinse again", "While it is warm", "Clean chalk
-out of dirty chalk", "Red copper out of blue crystals", and the bench's copper ore. Those the gate names are remade and
-listed here; none is a golden the user approves.
+Sand is drawn in "What nothing takes", "Rinse, and rinse again", "While it is warm", "Clean chalk out of dirty chalk",
+"Red copper out of blue crystals" and the bench's copper ore. No record moves: the branch's gate on the merged tip
+(38c784c95) passed, and the whole pace-hold held 88 of 88 experiments.
 
 ## Passes on base
 
