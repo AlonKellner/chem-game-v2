@@ -113,7 +113,7 @@ TEST_CASE("goal in its turn: an \"after\" that names no goal, a later goal, itse
 	refused(b);
 }
 
-TEST_CASE("goal in its turn: the card of a goal whose turn has not come says what comes first, and no longer once that is met (Stage 1829)") {
+TEST_CASE("goal in its turn at a person's pace: the card of a goal whose turn has not come says what comes first, and no longer once that is met (Stage 1829)") {
 	std::string why;
 	auto ui = lab::Ui::open(pupil::read(BENCH), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);

@@ -18,7 +18,7 @@
 			"wall_g": 40,
 			"clamped": true,
 			"at": [
-				4,
+				5,
 				23
 			],
 			"label": "chalk under a little water",
@@ -64,7 +64,7 @@
 			"wall_g": 40,
 			"clamped": true,
 			"at": [
-				14,
+				13,
 				23
 			],
 			"label": "acid",
@@ -86,7 +86,7 @@
 			"wall_g": 40,
 			"clamped": true,
 			"at": [
-				17,
+				16,
 				23
 			],
 			"label": "the same acid",
