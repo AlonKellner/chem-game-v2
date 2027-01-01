@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1754",
+ "kind": "check",
+ "made": 1798769599,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "reuse": {
+  "branch": "stage-1754",
+  "gate": "499ef210c95e0a1ce98b303c158aceb96512484c",
+  "main": "",
+  "run": 53070323648
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "worktree": "flow-pour"
+}
