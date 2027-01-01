@@ -209,14 +209,11 @@ TEST_CASE("in hand: lifted off a burner and let go at once, the vessel is back u
 	CHECK_MESSAGE(back_rise > by_rise + 0.05, "the cup is back under the lamp and the flame does not reach it");
 }
 
-// The Judge, 2179: "loading ends the holding, and that is letting go over nothing, so by the user's words it goes
-// back: save the vessel as put back, in its bath or over its burner." I built that -- and main's own Stage 1559 says
-// the opposite, in a case of its own: "a bench saved with a cup in the hand opens again with it in the hand (not on
-// its mark, its goal unmet)", with the digest unmoved. Main's rule wins: a hand outlives a save, because the hand is
-// the lab's. What this stage adds -- the WAY BACK -- is the part that does not outlive it: a save carries no was_in
-// and no was_under, so a cup opened in the hand is held by a hand that does not remember the bath, and letting go
-// over nothing leaves it where the hand is. That is the whole of it, and these two cases hold it.
-TEST_CASE("in hand: a save keeps the hand, and carries no way back: what is let go of opens where the hand is (Stage 1803)") {
+// A bench saved with a cup in the hand opens again with it in the hand (Stage 1559, main's own case: a goal its mark does
+// not meet stays unmet, the digest unmoved). The way back is not written: what the save has says it. A burner keeps its
+// record of what was lifted off it, and a cup out of a bath is held over the bath's own square, which no two else share;
+// so let go over nothing it goes back in the loaded lab as in the one that saved (the Judge, 2179 and 2027-01-01).
+TEST_CASE("in hand: a save keeps the hand, and what it holds goes back where it was lifted from (Stage 1803)") {
 	std::unique_ptr<lab::Lab> lab = bench(cold_back());
 	command(*lab, R"({"do": "stand", "item": "cup", "in": "bath"})");
 	command(*lab, R"({"do": "lift", "item": "cup"})");
@@ -235,11 +232,11 @@ TEST_CASE("in hand: a save keeps the hand, and carries no way back: what is let 
 	const std::map<std::string, long long> before = all_matter(*lab), after = all_matter(*again);
 	CHECK_MESSAGE(before == after, "the save and its load hold different matter");
 
-	// let go over nothing in the loaded lab: no way back was saved, so it stays where the hand is
+	// let go over nothing in the loaded lab: the square it is held over is the bath's, and says where it came from
 	command(*again, R"({"do": "set_down", "item": "cup"})");
 	const lab::ItemView *down = thing(again->view(), "cup");
 	CHECK_FALSE(down->in_hand);
-	CHECK_MESSAGE(down->stands_in.empty(), "a save carries no way back, yet the cup went back into \"" << down->stands_in << "\"");
+	CHECK_MESSAGE(down->stands_in == "bath", "let go over nothing in the loaded lab, the cup did not go back into its bath: two vessels stand on one square");
 
 	// and in the lab that saved, which never stopped holding it, the way back is still there
 	command(*lab, R"({"do": "set_down", "item": "cup"})");
@@ -690,94 +687,218 @@ TEST_CASE("in hand: a vessel lifted off a gas burner leaves the burner standing 
 	CHECK_MESSAGE(thing(lab->view(), "funnel")->liquid_ml > 99.0, "the pour from the hand did not reach the funnel");
 }
 
-// (Stage 1803; the Judge's condition 1, 2027-01-01) lifted off a LIT burner by the pointer, carried away, brought back and
-// let go over it, at a person's pace: nothing of the picture changes at once, the flame under it least of all
-TEST_CASE("in hand: a beaker lifted off a lit Bunsen, carried away, brought back and set down by the pointer: nothing changes at once (Stage 1803)") {
-	const std::string b = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 22], "contents": {"water": {"g": 100}}},
-		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [40, 22]}]})";
-	std::vector<lab::SmoothExcluded> declared;
-	std::vector<std::string> excluded;
-	std::string refused;
-	REQUIRE_MESSAGE(lab::smooth_excluded(pupil::read("data/smooth.json"), declared, refused), refused);
-	for (const lab::SmoothExcluded &e : declared) {
-		excluded.push_back(e.id);
-	}
+// (Stage 1803; the Judge's conditions, 2027-01-01) a bench under a hand at a person's pace, its picture walked for what
+// changes at once (SM1): the hand rests, presses, glides and lets go; the walk begins at rest
+namespace {
+
+struct HandWalk {
 	double clock_ms = 0.0;
-	const auto open = [&] {
-		std::string no;
-		auto made = lab::Ui::open(b, no);
-		REQUIRE_MESSAGE(made != nullptr, no);
-		made->set_clock([&clock_ms] { return clock_ms += 0.25; });
-		return made;
-	};
-	auto ui = open();
-	std::string why;
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0.65})", why), why);
+	std::string text;
+	std::unique_ptr<lab::Ui> ui;
 	std::unique_ptr<lab::SmoothScreen> screen;
 	std::unique_ptr<lab::SmoothWalk> walk;
 	float x = 960.0f, y = 20.0f;
-	const auto frames = [&](int n, bool down) {
+
+	std::unique_ptr<lab::Ui> open() {
+		std::string no;
+		auto made = lab::Ui::open(text, no);
+		REQUIRE_MESSAGE(made != nullptr, no);
+		made->set_clock([this] { return clock_ms += 0.25; });
+		return made;
+	}
+	explicit HandWalk(std::string bench, const std::vector<std::string> &commands = {}, int settled = 60) : text(std::move(bench)) {
+		ui = open();
+		for (const std::string &c : commands) {
+			std::string why;
+			REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
+		}
+		frames(settled, false);
+	}
+	void frames(int n, bool down) {
 		for (int k = 0; k < n; ++k) {
 			ui->pointer(x, y, down);
 			walk ? walk->frame(1.0 / 60.0) : ui->frame(1.0 / 60.0);
 		}
-	};
-	const auto glide = [&](float to_x, float to_y, int n, bool down) {
+	}
+	void glide(float to_x, float to_y, int n, bool down) {
 		const float from_x = x, from_y = y;
 		for (int k = 1; k <= n; ++k) {
 			x = from_x + (to_x - from_x) * static_cast<float>(k) / static_cast<float>(n);
 			y = from_y + (to_y - from_y) * static_cast<float>(k) / static_cast<float>(n);
 			frames(1, down);
 		}
-	};
-	frames(60, false);
-	float bx = 0.0f, by = 0.0f;
-	std::vector<std::array<float, 2>> way; // (as a hand reaches it: a shut panel over it by its booknote, reach.hpp)
-	REQUIRE(reach::way_to(*ui, "item:beaker", x, y, false, way));
-	for (const auto &to : way) {
-		glide(to[0], to[1], 30, false);
-		frames(30, false);
 	}
-	bx = x;
-	by = y;
-	REQUIRE_MESSAGE(ui->name_at(bx, by) == "item:beaker", "under the hand: " << ui->name_at(bx, by));
-	REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed)
-	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
-	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
-	const auto said = [&](const std::string &when) {
-		const lab::LabView v = ui->lab().view();
+	void reach_to(const std::string &what) { // (as a hand reaches it: a shut panel over it by its booknote, reach.hpp)
+		std::vector<std::array<float, 2>> way;
+		REQUIRE_MESSAGE(reach::way_to(*ui, what, x, y, false, way), "not on the screen: " << what);
+		for (const auto &to : way) {
+			glide(to[0], to[1], 30, false);
+			frames(20, false);
+		}
+		REQUIRE_MESSAGE(ui->name_at(x, y) == what, "under the hand: " << ui->name_at(x, y));
+	}
+	void begin() {
+		std::vector<lab::SmoothExcluded> declared;
+		std::vector<std::string> excluded;
+		std::string refused;
+		REQUIRE_MESSAGE(lab::smooth_excluded(pupil::read("data/smooth.json"), declared, refused), refused);
+		for (const lab::SmoothExcluded &e : declared) {
+			excluded.push_back(e.id);
+		}
+		REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed)
+		screen = std::make_unique<lab::SmoothScreen>(*ui, [this] { return open(); });
+		walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+		frames(3, false);
+	}
+	lab::ItemView item(const std::string &id) const {
+		const lab::ItemView *v = thing(ui->lab().view(), id);
+		REQUIRE_MESSAGE(v != nullptr, id);
+		return *v;
+	}
+	double gap_mm(const std::string &burner) const {
 		double gap = 0.0;
 		int over = 0;
-		ui->flame_floor("burner", gap, over);
-		MESSAGE(when << ": in hand " << thing(v, "beaker")->in_hand << ", the burner's record " << thing(v, "burner")->under << ", the flame's gap " << gap * 1e3 << " mm, over " << over << ", " << walk->report().violations() << " violations");
-	};
-	frames(5, false); // (at rest: a place the walk can play again from)
-	said("rested");
-	frames(6, true);
-	said("pressed");
-	glide(bx, by - 120.0f, 30, true);
-	said("raised 120 px");
-	glide(bx - 260.0f, by - 120.0f, 40, true);
-	said("carried away");
-	CHECK(thing(ui->lab().view(), "beaker")->in_hand);
-	glide(bx, by - 120.0f, 40, true);
-	glide(bx, by, 30, true);
-	said("brought back");
-	frames(1, false);
-	said("let go");
-	frames(90, false);
-	said("a second and a half after");
-	walk->finish();
-	for (const lab::SmoothFound &f : walk->report().found) {
-		MESSAGE("changed at once at " << f.screen_s << " s of the walk, a frame of " << f.frame_s * 1e9 << " ns: the tile at " << f.move.x << "," << f.move.y << ", " << f.move.samples << " samples, "
-				<< f.move.eye << " on the eye, " << f.move.tiles << " tiles; " << f.alike << " alike; excluded: " << f.excluded);
+		ui->flame_floor(burner, gap, over);
+		return gap * 1e3;
 	}
-	CHECK(walk->report().shown > 0);
-	CHECK(screen->failure() == "");
-	CHECK(lab::check_SM1(walk->report()) == "");
-	// put back over it, the burner heats it again
-	CHECK_FALSE(thing(ui->lab().view(), "beaker")->in_hand);
-	CHECK(thing(ui->lab().view(), "burner")->under >= 0);
+	void held_smooth() {
+		walk->finish();
+		for (const lab::SmoothFound &f : walk->report().found) {
+			MESSAGE("changed at once at " << f.screen_s << " s of the walk, a frame of " << f.frame_s * 1e9 << " ns: the tile at " << f.move.x << "," << f.move.y << ", " << f.move.samples << " samples, "
+					<< f.move.eye << " on the eye, " << f.move.tiles << " tiles; " << f.alike << " alike; excluded: " << f.excluded);
+		}
+		CHECK(walk->report().shown > 0);
+		CHECK(screen->failure() == "");
+		CHECK(lab::check_SM1(walk->report()) == "");
+	}
+};
+
+// a beaker of water on a tripod over a lit Bunsen, and a second Bunsen, lit, with nothing over it
+const char *const OVER_A_FLAME = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+	{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 22], "contents": {"water": {"g": 100}}},
+	{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [40, 22]}]})";
+const std::vector<std::string> LIT = { R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", R"({"do": "valve", "burner": "burner", "to": 0.65})" };
+
+} // namespace
+
+TEST_CASE("in hand: a beaker lifted off a lit Bunsen, carried away, brought back and set down by the pointer: nothing changes at once (Stage 1803)") {
+	HandWalk h(OVER_A_FLAME, LIT);
+	h.reach_to("item:beaker");
+	h.begin();
+	const float bx = h.x, by = h.y;
+	const double rigged = h.gap_mm("burner");
+	CHECK(rigged > 0.0);
+	h.glide(bx, by - 120.0f, 30, true);
+	h.glide(bx - 260.0f, by - 120.0f, 40, true);
+	CHECK(h.item("beaker").in_hand);
+	CHECK(h.gap_mm("burner") == 0.0); // (Stage 557, the user: what is in the hand is before the flame, no floor for it)
+	h.glide(bx, by - 120.0f, 40, true);
+	h.glide(bx, by, 30, true);
+	h.frames(75, false);
+	h.held_smooth();
+	CHECK_FALSE(h.item("beaker").in_hand); // put back over it, the burner heats it again
+	CHECK(h.item("burner").under >= 0);
+	CHECK(h.gap_mm("burner") == doctest::Approx(rigged));
+}
+
+TEST_CASE("in hand: a beaker lifted off a lit Bunsen and set down on the bench: the burner stays where it was seen, and nothing changes at once (Stage 1803)") {
+	HandWalk h(OVER_A_FLAME, LIT);
+	h.reach_to("item:beaker");
+	h.begin();
+	const float bx = h.x, by = h.y;
+	h.glide(bx, by - 60.0f, 20, true);
+	h.glide(bx + 330.0f, by + 60.0f, 45, true);
+	h.frames(75, false);
+	h.held_smooth();
+	CHECK_FALSE(h.item("beaker").in_hand);
+	CHECK(h.item("burner").under < 0);
+	CHECK(h.item("burner").lit);
+	CHECK(h.item("burner").place == "bench");
+	CHECK(h.item("burner").col < 24); // (under where the beaker stood, not the square it was taken from long before)
+}
+
+TEST_CASE("in hand: a beaker carried past a lit Bunsen not its own changes nothing at once (Stage 1803)") {
+	HandWalk h(OVER_A_FLAME, { R"({"do": "valve", "burner": "burner", "to": 0.65})" });
+	h.reach_to("item:beaker");
+	h.begin();
+	const float bx = h.x, by = h.y;
+	float fx = 0.0f, fy = 0.0f;
+	REQUIRE(h.ui->place_of("item:burner", fx, fy));
+	h.glide(bx, by - 90.0f, 20, true);
+	h.glide(fx + 200.0f, by - 90.0f, 60, true);
+	h.frames(75, false);
+	h.held_smooth();
+	CHECK_FALSE(h.item("beaker").in_hand);
+}
+
+// the rise (the Judge, question 2255): what a thing needs to come clear of where it stood is fixed the moment it is clear
+TEST_CASE("in hand: a cup in a bath let go before it is clear goes back down, lifted out it rises on, and lifted again from the bench it rises by the bench's own measure (Stage 1803)") {
+	HandWalk h(cold_back(), { R"({"do": "stand", "item": "cup", "in": "bath"})" });
+	h.reach_to("item:cup");
+	h.begin();
+	const float cx = h.x, cy = h.y;
+	h.glide(cx, cy - 25.0f, 15, true); // not yet clear: back down
+	h.frames(40, false);
+	CHECK(h.item("cup").stands_in == "bath");
+	CHECK_FALSE(h.item("cup").in_hand);
+	h.x = cx;
+	h.y = cy;
+	h.frames(10, false);
+	h.glide(cx, cy - 260.0f, 45, true); // clear, and on
+	CHECK(h.item("cup").in_hand);
+	CHECK(h.item("cup").stands_in.empty());
+	h.glide(cx - 260.0f, cy - 40.0f, 45, true);
+	h.frames(60, false);
+	CHECK(h.item("cup").place == "bench");
+	CHECK_FALSE(h.item("cup").in_hand);
+	h.reach_to("item:cup"); // and again, from the bench
+	const float ax = h.x, ay = h.y;
+	h.glide(ax - 120.0f, ay - 80.0f, 30, true);
+	CHECK(h.item("cup").in_hand);
+	h.frames(60, false);
+	h.held_smooth();
+}
+
+TEST_CASE("in hand: a game saved with the beaker in the hand over its lit burner opens with nothing jumping, and the burner has it back (Stage 1803)") {
+	std::string why;
+	std::unique_ptr<lab::Lab> lab = bench(OVER_A_FLAME);
+	for (const std::string &c : LIT) {
+		command(*lab, c);
+	}
+	REQUIRE_MESSAGE(lab->advance(120, why), why);
+	command(*lab, R"({"do": "lift", "item": "beaker"})");
+	std::unique_ptr<lab::Lab> again = lab::Lab::load(lab->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == lab->digest());
+	// let go of in each, the same lab on: the record is the way back, and it crosses the save
+	command(*lab, R"({"do": "set_down", "item": "beaker"})");
+	command(*again, R"({"do": "set_down", "item": "beaker"})");
+	CHECK(thing(again->view(), "burner")->under >= 0);
+	REQUIRE_MESSAGE(lab->advance(600, why), why);
+	REQUIRE_MESSAGE(again->advance(600, why), why);
+	CHECK(again->digest() == lab->digest());
+	CHECK(thing(again->view(), "beaker")->celsius == thing(lab->view(), "beaker")->celsius);
+}
+
+TEST_CASE("in hand: a game opened from a save with a vessel in the hand, out of its bath or off its burner: nothing jumps in its first frames, and it is back where it was (Stage 1803)") {
+	struct Row {
+		std::string bench, item;
+		std::vector<std::string> first;
+	};
+	for (const Row &row : { Row{ OVER_A_FLAME, "beaker", LIT }, Row{ cold_back(), "cup", { R"({"do": "stand", "item": "cup", "in": "bath"})" } } }) {
+		CAPTURE(row.item);
+		std::string why;
+		std::unique_ptr<lab::Lab> lab = bench(row.bench);
+		for (const std::string &c : row.first) {
+			command(*lab, c);
+		}
+		REQUIRE_MESSAGE(lab->advance(120, why), why);
+		command(*lab, json{ { "do", "lift" }, { "item", row.item } }.dump());
+		HandWalk h(json{ { "format", "chem-resume/1" }, { "save", lab->save() } }.dump(), {}, 0);
+		h.begin();
+		h.frames(45, false);
+		h.held_smooth();
+		CHECK_FALSE(h.item(row.item).in_hand);
+		CHECK((h.item(row.item).stands_in == "bath" || h.item("burner").under >= 0));
+	}
 }
