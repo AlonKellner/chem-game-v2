@@ -185,6 +185,7 @@ auto Ui::Impl::follow_labels() -> void {
 		std::vector<HudLabel> labels;
 		float room_l = 0.0f, room_r = 0.0f; // (Stage 1790) where its plate may stand: between its neighbours' lines
 		bool behind = false; // under a panel: no plate
+		bool rect = false; // (Stage 1799) a rectangle's: a vessel standing in it is not one its labels keep from
 		int cut = 0; // how many times its plate has been cut shorter for want of room
 	};
 	if (const Lab *now = lab ? lab.held.get() : nullptr; now != hud_labels_of) {
@@ -201,6 +202,7 @@ auto Ui::Impl::follow_labels() -> void {
 			continue;
 		}
 		Worn w{ i, 0.0f, 0.0f, carried, std::string(), {} };
+		w.rect = rectangle;
 		std::array<int, labels::TYPES.size()> count{};
 		// in the table's order, the first nearest the vessel
 		for (int type = 0; type < static_cast<int>(labels::TYPES.size()); ++type) {
@@ -452,7 +454,7 @@ auto Ui::Impl::follow_labels() -> void {
 							if (r.x < br.x + br.w && br.x < r.x + r.w && r.y < br.y + br.h && br.y < r.y + r.h) {
 								return false;
 							}
-							if (!loose && mid > r.x && mid < r.x + r.w && foot_of < r.y + 1.0f && r.y - foot_of < 160.0f) {
+							if (!loose && !v.rect && mid > r.x && mid < r.x + r.w && foot_of < r.y + 1.0f && r.y - foot_of < 160.0f) {
 								return false;
 							}
 						}
