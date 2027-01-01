@@ -1176,7 +1176,6 @@ auto Ui::Impl::act(const json &command) -> bool {
 	}
 	const bool ok = lab->command(text, why);
 	if (ok) {
-		gesture_spoke = true; // (Stage 1803) the gesture has spoken: no lift of the hand's own in this frame
 		cleared = cleared || tried;
 		clearing = false;
 		if (commands_seen) {
@@ -1228,31 +1227,11 @@ auto Ui::Impl::tell_hand() -> void {
 		// (smooth_screen, Stage 646). Stage 646's own rise does the gliding, as it was built to; the hand takes it at
 		// the end of that rise, and from then on it pours and rigs like any other thing in a hand.
 		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel" && lifted);
-		// (Stage 1803) and no LIFT in a frame in which the gesture has spoken for itself: a thing the drop attaches,
-		// stands or moves is placed by that command, and a lift told beside it is undone in the same breath -- the lab's
-		// clock stands still while a hand is at work, so the lift's cut rig, its soot and the set_down that follows all
-		// fall on one tick and the picture changes with no time passing (quota's drops under the funnel's stem, sm1_rows)
-		if (in && gesture_spoke) {
-			continue;
-		}
 		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
 			const json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
 			if (lab->command(hand_says.dump(), why)) {
 				told = true;
-				// (Stage 1803) a word the lab took but the thing did not follow is not said again in this carry: the lab
-				// has its own reasons to let go of what a hand lifted (a pour, a command that places it), and the hand
-				// asking once a frame wrote the same lift into the journal as fast as the frames came
-				bool kept = false;
-				for (const ItemView &w : lab->view().items) {
-					if (w.id == v.id) {
-						kept = w.in_hand == in;
-						break;
-					}
-				}
-				if (!kept) {
-					hand_refused.insert(v.id);
-				}
 			} else {
 				hand_refused.insert(v.id);
 			}

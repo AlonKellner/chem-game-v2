@@ -2007,7 +2007,7 @@ auto Ui::Impl::lift_need() const -> float {
 
 auto Ui::Impl::taken(const Rect &r) const -> Rect {
 	const float need = lift_need();
-	if (drag < 0 || !(need > 0.0f) || !(moved || carrying)) {
+	if (drag < 0 || !(need > 0.0f)) { // (Stage 1803: it rises from the press itself. Followed by the pointer until that had moved 4 px, it then went to its rise at once)
 		return r;
 	}
 	Rect up = lift_place;

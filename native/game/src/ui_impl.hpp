@@ -2278,9 +2278,6 @@ struct Ui::Impl {
 	bool carrying = false;
 	void snap_to_mark(float x, float y, const ItemView &v, int &col, int &row) const; // (Stage 1559) a drop on a tape
 	bool hand_carry_on = false; // (Stage 1559) whether the last frame carried: a new carry clears hand_refused
-	// (Stage 1803) whether the gesture itself has spoken to the lab in this pointer call: the hand then says no lift of
-	// its own, for what a gesture attaches, stands or moves is placed by that command and was never the hand's to hold
-	bool gesture_spoke = false;
 	std::set<std::string> hand_refused; // (Stage 1559) what the lab refused to lift or set down in this carry: asked once
 	std::unique_ptr<TutorialRecorder> tutor_rec; // (Stage 234) a tutorial being recorded: every press and key, named
 	// (Stage 560, GAME_SPEC §13 Shaken by hand) a shut vessel in hand, moved quickly up and down: where the hand was of late (s,

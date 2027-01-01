@@ -92,6 +92,10 @@ thing rises to be clear of where it stood: its foot over the mouth while its pla
 The lab's lift makes the place `"bench"`, and the thing already clear was measured again by the other rule. It is fixed now
 at the moment the thing is clear (`rose`), for that hold, and measured anew in the next.
 
+Main had one more of these, found by the same walk: pressed by a hand that is moving already, a thing followed the pointer
+until that had gone 4 px and then went to its rise at once (22.6 on the eye in a view seen 2.3 times closer). It rises from
+the press itself now (`taken`).
+
 ## The flame between the bench and the hand
 
 Stage 557's rule, the user's, is kept: what is in the hand is before a flame and is no floor for it. But it was a yes or a
@@ -114,12 +118,13 @@ is none the case makes one -- the first pair the bench will take, at most thirty
 puzzles opened, 113 vessels standing in another (111 of them stood there by the case), 113 lifted out by the hand, 113
 back where they were**, and no species moved by a single unit of 1e-12 mol.
 
-## Two edges the rule has to answer for
+## Edges the rule has to answer for
 
-- **A cup pinned by its thermometer.** Main refuses to stand such a cup in a bath ("cannot be moved as it is: it is
-  joined to something") and refuses to carry it, alone or with the thermometer named in the same move. The hand may
-  still lift it, as it could before this stage, and can then only let it go where it was -- which the rule does, since
-  the hand never moved. Written down as it is; whether the lift should be refused instead is asked of the Judge (2179).
+- **What the lab will not let go.** From under a bell jar that is pumped down, and out of a vessel it is joined in, a
+  vessel is not lifted: what `place` refuses there, in the same words. The screen asks once in a carry; refused, the vessel
+  stays where it stands, and let go of it is back there, the hand empty.
+- **A drying oven** is a burner by its kind and stands on its own square whatever was in it: lifted out of it and put
+  elsewhere, a vessel leaves it there.
 - **The burner's place, taken.** Another vessel goes over the lamp while this one is held. Letting go puts it down and
   says the same sentence it says of a bath, so the stage adds one new text and not two.
 

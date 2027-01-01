@@ -2044,8 +2044,18 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 // of the bath it stood in, no flame of the burner that was under it -- which is the user's `heldoff` in one rule rather
 // than a case for each holder. A flame with nothing over it stays burning, as a flame does.
 bool Lab::Impl::take_into_hand(int at, std::string &why) {
-	(void) why; // (Stage 1803) nothing here can be refused any more: the lift only breaks what the vessel was rigged to
 	Item &x = items[static_cast<size_t>(at)];
+	if (x.place == Place::In && x.stands_in >= 0) {
+		// what `place` refuses out of another vessel, in its words (Stage 101: from under a bell jar, once the jar is let up
+		// to the room's pressure; and nothing joined, which could not be stood back)
+		if (joined(x)) {
+			why = refuse("cannot_moved_joined_something_handed", "\"{id}\" cannot be moved as it is: it is joined to something, or handed in", { { "id", x.id } });
+			return false;
+		}
+		if (const Item &outer = items[static_cast<size_t>(x.stands_in)]; chamber_of(outer) != nullptr && !lifts(outer, why)) {
+			return false;
+		}
+	}
 	x.was_col = x.col;
 	x.was_row = x.row;
 	x.was_in = x.was_under = -1;
@@ -2097,8 +2107,10 @@ auto Lab::Impl::off_burner(int at, const Item &was) -> void {
 		if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
 			lay_soot(flame, nullptr);
 		}
-		const int col = was.col + (was.w - flame.w) / 2, row = was.row + was.h - flame.h;
-		if (was.col >= 0 && on_grid(col, row, flame.w, flame.h) && standing_in(col, row, flame.w, flame.h, static_cast<int>(b)) < 0) {
+		// (Stage 85: an oven stands on its own square, whatever was in it)
+		const bool own = flame.oven && flame.home_col >= 0;
+		const int col = own ? flame.home_col : was.col + (was.w - flame.w) / 2, row = own ? flame.home_row : was.row + was.h - flame.h;
+		if ((own || was.col >= 0) && on_grid(col, row, flame.w, flame.h) && standing_in(col, row, flame.w, flame.h, static_cast<int>(b)) < 0) {
 			flame.place = Place::Bench;
 			flame.col = col;
 			flame.row = row;

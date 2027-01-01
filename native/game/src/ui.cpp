@@ -688,6 +688,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->threaded = std::strcmp(asked, "1") == 0;
 	}
 	impl->refresh();
+	impl->tell_hand(); // (Stage 1803) a game saved with the hand full opens with this screen's hand empty, before its first picture
 	if (!resumed) {
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->opening_view(); // (Stage 290) what is placed, in view from the first frame
@@ -736,7 +737,6 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	// (Stage 1559) the lab told what is in the hand as the pointer leaves it, in the pointers' own order (a pointer kept
 	// for later, beside a running command, tells it when it is done), not by the frames between
-	m.gesture_spoke = false; // (Stage 1803) this pointer's own: what the gesture says to the lab, the hand does not say again
 	struct TellHand {
 		Impl &m;
 		~TellHand() { m.tell_hand(); }

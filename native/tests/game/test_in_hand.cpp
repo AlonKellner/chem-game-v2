@@ -941,3 +941,78 @@ TEST_CASE("in hand: a game opened from a save with a vessel in the hand, out of 
 		CHECK((h.item(row.item).stands_in == "bath" || h.item("burner").under >= 0));
 	}
 }
+
+// (Stage 1803; the Judge's condition 6) the hand's two words are told once each in a carry, whatever the gesture does
+// between: a beaker lifted off its lit burner, poured into a funnel, and let go over nothing
+TEST_CASE("in hand: a whole carry with a pour in it tells the lab one lift and one set_down (Stage 1803)") {
+	json b = json::parse(OVER_A_FLAME);
+	b["items"].push_back(json::parse(R"({"id": "funnel", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [30, 22]})"));
+	HandWalk h(b.dump(), LIT);
+	h.reach_to("item:beaker");
+	h.ui->record("test");
+	h.ui->take_journal();
+	const float bx = h.x, by = h.y;
+	h.glide(bx + 60.0f, by - 90.0f, 20, true);
+	h.frames(5, false);
+	REQUIRE(h.item("beaker").in_hand);
+	std::string why;
+	REQUIRE_MESSAGE(h.ui->lab().command(R"({"do": "pour", "from": "beaker", "to": "funnel", "ml": 5})", why), why);
+	h.frames(120, false);
+	CHECK(h.item("beaker").in_hand);
+	h.glide(bx, by, 20, false);
+	h.frames(2, true); // put down where it stood
+	h.frames(40, false);
+	CHECK_FALSE(h.item("beaker").in_hand);
+	CHECK(h.item("burner").under >= 0);
+	const std::string journal = h.ui->take_journal();
+	const auto times = [&](const std::string &word) {
+		int n = 0;
+		for (size_t at = journal.find(word); at != std::string::npos; at = journal.find(word, at + 1)) {
+			++n;
+		}
+		return n;
+	};
+	CHECK(times("\\\"lift\\\"") + times("\"do\":\"lift\"") == 1);
+	CHECK(times("\\\"set_down\\\"") + times("\"do\":\"set_down\"") == 1);
+}
+
+TEST_CASE("in hand: a lift the lab refuses, from under a pumped bell jar, leaves the vessel where it stands and the hand empty (Stage 1803)") {
+	const std::string b = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "jar", "kind": "vessel", "volume_ml": 3000, "wall": "glass", "glassware": "bell_jar", "wall_g": 900, "at": [20, 14]},
+		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [40, 22], "contents": {"water": {"g": 20}}}]})";
+	HandWalk h(b, { R"({"do": "stand", "item": "cup", "in": "jar"})", R"({"do": "cap", "item": "jar", "to": 0})", R"({"do": "pump", "item": "jar", "on": true})" });
+	std::string why;
+	REQUIRE_MESSAGE(h.ui->lab().advance(20 * 60, why), why);
+	CHECK_FALSE(h.ui->lab().command(R"({"do": "lift", "item": "cup"})", why));
+	CHECK_MESSAGE(why.find("let air in first") != std::string::npos, why);
+	h.reach_to("item:cup");
+	const float cx = h.x, cy = h.y;
+	h.glide(cx, cy - 300.0f, 40, true); // and by the pointer: dragged well clear, and let go on the bench
+	h.glide(cx + 500.0f, cy, 30, true);
+	h.frames(40, false);
+	CHECK_FALSE(h.item("cup").in_hand);
+	CHECK(h.item("cup").stands_in == "jar");
+	CHECK_FALSE(h.ui->hand_busy());
+}
+
+TEST_CASE("in hand: a vessel lifted out of a drying oven and put elsewhere leaves the oven on its own square (Stage 1803)") {
+	json b = json::parse(pupil::read("data/benches/yield.json"));
+	std::string vessel;
+	for (const json &i : b["items"]) {
+		if (vessel.empty() && i.value("glassware", "") == "beaker") {
+			vessel = i["id"];
+		}
+	}
+	REQUIRE_FALSE(vessel.empty());
+	std::unique_ptr<lab::Lab> lab = bench(b.dump());
+	const lab::ItemView before = *thing(lab->view(), "oven");
+	command(*lab, json{ { "do", "heat" }, { "burner", "oven" }, { "vessel", vessel } }.dump());
+	command(*lab, json{ { "do", "lift" }, { "item", vessel } }.dump());
+	command(*lab, json{ { "do", "place" }, { "item", vessel }, { "at", { 2, 2 } } }.dump());
+	command(*lab, json{ { "do", "set_down" }, { "item", vessel } }.dump());
+	const lab::ItemView after = *thing(lab->view(), "oven");
+	CHECK(after.under < 0);
+	CHECK(after.place == "bench");
+	CHECK(after.col == before.col);
+	CHECK(after.row == before.row);
+}
