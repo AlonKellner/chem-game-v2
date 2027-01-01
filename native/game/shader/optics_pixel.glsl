@@ -9661,6 +9661,33 @@ float beam_band_by(Beam b, Spots sp, bool found, float even, float g_lo, float g
 // What one body a ray met does to the light from behind it (body_does), as the ray met it: `slot` (met_put's: the body,
 // how, its pass and chord), where, what its glass took in, and its mirror (share, light times share). (Stage 169: one
 // place for ray_shade and a later branch's own body)
+// (Stage 1807, a trial) what a vessel's surface turns back at `where`, by its own mirror's direction: the eye's ray
+// (along +z) turned by a round wall's face there (a cylinder's about its axis, dx of its radius across), to whichever
+// face of the room it comes to: the front's white behind the eye, the wall's (the same white) ahead, a side wall's black
+// paint between; eased over the edge between them (a tenth of the room's side). A flat thing, face on, turns it back
+// to the front.
+float room_turned(int body, vec2 where, float room) {
+	float side = scene_vec(3).z;
+	int at = HEADER_VECS + body * BODY_VECS;
+	if (side <= 0.0 || band_range == 1 || scene_vec(at + 1).x > 2.5) {
+		return room;
+	}
+	vec4 rect = scene_vec(at);
+	float radius = max(rect.z * 0.5, 1.0e-3);
+	float dx = clamp((where.x - rect.x - radius) / radius, -1.0, 1.0);
+	float c = sqrt(max(1.0 - dx * dx, 0.0));
+	vec3 u = vec3(2.0 * c * dx, 0.0, 2.0 * dx * dx - 1.0);
+	float wall = depths_at(where).x;
+	vec4 middle = scene_vec(4);
+	float plane = u.z < 0.0 ? wall - side : wall;
+	float t = abs(u.z) > 1.0e-6 ? (plane - body_z(body)) / u.z : 1.0e30;
+	float out_x = abs(where.x + t * u.x - middle.x) - 0.5 * side;
+	float out_y = abs(where.y - middle.y) - 0.5 * side;
+	float e = clamp((max(out_x, out_y) + 0.1 * side) / (0.2 * side), 0.0, 1.0);
+	float white = 1.0 - e * e * (3.0 - 2.0 * e);
+	return mix(face_edge(), room, white);
+}
+
 vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, float room, float gas, float glass) {
 	int body = int(slot.x);
 	bool bent = slot.y > 0.5;
@@ -9693,6 +9720,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 		depth = f.y;
 	}
 	vec2 kept_glass = bent ? glass_kept(slot.z, absorbed, glass_row, glass) : vec2(1.0, 0.0); // (Stage 1429)
+	room = room_turned(body, where, room); // (Stage 1807, a trial)
 	return body_does(l, colour, scatter, glow, glass_row, depth, kept_glass.x, kept_glass.y, room, mirror, heat_of(body, start, where, nm)); // (Stage 584: a flat thing's mirror, a crystal's face's, too)
 }
 
