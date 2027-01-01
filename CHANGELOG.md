@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
+
+- `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice
+  tipped into cool water. Each holds its own temperature while there is water to boil or ice to melt. Whoever solved the puzzle before stays solved.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
