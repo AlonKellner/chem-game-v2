@@ -60,3 +60,10 @@ pictures move by the salt's colour; what the gate found is listed below.
 `docs/DATA_SOURCES.md` has a row after "Sand (`quartz`)" and one in "Pink rock salt (Stage 1177)". `data/sources.json`
 has the csv's entry (measured, us_gov, GDS76, `kokaly2017splib07`); hematite's own entry keeps Querry's design.
 `docs/ARCHITECTURE.md` has the stage's line under `data/`.
+
+## The build
+A medium's `"table"` csv was not among the embedding's dependencies (`native/CMakeLists.txt` listed only `media.json`
+and the flame's and the eye's csvs). A table edited alone was not embedded again, so the game and the tests went on
+with the old row. This was found while drawing candidate sands for the next stage: five builds drew the same sand.
+Every `data/optics/*.csv` is now a dependency (a glob, `CONFIGURE_DEPENDS`). Touching `pink_rock_salt.csv` alone now
+runs "Embedding the species and reactions" again.
