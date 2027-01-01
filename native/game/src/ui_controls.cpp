@@ -1353,6 +1353,11 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	// (Stage 1803) what is raised over its squares, on a tripod or a pan, is on its own place where it is seen there again:
 	// by the square under the pointer a beaker clicked up and down went two squares up, and off its burner
 	if (lift_of(index) > STAND) {
+		for (const ItemView &stand : view.items) { // (and let go over what it still stands on, a balance's body, it is back on it)
+			if (stand.under == index && rect(static_cast<int>(&stand - view.items.data())).has(x, y)) {
+				return true;
+			}
+		}
 		const Rect own = rect(index);
 		return BENCH.has(x, y) && std::fabs(x - grab_x - own.x) < 0.5f * square() && std::fabs(y - grab_y - own.y) < 0.5f * square();
 	}

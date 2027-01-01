@@ -1108,3 +1108,29 @@ TEST_CASE("in hand: a cup out of its bath let go over a vessel is held while the
 		CHECK(h.item("cup").stands_in == row.ends_in);
 	}
 }
+
+TEST_CASE("in hand: a dish taken off a balance and let go over its body, or where it was seen on its pan, is back on it with nothing refused (Stage 1803)") {
+	for (const bool body : { true, false }) {
+		CAPTURE(body);
+		HandWalk h(pupil::read("data/benches/metal_unknown.json"), { R"({"do": "weigh", "vessel": "dish_a", "balance": "scale", "onto": true})" });
+		h.ui->whole_view();
+		h.frames(60, false);
+		const auto weighed = [&] { const int at = h.item("scale").under; return at >= 0 ? h.ui->lab().view().items[static_cast<size_t>(at)].id : std::string(); };
+		REQUIRE(weighed() == "dish_a");
+		h.reach_to("item:dish_a");
+		h.begin();
+		const float cx = h.x, cy = h.y;
+		float tx = cx, ty = cy;
+		REQUIRE((!body || h.ui->locate("item:scale", tx, ty)));
+		h.glide(cx + 60.0f, cy - 120.0f, 30, true);
+		CHECK(h.item("dish_a").in_hand);
+		h.glide(tx, ty, 30, true);
+		h.frames(5, true);
+		h.frames(120, false);
+		h.held_smooth();
+		MESSAGE(h.ui->message());
+		CHECK(h.ui->message().find("take it off first") == std::string::npos);
+		CHECK(weighed() == "dish_a");
+		CHECK_FALSE(h.item("dish_a").in_hand);
+	}
+}
