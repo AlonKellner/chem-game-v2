@@ -13,3 +13,5 @@ Found by Watch on main at e054327b4 (run 53180533672). Stage 1823's gate had lef
 
 From now on a stage of puzzle data runs these whole, by name, before its ask, whatever its gate left out: `secret_log`,
 `goal_labels_seen`, `puzzle_fit`, `labelwords`, `puzzle_solutions` (the Judge, 2027-01-01).
+
+passes on base: secret log: at a person's pace: on each puzzle that hides anything, the reactions tab names nothing of a reaction run there until the puzzle is done, then names it whole (Stage 1514): what was wrong on main was this test, which wanted every puzzle of its list to be secret; the game keeps what forms in "Four salts" there as here, and main's own text of the case is red on main (run 53180533672).
