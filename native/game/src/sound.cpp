@@ -166,7 +166,8 @@ const Data &data() {
 		o.jet_most_m = jet.at("bubble").at("most_m").get<double>();
 		o.jet_exponent = jet.at("bubble").at("exponent").get<double>();
 		o.drop_bubble = j.at("drop").at("bubble").get<double>();
-		o.drop_share = j.at("drop").at("share").get<double>();
+		o.drop_swing = j.at("drop").at("swing").get<double>(); // (Stage 1796)
+		o.drop_at_m_s = j.at("drop").at("at_m_s").get<double>();
 		return o;
 	}();
 	return d;
@@ -420,7 +421,7 @@ void Mixer::set_scene(const Scene &scene) {
 			Track t;
 			t.id = s.id;
 			t.now = s;
-			t.now.steam_per_s = t.now.gas_per_s = t.now.jet_ml_s = t.now.drops_per_s = 0.0; // its rates rise from nothing
+			t.now.steam_per_s = t.now.gas_per_s = t.now.jet_ml_s = 0.0; // its rates rise from nothing
 			t.now.flame_w = t.now.gas_mol_s = 0.0;
 			t.steam_due = exponential();
 			t.gas_due = exponential();
@@ -438,7 +439,7 @@ void Mixer::set_scene(const Scene &scene) {
 	}
 	for (Track &t : tracks_) {
 		if (t.gone) {
-			t.to.steam_per_s = t.to.gas_per_s = t.to.jet_ml_s = t.to.drops_per_s = 0.0;
+			t.to.steam_per_s = t.to.gas_per_s = t.to.jet_ml_s = 0.0;
 			t.to.grains_per_s = t.to.grains_ml_s = 0.0; // (Stage 956)
 			t.to.flame_w = t.to.gas_mol_s = 0.0; // (Stage 769) a burner gone: its flame glides out
 		}
@@ -446,6 +447,7 @@ void Mixer::set_scene(const Scene &scene) {
 	strikes_due_.insert(strikes_due_.end(), scene.strikes.begin(), scene.strikes.end());
 	pops_due_.insert(pops_due_.end(), scene.pops.begin(), scene.pops.end());
 	releases_due_.insert(releases_due_.end(), scene.releases.begin(), scene.releases.end());
+	drops_due_.insert(drops_due_.end(), scene.drops.begin(), scene.drops.end());
 }
 
 void Mixer::set_volume(double volume, bool mute) {
@@ -462,7 +464,7 @@ void Mixer::set_speed(double speed) {
 }
 
 bool Mixer::silent() const {
-	return speed_log_ == 0.0 && speed_mid_ == 0.0 && speed_to_ == 1.0 && releases_due_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && knocks_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return speed_log_ == 0.0 && speed_mid_ == 0.0 && speed_to_ == 1.0 && releases_due_.empty() && drops_due_.empty() && falling_.empty() && reverb_peak_ == 0.0 && rings_.empty() && pulses_.empty() && blows_.empty() && knocks_.empty() && clicks_.empty() && strikes_due_.empty() && bursts_.empty() && pops_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -524,8 +526,13 @@ void Mixer::spawn_ring(size_t slot, double radius, int rate, double excitation, 
 	}
 	// the excitation by a power law between its ends (Moss et al.: most bubbles swing little)
 	const double eps = power_radius(uniform(), d.excitation_least, d.excitation_most, d.excitation_exponent);
+	start_ring(slot, r, g, eps * excitation, rate);
+}
+
+void Mixer::start_ring(size_t slot, double r, const Ring &g, double swing, int rate) {
+	const Data &d = data();
 	Voice v;
-	v.re = ring_pa(r, g.hz, eps * excitation);
+	v.re = ring_pa(r, g.hz, swing);
 	// its pitch f0 (1 + rise beta t): a sample's turn at f0, turned again by a fixed angle every TUNE samples (linear
 	// in time: no sine or exponential a sample)
 	const double fall = chem::portable::exp(-g.decay / rate), w = 2.0 * PI * g.hz / rate;
@@ -664,6 +671,11 @@ void Mixer::render(float *lr, int frames, int rate) {
 			tape_.clear();
 			tape_at_ = 0.0;
 			fold_.fill(0.0);
+			// (Stage 1796) what befell in the silence is not heard after it: a drip at 100x would burst out at once at 1x
+			strikes_due_.clear();
+			pops_due_.clear();
+			releases_due_.clear();
+			drops_due_.clear();
 			gain_ += (gain_to_ - gain_) * gain_glide;
 		}
 		// the speed's cue: pink noise in a band above 1x (Kellet's three poles; a band of constant Q holds its power as it
@@ -790,9 +802,20 @@ void Mixer::render_lab(float *lr, int frames, int rate) {
 			break;
 		}
 	}
+	// (Stage 1796) the frame's drops, each held till it lands (its vessel's slot kept for it, as a voice's)
+	for (const Drop &p : drops_due_) {
+		for (size_t slot = 0; slot < tracks_.size(); ++slot) {
+			if (tracks_[slot].used && tracks_[slot].id == p.id && p.radius_m > 0.0 && p.m_s > 0.0) {
+				falling_.push_back(Falling{ slot, p.radius_m, p.m_s, p.in_s * rate });
+				++tracks_[slot].voices;
+				break;
+			}
+		}
+	}
+	drops_due_.clear();
 	releases_due_.clear();
 	const auto quiet = [](const Source &s) {
-		return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0 && s.flame_w == 0.0 && s.gas_mol_s == 0.0 && s.grains_per_s == 0.0 && s.grains_ml_s == 0.0;
+		return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.flame_w == 0.0 && s.gas_mol_s == 0.0 && s.grains_per_s == 0.0 && s.grains_ml_s == 0.0;
 	};
 	for (int n = 0; n < frames; ++n) {
 		if (sample_ % BLOCK == 0) {
@@ -812,7 +835,6 @@ void Mixer::render_lab(float *lr, int frames, int rate) {
 				t.now.grain_weight = t.to.grain_weight;
 				t.now.grains_m_s = t.to.grains_m_s;
 				t.now.grains_kg_m3 = t.to.grains_kg_m3;
-				toward(t.now.drops_per_s, t.to.drops_per_s);
 				toward(t.now.subcooled_k, t.to.subcooled_k);
 				toward(t.now.events_x, t.to.events_x); // (Stage 1182: a new speed glides in, SM1)
 				toward(t.now.steam_void, t.to.steam_void);
@@ -838,9 +860,8 @@ void Mixer::render_lab(float *lr, int frames, int rate) {
 				t.now.pressure_pa = t.to.pressure_pa;
 				t.now.jet_m_s = t.to.jet_m_s;
 				t.now.jet_fall_m = t.to.jet_fall_m;
-				t.now.drop_radius_m = t.to.drop_radius_m;
-				if (t.gone && quiet(t.to) && t.now.steam_per_s < 1e-3 && t.now.gas_per_s < 1e-3 && t.now.jet_ml_s < 1e-6 && t.now.drops_per_s < 1e-3) {
-					t.now.steam_per_s = t.now.gas_per_s = t.now.jet_ml_s = t.now.drops_per_s = 0.0;
+				if (t.gone && quiet(t.to) && t.now.steam_per_s < 1e-3 && t.now.gas_per_s < 1e-3 && t.now.jet_ml_s < 1e-6) {
+					t.now.steam_per_s = t.now.gas_per_s = t.now.jet_ml_s = 0.0;
 				}
 				// (Stage 956) its grains stopped: to nothing once a thousandth of a grain a second, a microlitre's
 				if (t.to.grains_per_s == 0.0 && t.now.grains_per_s < 1e-3) {
@@ -897,6 +918,24 @@ void Mixer::render_lab(float *lr, int frames, int rate) {
 			}
 		}
 		++sample_;
+		// (Stage 1796) each drop as it lands: one bubble, by its own size and its own speed
+		if (!falling_.empty()) {
+			std::erase_if(falling_, [&](Falling &f) {
+				f.samples -= 1.0;
+				if (f.samples > 0.0) {
+					return false;
+				}
+				const Track &t = tracks_[f.slot];
+				--tracks_[f.slot].voices;
+				++drops_made_;
+				const double r = d.drop_bubble * f.radius_m;
+				const Ring g = ring(r, t.now.rho, t.now.nu, t.now.pressure_pa);
+				if (g.hz > 0.0 && g.hz < 0.45 * rate) {
+					start_ring(f.slot, r, g, std::min(d.drop_swing * f.m_s / d.drop_at_m_s, d.excitation_most), rate);
+				}
+				return true;
+			});
+		}
 		// the bubbles due this sample (a Poisson process at the gliding rate: unit-rate time spent at it)
 		for (size_t k = 0; k < tracks_.size(); ++k) {
 			Track &t = tracks_[k];
@@ -934,19 +973,12 @@ void Mixer::render_lab(float *lr, int frames, int rate) {
 				t.gas_due += exponential();
 				spawn_ring(k, t.now.gas_radius_m, rate);
 			}
-			// (Stage 725) a stream's air, its bubbles' sizes by their own law; drops one after another, each its bubble
+			// (Stage 725) a stream's air, its bubbles' sizes by their own law
 			const double jet = jet_bubbles_per_s(t.now.jet_ml_s, t.now.jet_m_s, t.now.jet_fall_m);
 			t.jet_due -= jet * events_of(t) * dt;
 			while (t.jet_due <= 0.0) {
 				t.jet_due += exponential();
 				spawn_ring(k, power_radius(uniform(), d.jet_least_m, d.jet_most_m, d.jet_exponent), rate);
-			}
-			t.drop_due -= t.now.drops_per_s * events_of(t) * dt;
-			while (t.drop_due <= 0.0) {
-				t.drop_due += 0.9 + 0.2 * uniform(); // (a tip's drops nearly regular)
-				if (uniform() < d.drop_share) {
-					spawn_ring(k, d.drop_bubble * t.now.drop_radius_m, rate);
-				}
 			}
 			t.sum = 0.0;
 			// its splash: noise of the stream's power (a uniform draw of unit variance), low-passed
