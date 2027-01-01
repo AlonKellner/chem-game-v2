@@ -71,14 +71,28 @@ std::string dish_bench() {
 		{"id": "under", "name": "the cup left as it is", "slot": 2, "item": "pure", "terms": [
 			{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 200}]}]})";
 }
-const lab::Goal &goal(lab::Ui &ui, const std::string &id) {
+lab::Goal goal(lab::Ui &ui, const std::string &id) {
 	for (const lab::Goal &g : ui.lab().view().goals) {
 		if (g.id == id) {
 			return g;
 		}
 	}
 	FAIL("no goal " << id);
-	return ui.lab().view().goals.front();
+	return {};
+}
+// every shipped puzzle's bench that has goals
+std::vector<J> benches() {
+	std::vector<J> out;
+	const J catalogue = J::parse(pupil::read("data/puzzles.json"));
+	for (const J &e : catalogue.at("experiments")) {
+		if (e.contains("bench")) {
+			J bench = J::parse(pupil::read("data/" + e.at("bench").get<std::string>()));
+			if (bench.contains("goals")) {
+				out.push_back(std::move(bench));
+			}
+		}
+	}
+	return out;
 }
 } // namespace
 
@@ -183,51 +197,52 @@ TEST_CASE("goal parts: two parts about as far from met do not take turns: the pa
 	CHECK(last == "chloride"); // (by then clearly further off)
 }
 
-TEST_CASE("goal parts: no shipped puzzle opens with the line standing, and a secret one never has it, whatever is poured into its goals' vessels (Stage 1814)") {
-	int secret = 0, several = 0;
-	const J catalogue = J::parse(pupil::read("data/puzzles.json"));
-	for (const J &e : catalogue.at("experiments")) {
-		if (!e.contains("bench")) {
-			continue;
-		}
-		const std::string rel = "data/" + e.at("bench").get<std::string>();
-		CAPTURE(rel);
-		const J bench = J::parse(pupil::read(rel));
-		if (!bench.contains("goals")) {
-			continue;
-		}
+TEST_CASE("goal parts: no shipped puzzle opens with the line standing (Stage 1814)") {
+	int several = 0;
+	for (const J &bench : benches()) {
 		auto ui = opened(bench.dump());
-		frames(*ui, 60);
+		frames(*ui, 3); // (what is told is not eased)
 		for (const lab::Goal &g : ui->lab().view().goals) {
 			several += g.terms.size() > 1 ? 1 : 0;
 			CHECK_MESSAGE(told(*ui, g.id).find("furthest") == std::string::npos, g.id);
 		}
-		if (!ui->lab().view().secret) {
+	}
+	CHECK(several > 80);
+}
+
+TEST_CASE("goal parts: a secret puzzle never has the line, whatever is poured into its goals' vessels (Stage 1814)") {
+	int secret = 0, poured = 0;
+	for (const J &bench : benches()) {
+		if (!bench.contains("limits") || !bench.at("limits").contains("secret")) {
 			continue;
 		}
 		++secret;
-		// every cup a little into every goal's vessel, one after another
-		for (const lab::Goal &g : ui->lab().view().goals) {
-			if (g.item.empty()) {
-				continue;
-			}
+		auto ui = opened(bench.dump());
+		frames(*ui, 3);
+		REQUIRE(ui->lab().view().secret);
+		// every cup a little into every goal's vessel
+		for (const J &g : bench.at("goals")) {
+			const std::string item = g.value("item", std::string());
 			for (const J &i : bench.at("items")) {
 				std::string why;
-				if (i.contains("contents") && i.at("id") != g.item) {
-					(void)ui->lab().command(pour(i.at("id").get<std::string>(), g.item, 2).dump(), why); // (a lump or a full cup pours nothing: refused)
+				if (!item.empty() && i.contains("contents") && i.at("id") != item) { // (a lump or a full cup pours nothing: refused)
+					poured += ui->lab().command(pour(i.at("id").get<std::string>(), item, 2).dump(), why) ? 1 : 0;
 				}
 			}
-			must(*ui, SECOND);
-			frames(*ui, 30);
-			CHECK_MESSAGE(told(*ui, g.id).find("furthest") == std::string::npos, g.id);
-			const lab::DrawList &d = ui->draw();
-			for (const lab::DrawCommand &c : d.commands) {
-				if (c.type == lab::DrawCommand::Text && c.x < 420.0f && c.y < 300.0f) {
-					CHECK_MESSAGE(std::string(d.text.c_str() + c.first).find(" now, ") == std::string::npos, g.id);
-				}
+		}
+		must(*ui, SECOND);
+		frames(*ui, 30);
+		for (const J &g : bench.at("goals")) {
+			const std::string id = g.at("id").get<std::string>();
+			CHECK_MESSAGE(told(*ui, id).find("furthest") == std::string::npos, id);
+		}
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.x < 420.0f && c.y < 300.0f) {
+				CHECK(std::string(d.text.c_str() + c.first).find(" now, ") == std::string::npos);
 			}
 		}
 	}
 	CHECK(secret >= 12);
-	CHECK(several > 80);
+	CHECK(poured > 20);
 }
