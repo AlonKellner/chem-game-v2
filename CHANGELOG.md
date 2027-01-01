@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-01, Stage 1826; a plate too wide for its place is set in lines before it is cut)
-
-- A vessel's plate that has no place at its own width is set in two to four lines (whole words) before any of its words are cut; each cut of a crowded plate takes its quarter off the plate's own width, not the room's. Of the ten plates cut at a puzzle's opening view, eight now read whole ("dye: yellow in acid, blue in base" of three puzzles, "caustic soda", "strong caustic soda", "strong hydrochloric acid", "quartz dish", "brown water with iron"); "second dye: red in acid, yellow in base" and water_three_ways' ice still are cut. At the room's whole view four puzzles' plates are no longer cut (filter_hot, first_crystal, pink_washed, salt_from_two). Nothing else moves.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1831.1 (2027-01-01, Stage 1826; a plate too wide for its place is set in lines before it is cut)
+
+- A vessel's plate that has no place at its own width is set in two to four lines (whole words) before any of its words are cut; each cut of a crowded plate takes its quarter off the plate's own width, not the room's. Of the ten plates cut at a puzzle's opening view, eight now read whole ("dye: yellow in acid, blue in base" of three puzzles, "caustic soda", "strong caustic soda", "strong hydrochloric acid", "quartz dish", "brown water with iron"); "second dye: red in acid, yellow in base" and water_three_ways' ice still are cut. At the room's whole view four puzzles' plates are no longer cut (filter_hot, first_crystal, pink_washed, salt_from_two). Nothing else moves.
 
 ## 0.1831.0 (2027-01-01, Stage 1831; the table of every hover-bar and pour-bar feature)
 
