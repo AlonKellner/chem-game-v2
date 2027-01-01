@@ -8,6 +8,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -69,5 +70,53 @@ TEST_CASE("puzzle dish: the quartz dish of 27 and 41 stands the full flame boile
 			CHECK(dish().strain < 0.5); // (never even warned)
 			CHECK((crust() > before + 0.01) == r.salt[i]);
 		}
+	}
+}
+
+TEST_CASE("puzzle dish: left dry over the full flame for twenty minutes, the quartz dish takes the next cup's cold 2 mL at once, every cup in turn, and then 20 mL (Stage 1813)") {
+	struct Row {
+		const char *bench;
+		std::vector<std::string> cups;
+	};
+	const Row rows[] = { { "data/puzzles/hold_salt.json", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" } },
+		{ "data/puzzles/four_clear_cups.json", { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" } } };
+	for (const Row &r : rows) {
+		CAPTURE(r.bench);
+		std::string why;
+		auto l = lab::Lab::open(pupil::read(r.bench), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		const auto must = [&](const nlohmann::json &c) { REQUIRE_MESSAGE(l->command(c.dump(), why), c.dump() << ": " << why); };
+		const auto dish = [&] {
+			for (const lab::ItemView &v : l->view().items) {
+				if (v.id == "dish") {
+					return v;
+				}
+			}
+			FAIL("no dish");
+			return lab::ItemView{};
+		};
+		// cold water onto the hot dry dish: the most its glass holds while the water lands and boils (a tenth of a second a read)
+		const auto cold = [&](const std::string &cup, double ml) {
+			const double hot = dish().celsius;
+			must({ { "do", "pour" }, { "from", cup }, { "to", "dish" }, { "ml", ml } });
+			double most = dish().strain;
+			for (int i = 0; i < 100; ++i) {
+				must({ { "do", "wait" }, { "seconds", 0.1 } });
+				most = std::max(most, dish().strain);
+			}
+			MESSAGE(r.bench << ": " << ml << " mL of " << cup << " into the dish at " << hot << " C: " << 100.0 * most << " % of what cracks it");
+			CHECK(hot > 250.0); // (left dry over the flame it is far hotter than what it boils)
+			CHECK_FALSE(dish().cracked);
+			CHECK_FALSE(dish().burst);
+		};
+		must({ { "do", "heat" }, { "burner", "burner" }, { "vessel", "dish" } });
+		must({ { "do", "valve" }, { "burner", "burner" }, { "to", 1 } });
+		must({ { "do", "wait" }, { "seconds", 1200 } });
+		for (const std::string &cup : r.cups) {
+			cold(cup, 2);
+			must({ { "do", "wait" }, { "seconds", 300 } });
+		}
+		must({ { "do", "wait" }, { "seconds", 900 } });
+		cold(r.cups.front(), 20);
 	}
 }
