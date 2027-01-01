@@ -654,6 +654,11 @@ auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
 			bars_gone.push_back(std::move(g));
 		}
 		bars_gone_level = 1.0f;
+		if (const std::optional<Bar> now = pour_bar()) { // (Stage 1830: the faint pair's rectangle, of the pair that stood)
+			constexpr float PAD = 8.0f;
+			bars_gone_rect = Rect{ now->left - BAR_WRITE - PAD, now->top() - PAD, BAR_WRITE + BAR_FULL + RAIL_PAD + 2 * PAD, now->px + 2 * PAD };
+			bars_gone_foot = now->foot;
+		}
 		bars_gone_view = vw;
 		bars_gone_step = view.step;
 		bars_gone_from = view.items[static_cast<size_t>(drag)].id;
@@ -682,6 +687,10 @@ auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
 		c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * bars_gone_level));
 		list.commands.push_back(c);
 	}
+}
+
+auto Ui::Impl::bars_gone_takes(float x, float y) const -> bool {
+	return !bars_gone.empty() && bars_gone_level > 0.0f && bars_gone_rect.has(x, y) && y < bars_gone_foot && bars_gone_same();
 }
 
 auto Ui::Impl::bars_gone_same() const -> bool {

@@ -2554,6 +2554,9 @@ struct Ui::Impl {
 	double bars_gone_at = 0.0;
 	View bars_gone_view; // (the kept pair's view and vessels: another view or other vessels, and it is dropped at once)
 	std::string bars_gone_from, bars_gone_into;
+	Rect bars_gone_rect{ 0, 0, 0, 0 }; // (Stage 1830, Fl-3) the kept pair's rectangle as the faint pair's is, and the height of its foot: a press in it in the hand's way back is at that height
+	float bars_gone_foot = 0.0f;
+	bool bars_gone_takes(float x, float y) const; // the kept pair stands (drawn as it goes) and the point is in its rectangle above its foot
 	int64_t bars_gone_step = 0; // (the lab's step it was kept at: the lab put back before it, an undo or a load, and it is dropped)
 	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
 	void bars_gone_follow(size_t from);
