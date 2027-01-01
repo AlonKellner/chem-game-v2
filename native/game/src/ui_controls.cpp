@@ -2142,7 +2142,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (lab_seconds > 0.0 && liquid && back_ml_s > 0.0) {
 			// what runs dies away as let go, the vessel staying at its pouring place; then held where nothing runs
 			const double at = std::min(wait_since / BACK_SECONDS, 1.0), means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
-			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt, test_pace == 1.0 && !legacy_pour && (plan_t0 >= 0.0 || wait_flow >= 0.0));
 			follow(std::min(back_tilt + 1.2 * std::max(wait_v0, 0.0) / FOLLOW_RATE * (1.0 - at * at * (3.0 - 2.0 * at)), aim_tilt)); // (Stage 1754: the follower's own acceleration at the move is the pour's, and eases away)
 			if (plan_t0 >= 0.0 || wait_flow >= 0.0) {
 				wait_flow = means; // (Stage 1754: told to the lab, which would else give the law's flow at this tilt, 94 where the plan's was 214: a step in the stream the frame the mark moved)
@@ -2170,7 +2170,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
 			pour_flow_now = plan_flow(legacy_pour ? held : held - seen().pour_plan_ran(v->id).owed_ml, plan_dt); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
-			double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt, test_pace == 1.0 && !legacy_pour);
 			if (pour_to > 0.0 && pour_flow_now <= 0.0 && pour_since > MOVE_SECONDS && held <= pour_to && want >= 0.0) {
 				// (Stage 1754, Judge 2026-12-31) the pour has stopped at its line: the hand holds the tilt at which nothing leaves, neither liquid nor
 				// solid, a hair under where the lip first lets any go (the least tilt that gave no flow lies a hair over it): what creeps over afterwards breaks the line like a pour that runs on

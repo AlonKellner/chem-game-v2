@@ -10,6 +10,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -55,7 +56,7 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
 	std::map<std::string, int> frames;
-	double most_turn = 0.0, most_pour = 0.0, held_up = 0.0;
+	double most_turn = 0.0, most_pour = 0.0, held_up = 0.0, held_first = -1.0;
 	for (int i = 0; i < 6000 && play.next(*ui); ++i) {
 		ui->frame(1.0 / 120.0);
 		++frames[play.mark()];
@@ -69,6 +70,9 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 			continue;
 		}
 		most_turn = std::max(most_turn, acid->turn);
+		if (acid->pours_ml_s > 0.0) {
+			held_first = held_first < 0.0 ? acid->liquid_ml : held_first; // (what the bottle held when its flow began)
+		}
 		most_pour = std::max(most_pour, acid->pours_ml_s);
 		if (play.mark() == "stir") {
 			held_up = std::max(held_up, item(now, "flask").suspended);
@@ -88,7 +92,7 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 	// three and a half seconds these frames hold it); what ran is in the flask, with the powder tipped in before
 	CHECK(most_turn > 1.5);
 	CHECK(most_pour > 20.0);
-	CHECK_MESSAGE(most_pour < 330.0, "most_pour " << most_pour); // (Stage 1754: the user's 1.5 s pour: the bell's peak, about twice the mean of what the bottle holds over 1.5 s, 296 mL/s here; Stage 174's five seconds (105) is superseded)
+	CHECK_MESSAGE(most_pour < 1.095 * (1.0 / (0.75 * 1.5)) * held_first, "most_pour " << most_pour << " of " << held_first << " mL"); // (Stage 1754: the 1.5 s pour's top is all / (0.75 x 1.5 s), 0.889 of what the bottle holds a second; the user's figure lets it 9.1 % over: 1.095 x that. Stage 174's five seconds, 105, is superseded)
 	CHECK(flask.liquid_ml > 30.0);
 	CHECK(acid.liquid_ml < 215.0);
 	CHECK(flask.place == "bench");
@@ -179,4 +183,53 @@ TEST_CASE("play: a play's frames are the screen's clock's, not the machine's: a 
 	CHECK(pour > 60);
 	const int waited = static_cast<int>(std::ceil(lab::Ui::VIEW_QUIET_MS * 120.0 / 1000.0)) - 1; // (14 frames given unmarked until the view rests)
 	CHECK(moving == 4 + waited - 1); // (the zoom's 4 frames, then those it waited: the last of them at rest once run)
+}
+
+// (Stage 1754, the judge 2027-01-01) One plan at every frame rate: the scripted play's hand-poured bottle at 30, 60, 120 and 144 frames a second. What the
+// view tells of the stream is what the plan told and the bottle lost, as the bar reads it: no frame past 1.095 x the bell's top (all / (0.75 x 1.5 s), the
+// user's 9.1 %), no change over a lab step (a 60th of a second, or a frame if longer) beyond ui.23's 0.08 of the top, and what it tells over the pour
+// (by the lab's clock) is what left the bottle, within 0.15 mL (the view tells the rate of the step before the frame)
+TEST_CASE("play: the hand's pour is one plan at 30, 60, 120 and 144 frames a second: the bell's top, its steps and what left the bottle (Stage 1754)") {
+	for (const double hz : { 30.0, 60.0, 120.0, 144.0 }) {
+		CAPTURE(hz);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui, why);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+		int64_t ticks_was = 0;
+		double held = -1.0, after = 0.0, told = 0.0, most = 0.0;
+		std::vector<double> flows; // (each frame from the first with flow: the stream's rate)
+		for (int i = 0; i < 6000 && play.next(*ui); ++i) {
+			ui->frame(1.0 / hz);
+			const int64_t now_ticks = ui->lab().view().ticks;
+			const double lab_dt = static_cast<double>(now_ticks - ticks_was) / 6.0e7;
+			ticks_was = now_ticks;
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id != "acid") {
+					continue;
+				}
+				if (v.pours_ml_s > 0.0 || held >= 0.0) {
+					held = held < 0.0 ? v.liquid_ml : held;
+					flows.push_back(v.pours_ml_s);
+					most = std::max(most, v.pours_ml_s);
+					told += v.pours_ml_s * lab_dt;
+					after = v.liquid_ml;
+				}
+			}
+		}
+		REQUIRE(held > 200.0);
+		const double top = held / (0.75 * 1.5);
+		const size_t back = static_cast<size_t>(std::ceil(hz / 60.0 - 1.0e-9)); // (frames in a lab step of a 60th of a second, at least one)
+		double steepest = 0.0;
+		for (size_t k = back; k < flows.size(); ++k) {
+			steepest = std::max(steepest, std::fabs(flows[k] - flows[k - back]));
+		}
+		const double window = static_cast<double>(back) / hz; // s
+		MESSAGE(hz << " Hz: held " << held << " mL, most " << most << " mL/s (top " << top << "), steepest " << steepest << " mL/s over " << window << " s, told " << told << " mL, left the bottle " << held - after << " mL");
+		CHECK(most <= 1.095 * top);
+		CHECK(most >= 0.92 * top);
+		CHECK(steepest <= 0.08 * top * window * 60.0);
+		CHECK(std::fabs(told - (held - after)) <= 0.15);
+	}
 }

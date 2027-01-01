@@ -3821,7 +3821,7 @@ auto Lab::Impl::air_lands() -> void {
 	}
 }
 
-double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
+double Lab::pour_tilt(const std::string &id, double ml_s, double near, bool of_liquid) const {
 	for (const Item &item : impl_->items) {
 		if (item.id != id) {
 			continue;
@@ -3840,7 +3840,7 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 			turned.tilt = tilt;
 			turned.plan_ml_s = turned.plan_keep_m3 = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
-			return p.runs_ml_s + p.solids * 1e6 / contents::PACKING; // (Stage 475: its bed as it stands, gaps and all)
+			return (of_liquid ? p.liquid * 1e6 : p.runs_ml_s) + p.solids * 1e6 / contents::PACKING; // (Stage 475: its bed as it stands, gaps and all; Stage 1754: a plan's flow is of the liquid itself)
 		};
 		// (Stage 207) the least tilt that lets more than `ml_s` run, to TILT_WITHIN (a ten-thousandth of a degree): the
 		// rate rises with the tilt, so it lies between a tilt that lets no more run and one that lets more. Each tilt
@@ -4045,7 +4045,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 			const double over = std::max(mixture - plain.lip_holds, 0.0);
 			p.over_ml_s = over / sim->step_seconds();
 			p.law_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), p.over_ml_s);
-			p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s, over / sim->step_seconds()) : p.law_ml_s; // (Stage 1754: the plan's flow, no more than stands over the lip)
+			p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s * mixture / (liquid_m3(x) * 1e6), over / sim->step_seconds()) : p.law_ml_s; // (Stage 1754: the plan's flow, of the liquid itself as the bar reads it, no more than stands over the lip: the vessel's mixture holds more than its liquid does, by what is dissolved in it)
 			p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6;
 			carries(); // (Stage 316: the slice it takes from the top)
 		}
@@ -4078,7 +4078,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		}
 		p.over_ml_s = over / sim->step_seconds();
 		p.law_ml_s = std::min(contents::over_brim(brim, p.turn, head), p.over_ml_s);
-		p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s, over / sim->step_seconds()) : p.law_ml_s;
+		p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s * wet / (liquid_m3(x) * 1e6), over / sim->step_seconds()) : p.law_ml_s; // (of the liquid itself, as above)
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)
 	}
@@ -4291,8 +4291,8 @@ auto Lab::Impl::set_pours() -> void {
 			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does
 			x.law_last_ml_s = p.law_ml_s;
 			if (x.plan_ml_s >= 0.0) { // (Stage 1754) what the plan ran past what the law gave at this tilt, counted
-				x.planned_m3 += p.runs_ml_s * 1e-6 * sim->step_seconds();
-				x.forced_m3 += std::max(p.runs_ml_s - p.law_ml_s, 0.0) * 1e-6 * sim->step_seconds();
+				x.planned_m3 += p.liquid * sim->step_seconds(); // (of the liquid itself, what the plan told)
+				x.forced_m3 += std::max(p.liquid * 1e6 - p.law_ml_s * (p.runs_ml_s > 0.0 ? p.liquid * 1e6 / p.runs_ml_s : 1.0), 0.0) * 1e-6 * sim->step_seconds();
 			}
 		} else if (g != nullptr) {
 			// upside down: out of its cap's opening, a tip of that bore (what rests lies on the cap, and goes with it)

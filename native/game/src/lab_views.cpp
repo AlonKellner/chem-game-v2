@@ -482,7 +482,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.head_cm = p.runs_head_cm(); // (Stage 475: the bed's while it runs alone, its stream leaving as a liquid's does)
 			// (Stage 174: what its law passes now, as a stream; in drops, no stream. What is seen in the air is not by
 			// this but by what the lab has aloft)
-			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : p.runs_ml_s;
+			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : item.plan_ml_s >= 0.0 ? p.liquid * 1e6 : p.runs_ml_s; // (Stage 1754: a plan's flow is told back as the liquid that leaves, as the bar reads it)
 			v.pours_solid_ml_s = item.pour_left_m3 >= 0.0 ? 0.0 : p.solids * 1e6;
 			// (Stage 265) as it would be a step's run on: its head's and its rate's change a mL poured, for the frame's time
 			if (item.pour_left_m3 < 0.0 && !(item.drips_m3_s > 0.0) && p.runs_ml_s > 0.0) {

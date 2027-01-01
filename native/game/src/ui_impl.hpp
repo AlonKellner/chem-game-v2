@@ -2417,7 +2417,12 @@ struct Ui::Impl {
 		const double tau = plan_len - (pour_since - plan_t0);
 		const bool last = tau <= 2.0 * dt * (1.0 + 1e-6);
 		const double factor = pour_since - plan_t0 >= 0.5 * plan_len && told_left > 1e-9 ? std::min(std::max(measured / told_left, 0.8), pour_bell((pour_since - plan_t0) / plan_len) > 0.9 ? 1.07 : 1.25) : 1.0;
-		const double left = last || std::fabs(told_left - measured) > 0.02 * plan_left0 ? measured : told_left * factor;
+		// (Stage 1754, the judge 2027-01-01) what the lab has not yet taken out when the plan has told all it meant (2 % of the start at 120 frames a second, 4.8 of
+		// 240.9 mL: the lab's lag by a frame's tilt) is paid over the plan's second half, each step, its share rising smoothly to the whole at the end, and not in the last two
+		// steps: one plan at every frame rate, its last step no more than what stands over the lip
+		const double ahead = std::min(std::max(((pour_since - plan_t0) / plan_len - 0.5) / 0.5, 0.0), 1.0), share = ahead * ahead * (3.0 - 2.0 * ahead);
+		const double told_scaled = told_left * factor;
+		const double left = last || std::fabs(told_left - measured) > 0.02 * plan_left0 ? measured : told_scaled + share * (measured - told_scaled);
 		const double flow = pour_plan_flow(left, pour_since - plan_t0, plan_len, dt); // (one bell, whatever the vessel: pour_plan.hpp)
 		plan_told += flow * dt;
 		plan_prev = flow;
