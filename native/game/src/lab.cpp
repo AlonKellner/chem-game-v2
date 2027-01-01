@@ -1224,6 +1224,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.for_s = j.at("for_s").get<double>();
 			}
+			if (j.contains("kept")) { // (Stage 1802) once met it stays met
+				if (!j.at("kept").is_boolean()) {
+					why = "the bench's goal \"" + g.id + "\": its \"kept\" is true or false";
+					return nullptr;
+				}
+				g.kept = j.at("kept").get<bool>();
+			}
 			if (j.contains("label")) { // (Stage 1722) the goal list's row
 				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || chars_of(j.at("label").get<std::string>()) > 40) {
 					why = "the bench's goal \"" + g.id + "\": its \"label\" is words of at most 40 characters";

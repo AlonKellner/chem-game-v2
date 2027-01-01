@@ -120,6 +120,18 @@ std::vector<Margin> margins(const lab::Lab &l, const std::string &puzzle) {
 	}
 	return out;
 }
+// (Stage 1802) a kept goal is weighed at the most its solution ever had of it, for what met it goes on and is used up; the others as they end
+void keep_most(const lab::Lab &l, const std::string &puzzle, std::map<std::string, double> &most) {
+	const std::vector<lab::Goal> goals = l.view().goals;
+	if (std::none_of(goals.begin(), goals.end(), [](const lab::Goal &g) { return g.kept; })) {
+		return;
+	}
+	for (const Margin &m : margins(l, puzzle)) {
+		if (std::any_of(goals.begin(), goals.end(), [&](const lab::Goal &g) { return g.kept && puzzle + "/" + g.id == m.goal; })) {
+			most[m.goal] = std::max(most[m.goal], m.has);
+		}
+	}
+}
 bool tight(const Margin &m) {
 	return m.spare() < SPARE && EXACT.count(m.goal) == 0;
 }
@@ -172,6 +184,7 @@ TEST_CASE("puzzles: every puzzle the game lists has a solution, and it plays on 
 		ui->frame(1.0 / 60.0);
 		REQUIRE_FALSE_MESSAGE(solved(*ui, p.id), called << " solved before it is played");
 		bool played = true;
+		std::map<std::string, double> most; // (Stage 1802) of each kept goal
 		std::map<std::string, double> weighed; // (a "weigh" step: what a vessel holds, as its weight tells it)
 		for (nlohmann::json step : plays[n].steps) {
 			if (step.contains("weigh")) {
@@ -193,12 +206,14 @@ TEST_CASE("puzzles: every puzzle the game lists has a solution, and it plays on 
 				break;
 			}
 			ui->frame(1.0 / 60.0);
+			keep_most(ui->lab(), p.id, most);
 		}
 		for (int f = 0; f < 10; ++f) {
 			ui->frame(1.0 / 60.0);
 		}
 		CHECK_MESSAGE((!played || solved(*ui, p.id)), called << " (" << p.id << ") not solved by its solution:\n" << told(ui->lab()));
-		for (const Margin &m : played ? margins(ui->lab(), p.id) : std::vector<Margin>{}) { // (Stage 1785, PZ2)
+		for (Margin m : played ? margins(ui->lab(), p.id) : std::vector<Margin>{}) { // (Stage 1785, PZ2)
+			m.has = most.count(m.goal) > 0 ? most[m.goal] : m.has;
 			MESSAGE("margin " << m.goal << (way.empty() ? std::string() : " (" + way + ")") << ": asks " << m.asks << " g, has " << m.has << " g, " << 100.0 * m.spare() << " % to spare");
 			CHECK_MESSAGE(!tight(m), m.goal << ": asks " << m.asks << " g of the " << m.has << " its solution gives: under " << 100.0 * SPARE << " % to spare (more on the bench, or less asked with a true label)");
 		}

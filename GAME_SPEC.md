@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1801.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1802.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8892,7 +8892,7 @@ so the sessions' records are unchanged.
   - **The quantities**, in three kinds:
     - **a material** the item holds (a species, not its wall): its mass (`g`), amount (`mol`),
       volume (`ml`, Stage 28: a solid's or a liquid's own, a solute's apparent, a gas's share of the
-      gas), purity (`purity`), and for a solid its particle count (`count`) and size (`size`);
+      gas), purity (`purity`), its share of the solids alone (`solid_share`, Stage 1802: a bench's conditions and goals may ask it; no button of the picker offers it), and for a solid its particle count (`count`) and size (`size`);
     - **the vessel**: its temperature (`celsius`), its pressure (`kpa`, Stage 28: an open one's is
       the room's), its liquid's pH (`ph`, Stage 43: while it holds one; a goal's term can read
       it too), the mass of all it holds (`mass_g`), its liquid (`liquid_ml`), its liquid over what
@@ -9202,6 +9202,13 @@ does not judge the player: it says what is wanted, and whether what is there mee
   terms are substances in `"g"`, reads what every vessel holds together, wherever it is moved (the cabinet's and the trash's not counted):
   crystals growing in a cup and then on a filter's paper are the same crystals. Its way is measured from what the level held as it opened. A substance
   read in another measure beside no slot and no item is refused as the bench opens. (A goal with neither, of the person's own quantities, stays the person's.)
+- **A kept goal** (Stage 1802, `docs/TDD_1802_COPPER_STAGES.md`). A game goal may say `"kept": true`: once it has been met it stays met, though what
+  met it is changed or gone after: a stage on the way (copper burnt black, which the next step dissolves). It reads done in the list and on its label, its card
+  tells no "now", and it can't be lost. Without the key a goal is live, as before: met while its terms hold. That it was reached is history, saved with the
+  goal (`reached`) and in no digest; a bench without a kept goal saves no word of it. A state gone back to from before it was met, or the bench begun again,
+  has it not met. A game older than this stage refuses a bench or a save that says `kept`, naming the key, as it does any key it has not learnt.
+- **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
+  iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
   inbox's answer to q1084, the lab computes progress and the screen draws it). Each goal carries how near it is, 0 to
   1. Each term is measured from where its quantity was first read (saved with the term: history) to what it compares
