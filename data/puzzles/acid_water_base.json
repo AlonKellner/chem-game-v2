@@ -316,7 +316,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				9,
+				8,
 				13
 			],
 			"label": "acid",
@@ -337,7 +337,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				15,
+				13,
 				13
 			],
 			"label": "acid"
@@ -350,7 +350,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				20,
+				19,
 				13
 			],
 			"label": "water"
@@ -363,7 +363,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				25,
+				26,
 				13
 			],
 			"label": "caustic soda"

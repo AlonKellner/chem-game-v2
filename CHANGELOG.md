@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1833; twenty-one more puzzles laid out in shelves)
+
+- `docs/TDD_1833_SHELVES_BATCH_4.md`. Twenty-one puzzles stand in the smallest rectangle, in the order they stood; the five widest, the
+  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Fourteen are left.
+
 ## Unreleased (2027-01-01, Stage 1828; two tests green again)
 
 - `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the quartz dish, so the acid jug's labels stay at

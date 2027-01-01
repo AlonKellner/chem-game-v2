@@ -288,7 +288,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				6,
+				4,
 				14
 			],
 			"label": "dye: yellow in acid, blue in base",
@@ -333,7 +333,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				17,
+				16,
 				13
 			],
 			"label": "acid"
@@ -359,7 +359,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				27,
+				29,
 				13
 			],
 			"label": "caustic soda"
