@@ -86,7 +86,7 @@ lab::OpticsRoom cube_room() {
 	r.edge = chem::optics::colour(*chem::optics::surface("room_black")).y;
 	r.cube_x = 500.0;
 	r.cube_y = 500.0;
-	r.front = (2.0 * r.beyond + 4.0 * r.edge) / 6.0;
+	r.front = r.beyond; // (Stage 1807) the front face behind the eye, white, as the game's
 	r.face_white = white;
 	r.face_ruled = ruled;
 	r.face_pitch = sq;

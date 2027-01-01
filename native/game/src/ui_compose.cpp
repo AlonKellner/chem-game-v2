@@ -4896,12 +4896,13 @@ auto Ui::Impl::compose() -> void {
 		// all but unseen). (Stage 1807, the user's word) Its front and back are white and ruled; its four side walls
 		// are painted matte black, the black paint's reflectance measured (data/optics/media.json, "room_black"), so
 		// rays bent far, as at a rim, come to a dark wall that still gives back a little light. No cells along its
-		// edges. What glass reflects is the room as a whole: its six faces' mean.
+		// edges. What glass reflects, seen face on, goes back to the front face behind the eye: its white (what a
+		// branch the pass does not walk shows; the corrections bring the black walls a branch at a rim comes to).
 		room.cube = 3840.0 * scale;
 		room.cube_cell = 0.0;
 		const chem::optics::Spectrum *paint = chem::optics::surface("room_black");
 		room.edge = paint != nullptr ? chem::optics::colour(*paint).y : 0.0;
-		room.front = (2.0 * room.beyond + 4.0 * room.edge) / 6.0;
+		room.front = room.beyond;
 	}
 	auto radiance = [last = std::optional<std::pair<uint32_t, double>>()](uint32_t c) mutable {
 		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4); };

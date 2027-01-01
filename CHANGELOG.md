@@ -5,7 +5,7 @@
 - At the user's word (2026-12-31): the room cube's four side walls (left, right, ceiling, floor) are a matte black paint's,
   0.047 flat across the visible (Marshall et al. 2014's flat black enamel, the black card's; `surfaces.room_black`), so a
   little light still comes back from them. The front and back stay white and ruled, and the black cells along the
-  edges are gone. Glass reflects the room's six faces' mean, now 0.27 where it was 0.55. The Stage 33 room test says
+  edges are gone. What glass reflects, seen face on, is the white front face behind the eye, 0.73 where it was 0.55 (main's six-face mean, the faces alike). A branch the pass does not walk shows that white. A six-face mean, 0.27, left the raw pass dark against the truth, and it made the picture jump when the walked branch changed. The Stage 33 room test says
   so (a ray to a side wall comes to its black; the wall table's far left is the paint's 0.047, not 0).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
