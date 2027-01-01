@@ -567,7 +567,7 @@ TEST_CASE("goal strip: a limit's words are true: a person's bar in %, a small am
 
 TEST_CASE("goal strip: a card tells a yes/no term as yes or no, never \"at least 1.00\" (Stage 1722)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("native/tests/data/carry_safely_main_1799.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	frames(*ui, 30);
 	float x = 0.0f, y = 0.0f;
@@ -603,7 +603,7 @@ TEST_CASE("goal strip: a card tells a yes/no term as yes or no, never \"at least
 // row's 40 px, the label's 50) with the target sign and #n, a white field, and the lower edge a track that fills up
 TEST_CASE("goal look: the row of the checklist and the label on the bench are one drawing: a blue tab with its #n, a white field, a lower edge that fills up (Stage 1772)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("native/tests/data/carry_safely_main_1799.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	frames(*ui, 90);
 	const lab::DrawList &d = ui->draw();
@@ -614,13 +614,13 @@ TEST_CASE("goal look: the row of the checklist and the label on the bench are on
 		}
 		return n;
 	};
-	CHECK(count(40.0f, 22.0f, 0x1f6ba5ffu) == 4); // the checklist's four rows' tabs
+	CHECK(count(40.0f, 22.0f, 0x1f6ba5ffu) == 5); // the checklist's four rows' tabs (Stage 1799: and the gear goal's plate under the bars' panel, meant)
 	CHECK(count(50.0f, 30.0f, 0x1f6ba5ffu) >= 2); // the labels on the bench: the beaker's and the hot water's
 	int tracks = 0;
 	for (const lab::DrawCommand &c : d.commands) {
 		tracks += c.type == lab::DrawCommand::Rect && std::fabs(c.h - 4.0f) < 0.1f && (c.color >> 8) == 0xd9e5f0u && c.w > 200.0f ? 1 : 0;
 	}
-	CHECK(tracks >= 5); // a track under each row (310 px) and each label (Stage 1799: the labels stand at the rectangles, one row is the bars' and met, so one fewer is drawn)
+	CHECK(tracks >= 6); // a track under each row (310 px) and each label
 	for (const lab::DrawCommand &c : d.commands) { // and none of the old second line or tick box on a goal's label
 		CHECK_FALSE((c.type == lab::DrawCommand::Rect && std::fabs(c.w - 16.0f) < 0.1f && std::fabs(c.h - 16.0f) < 0.1f && c.y > 400.0f && c.color == 0xffffffffu));
 	}
@@ -656,7 +656,7 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 	frames(*ui, 60);
 	CHECK_FALSE(has(lab::DrawCommand::Outline, 0xe8832affu));
 	// the bench's label of a goal lights its row: carry_safely's labels are goals
-	std::unique_ptr<lab::Ui> carry = lab::Ui::open(pupil::read("data/puzzles/carry_safely.json"), why);
+	std::unique_ptr<lab::Ui> carry = lab::Ui::open(pupil::read("native/tests/data/carry_safely_main_1799.json"), why);
 	REQUIRE_MESSAGE(carry != nullptr, why);
 	frames(*carry, 90);
 	float lx = 0.0f, ly = 0.0f;
@@ -680,7 +680,7 @@ TEST_CASE("goal look: a met goal's tab is green and says done; the pointer on a 
 TEST_CASE("goal look: the pointer over a goal's label that an open panel covers lights no row (Stage 1772)") {
 	{ // (Stage 1781) the labels stand aside from an open panel: the pointer where one stood, on the panel, lights no row; a control with the panel shut
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/green.json"), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("native/tests/data/carry_safely_main_1799.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	frames(*ui, 90);
 	const auto tabs = [&](lab::Ui &u) { // the labels' tabs (30 px high)

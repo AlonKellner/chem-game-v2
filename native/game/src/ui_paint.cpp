@@ -532,7 +532,6 @@ auto Ui::Impl::paint_under() -> void {
 	for (int r = 0; r <= view.rows; ++r) {
 		ruled(BENCH.x, BENCH.y + static_cast<float>(r) * sq, BENCH.x + static_cast<float>(view.cols) * sq, BENCH.y + static_cast<float>(r) * sq);
 	}
-	paint_rectangles(); // (Stage 1799) over the ruling, under everything else
 	// (Stage 679) the panels over the room, under the pass (what stands in them is the pass's): each its own wall, the
 	// room's ruling not continued over it (laid out in its own space: onto the screen where it is open)
 	room_paint = 0;
@@ -566,6 +565,7 @@ auto Ui::Impl::paint_under() -> void {
 	// ---- the optical pass goes here: what is in the vessels and the balloons
 	list.above = static_cast<int32_t>(list.commands.size());
 	room_paint = 0;
+	paint_rectangles(); // (Stage 1799) the first of what is over the pass: under the vessels' overlays, tags, labels and cards (under the pass its colours were lit grey)
 }
 
 auto Ui::Impl::paint() -> void {

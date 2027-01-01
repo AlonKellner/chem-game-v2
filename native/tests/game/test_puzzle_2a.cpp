@@ -962,7 +962,7 @@ TEST_CASE("at a person's pace: the goal row's box eases its lost mark (the case 
 // closed, and no test ever opened Storage). A lost goal's slot says "lost", not "open" or "not met", and the corner
 // card saying why fades away with the strip as Storage comes over it.
 TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the corner card fades away (Stage 1644)") {
-	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	const nlohmann::json puzzle = nlohmann::json::parse(pupil::read("native/tests/data/carry_safely_main_1799.json"));
 	std::string why;
 	std::unique_ptr<lab::Ui> shown_ui = lab::Ui::open(puzzle.dump(), why);
 	REQUIRE_MESSAGE(shown_ui != nullptr, why);
@@ -1044,9 +1044,8 @@ TEST_CASE("at a person's pace: with Storage open a lost slot says lost, and the 
 	}
 	MESSAGE("with Storage open: the card at " << was << ", lost=" << said_lost << ", open=" << said_open << ", jumps " << jumps);
 	CHECK_MESSAGE(lost_worst <= 0.2f, "the slot's lost word changed by " << lost_worst << " of 1 in one frame (SM1): it is to ease over a quarter second");
-	// (Stage 1799) the bare hand now loses only the last goal, "bars kept full", which has no slot in Storage: the slot checks wait for a puzzle with a slot that a bar loses (asked of the Judge)
-	static_cast<void>(said_lost);
-	static_cast<void>(said_open);
+	CHECK_MESSAGE(said_lost, "no slot said lost with Storage open: the drawer did not open, or the slot kept its old word");
+	CHECK_MESSAGE(!said_open, "a slot still says open of a goal that can never be met again");
 	CHECK_MESSAGE(was < 0.05f, "the corner card still stands at " << was << " with Storage open over it");
 	CHECK_MESSAGE(jumps == 0, jumps << " one-frame changes in the corner card as Storage opened (SM1)");
 }
@@ -1423,4 +1422,63 @@ TEST_CASE("puzzle 2a: after a long frame the ring is still only a step up (Stage
 		}
 	}
 	CHECK_MESSAGE((alpha > 0 && alpha < 128), "one second-long frame left the ring at " << alpha << " (a step of it, not none, not whole)");
+}
+
+namespace {
+
+// (Stage 1799) the colour the dashes of the rectangle drawn at a mark are painted in, as drawn: the dashed lines (3 px wide) inside
+// the mark's own square; 0 where none is drawn
+uint32_t dashes_of(lab::Ui &ui, const std::string &mark) {
+	float mx = 0.0f, my = 0.0f;
+	if (!ui.locate("item:" + mark, mx, my)) {
+		return 0;
+	}
+	const lab::DrawList &d = ui.draw();
+	for (size_t k = static_cast<size_t>(std::max(d.above, 0)); k < d.commands.size(); ++k) { // (over the optical pass: under it the colours are lit, and came out grey)
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Line && c.width >= 2.0f && c.width <= 4.5f && std::min(c.x, c.w) <= mx + 200.0f && std::max(c.x, c.w) >= mx - 200.0f && std::min(c.y, c.h) <= my + 200.0f && std::max(c.y, c.h) >= my - 200.0f) {
+			return c.color;
+		}
+	}
+	return 0;
+}
+
+// red, green, blue of 0xRRGGBBAA, and how far it is from grey (the fallback's)
+int chroma(uint32_t c) {
+	const int r = static_cast<int>(c >> 24) & 0xff, g = static_cast<int>(c >> 16) & 0xff, b = static_cast<int>(c >> 8) & 0xff;
+	return std::max({ r, g, b }) - std::min({ r, g, b });
+}
+
+} // namespace
+
+// (Stage 1799, the user 2026-12-31: "the goal colour, blue open, green completed"; Judge 2027-01-01: the dashes came out grey) the
+// rectangles A, B, C are drawn in their goal's colour: blue while it is open, green once the beaker stands whole inside A, blue
+// again when it is lifted off; never the grey of a rectangle with no goal
+TEST_CASE("puzzle 2a: the dashes of A, B and C are blue while their goal is open, green when it is met (Stage 1799)") {
+	auto ui = opened();
+	ui->frame(1.0 / 60.0);
+	for (const char *m : { "spot_a", "spot_b", "spot_c" }) {
+		const uint32_t c = dashes_of(*ui, m);
+		INFO(m << " dashes " << std::hex << c);
+		REQUIRE(c != 0);
+		CHECK(chroma(c) > 60); // a grey (fallback) has none: this fails it
+		CHECK((((c >> 8) & 0xff) > ((c >> 24) & 0xff) && ((c >> 8) & 0xff) > ((c >> 16) & 0xff) - 40)); // blue leads red
+	}
+	const uint32_t open = dashes_of(*ui, "spot_a");
+	float px = 960.0f, py = 540.0f, ix = 0.0f, iy = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(ui->locate("item:empty", ix, iy));
+	REQUIRE(ui->locate("item:spot_a", mx, my));
+	walk(*ui, px, py, ix, iy);
+	click(*ui, ix, iy);
+	click(*ui, mx, my);
+	for (int f = 0; f < 400; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const uint32_t done = dashes_of(*ui, "spot_a");
+	INFO("after: " << std::hex << done);
+	CHECK(chroma(done) > 60);
+	CHECK((((done >> 16) & 0xff) > ((done >> 8) & 0xff) && ((done >> 16) & 0xff) > ((done >> 24) & 0xff))); // green leads
+	CHECK(done != open);
+	// the self-test: a grey fails the chroma check
+	CHECK(chroma(0x8a8a8affu) <= 60);
 }
