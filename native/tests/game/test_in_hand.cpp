@@ -5,6 +5,7 @@
 // And 2026-12-29T18:42:50Z: a vessel in the hand is cut off from the burner and from all it was rigged to.
 //
 // These cases are written BEFORE the mend, and each says what the lab does today, so a reader can see what changed.
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
@@ -567,15 +568,54 @@ TEST_CASE("in hand: every rig a vessel can be in, and what a lift does to it (St
 		MESSAGE("the clamp: " << why);
 	}
 
-	SUBCASE("a tube laid from the flask to another vessel: what the lift does to it, written down") {
-		const bool laid = lab->command(R"({"do": "tubing", "from": "flask", "to": "far"})", why);
-		MESSAGE("laying a tube from the flask to the far beaker: " << (laid ? std::string("done") : why));
-		if (laid) {
-			REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "flask"})", why), why);
-			const lab::LabView v = lab->view();
-			MESSAGE("tubes while the flask is held: " << v.tubings.size());
-			REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "flask"})", why), why);
-			MESSAGE("tubes after it is let go: " << lab->view().tubings.size());
+	SUBCASE("a tube standing in a rack: what the lift does to it, written down") {
+		std::unique_ptr<lab::Lab> racked = bench(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "rack", "kind": "rack", "at": [2, 13]},
+			{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [16, 2], "contents": {"water": {"g": 5}}}]})");
+		REQUIRE_MESSAGE(racked->command(R"({"do": "load", "rack": "rack", "item": "tube"})", why), why);
+		const lab::ItemView *in_rack = thing(racked->view(), "tube");
+		MESSAGE("a tube loaded into a rack: place \"" << in_rack->place << "\", stands in \"" << in_rack->stands_in << "\"");
+		const bool took = racked->command(R"({"do": "lift", "item": "tube"})", why);
+		MESSAGE("lifting it out of the rack by hand: " << (took ? std::string("done") : why));
+		if (took) {
+			CHECK_MESSAGE(thing(racked->view(), "tube")->in_hand, "the rack's tube was lifted and is not in the hand");
+			REQUIRE_MESSAGE(racked->command(R"({"do": "set_down", "item": "tube"})", why), why);
+			MESSAGE("let go over nothing, it is at place \"" << thing(racked->view(), "tube")->place << "\"");
 		}
+	}
+
+	SUBCASE("a tube laid into the flask: cut off while the flask is held, and joined again when it is let go") {
+		// the tube is laid straight down into the flask's mouth, in the bench's centimetres
+		const lab::LabView v0 = lab->view();
+		const lab::ItemView *f = thing(v0, "flask");
+		const double square = lab::glass::square_cm();
+		const double x = (f->col + 0.5 * f->w) * square, floor_cm = (v0.rows - (f->row + f->h)) * square;
+		const std::string path = "[[" + std::to_string(x) + ", " + std::to_string(floor_cm + 1.0) + "], ["
+				+ std::to_string(x) + ", " + std::to_string(floor_cm + 40.0) + "]]";
+		const bool laid = lab->command(R"({"do": "tubing", "id": "tube", "bore_mm": 5, "path": )" + path + "}", why);
+		MESSAGE("laying a tube into the flask: " << (laid ? std::string("done") : why));
+		REQUIRE(laid);
+		const auto ends_in_flask = [&]() {
+			for (const lab::TubingView &t : lab->view().tubings) {
+				if (t.id == "tube") {
+					return t.a.item >= 0 || t.b.item >= 0; // an end inside a vessel (TubingView::End::item)
+				}
+			}
+			return false;
+		};
+		CHECK_MESSAGE(ends_in_flask(), "the tube was laid into the flask and no end of it is in a vessel");
+		REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "flask"})", why), why);
+		MESSAGE("a tube's end in it, the flask lifted: an end still in a vessel? " << ends_in_flask());
+		CHECK_MESSAGE(ends_in_flask(), "a tube's end left the flask merely because a hand held it where it stood");
+
+		// carried away, the tube stays on the bench and its end is in nothing: the geometry does the cutting, and it
+		// needs no rule of its own
+		REQUIRE_MESSAGE(lab->command(R"({"do": "move", "items": ["flask"], "by": [10, 0]})", why), why);
+		MESSAGE("carried ten squares: an end in a vessel? " << ends_in_flask());
+		CHECK_MESSAGE(!ends_in_flask(), "the flask was carried ten squares away and the tube's end went with it");
+		REQUIRE_MESSAGE(lab->command(R"({"do": "move", "items": ["flask"], "by": [-10, 0]})", why), why);
+		REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "flask"})", why), why);
+		MESSAGE("carried back and let go: an end in a vessel again? " << ends_in_flask());
+		CHECK_MESSAGE(ends_in_flask(), "the flask was carried back to the tube and the tube did not find it again");
 	}
 }
