@@ -2,10 +2,15 @@
 
 ## Unreleased (2027-01-01, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
 
-- Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar has no card behind it: the volume at each boundary and the brim's "max" are tags over
-  the liquid, each layer's contents title stands right of its slot (slots evenly spaced). A standing title's step up and its tags giving way are
-  eased, a vessel in the hand eases its tags out, the trend chevron's room is always kept; "-0 °C" reads "0 °C", no "+N" beside a title over 99.9 %.
-  Left as they were: the mark numbers left of the mL column, a pour bar's target words (and so the pour bars' look).
+- Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar stands beside its own vessel, past its action icons, with no card, no leader
+  line and no figures on its left: each column 24 px wider, the mL column holds the volume (and the brim's figure) as tags, each layer's
+  contents title stands right of its slot (slots evenly spaced) with its own volume and temperature tag above it; no tick runs through a tag; the
+  columns are backed light inside. Where the screen has no room right of the bar and its titles, all of it opens left of the vessel (its titles
+  on its left; the columns are not yet swapped). A neighbour's standing tags and plate that the bar or its titles meet ease away (twice the
+  usual pace for tags) and back. A standing title's step up and its tags giving way are eased, a vessel in the hand eases its tags out, the
+  trend chevron's room is always kept; "-0 °C" reads "0 °C", no "+N" beside a title over 99.9 %. While a vessel is carried no hover bar is
+  painted and the bar alone holds no hover while chips stand. Left as they were: a pour bar's look (the mark numbers, target words), +N on
+  a layer's title (01-03 with the pour bars).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

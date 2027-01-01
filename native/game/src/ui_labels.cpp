@@ -597,6 +597,12 @@ auto Ui::Impl::follow_labels() -> void {
 				const ChipRing &chips = mine->last;
 				under = std::any_of(chips.chips.begin(), chips.chips.end(), [&](const auto &c) { return meets(c.second); }) || meets(chips.head);
 			}
+			// (Stage 1798, the Judge) a plate the hover bar or its titles meet eases away, as under a ring, and back
+			const bool bar_over = std::any_of(hud_bars_last.begin(), hud_bars_last.end(), [&](const std::pair<int, Bar> &b) {
+				return meets(Rect{ b.second.titles_left ? b.second.left - 270.0f : b.second.left - 2.0f, b.second.foot - b.second.px - 8.0f, b.second.full() + 272.0f, b.second.px + 16.0f });
+			});
+			const bool card_over = slot_card.open && slot_card.at.w > 0.0f && meets(slot_card.at); // (an open second card: no plate or goal label is painted over it)
+			l.ringed = l.ringed || bar_over || card_over;
 			l.alpha = toward(alpha, l.ringed || under ? 0.0f : low ? LOW : 1.0f, fade);
 			hud_labels.push_back(std::move(l));
 		}

@@ -2397,6 +2397,89 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 	CHECK_MESSAGE(lines > 0, "no line of a second card was measured");
 }
 
+// (Stage 1798, the Judge's points 1 and 2) over every puzzle's opening bench, every vessel with a layers bar hovered and rested on: the bar stands
+// beside its own vessel (its near edge within 200 px of the vessel's middle: its half width, and 90 px clear of it), the bar and its titles lie wholly
+// on the screen clear of the side tabs (44 px), and no word the bench drew at rest before the pointer came (a tag, a title, a plate; figures alone
+// are left out) stands drawn again at the same place inside the bar's or its titles' rectangle
+TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and no neighbour's word lies in it or its titles, over every puzzle's vessels (Stage 1798)") {
+	constexpr float SCREEN_W = 1920.0f, TABS = 44.0f, BAR_FULL_W = 112.0f, COL_HALF = 26.0f, TITLES = 248.0f;
+	size_t bars = 0, words = 0;
+	const auto drawn_words = [](lab::Ui &ui) {
+		std::vector<std::tuple<std::string, float, float>> out;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text) {
+				continue;
+			}
+			const std::string w(&d.text[static_cast<size_t>(c.first)]);
+			if (w.find_first_not_of("0123456789. ") != std::string::npos) {
+				out.emplace_back(w, c.x, c.y);
+			}
+		}
+		return out;
+	};
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		std::ifstream in(f.path());
+		std::stringstream text;
+		text << in.rdbuf();
+		std::string why;
+		auto ui = lab::Ui::open(text.str(), why);
+		auto lab_ = lab::Lab::open(text.str(), why);
+		if (ui == nullptr || lab_ == nullptr) {
+			continue;
+		}
+		ui->set_card_facts(false);
+		ui->whole_view();
+		const lab::LabView lv = lab_->view();
+		for (const lab::ItemView &iv : lv.items) {
+			float vx = 0.0f, vy = 0.0f;
+			if (iv.kind != "vessel" || iv.place != "bench" || !ui->locate("item:" + iv.id, vx, vy)) {
+				continue;
+			}
+			float hx = 5.0f, hy = 5.0f;
+			const auto rest = [&](float x, float y, int n) {
+				const float fx = hx, fy = hy;
+				for (int k = 1; k <= 30; ++k) {
+					hx = fx + (x - fx) * static_cast<float>(k) / 30.0f;
+					hy = fy + (y - fy) * static_cast<float>(k) / 30.0f;
+					ui->pointer(hx, hy, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+				for (int k = 0; k < n; ++k) {
+					ui->pointer(x, y, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+			};
+			rest(5.0f, 5.0f, 40);
+			const auto at_rest = drawn_words(*ui);
+			rest(vx, vy, 80);
+			float bx = 0.0f, foot = 0.0f, bar_top = 0.0f;
+			if (!ui->locate("card-bar:" + iv.id + "@0", bx, foot) || !ui->locate("card-bar:" + iv.id + "@1", bx, bar_top)) {
+				continue;
+			}
+			++bars;
+			const float left = bx - COL_HALF, right = left + BAR_FULL_W;
+			const std::string where = f.path().filename().string() + ": " + iv.id;
+			CHECK_MESSAGE(std::min(std::fabs(left - vx), std::fabs(right - vx)) <= 200.0f, where << ": the bar stands at " << left << ".." << right << ", its vessel's middle at " << vx);
+			const bool titles_right = right + TITLES <= SCREEN_W - TABS, titles_left = left - TITLES >= TABS;
+			CHECK_MESSAGE((left >= TABS && right <= SCREEN_W - TABS && (titles_right || titles_left)), where << ": the bar " << left << ".." << right << " and its titles do not lie on the screen clear of the side tabs");
+			const float zx = titles_right ? left : left - TITLES, zw = BAR_FULL_W + TITLES;
+			for (const auto &[w, x, y] : drawn_words(*ui)) {
+				if (x < zx || x > zx + zw || y < bar_top - 8.0f || y > foot - 14.0f || w.size() < 2) { // (a plate stands under the foot, its top a few px into the band; a single letter is the bench's own marker)
+					continue;
+				}
+				const bool was = std::any_of(at_rest.begin(), at_rest.end(), [&](const auto &r) { return std::get<0>(r) == w && std::fabs(std::get<1>(r) - x) < 1.5f && std::fabs(std::get<2>(r) - y) < 1.5f; });
+				++words;
+				CHECK_MESSAGE(!was, where << ": \"" << w << "\" stands where it did at rest (" << x << "," << y << "), inside the bar's rectangle " << zx << ".." << zx + zw << ", y " << bar_top << ".." << foot);
+			}
+		}
+	}
+	CHECK_MESSAGE(bars > 0, "no bar was reached: the test checked nothing");
+	CHECK_MESSAGE(words > 0, "no word lay in a bar's rectangle");
+}
+
 // (Stage 1773) the secret bench's two halves: unsolved, the cards name no compound of the cup (and the title is none); solved (its
 // game goal met, `solved`), the second card names them: where `hides` alone was read, the solved bench stayed hidden
 TEST_CASE("a secret bench: its vessel's cards name no compound while unsolved, and name them once solved (Stage 1773)") {
