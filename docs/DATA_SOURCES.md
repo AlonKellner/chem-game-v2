@@ -6258,7 +6258,10 @@ liquid's added mass ρ r / n, written to data/glass_modes.json by `chem_tool gla
 f = (1/2π)(h/R²) √(E/(12ρ(1−ν²))) n(n²−1)/√(n²+1)) for a long tube within 2 % by the test "measured: a long thin tube free
 at both ends rings at Rayleigh's inextensional ring's frequencies ...". A struck mode's Q, 300 empty and 30 full, a
 set-down's impulse (1.6e-3 Pa s at the listener) and the contacts' times (wood 0.5 ms, metal 0.2 ms, glass 0.05 ms, a
-rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md).
+rubber stopper 2 ms) are calibrated by ear for the user (docs/TDD_745_GLASS_ON_THE_BENCH.md). (Stage 1810) A vessel set down by hand
+on glass or steel touches it for Hertz's time instead, T = 2.8683 (m² / (R E*² v))^(1/5) (He and Wettlaufer, *Hertz beyond belief*, Soft
+Matter 10, 2264, 2014, eq. 1a, read in arXiv 1306.4952), at 0.1 m/s on a foot rounded by 2 mm: both choices, no measured figure found;
+the user heard the result and took it (docs/TDD_1810_SET_DOWN_ONCE.md).
 
 **A burner's flame** (Stage 769, calibrated): the lab's Bunsen is laminar (Re of order 400), so its sound is its
 flame's own roar, a small share of its heat release radiated, its gas's hiss and its flicker. Held by its spectrum's
