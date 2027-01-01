@@ -806,6 +806,7 @@ struct Goal {
 	// under the goal strip -- in one place, so the screen never words it differently from the lab (inbox q1793).
 	bool lost = false;
 	std::string lost_says;
+	std::string open_says; // (Stage 1799) why it stands open while the thing is where it belongs: only the gear it was carried in was short; said under the strip in the open colour
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") the row's words in the goal list, at most 40 characters: an amount first, in g or mL of what the player
