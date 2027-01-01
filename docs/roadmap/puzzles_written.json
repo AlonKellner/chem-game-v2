@@ -628,12 +628,9 @@
   },
   "77": {
    "id": "copper_round",
-   "text": "53fade6a147ee5b5",
-   "bench": "7fccbc4062ffc3ff",
-   "says": "differs",
-   "differs": "five goals, one after the other, are written; the bench has the last one alone (being built)",
-   "owner": "Puzzle",
-   "until": "2027-01-05"
+   "text": "db7b12ede05cd366",
+   "bench": "3e4f1101cf2e2ee2",
+   "says": "same"
   }
  }
 }
