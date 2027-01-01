@@ -4087,6 +4087,34 @@ TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: 
 	CHECK_FALSE(s.p.ui->lab().failed());
 }
 
+// (Stage 1849 A) liquid over a bed, poured by hand to a line over the bed's top: the plan's, as any liquid's: a half second to wait, about a second
+// of pouring at the lab's own clock, the line kept as the bar counts it (the bed's grains in it), and not a gram of the bed over
+TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed leaves in the plan's second and a half at the lab's own clock, the bed staying (Stage 1849)") {
+	SolidPour s("muddy");
+	float x = 0, y = 0;
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:mark@50.000000", x, y));
+	s.frames(30, s.fx, y);
+	int first = -1, last = -1;
+	int64_t t_first = 0, t_last = 0;
+	for (int k = 0; k < 480; ++k) {
+		s.frames(1, s.fx, y);
+		const lab::ItemView m = s.p.item("muddy");
+		if (m.pours_ml_s > 0.0 || m.pours_solid_ml_s > 0.0) {
+			if (first < 0) {
+				first = k;
+				t_first = s.p.ui->lab().ticks();
+			}
+			last = k;
+			t_last = s.p.ui->lab().ticks();
+		}
+	}
+	REQUIRE(first >= 0);
+	CHECK_MESSAGE((last - first) / 60.0 < 1.6, "it ran from frame ", first, " to ", last);
+	CHECK_MESSAGE(last / 60.0 < 2.0, "over by ", last / 60.0, " s");
+	CHECK_MESSAGE(std::fabs(static_cast<double>(t_last - t_first) / 6.0e7 - (last - first) / 60.0) < 0.05, "the lab's clock kept step with the screen's while it poured: ", static_cast<double>(t_last - t_first) / 6.0e7, " s of the lab's in ", (last - first) / 60.0);
+	CHECK(s.grams("empty", "copper_oxide") <= 0.02);
+}
+
 // [1754 B: new, Judge 2026-12-31] a vessel with a solid under its liquid, poured by hand to its line and held 10 s more: nothing leaves after the stop,
 // neither liquid nor solid (the line is kept after the pour as in it: neverover's half that was missing)
 TEST_CASE("ui: a bed of oxide under water, poured by hand to its mark and held ten seconds after the stop: nothing more leaves it, liquid or solid (Stage 1754)") {
