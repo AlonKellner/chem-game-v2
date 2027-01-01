@@ -270,7 +270,7 @@ TEST_CASE("secret card: carried over another vessel, the faint bars write no mL 
 
 // (Stage 1809, GAME_SPEC §13.10 secret; Stage 1776 left it out) the aim's bars are the vessel's too: the pour's "N mL left", the target's "N mL after",
 // each bed's and surface's mL, are not written where the bench keeps the vessel's volume: by the bar's own item, and the target's by its source's too
-TEST_CASE("secret aim: the pour's and the target's bars write no mL where the source or the vessel keeps its volume (Stage 1809)") {
+TEST_CASE("secret aim, at a person's pace: the pour's and the target's bars write no mL where the source or the vessel keeps its volume (Stage 1809)") {
 	std::string why;
 	const auto bench_of = [](const std::string &hides) {
 		return std::string(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [)") + hides + R"(]}, "items": [
