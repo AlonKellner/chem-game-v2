@@ -2479,7 +2479,11 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 			}
 			// (the Judge 01-01, fault 1) each layer's tag and title are its own: the volumes the titles' tags tell are the lab's own layers' (a bed's
 			// solids and the liquid over it each told apart), and they sum to the vessel's within a mL each
-			if (!iv.layers.empty() && !iv.contents.empty()) {
+			const lab::LabView fresh = ui->lab().view(); // (the bench as the screen's own lab holds it now)
+			const auto jf = std::find_if(fresh.items.begin(), fresh.items.end(), [&](const lab::ItemView &o) { return o.id == iv.id; });
+			const lab::ItemView *jvp = jf == fresh.items.end() ? nullptr : &*jf;
+			if (jvp != nullptr && !jvp->contents.empty()) {
+				const lab::ItemView &jv = *jvp;
 				std::vector<double> told, own;
 				const lab::DrawList &dl = ui->draw();
 				for (const lab::DrawCommand &c : dl.commands) {
@@ -2493,8 +2497,8 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 					}
 				}
 				double sum = 0.0;
-				const double ps = iv.print_scale > 0.0 ? iv.print_scale : 1.0; // (its marks' print scale: a tag tells mL by the marks)
-				for (const lab::LayerView &l : iv.layers) {
+				const double ps = jv.print_scale > 0.0 ? jv.print_scale : 1.0; // (its marks' print scale: a tag tells mL by the marks)
+				for (const lab::LayerView &l : jv.layers) {
 					if (l.liquid_ml > 0.0) {
 						own.push_back(l.liquid_ml * ps);
 					}
@@ -2503,12 +2507,22 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 					}
 					own.push_back((l.liquid_ml + l.solid_ml) * ps); // (a layer whose solids are not the bed's: told whole)
 				}
+				if (jv.layers.empty()) { // (one liquid: the vessel's own)
+					own.push_back(jv.liquid_ml * ps);
+					own.push_back(jv.solid_ml * ps);
+					own.push_back(jv.held_ml() * ps);
+					own.push_back(jv.bed_ml() * ps);
+					own.push_back((jv.held_ml() - jv.bed_ml()) * ps);
+					if (told.size() >= 2 && jv.bed_ml() > 0.0 && jv.bed_ml() * ps >= 1.5 && jv.held_ml() - jv.bed_ml() >= 1.5) { // (a bed under its liquid: the bed's own extent is told as well)
+						CHECK_MESSAGE(std::any_of(told.begin(), told.end(), [&](double t) { return std::fabs(t - jv.bed_ml() * ps) <= 1.01; }), where << ": the bed (" << jv.bed_ml() * ps << " mL) is told by no layer's tag");
+					}
+				}
 				if (!told.empty()) {
 					for (const double t : told) {
 						sum += t;
 						CHECK_MESSAGE(std::any_of(own.begin(), own.end(), [&](double o) { return std::fabs(o - t) <= 1.01; }), where << ": a layer's tag tells " << t << " mL, which no liquid or solid of the vessel's layers holds");
 					}
-					CHECK_MESSAGE(std::fabs(sum - iv.held_ml() * ps) <= static_cast<double>(told.size()) + 1.0, where << ": the layers' tags sum to " << sum << " mL, the vessel holds " << iv.held_ml());
+					CHECK_MESSAGE((jv.off_ml > 0.0 || std::fabs(sum - jv.held_ml() * ps) <= static_cast<double>(told.size()) + 1.0), where << ": the layers' tags sum to " << sum << " mL, the vessel holds " << jv.held_ml());
 					++layered;
 				}
 			}

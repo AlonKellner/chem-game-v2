@@ -1284,15 +1284,17 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 						continue;
 					}
 					// (the bed's slot is the lowest layer's solids, the liquid over it that layer's liquid: each its own)
-					const bool bed_on = slot_bed[i] && !v.layers.empty() && held_by[0] == held_by[s], solid_slot = bed_on && s == 0, liquid_slot = bed_on && s > 0 && !v.layers.empty() && v.layers[std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1)].solid_ml > 0.0;
+					const double solid_here = v.layers.empty() ? v.solid_ml : v.layers[std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1)].solid_ml;
+					const LayerView *lv = v.layers.empty() ? nullptr : &v.layers[static_cast<size_t>(std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1))];
+					const double total_here = lv != nullptr ? lv->liquid_ml + lv->solid_ml : held, bed_here = std::min(v.bed_ml(), total_here); // (the bed's slot spans the bed, pores and all; the liquid's what is over it)
+					const bool bed_on = slot_bed[i] && std::count(held_by.begin(), held_by.end(), held_by[0]) > 1 && held_by[0] == held_by[s] && solid_here > 0.0, solid_slot = bed_on && s == 0, liquid_slot = bed_on && s > 0;
 					const Title &t0 = layer_titles[static_cast<size_t>(held_by[s])];
 					const Title own = (solid_slot || liquid_slot) && !view.instruments && !(view.secret && view.limits.hides(v.id, "contents")) ? layer_title_of(v, held_by[s], solid_slot ? 2 : 1) : t0;
 					const Title &t = own.empty() ? t0 : own;
 					const float cy = bar.foot - (static_cast<float>(s) + 0.5f) * slot_h, tw = std::min(TITLES_MOST, title_width(t, 15.0f) + 20.0f);
 					// (the user, 2026-12-31: "each title should have its own tags") its volume and temperature above it
-					const LayerView *lv = v.layers.empty() ? nullptr : &v.layers[static_cast<size_t>(std::min<size_t>(static_cast<size_t>(held_by[s]), v.layers.size() - 1))];
 					const bool hides_c = view.limits.withholds("celsius");
-					std::string tag = ml_hidden ? std::string() : text_of("%.0f mL", (lv == nullptr ? held : solid_slot ? lv->solid_ml : liquid_slot ? lv->liquid_ml : lv->liquid_ml + lv->solid_ml) * bar.scale);
+					std::string tag = ml_hidden ? std::string() : text_of("%.0f mL", (solid_slot ? bed_here : liquid_slot ? std::max(total_here - bed_here, 0.0) : total_here) * bar.scale);
 					if (!hides_c && !view.instruments) {
 						const double tc = lv != nullptr ? lv->celsius : v.celsius;
 						tag += (tag.empty() ? "" : "  ") + text_of("%.0f \xC2\xB0" "C", std::fabs(tc) < 0.5 ? 0.0 : tc);
