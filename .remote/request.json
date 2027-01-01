@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "stage-1814",
+ "kind": "check",
+ "lsf": "*test_goals.cpp,*test_goal_share.cpp,*test_goal_strip.cpp,*test_goal_labels_seen.cpp,*test_kept_goal_1802.cpp,*test_level_goal_1783.cpp,*test_label_actions.cpp,*test_puzzle_2a.cpp,*test_opening_view_1669.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_next_1670.cpp,*test_secret_log.cpp,*test_reaction_log.cpp",
+ "made": 1798801928,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check area=lab lsf=*test_goals.cpp,*test_goal_share.cpp,*test_goal_strip.cpp,*test_goal_labels_seen.cpp,*test_kept_goal_1802.cpp,*test_level_goal_1783.cpp,*test_label_actions.cpp,*test_puzzle_2a.cpp,*test_opening_view_1669.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_next_1670.cpp,*test_secret_log.cpp,*test_reaction_log.cpp",
+ "worktree": "stage-1814"
+}
