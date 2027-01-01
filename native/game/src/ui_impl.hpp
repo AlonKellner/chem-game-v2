@@ -4377,6 +4377,7 @@ struct Ui::Impl {
 	void paint_hand_words(int index);
 	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
 	int hand_settings_of = -1;
+	Rect hand_plate{}; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;

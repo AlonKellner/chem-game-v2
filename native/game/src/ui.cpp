@@ -3649,6 +3649,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(m.parts_card.rows[n].second);
 		return true;
 	}
+	if (what == "hand:settings" || what == "hand:plate") { // (Stage 1808 A) the mouse outline's plate and its "settings", where drawn
+		const Rect &r = what == "hand:settings" ? m.hand_settings : m.hand_plate;
+		if (r.w <= 0.0f) {
+			return false;
+		}
+		x = r.cx();
+		y = r.cy();
+		covers(r);
+		return true;
+	}
 	if (after("slot-card:", rest)) { // (Stage 1773) the second card: "slot-card:card" its middle, "slot-card:<n>" its nth compound's row, where drawn
 		if (!m.slot_card.open) {
 			return false;
