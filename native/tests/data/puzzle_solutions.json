@@ -244,7 +244,7 @@
 				"do": "pour",
 				"from": "water",
 				"to": "funnel",
-				"ml": 25
+				"ml": 20
 			},
 			{
 				"do": "wait",

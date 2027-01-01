@@ -274,9 +274,9 @@
 			"hints": [
 				"Pour a little water into each cup and stir. What goes, and what stays? Then ask the same of the acid.",
 				"Each cup is two solids: find the liquid that takes the sand's partner. One cup does not hold enough sand for the goal, so you need the sand of both.",
-				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask, pour both cups onto the one paper, tip over any sand left behind, and rinse the paper with a little clean water."
+				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask, pour both cups onto the one paper, tip over any sand left behind, and then rinse the sand with clean water: wet sand keeps some of the last liquid, with the acid and the salt in it. An acid rinse only leaves more acid."
 			],
-			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper, and a little clean water after them, for wet sand keeps some of the liquid it lay in. The sand of both cups lies there together. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper, and clean water after them. Wet sand keeps some of the liquid it lay in, with the salt and the acid that are in it; only water can take their place. That is why acid alone is not enough, though it would take the salt too. The sand of both cups lies there together. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wrong_kept",

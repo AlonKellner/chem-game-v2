@@ -230,17 +230,18 @@ stir.
 falls back to a gentle one, turbulence that does not move the surface, like a weak stir bar.
 
 ### 5. What nothing takes (I)
-**Asked:** all of the sand on the paper, with under 0.2 g of salt and chalk in it. *Bench: 2.2 g of sand mixed into 2 g of table salt, 2.2 g of sand mixed
+**Asked:** all of the sand on the paper, with under 0.1 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 4 g of table salt, 2.2 g of sand mixed
 into 2 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
 **First:** water into both cups. In one the salt goes and sand is left. In the other nothing goes at all.
 **Then:** acid into that one. It fizzes, the chalk goes, and sand is left again. One cup's sand is not enough for the goal (3.4 g).
-**Solved:** both cups through one paper, and a little clean water after them.
+**Solved:** both cups through one paper, and clean water after them: wet sand keeps some of the last liquid, and the salt and acid in it.
 *Some solids go into nothing on the bench. Sand is one.*
 
 **The user, 2026-12-31 (Stage 1801):** with a dish of each, the player could hand the sand in "without ever learning that sand doesn't dissolve in anything".
 Now the sand of both cups must be left behind by the liquid that took its partner. It is played behind 9, for pouring off, the paper and rinsing must be known.
 
-**Run:** both, and by hand with sloppy pours: 97 to 99 % of the sand reaches the paper (77 % is asked). Acid for both cups wins too.
+**Run:** both, and by hand with sloppy pours: 97 to 99 % of the sand reaches the paper (77 % is asked). Acid may take the salt too, but it never
+wins without the water (the user, 2026-12-27: else "it kind of defeats the purpose of having both water and acid"): the sand must be rinsed.
 
 **Section summary:** water takes salt and saltpetre, together if it must. Acid takes chalk by changing it.
 

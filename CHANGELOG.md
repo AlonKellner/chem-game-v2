@@ -3,7 +3,7 @@
 ## Unreleased (2027-01-01, Stage 1801; "What nothing takes" can't be won without its premise)
 
 - "What nothing takes" is a new bench: the sand is mixed into the salt and into the chalk, and the one goal is the sand of both on the paper. Each
-  partner must be dissolved away from sand that stays. It is played tenth now, behind "Rinse, and rinse again"; the four before it move up by one.
+  partner must be dissolved away from sand that stays, and the sand rinsed with water: acid alone does not win. It is played tenth now, behind "Rinse, and rinse again"; the four before it move up by one.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
