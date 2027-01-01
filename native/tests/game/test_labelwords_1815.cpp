@@ -103,7 +103,8 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 	// screen's, and the test fails when one leaves or another joins
 	const std::set<std::string> cut_at_open = { "everything_back: strong hydrochloric acid", "four_clear_cups: quartz dish", "make_solids: brown water with iron", "one_dye_a_little_base: caustic soda",
 		"one_dye_a_little_base: dye: yellow in acid, blue in base", "three_metals: dye: yellow in acid, blue in base", "three_metals: strong caustic soda",
-		"two_dyes: dye: yellow in acid, blue in base", "two_dyes: second dye: red in acid, yellow in base", "water_three_ways: ice and salt, −22 °C" };
+		"two_dyes: dye: yellow in acid, blue in base", "two_dyes: second dye: red in acid, yellow in base",
+		"water_three_ways: ice, 0 °C" };
 	std::set<std::string> cut_at_open_now;
 	std::set<std::string> cut_at_whole;
 	size_t plates = 0;
