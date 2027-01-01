@@ -97,13 +97,13 @@
   "1": {
    "id": "pour_apart",
    "text": "812535f6958c1409",
-   "bench": "1925c451c7d39304",
+   "bench": "8c01e9b88d2d6647",
    "says": "same"
   },
   "2": {
    "id": "one_cup_short",
    "text": "6a101cc978951c02",
-   "bench": "026d277c68deb06b",
+   "bench": "68b76e653f215ad6",
    "says": "differs",
    "differs": "three cups of 100 mL are written; three beakers of 250 mL stand there",
    "owner": "Puzzle",
