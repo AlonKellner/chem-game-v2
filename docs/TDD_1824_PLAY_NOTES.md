@@ -54,3 +54,4 @@ and poured through again; in each jar puzzle a lump in, out into its own beaker 
 
 passes on base: puzzle nothing_takes: won where water took the salt and acid the chalk, in either order, and where acid took both and water rinsed them (Stage 1801): Stage 1801's rinsed ways, which won before and still must; only their amounts follow the smaller acid
 passes on base: puzzle nothing_takes: not won by one cup alone, by the dry piles, by water alone, or with each liquid in the other's cup (Stage 1801): Stage 1801's losing ways, a guard on the wider limit; only their amounts follow the smaller acid
+passes on base: puzzle nothing_takes: no clean sand stands anywhere, and no one cup holds what the goal asks (Stage 1801): Stage 1801's guard on the bench; its floor on the acid's share follows the smaller acid
