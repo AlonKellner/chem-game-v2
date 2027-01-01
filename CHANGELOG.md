@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1832; onebars A: what a call asks of the bar is a value of the call)
+
+- `docs/TDD_1832_ONEBARS_A.md`. `paint_bar` takes a `BarOpts` (hides the mL, tagged, faint) in place of three member flags; the bar's two frame colours stand together; the hover bar stands at the vessel seen, on its way back too; the carry test holds that the vessel moved. Nothing else moves: no record changes.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

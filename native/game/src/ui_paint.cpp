@@ -752,11 +752,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 			faint_level = pour ? 0.0f : faint_level;
 		}
 		if (faint_last && !pour) { // (the last pair stands while it eases out)
-			faint_paint = true;
-			bar_hides_mL = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(faint_last->item)].id, "volume"); // (Stage 1776: the faint bar writes a bed's and a surface's mL only where the bench tells the volume)
-			paint_bar(*faint_last, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false);
-			bar_hides_mL = false;
-			faint_paint = false;
+			BarOpts opts; // (Stage 1776: the faint bar writes a bed's and a surface's mL only where the bench tells the volume: paint_bar adds the item's own reason)
+			opts.faint = true;
+			paint_bar(*faint_last, 0.0, "all", GOOD, GUIDE, bar_colours, bar_bed, -1, false, nullptr, opts);
 		}
 		// (the press that kept it: its pair 62 % to whole, the target's in, over VEIL_EASE_S)
 		const double pdt = std::clamp(a11y_clock - press_ease_at, 0.0, 0.1);
@@ -820,9 +818,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	};
 	const size_t pour_from = list.commands.size();
 	const bool source_keeps_volume = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(drag)].id, "volume"); // (Stage 1809)
-	bar_hides_mL = false;
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), region_tint(from0 - bar_ml, mark), GUIDE, bar_colours, bar_bed, -1, true, ranged ? &pour_rail : nullptr);
-	bar_hides_mL = false;
 	press_scale(pour_from, FAINT_ALPHA, true);
 	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : source_keeps_volume ? std::string("to be left: hidden") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
@@ -839,9 +835,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const bool unmarked = !spills && top_mark > 0.0 && expected > top_mark + 1e-9;
 	const uint32_t line = ranged ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
 	const size_t into_from = list.commands.size();
-	bar_hides_mL = source_keeps_volume; // (Stage 1809) what it gets is what the source gave: the target's "after" and beds tell it by difference
-	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("%.0f mL over the brim", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
-	bar_hides_mL = false;
+	BarOpts into_opts; // (Stage 1809) what it gets is what the source gave: the target's "after" and beds tell it by difference
+	into_opts.hides_mL = source_keeps_volume;
+	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("%.0f mL over the brim", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr, into_opts);
 	press_scale(into_from, 0.0f, false);
 	const bool into_hides = source_keeps_volume || (lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(into->item)].id, "volume")); // (Stage 1809)
 	into_said.target = spills ? (into_hides ? std::string("the pour would spill") : text_of("the pour would spill %.0f mL", over)) : into_hides ? std::string("after the pour: hidden") : text_of("after the pour: %.0f mL", expected * into->scale);
@@ -979,19 +975,15 @@ auto Ui::Impl::layers_y_of(const Bar &bar, double ml) const -> float {
 	return bar.foot - (static_cast<float>(slot) + static_cast<float>(share)) * bar.px / static_cast<float>(std::max<size_t>(slots, 1));
 }
 
-auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says_in, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined, bool driven, const RailSpec *rails) -> void {
+auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says_in, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined, bool driven, const RailSpec *rails, const BarOpts &opts) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
 	const glass::Vessel *g = bar.g;
 	const double capacity = bar.capacity;
 	// (Stage 1809, GAME_SPEC §13.10 secret) a bar writes no mL of what its own vessel holds where the bench keeps the volume, whoever asked
 	// for it (the card's, the faint pair's, the pour's, the fill's); a caller may add a reason (the pour's target: its source keeps it)
-	const bool hides_asked = bar_hides_mL; // (the caller's reason, put back at the end: the own item's reason is this bar's alone)
-	struct PutBack {
-		bool &flag;
-		bool was;
-		~PutBack() { flag = was; }
-	} put_back{ bar_hides_mL, hides_asked };
-	bar_hides_mL = hides_asked || (lab_view.secret && lab_view.limits.hides(v.id, "volume"));
+	const bool bar_hides_mL = opts.hides_mL || (lab_view.secret && lab_view.limits.hides(v.id, "volume")); // (the caller's reason, and the own item's)
+	const bool bar_tagged = opts.tagged;
+	const bool faint_paint = opts.faint;
 	// (Stage 1685; the user, 2026-12-28 07:46Z "when the pouring is in progression, the bars should be semi transparent ... maybe 25% opacity")
 	// everything of a pour's bar but its target's line and words is drawn through `bar_veil` (eased between 1 and POUR_VEIL); the
 	// commands from here to the end are scaled after, but the solid ranges
@@ -1027,7 +1019,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// (Stage 779, inbox request 587, the user: "I like the pouring bar better ... make it look more aligned with the look of the
 	// rest of the mockup") its outline the mockup's soft white, two pixels, its corners rounded as the cards' are; see-through
 	// where it is empty, as the user asked of it (2026-12-09)
-	const uint32_t frame_colour = bar_tagged ? rgba(70, 76, 84, 235) : frame == GUIDE ? rgba(230, 232, 235) : frame; // (Stage 1798: no card behind the hover bar: its outline dark)
+	const uint32_t frame_colour = bar_tagged ? BAR_FRAME_HOVER : frame == GUIDE ? BAR_FRAME_POUR : frame; // (Stage 1798: no card behind the hover bar: its outline dark)
 	if (bar_tagged) { // (Stage 1798: no card behind the hover bar, but its columns are backed inside, so a neighbour's glass does not shine through as a layer)
 		rect_fill(Rect{ left + 2.0f, top + 2.0f, bw - 4.0f, bar.px - 4.0f }, rgba(238, 241, 245, 225));
 		rect_fill(Rect{ rx + 2.0f, top + 2.0f, bw - 4.0f, bar.px - 4.0f }, rgba(238, 241, 245, 225));
