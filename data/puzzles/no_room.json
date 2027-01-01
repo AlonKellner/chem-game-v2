@@ -125,5 +125,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "mixed",
+			"name": "the acid went into the clean water",
+			"hint": "The water you were to keep has acid in it: what could leave cup A before the acid comes?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 26.5
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0005
+				}
+			]
+		}
 	]
 }

@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
+
+- `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
+  again. Nothing is said while a further move can still win. A spoil may read every vessel there is, and a term its own.
+
 ## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
 
 - `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under
