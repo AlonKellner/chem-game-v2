@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
+
+- `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under
+  half of its water left is wrong there, and says so. Before, a cup a square too low was not there, and three said nothing.
+
 ## 0.1834.0 (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
 
 - `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
