@@ -3,7 +3,8 @@
 
 data/names_cases.json: rows of {id, kind, name, also, g, source}. g is grams of each species (species.json's ids), only the
 shares count. name is the right title, "also" the others that are right too. kind: sourced (a label, a handbook, a safety
-sheet), near_miss (beside a name's edge: its right name is a neighbour's, or a general one), game (what a bench holds).
+sheet), near_miss (beside a name's edge: its right name is a neighbour's, or a general one), reasoned (a plain case of a
+name), game (what a bench holds).
 data/names_cases_held.json: a quarter of every kind, drawn by SEED. Whoever tunes the names does not open it: this tool
 gives its totals alone.
 
@@ -27,7 +28,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 OPEN, HELD = os.path.join(DATA, "names_cases.json"), os.path.join(DATA, "names_cases_held.json")
-KINDS = ("sourced", "near_miss", "game")
+KINDS = ("sourced", "near_miss", "reasoned", "game")
 SEED = 1819
 LEAST_ROWS = 5  # a name's own rows (the Judge, 2026-12-31), a near miss among those beside it
 # The limits, set before any number was read (the Judge, 2026-12-31): no sourced row named wrongly; 95 % of the held rows.
@@ -139,6 +140,8 @@ def faults(kept, held, names, known):
             continue
         if r["kind"] == "sourced" and not r.get("source"):
             said.append("%s: sourced, and no source" % i)
+        if r["kind"] == "near_miss" and right(r, r.get("beside")) and not r.get("taste"):
+            said.append("%s: a near miss of %s that may be called so tests nothing" % (i, r["beside"]))
         if r["kind"] == "near_miss" and not r.get("beside"):
             said.append("%s: a near miss says which name it is beside" % i)
         own[r["name"]] += 1
@@ -183,6 +186,8 @@ def report(kept, held, said, before=None):
     out, a, b = [], measure(kept, said), measure(held, said)
     share = [m[0] / m[1] if m[1] else 1.0 for m in (a, b)]
     out.append("open rows: %d of %d right (%.1f %%); held rows: %d of %d (%.1f %%)" % (a[0], a[1], 100 * share[0], b[0], b[1], 100 * share[1]))
+    first = sum(said.get(r["id"]) == r["name"] for r in kept + held)
+    out.append("by the row's first name, not another as right: %d of %d" % (first, a[1] + b[1]))
     fp, fn = a[2] + b[2], a[3] + b[3]
     old = (collections.Counter(), collections.Counter())
     if before is not None:
@@ -224,6 +229,7 @@ def self_test():
     broken(lambda b: b[1].update(id="r00"), "2 rows have this id")
     broken(lambda b: b[1].update(g=dict(b[0]["g"])), "again")
     broken(lambda b: b[9].pop("beside"), "which name")
+    broken(lambda b: b[9].update(also=["brine"]), "tests nothing")
     broken(lambda b: b.__delitem__(slice(0, 4)), "4 rows of its own")
     broken(lambda b: b.__delitem__(slice(8, 12)), "no near miss")
     broken(lambda b: None, '"mixture": 4 rows', {"brine", "mixture"})
