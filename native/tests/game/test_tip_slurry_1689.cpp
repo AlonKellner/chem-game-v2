@@ -238,6 +238,7 @@ TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurrie
 		"puzzles/cloud.json:cloudy",
 		"puzzles/count_the_acid.json:big",
 		"puzzles/count_the_acid.json:small",
+		"puzzles/first_crystal.json:bath",
 		"puzzles/make_solids.json:baryta",
 		"puzzles/make_solids.json:brown",
 		"puzzles/no_room.json:cup_a",

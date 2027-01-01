@@ -730,6 +730,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	if (m.press_by_keys() && m.slot_card.open) {
+		m.slot_card.open = false; // (Stage 1798: a press by the keys goes straight to its place: a second card the pointer rested under holds no neighbour from it)
+		m.slot_pend_item = -1;
+	}
 	// (Stage 1559) the lab told what is in the hand as the pointer leaves it, in the pointers' own order (a pointer kept
 	// for later, beside a running command, tells it when it is done), not by the frames between
 	struct TellHand {
@@ -1334,7 +1338,7 @@ void Ui::frame(double seconds) {
 	// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
 	// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
 	// so that the warning of a budget's hold-back does not flash at every pour
-	const double pace = m.hand_working() && m.pouring && m.drag >= 0 ? Impl::POUR_PACE : 1.0;
+	const double pace = m.hand_working() ? m.dry_pace() * (m.legacy_pour ? 2.0 : 1.0) : 1.0; // (Stage 1754: no pace of a hand's pour, but a dry powder's: Impl::dry_pace)
 	if (m.achieved_for > 0.0 && pace != m.achieved_for) {
 		m.achieved *= pace / m.achieved_for;
 	}
@@ -1412,11 +1416,11 @@ void Ui::frame(double seconds) {
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
-		// (Stage 1673; the user, 2026-12-27, play note 8) at twice the clock a frame holds HAND_POUR_PACE turns of the hand, each
+		// (Stage 1673; the user, 2026-12-27, play note 8) a frame holds one turn of the hand, each
 		// the turn a frame was (its lab seconds as before); the first by the lab as it stands, the next by the state carried
 		// forward from the turn before (Impl::carry_ml), its command at its round's place among the frame's steps (`mids`): one batch,
 		// one wait a frame. A frame whose plan has less to pour than its rounds mean to is one round, the rest of its ticks not run
-		const int rounds = m.paused ? 1 : static_cast<int>(lab::HAND_POUR_PACE);
+		const int rounds = m.paused || !m.legacy_pour ? 1 : 2; // (Stage 1754: one turn a frame, but for a vessel with solid in it: Stage 1673's two)
 		m.mid_rounds = rounds;
 		const bool let_go_frame = (!m.down && m.prev_down) || (m.pour_next >= 0 && m.prev_next < 0); // (the first frame with the button up, or held over another vessel)
 		m.carry_ml = 0.0;
@@ -1435,8 +1439,15 @@ void Ui::frame(double seconds) {
 			}
 			const double before = m.tilt;
 			m.hand_frame(seconds / rounds);
-			if (m.tilt != before) {
-				const json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
+			const bool planned = !m.legacy_pour && ((m.hand == Impl::Hand::Waits && m.wait_flow >= 0.0) || (m.hand == Impl::Hand::Pours && (m.turn_flow > 0.0 || m.plan_t0 >= 0.0))); // (its end is told too: flow 0 with the line) // (Stage 1754: the flow the plan means, which the lab moves over the lip)
+			if (m.tilt != before || planned) {
+				json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
+				if (planned) {
+					pour["flow"] = m.turn_flow;
+				}
+				if ((planned || m.hand == Impl::Hand::Waits) && m.pour_to > 0.0) {
+					pour["keep"] = m.pour_to; // (the line: no step of the lab takes more than is above it; Stage 1754: told while it waits too, a wait that leaks takes no more than the line)
+				}
 				if (r == 0) {
 					m.act(pour);
 				} else {
@@ -1485,6 +1496,9 @@ void Ui::frame(double seconds) {
 			m.owed_speed = speed;
 		}
 		m.owed += asked;
+		if (m.pouring && m.hand == Impl::Hand::Pours) { // (Stage 1754; the user: 1x or lower while pouring) a hitch is repaid by one step (1/240 s) the next frame at most, the rest dropped: the pour is then slower
+			m.owed = std::min(m.owed, asked + static_cast<double>(STEP_TICKS / 4));
+		}
 		// (Stage 200) a replay's frame that was cut short runs the ticks it ran
 		m.mid_ticks = static_cast<int64_t>(std::floor(m.owed + 1e-3)); // (Stage 1673: a later turn's place is of the ticks owed, not of those a cut frame ran: the replay's too)
 		const auto owed = std::min(m.mid_ticks, m.replay_cut >= 0 ? m.replay_cut : INT64_MAX); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
@@ -1590,7 +1604,9 @@ void Ui::frame(double seconds) {
 		}
 		// what was not run is carried, no more than one frame's worth (beyond it the clock runs slow); what a whole step
 		// overran, owed back
-		m.owed = std::min(m.owed - static_cast<double>(done), std::max(asked, 1.0));
+		const double rest = m.owed - static_cast<double>(done), kept_cap = std::max(asked, 1.0);
+		m.lab_kept = asked > 0.0 && rest > kept_cap + 1.5 ? std::max(1.0 - (rest - kept_cap) / asked, 0.0) : 1.0; // (Stage 1754) what the lab dropped of the time it was asked (what a whole step overran is carried, not lost): a hand's plan counts what it ran
+		m.owed = std::min(rest, kept_cap);
 		if (stopped) {
 			m.owed = std::min(m.owed, 0.0); // (stopped by an alarm: the frame's rest is not owed)
 		}
@@ -2806,6 +2822,11 @@ double Ui::room_level() const {
 	return impl_->room_set; // (Stage 1222: where the dimmer is set; the room drawn follows it, optics().lights_level)
 }
 
+void Ui::set_pour_plan_for_test(double plan_seconds, double pace) {
+	impl_->plan_len = plan_seconds > 0.0 ? plan_seconds : Impl::PLAN_S;
+	impl_->test_pace = pace > 0.0 ? pace : 1.0;
+}
+
 void Ui::set_budget(double ms) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->budget_ms = ms > 0.0 ? ms : 0.0;
@@ -3606,9 +3627,22 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest.substr(0, at));
 		for (const auto &[k, bar] : m.hud_bars) {
 			if (k == i && i >= 0 && at != std::string_view::npos) {
-				x = bar.left + 0.5f * Impl::BAR_W;
+				x = bar.left + 0.5f * bar.w();
 				y = bar.foot - bar.px * static_cast<float>(std::clamp(std::atof(std::string(rest.substr(at + 1)).c_str()), 0.0, 1.0));
 				covers(bar.box());
+				return true;
+			}
+		}
+		return false;
+	}
+	if (after("card-zone:", rest)) { // (Stage 1798) what a card's bar and its titles really cover: x its left side, y its right side
+		const int i = index_of(rest);
+		for (const auto &[k, bar] : m.hud_bars) {
+			if (k == i && i >= 0) {
+				const Rect z = bar.zone();
+				x = z.x;
+				y = z.x + z.w;
+				covers(z);
 				return true;
 			}
 		}
@@ -3646,7 +3680,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			} else if (want > 0) {
 				return false;
 			}
-			x = bar.left + 0.5f * Impl::BAR_W;
+			x = bar.left + 0.5f * bar.w();
 			y = bar.y_of(0.5 * (lo + hi));
 			covers(bar.box());
 			return true;

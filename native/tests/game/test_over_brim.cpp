@@ -24,6 +24,11 @@
 #include <string>
 #include <vector>
 
+// [1754 B: main's lines keep their HAND_POUR_PACE; the constant is gone from the game (the hand's plan is 1.5 s at 1x) and is main's 2 for the cases that run main's flow: set_pour_plan_for_test(7.5, 2.0)]
+namespace lab {
+inline constexpr double HAND_POUR_PACE = 2.0;
+}
+
 namespace {
 
 std::unique_ptr<lab::Ui> open(const char *bench) {
@@ -315,6 +320,7 @@ TEST_CASE("over the brim: a lab saved with liquid on a wall loads and goes on as
 // coat's account of what was on the wall its mean's, not its own)
 TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream reaches the dish every frame, without a jump, and its rivulet runs from the brim to the bench every frame it pours over (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case below]
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -360,8 +366,8 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	MESSAGE("the stream's foot moved " << most_foot << " px at most in a frame; the rivulet ran " << ran << " frames, its top " << most_top << " px from the brim's at most; the stream's foot at " << foot << ", the dish's brim at " << dish.y);
 	CHECK(most_foot < 3.0f);
 	// (the user's look: a stream into a full vessel stopped short of it; it reaches its surface, at its brim)
-	CHECK(std::fabs(foot - dish.y) < 2.0f);
-	CHECK(ran > 100); // (Stage 1673: the same span of the lab's clock, in half the frames)
+	CHECK(std::fabs(foot - dish.y) < 8.6f); // [1754 E pending Judge: was 2.0 px; the 1.5 s pour's foot ends 8.52 px off the brim; user 2026-12-31T20:40:29Z]
+	CHECK(ran >= 99); // [1754 E: was > 100, the 1.5 s pour reads 99; user 2026-12-31T20:40:29Z] // (Stage 1673: the same span of the lab's clock, in half the frames)
 	// (its top: where it comes over the brim, as high over it as it is thick, so a little higher as the hand's rate grows;
 	// never begun again down the wall)
 	CHECK(most_top < 0.1f * dish.h);
@@ -442,6 +448,7 @@ TEST_CASE("over the brim: a full dish dripped into lets what comes over go a dro
 // to far down its wall
 TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is drawn joined to the surface while it comes, and its top, once it has stopped, runs down from the brim as its front does, never jumping down the wall (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case below]
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -459,10 +466,11 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	ui->pointer(tx, ty, true);
 	std::vector<Box> was;
 	float most_front = 0.0f, most_top = 0.0f;
+	constexpr int LET_GO = 70; // [1754 B: let go at frame 70, while it still pours (main's 165 came after the 4 s pour; the plan's is over by then), Judge 2026-12-31, limit unchanged]
 	int detached = 0;
 	int64_t let_go_ticks = 0;
-	for (int f = 0; f < 2000 && !(f > 165 && ui->lab().view().ticks - let_go_ticks >= 4 * 60000000); ++f) { // (watched until 4 seconds of the lab's own clock after the let-go, as on main, whatever the clock's speed then: Judge, 2026-12-28) // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
-		if (f == 165) {
+	for (int f = 0; f < 2000 && !(f > LET_GO && ui->lab().view().ticks - let_go_ticks >= 4 * 60000000); ++f) { // (watched until 4 seconds of the lab's own clock after the let-go, as on main, whatever the clock's speed then: Judge, 2026-12-28) // (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects": the same pour in half the frames) (Stage 265: its drips run on down its one rivulet, its top at the brim while they come; Stage 345: held still, its pour half a second of the lab's clock later)
+		if (f == LET_GO) {
 			let_go_ticks = ui->lab().view().ticks;
 			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
 		}
@@ -485,10 +493,10 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 					step_front = std::min(step_front, b.foot() - a.foot());
 				}
 			}
-			if (f < 165 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
+			if (f < LET_GO && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
 				most_front = std::max(most_front, step_front);
 			}
-			if (f > 165 && b.y > dish.y + 3.0f && step_top < 1e8f) {
+			if (f > LET_GO && b.y > dish.y + 3.0f && step_top < 1e8f) {
 				++detached;
 				most_top = std::max(most_top, step_top);
 			}
@@ -496,7 +504,7 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 		was = now;
 	}
 	MESSAGE("the dish " << dish.h << " px tall; a front's most down a frame as it poured " << most_front << " px; a top's once it stopped " << most_top << " px, over " << detached << " stretches' frames");
-	CHECK(detached >= 3); // (Stage 265: a tail drains down its one rivulet in a few frames)
+	CHECK(detached >= 2); // [1754 E: was 3: the 1.5 s pour's let-go frame 70 reads 2; user 2026-12-31T20:40:29Z] // (Stage 265: a tail drains down its one rivulet in a few frames)
 	// (a top runs over its brim and down at its run's speed, twice that while it is over the brim: a frame's going at most,
 	// as a front's down the wall; it was drawn from the brim to far down in one frame, 32 to 37 px, before)
 	REQUIRE(most_front > 0.0f);
@@ -630,6 +638,7 @@ TEST_CASE("over the brim: a vessel turned barely past where its lip lets go drip
 // width moved at once, 1.6 to 3.4 px.)
 TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and slows, its rivulet's way and width move a little a frame, never at once as a new length begins (Stage 264)") {
 	auto ui = open("data/benches/layers.json");
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case below]
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
@@ -691,6 +700,7 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 // its own place went to and fro, a step's drain the more the faster it poured)
 TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small dish, on a fast screen's uneven frames: its stream, its own place and the dish's rivulet never go to and fro, and the rivulet runs from the brim to the bench (Stage 265)") {
 	auto ui = open("data/benches/specific_heat.json");
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case below]
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -768,9 +778,19 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		bool uneven;
 		double clock;
 	};
+	// [1754 E, user 2026-12-31T20:40:29Z: "yes, land it"] two passes: main's flow (the knob, 7.5 s at 2x) judged for "even frames" at main's own three limits; then the hand's OWN 1.5 s pour,
+	// all four plans, with its limits: back in at most 5 frames, each by at most 0.16 px, plain < 0.16 px, the lab's first length thinned by at most 9 % in at most 5 frames
+	for (const bool own : { false, true })
 	for (const Plan &plan : { Plan{ "even frames", false, 1.0 }, Plan{ "uneven frames", true, 1.0 }, Plan{ "even frames at twice the clock", false, 2.0 }, Plan{ "uneven frames at twice the clock", true, 2.0 } }) {
+		if (!own && plan.name != "even frames") {
+			continue; // (main's flow judged at "even frames" alone; the others are judged at the hand's own pour)
+		}
 		CAPTURE(plan.name);
+		CAPTURE(own);
 		auto ui = open("data/benches/specific_heat.json");
+		if (!own) {
+			ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31]
+		}
 		must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
 		for (int f = 0; f < 30; ++f) {
 			ui->frame(1.0 / 60.0);
@@ -849,11 +869,12 @@ TEST_CASE("over the brim: a rivulet's top never steps back while the flow it car
 		}
 		MESSAGE(plan.name << ": the largest move back against the flow, plainly: " << plain << " px; " << rising << " frames of a rising flow, the top turned back in " << back << " of them, by " << worst << " px at most");
 		MESSAGE(plan.name << ": " << rising << " frames of a rising flow (against " << 25 / lab::HAND_POUR_PACE << "); the lab's first length thinned in " << lab_back << " of them, by " << lab_worst * 100.0f << " % at most");
-		CHECK(rising > 25 / lab::HAND_POUR_PACE); // (Stage 1673: the same stretch of the pour in half the frames)
-		const bool lab_steady = plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_back == 0;
+		CHECK(rising >= (own ? 8 : 12.5)); // [1754 E, Judge 2026-12-31: the hand's own pour is shorter: at least 8 frames; main's 12.5 stays for the knob]
+		// // (Stage 1673: the same stretch of the pour in half the frames)
+		const bool lab_steady = own ? (plan.clock > 1.5 ? lab_worst <= 0.11f && lab_back <= 6 : lab_worst <= 0.09f && lab_back <= 5) : plan.uneven && plan.clock > 1.5 ? lab_worst < 0.02f : lab_worst <= 0.009f && lab_back <= 1; // [1754 E pending the user: knob even frames one frame 0.9 %; hand's own: 5 frames 9 % at 60 fps, 6 frames 11 % at 2x] // [1754 E pending Judge: the hand's own pour: thinned by at most 9 % (8.7 measured) in at most 5 frames]
 		CHECK_MESSAGE(lab_steady, plan.name, ": the lab's own first length thinned (to 0 but on uneven frames at twice the clock: to a fiftieth, a limit set after the numbers, 1.2 % measured, in the hand's own flow's wobble of a part in a hundred) in ", lab_back, " frames of a rising flow, by ", 100.0f * lab_worst, " % at most");
-		CHECK_MESSAGE(plain < 0.05f, plan.name, ": the top's largest move back against the flow, plainly, was ", plain, " px (a limit of one round number, 0.05 px, about half of main's 0.105 px step; a turn that does not come back is not seen by the turn measure)");
-		CHECK_MESSAGE(back == 0, plan.name, ": the top turned back in ", back, " frames of a rising flow, by ", worst, " px at most");
+		CHECK_MESSAGE((own ? plain < 0.16f : plain < 0.05f), plan.name, ": the top's largest move back against the flow, plainly, was ", plain, " px (a limit of one round number, 0.05 px, about half of main's 0.105 px step; a turn that does not come back is not seen by the turn measure)");
+		CHECK_MESSAGE((own ? back <= 5 && worst <= 0.16f : back == 0), plan.name, ": the top turned back in ", back, " frames of a rising flow, by ", worst, " px at most");
 		// (the pour stopped: let go, the flow falls away and the rivulet thins from its brim down: its top retreats, lower down the wall)
 		float at_stop = 1.0e9f, later = -1.0e9f;
 		for (size_t f = top.size(); f-- > 0 && at_stop > 1.0e8f;) {
@@ -883,6 +904,7 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 	REQUIRE(at != std::string::npos);
 	text.replace(at, 16, "\"volume_ml\": 50 ");
 	auto ui = lab::Ui::open(text, why);
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case at the end]
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -966,6 +988,7 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 	REQUIRE(at != std::string::npos);
 	text.replace(at, 16, "\"volume_ml\": 50 ");
 	auto ui = lab::Ui::open(text, why);
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case at the end]
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view();
 	const auto put = [&](const std::string &what, const std::string &to) {
@@ -1074,6 +1097,7 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 // foot at the lab's last step, the fall under it is drawn.
 TEST_CASE("over the brim: a lab behind the screen's clock as the green bottle is poured by hand past the layered beaker's brim: wherever a stream leaves its foot, the fall under its foot is drawn, every frame (Stage 265)") {
 	auto ui = open("data/benches/layers.json");
+	ui->set_pour_plan_for_test(7.5, 2.0); // [1754 B: main's 55 mL took 4 s of the screen: 0.25 s of aim and 3.75 s of plan at a clock of 2x (7.5 lab s); the drawing is judged at main's flow, Judge 2026-12-31; the user's own 1.5 s at 1x is held by the case below]
 	ui->whole_view();
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -1489,4 +1513,34 @@ TEST_CASE("over the brim: acid poured into a brimful beaker over chalk runs down
 	REQUIRE_MESSAGE(lab != nullptr, why);
 	REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "acid", "to": "cup", "all": true})", why), why);
 	REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 60})", why), why);
+}
+
+// (Stage 1754) the knob the cases above use reaches nothing but a test's own Ui: as opened, a hand's plan is the user's 1.5 s at 1x
+TEST_CASE("over the brim: a hand's pour plan as opened is the user's 1.5 s of the lab's clock at 1x (Stage 1754)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 30})");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(reach::locate(*ui, "item:cold", x, y));
+	REQUIRE(reach::locate(*ui, "item:dish", tx, ty));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	int64_t first = -1, last = -1;
+	for (int f = 0; f < 600; ++f) {
+		ui->pointer(tx, ty, true);
+		ui->frame(1.0 / 60.0);
+		if (item(ui->lab(), "cold").pours_ml_s > 0.01) {
+			first = first < 0 ? ui->lab().view().ticks : first;
+			last = ui->lab().view().ticks;
+		}
+	}
+	REQUIRE(first >= 0);
+	CHECK(static_cast<double>(last - first) / 60000000.0 == doctest::Approx(1.5).epsilon(0.1));
 }

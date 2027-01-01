@@ -3378,6 +3378,39 @@
 			"issue": "2"
 		},
 		{
+			"id": "he2014hertz",
+			"type": "article-journal",
+			"title": "Hertz beyond belief",
+			"author": [
+				{
+					"family": "He",
+					"given": "Andong"
+				},
+				{
+					"family": "Wettlaufer",
+					"given": "John S."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2014
+					]
+				]
+			},
+			"container-title": "Soft Matter",
+			"volume": "10",
+			"issue": "13",
+			"page": "2264-2269",
+			"DOI": "10.1039/C3SM53063A",
+			"URL": "https://arxiv.org/abs/1306.4952",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
+		},
+		{
 			"id": "hefter1989water",
 			"type": "book",
 			"title": "IUPAC Solubility Data Series, volume 37 (hydrocarbons with water)",

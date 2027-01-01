@@ -1,0 +1,49 @@
+# Pink rock salt: its diffuse reflectance, a fraction, every 10 nm (Stage 1805), made by tools/pink_salt_table.py.
+# Table salt's white grains (0.85) with hematite at 0.000228 of its mass (one Fe2O3 to 12,000 NaCl), by Kubelka and Munk:
+# F = (1 - R)^2 / 2R grows by hematite's own F in a white matrix, measured: USGS Spectral Library Version 7 (Kokaly
+# et al. 2017, doi:10.3133/ds1035; data doi:10.5066/F7RR1WDJ; public domain), splib07a Record 12536, 'Hematite.02+Quartz.98
+# GDS76', Beckman, AREF: 2 wt% hematite GDS27 in pure crystal quartz under 250 um; times the salt's share over 0.02 and the
+# salt's grains' weaker scattering, S as 1/D: 1000 um (the pink salt puzzles' 6.5 g in 5720 grains) over 250 um, 4.00.
+# Each row the library's channels straight between, at its wavelength.
+nm,reflectance
+380,0.70266
+390,0.70174
+400,0.70056
+410,0.69941
+420,0.69832
+430,0.69696
+440,0.69598
+450,0.69516
+460,0.69564
+470,0.69558
+480,0.69553
+490,0.69651
+500,0.69702
+510,0.69827
+520,0.69906
+530,0.70143
+540,0.70402
+550,0.71008
+560,0.72327
+570,0.74497
+580,0.77045
+590,0.79220
+600,0.80642
+610,0.81388
+620,0.81773
+630,0.82028
+640,0.82192
+650,0.82369
+660,0.82565
+670,0.82785
+680,0.83002
+690,0.83242
+700,0.83450
+710,0.83650
+720,0.83831
+730,0.83950
+740,0.84027
+750,0.84051
+760,0.84036
+770,0.83969
+780,0.83900
