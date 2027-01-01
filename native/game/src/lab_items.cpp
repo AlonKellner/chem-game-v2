@@ -608,6 +608,9 @@ auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 }
 
 auto Lab::Impl::goal_met(const Goal &g) const -> bool {
+	if (g.kept && g.reached) {
+		return true; // (Stage 1802) done, and it stays done
+	}
 	if (!goal_holds(g)) {
 		return false;
 	}
@@ -783,6 +786,9 @@ auto Lab::Impl::safety_bar(const std::string &what) -> bool {
 auto Lab::Impl::keep_worst(Goal &g, std::map<std::string, std::pair<bool, bool>> &fell) -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
+	if (g.kept && g.reached) {
+		return; // (Stage 1802) what is done cannot be lost
+	}
 	for (GoalTerm &t : g.terms) {
 		if (!safety_bar(t.quantity.what)) {
 			continue;
@@ -871,6 +877,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
 		}
 		const bool now = goal_met(g);
+		g.reached = g.reached || (g.kept && now); // (Stage 1802)
 		if (now != g.met) {
 			g.met = now;
 			if (!quiet) {
