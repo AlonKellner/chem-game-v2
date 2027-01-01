@@ -1756,7 +1756,7 @@ auto Ui::Impl::paint_marks() -> void {
 			to_screen(x0, y0);
 			to_screen(x1, y1);
 			const auto dashed = [&](float ax, float ay, float bx, float by) {
-				const float len = std::hypot(bx - ax, by - ay), dx = (bx - ax) / len, dy = (by - ay) / len;
+				const float len = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), dx = (bx - ax) / len, dy = (by - ay) / len;
 				for (float s = 0.0f; s < len; s += 16.0f) {
 					const float e = std::min(s + 9.0f, len);
 					line(ax + dx * s, ay + dy * s, ax + dx * e, ay + dy * e, colour, 3.0f);
