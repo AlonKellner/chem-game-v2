@@ -262,3 +262,34 @@ TEST_CASE("in hand: a vessel lifted out of the bath is stood into another withou
 		CHECK(thing(lab->view(), "cup")->stands_in == "flask");
 	}
 }
+
+// What hangs on the lifted vessel, as the lab stands today. A thermometer standing in a cup PINS it: main refuses to
+// stand such a cup in a bath ("cannot be moved as it is: it is joined to something") and refuses to carry it anywhere,
+// alone or with the thermometer named too ("\"thermo\" depends on where it stands"). The hand may still lift it, as it
+// could before this stage, and then it can only be let go again where it was. The case writes that down as it is --
+// a lift that cannot be carried is a half-state, and whether the lift should be refused instead is the Judge's to say.
+TEST_CASE("in hand: a cup pinned by its thermometer is lifted, carried nowhere, and let go where it was (Stage 1803)") {
+	const std::string rigged = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 22], "contents": {"water": {"g": 100}}},
+		{"id": "thermo", "kind": "vessel", "glassware": "thermometer", "volume_ml": 0.6, "wall": "glass", "wall_g": 0.5, "at": [18, 22]}]})";
+	std::unique_ptr<lab::Lab> lab = bench(rigged);
+	command(*lab, R"({"do": "stand", "item": "thermo", "in": "cup"})");
+	REQUIRE(thing(lab->view(), "thermo")->stands_in == "cup");
+	const int was_col = thing(lab->view(), "cup")->col, was_row = thing(lab->view(), "cup")->row;
+
+	std::string why;
+	CHECK_MESSAGE(lab->command(R"({"do": "lift", "item": "cup"})", why), "a cup with a thermometer in it is not lifted: " << why);
+	CHECK_MESSAGE(thing(lab->view(), "thermo")->stands_in == "cup", "the thermometer was left behind when the cup was lifted");
+	CHECK_MESSAGE(!lab->command(R"({"do": "move", "items": ["cup"], "by": [-8, 0]})", why), "the cup was carried off alone, leaving its thermometer");
+	MESSAGE("the cup alone: " << why);
+	CHECK_MESSAGE(!lab->command(R"({"do": "move", "items": ["cup", "thermo"], "by": [-8, 0]})", why), "the pinned pair was carried");
+	MESSAGE("the pair: " << why);
+
+	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "cup"})", why), why);
+	const lab::LabView v = lab->view();
+	const lab::ItemView *cup = thing(v, "cup"), *thermo = thing(v, "thermo");
+	CHECK(!cup->in_hand);
+	CHECK(cup->col == was_col);
+	CHECK(cup->row == was_row);
+	CHECK_MESSAGE(thermo->stands_in == "cup", "the thermometer did not stay in the cup it was put in");
+}

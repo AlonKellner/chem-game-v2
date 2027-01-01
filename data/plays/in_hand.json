@@ -1,18 +1,44 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 1803 (GAME_SPEC \u00a713.24, the rows heldnested and heldoff): puzzle 22's cup lifted out of the ice bath by the hand itself, carried over the funnel, poured into it, and let go over nothing. The four moments the Judge asked to see, as the built screen draws them (LAB_SHOTS).",
+	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): on the game's own bench, a beaker stood in a larger one as in an ice bath, then lifted out by the hand itself, carried over the flask, poured into it, and let go on bare bench. The four moments of the stage's rule, as the built screen draws them (LAB_SHOTS).",
 	"steps": [
 		{
-			"to": "menu:puzzles",
-			"frames": 45,
-			"button": "click",
-			"mark": "open"
+			"do": {
+				"do": "place",
+				"item": "jar",
+				"at": [
+					30,
+					22
+				]
+			}
 		},
 		{
-			"to": "experiment:cold_back",
-			"frames": 60,
-			"button": "click",
-			"mark": "open"
+			"do": {
+				"do": "place",
+				"item": "beaker",
+				"at": [
+					12,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "flask",
+				"at": [
+					44,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "acid",
+				"to": "beaker",
+				"ml": 40
+			}
 		},
 		{
 			"rest": true,
@@ -23,18 +49,18 @@
 		{
 			"do": {
 				"do": "stand",
-				"item": "cup",
-				"in": "bath"
+				"item": "beaker",
+				"in": "jar"
 			}
 		},
 		{
 			"rest": true,
 			"frames": 90,
 			"mark": "settled",
-			"shot": "inhand-2-cup-in-the-bath"
+			"shot": "inhand-2-beaker-stood-in-the-jar"
 		},
 		{
-			"to": "item:cup",
+			"to": "item:beaker",
 			"frames": 30,
 			"button": "click",
 			"mark": "lift"
@@ -43,10 +69,10 @@
 			"rest": true,
 			"frames": 60,
 			"mark": "lift",
-			"shot": "inhand-3-lifted-out-of-the-bath"
+			"shot": "inhand-3-lifted-out-of-the-jar"
 		},
 		{
-			"to": "item:funnel@0.5,-0.8",
+			"to": "item:flask@0.5,-0.8",
 			"frames": 40,
 			"mark": "carry"
 		},
@@ -54,13 +80,13 @@
 			"rest": true,
 			"frames": 60,
 			"mark": "carry",
-			"shot": "inhand-4-over-the-funnel"
+			"shot": "inhand-4-over-the-flask"
 		},
 		{
 			"do": {
 				"do": "pour",
-				"from": "cup",
-				"to": "funnel",
+				"from": "beaker",
+				"to": "flask",
 				"ml": 5
 			}
 		},
@@ -68,10 +94,10 @@
 			"rest": true,
 			"frames": 120,
 			"mark": "pour",
-			"shot": "inhand-5-poured-into-the-funnel"
+			"shot": "inhand-5-poured-into-the-flask"
 		},
 		{
-			"to": "square:22,24",
+			"to": "square:22,26",
 			"frames": 30,
 			"button": "click",
 			"mark": "let go"
