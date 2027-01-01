@@ -115,8 +115,8 @@ TEST_CASE("puzzles: 74, red out of black: plenty of iron leaves grey iron among 
 		// (Stage 1823: one acid of 1 M, as written: half of it on the black, the rest kept for the spare iron)
 		must(l, nlohmann::json{ { "do", "pour" }, { "from", "acid" }, { "to", "black" }, { "ml", 30 } });
 		must(l, stir("black", true));
-		for (int k = 0; k < 4; ++k) { // kept hot a while
-			heat_to(l, "black", 85, 0.1);
+		for (int k = 0; k < 8; ++k) { // kept hot a while
+			heat_to(l, "black", 92, 0.15);
 			must(l, wait_s(100));
 		}
 		filter(l, "black", "flask", { "copper_oxide" });

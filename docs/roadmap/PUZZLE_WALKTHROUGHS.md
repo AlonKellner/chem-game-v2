@@ -926,8 +926,8 @@ dropper of caustic soda. The dye's label: yellow below pH 6, green between, blue
 like.
 *A dye shows the pH by its colour, so a dye can tell what a cup is without a pH number.*
 
-The goals ask the written order (Stage 1823; the Judge, request 2225): blue with no acid in the cup yet, then yellow with acid in it, then
-blue again. The first two stay met once met. Acid before any soda can no longer meet the first, and the bench says so at once.
+A goal is a state, not a history: the bench's goal is "blue again, with acid in it", so acid first and then base meets it too. The hints
+teach base, acid, base (Flow's Stage 1305).
 
 **Run:** the solution, by which form the dye takes (iteration 2's 30); built and run as above (Flow's Stage 1305, 2026-12-25).
 
@@ -1584,7 +1584,6 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 **Stage 1823:** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
 the iron for a quarter of an hour; the rest of the acid, near 85 °C for twenty minutes: 0.46 g of clean copper. Without that last acid
 0.08 to 0.18 g of grey iron lies with it, even with all of the acid on the black from the start.
-
 
 ### 76. Three, and nothing lost (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:

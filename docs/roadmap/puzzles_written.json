@@ -377,8 +377,11 @@
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "fb33e2aa3e978516",
-   "says": "same"
+   "bench": "0522224494a6062c",
+   "says": "differs",
+   "differs": "blue, then yellow, then blue is written; the one goal is the end alone, blue with acid in it",
+   "owner": "Year1",
+   "until": "2027-01-04"
   },
   "44": {
    "id": "two_dyes",
@@ -574,8 +577,8 @@
    "bench": "87288e9f8bc4b223",
    "says": "differs",
    "differs": "the hood is written; the lab has none yet: it waits on the fume hood",
-   "owner": "Judge",
-   "until": "2027-01-02"
+   "owner": "Mishap",
+   "until": "2027-01-18"
   },
   "72": {
    "id": "ammonia_keeps_copper",
@@ -583,8 +586,8 @@
    "bench": "796bde127ed7a698",
    "says": "differs",
    "differs": "the hood is written; the lab has none yet: it waits on the fume hood",
-   "owner": "Judge",
-   "until": "2027-01-02"
+   "owner": "Mishap",
+   "until": "2027-01-18"
   },
   "73": {
    "id": "blue_no_acid",

@@ -279,8 +279,8 @@
 
 ## Unreleased (2027-01-01, Stage 1823; the puzzles brought to their written form)
 
-- `docs/TDD_1823_WRITTEN_FORM.md`. "Blue, yellow, blue" asks the three in that order. "Red out of black" has one acid of 1 M, "Three, and
-  nothing lost" no burner. Gear is offered in the two ammonia puzzles, a pipette in 38 and 41. "Halves of a salt" no longer names what forms.
+- `docs/TDD_1823_WRITTEN_FORM.md`. "Red out of black" has one acid of 1 M, "Three, and nothing lost" no
+  burner. Gear is offered in the two ammonia puzzles, a pipette in 38 and 41. "Halves of a salt" no longer names what forms.
 
 ## 0.1822.1 (2027-01-01, Stage 1821; the ends of the puzzles' written solutions are rows of the names' cases)
 

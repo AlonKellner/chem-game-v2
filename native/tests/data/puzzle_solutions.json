@@ -3716,6 +3716,16 @@
 		"blue_yellow_blue": [
 			{
 				"do": "pour",
+				"from": "acid",
+				"to": "cup",
+				"ml": 2
+			},
+			{
+				"do": "wait",
+				"seconds": 30
+			},
+			{
+				"do": "pour",
 				"from": "soda",
 				"to": "cup",
 				"ml": 4
@@ -3728,7 +3738,7 @@
 				"do": "pour",
 				"from": "acid",
 				"to": "cup",
-				"ml": 6
+				"ml": 4
 			},
 			{
 				"do": "wait",
