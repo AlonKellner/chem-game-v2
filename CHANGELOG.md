@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1819.0 (2027-01-01, Stage 1819; compositions and the names common sense gives them)
+
+- `docs/TDD_1819_NAMES_CASES.md`. 484 compositions with their right titles, from labels, safety sheets, recipes, the benches and plain
+  reasoning, a quarter of them kept aside: what the vessels' titles will be measured by. Nothing in the game changes.
+
 ## 0.1816.0 (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
 
 - `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice
