@@ -43,3 +43,23 @@ TEST_CASE("titleonly: at rest a vessel shows its title and no reading; pointed a
 	frames(*ui, 90);
 	CHECK_MESSAGE(!says(*ui, "mL"), "the pointer away: the readings stayed");
 }
+
+TEST_CASE("titleonly: a vessel picked up keeps its readings, wherever the pointer goes with it (Stage 1838)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->pointer(5.0f, 5.0f, false);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:jar", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 10);
+	ui->pointer(x, y, true); // pressed and lifted: in the hand
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 40; ++k) {
+		ui->pointer(x + 6.0f * static_cast<float>(k), y - 3.0f * static_cast<float>(k), false);
+		frames(*ui, 1);
+	}
+	frames(*ui, 40);
+	CHECK_MESSAGE(says(*ui, "mL"), "in the hand: the readings did not stay");
+}
