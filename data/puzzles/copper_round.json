@@ -168,7 +168,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				34,
+				33,
 				15
 			],
 			"label": "funnel with paper"
@@ -181,7 +181,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				34,
+				33,
 				22
 			],
 			"label": "flask"
@@ -194,7 +194,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				40,
+				38,
 				22
 			],
 			"label": "flask"
@@ -205,7 +205,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				48,
+				43,
 				26
 			]
 		}

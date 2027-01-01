@@ -1285,14 +1285,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			g.id = j.at("id").get<std::string>();
 			g.name = j.at("name").get<std::string>();
 			g.hint = j.at("hint").get<std::string>();
-			if (!impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			if (!impl->terms_from(j.value("terms", json()), g.terms, why, true)) {
 				why = "the bench's spoil \"" + g.id + "\": " + why;
 				return nullptr;
 			}
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
-					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench";
+				if (j.at("item") != Impl::ANY_VESSEL && (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel)) {
+					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench, or \"any\"";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();

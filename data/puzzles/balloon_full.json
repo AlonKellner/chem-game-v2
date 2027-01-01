@@ -118,5 +118,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "gas_gone",
+			"name": "the gas left before the balloon could catch it",
+			"hint": "The chalk has fizzed away into the room: what has to be in place before the chalk and the acid meet?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.39
+				},
+				{
+					"quantity": {
+						"what": "gas_ml",
+						"item": "balloon"
+					},
+					"compare": "below",
+					"value": 100
+				}
+			],
+			"for_s": 60
+		}
 	]
 }

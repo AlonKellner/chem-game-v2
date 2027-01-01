@@ -754,6 +754,10 @@ const char *kind_name(QuantityKind kind) {
 
 // (Stage 1559) what stands over a square: the footprint's foot row (its body is drawn standing there; the rows above
 // are its height's room), in its columns
+bool middle_in(int col, int row, int w, int h, int c, int r, int cw, int ch) {
+	return 2 * col + w >= 2 * c && 2 * col + w < 2 * (c + cw) && 2 * row + h >= 2 * r && 2 * row + h < 2 * (r + ch);
+}
+
 bool stands_on_square(int col, int row, int w, int h, int c, int r) {
 	return c >= col && c < col + w && r == row + h - 1;
 }
