@@ -1064,7 +1064,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const auto fit = [&](const std::string &t, float size, lab::typeset::Face f) { // (cut to the card's width, by the real widths)
 		std::string r = t;
 		while (r.size() > 1 && wide(r, size, f) > w - 2.0f * PAD) {
-			r.pop_back();
+			typeset::drop_last(r);
 		}
 		return r.size() < t.size() ? r + "." : r;
 	};
@@ -1361,7 +1361,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			hud_bars.emplace_back(i, bar).second.titles_w = reach;
 			paint_slot_card(i, Rect{ x, y, w, h });
 		}
-		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
+		const auto fit = [](const std::string &t, size_t most) { return most > 0 && t.size() > most ? typeset::start_of(t, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>(std::max(0.0f, (w - left - 20.0f) / 7.4f)); // (Stage 1798: a bar alone is narrower than its margins: never a negative to size_t)
 		if (!bar_only) {
 			text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
