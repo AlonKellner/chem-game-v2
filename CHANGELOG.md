@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1830; a press on the pair of bars still drawn as it goes)
+
+- `docs/TDD_1830_THE_GOING_PAIR_TAKES_A_PRESS.md`. A press on the last pair of pour bars while it is still drawn as it goes (about 20 frames after a let-go) pours to the height pressed, never the whole vessel (Fl-3). With no pair drawn it is a first press.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
