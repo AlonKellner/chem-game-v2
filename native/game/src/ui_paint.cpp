@@ -782,14 +782,14 @@ auto Ui::Impl::paint_pour_bar() -> void {
 			const double has = std::min(view.items[static_cast<size_t>(stand->item)].held_ml(), stand->capacity);
 			const double line = stand_running ? stand_to : stand_preview_y >= 0.0f ? bar_line(*stand, has, stand_preview_y) : std::max(bar_ml, has);
 			paint_bar(*stand, line, text_of("%.0f mL after", line * stand->scale), stand_running ? BAR_WRITING : GOOD, GUIDE, bar_colours, bar_bed, -1, true);
-			pour_said.target = text_of("to be held: %.0f mL", line * stand->scale);
+			pour_said.target = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(stand->item)].id, "volume") ? std::string("to be held: hidden") : text_of("to be held: %.0f mL", line * stand->scale); // (Stage 1809)
 		}
 		return;
 	}
 	if (tap_fill >= 0) { // (Stage 1398) what it is to hold: waiting its second, or filling to it
 		const uint32_t line = tap_running ? BAR_WRITING : GOOD;
 		paint_bar(*pour, bar_ml, text_of("%.0f mL after", bar_ml * pour->scale), line, GUIDE, bar_colours, bar_bed, -1, true);
-		pour_said.target = text_of("to be held: %.0f mL", bar_ml * pour->scale);
+		pour_said.target = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(pour->item)].id, "volume") ? std::string("to be held: hidden") : text_of("to be held: %.0f mL", bar_ml * pour->scale); // (Stage 1809)
 		return;
 	}
 	// the target: waiting its second, or pouring to it; (Stage 1736) with rails both lines take their region's colour from the first frame of the aim, waiting or pouring: the old
@@ -818,9 +818,12 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		return r == lab::Region::Green ? RAIL_GREEN : r == lab::Region::Yellow ? RAIL_YELLOW : r == lab::Region::Red ? RAIL_RED : otherwise;
 	};
 	const size_t pour_from = list.commands.size();
+	const bool source_keeps_volume = lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(drag)].id, "volume"); // (Stage 1809)
+	bar_hides_mL = false;
 	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), region_tint(from0 - bar_ml, mark), GUIDE, bar_colours, bar_bed, -1, true, ranged ? &pour_rail : nullptr);
+	bar_hides_mL = false;
 	press_scale(pour_from, FAINT_ALPHA, true);
-	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
+	pour_said.target = bar_ml <= 0.0 ? std::string("to be left: none") : source_keeps_volume ? std::string("to be left: hidden") : text_of("to be left: %.0f mL", bar_ml * pour->scale);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
 		return;
@@ -835,9 +838,12 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const bool unmarked = !spills && top_mark > 0.0 && expected > top_mark + 1e-9;
 	const uint32_t line = ranged ? region_tint(expected - into0, spills ? BAD : unmarked ? WARN : mark) : spills ? BAD : unmarked ? WARN : mark;
 	const size_t into_from = list.commands.size();
+	bar_hides_mL = source_keeps_volume; // (Stage 1809) what it gets is what the source gave: the target's "after" and beds tell it by difference
 	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("%.0f mL over the brim", over) : unmarked ? text_of("%.0f mL after, past its mark", expected * into->scale) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed, -1, true, ranged ? &into_rail : nullptr);
+	bar_hides_mL = false;
 	press_scale(into_from, 0.0f, false);
-	into_said.target = spills ? text_of("the pour would spill %.0f mL", over) : text_of("after the pour: %.0f mL", expected * into->scale);
+	const bool into_hides = source_keeps_volume || (lab_view.secret && lab_view.limits.hides(view.items[static_cast<size_t>(into->item)].id, "volume")); // (Stage 1809)
+	into_said.target = spills ? (into_hides ? std::string("the pour would spill") : text_of("the pour would spill %.0f mL", over)) : into_hides ? std::string("after the pour: hidden") : text_of("after the pour: %.0f mL", expected * into->scale);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
 		polygon({ cx, top - 26, cx - 12, top - 5, cx + 12, top - 5 }, BAR_EDGE);
@@ -976,6 +982,9 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
 	const glass::Vessel *g = bar.g;
 	const double capacity = bar.capacity;
+	// (Stage 1809, GAME_SPEC §13.10 secret) a bar writes no mL of what its own vessel holds where the bench keeps the volume, whoever asked
+	// for it (the card's, the faint pair's, the pour's, the fill's); a caller may add a reason (the pour's target: its source keeps it)
+	bar_hides_mL = bar_hides_mL || (lab_view.secret && lab_view.limits.hides(v.id, "volume"));
 	// (Stage 1685; the user, 2026-12-28 07:46Z "when the pouring is in progression, the bars should be semi transparent ... maybe 25% opacity")
 	// everything of a pour's bar but its target's line and words is drawn through `bar_veil` (eased between 1 and POUR_VEIL); the
 	// commands from here to the end are scaled after, but the solid ranges
@@ -1270,6 +1279,12 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 		}
 	}
 	std::string says = says_in;
+	if (bar_hides_mL && says != "hidden") { // (Stage 1809) "30 mL after" tells "after", "12 mL over the brim" tells "over the brim"
+		const size_t at = says.find(" mL ");
+		if (at != std::string::npos && at > 0 && std::all_of(says.begin(), says.begin() + static_cast<std::ptrdiff_t>(at), [](char ch) { return ch >= '0' && ch <= '9'; })) {
+			says.erase(0, at + 4);
+		}
+	}
 	// (Stage 1709) the words' unit agrees with their place: a percentage once they have eased to the layers' column's side (half way), mL before,
 	// whatever the pointer's height (a pour's pair keeps its words on the pointer's side beyond the pair's height)
 	const bool words_right = driven ? side_f >= 0.5f : right;
