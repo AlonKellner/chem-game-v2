@@ -706,3 +706,72 @@ TEST_CASE("kept: through Le Chatelier's tubes in their bath, played on, kept bea
 	CHECK(checked > 60);
 	CHECK(held > 1000);
 }
+
+TEST_CASE("kept: Le Chatelier's tubes in their bath seen close, a tube's contents changing: a beam whose rays cross its vessel and another body is kept only as the beam traced afresh (O12), and the rows it crossed in the other said none, O12 fires (Stage 1818)") {
+	// (a kept beam's rows are two ranges: those its rays crossed in the vessel that bends its pixel's view, held against
+	// that vessel's change, and those in any other body, held against theirs; each must hold the rows its rays cross now)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "close"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "close");
+	for (int i = 0; i < 120 && ui->view_moving(); ++i) {
+		play.next(*ui);
+		ui->frame(1.0 / 120.0);
+	}
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	lab::OpticsScene scene = ui->optics();
+	for (int f = 0; f < 6; ++f) {
+		kept.frame(scene);
+	}
+	// frames on, through the tubes' changes (their colours move as their equilibria do): every kept beam the beam afresh
+	namespace L = lab::optics_layout;
+	int changed = 0, checked = 0;
+	int64_t held = 0;
+	for (int f = 0; f < 600 && changed < 2; ++f) {
+		ui->frame(1.0 / 120.0);
+		scene = ui->optics();
+		kept.frame(scene);
+		bool any = false;
+		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+			const double *lie = &scene.lies[static_cast<size_t>(b * L::SHAPE_BLOCK) * 4];
+			any = any || lie[30] != lie[31];
+		}
+		if (!any) {
+			continue;
+		}
+		++changed;
+		int64_t holds = 0;
+		INFO("frame " << f);
+		CHECK(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &holds) == "");
+		held += holds;
+		++checked;
+	}
+	MESSAGE(checked, " frames of a change checked, ", held, " pixels holding kept beams");
+	REQUIRE(checked >= 1);
+	CHECK(held > 1000);
+	// the self-test: a beam whose rays crossed both, the rows of the other said none
+	int both = 0, fired = 0;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			bool holds = false;
+			if (kept.kept_fresh(scene, x, y, holds) && holds) {
+				kept.corrupt_walls(scene, x, y, 4);
+				bool still = false;
+				if (!kept.kept_fresh(scene, x, y, still)) {
+					++fired;
+				}
+				++both;
+			}
+		}
+	}
+	MESSAGE(fired, " of ", both, " holding pixels' beams crossed their vessel and another body");
+	CHECK(fired > 100);
+	CHECK(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP) != "");
+}
