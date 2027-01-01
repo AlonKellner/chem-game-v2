@@ -12,7 +12,7 @@ all are correct it says so and passes."
 | none to two of the six cups | "cups of salt water: 2 of 3"; nothing of right or wrong |
 | three, all its own | done, green, for good |
 | three, not all its own | lost, red, for good; "2 of these belong here, 1 does not. Start the puzzle again."; a tick or a cross on each; "start again" over it |
-| a cup with under three quarters of its first water | not counted; "too little left" over it |
+| a cup with under half of its first water (Stage 1837; three quarters, and not counted, before it) | counted, and wrong; "too little left" over it |
 
 - A cup is known by its id: what it was, not what was mixed into it. Two millilitres for the dish leave the smallest cup 87 %.
 - What is in the hand stands nowhere (Stage 1559), so the third cup is judged as it is let go, not as it is carried over.
