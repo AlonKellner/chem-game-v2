@@ -1,6 +1,7 @@
 // A text is cut at a character, never inside one, and the check that says so fires (GAME_SPEC §18 TX2; Stage 1827)
 #include "lab/text_metrics.hpp"
 #include <doctest/doctest.h>
+#include <algorithm>
 #include <string>
 
 using namespace lab;

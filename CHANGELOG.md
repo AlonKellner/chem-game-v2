@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1827; no text cut inside a character)
+
+- `docs/TDD_1827_WHOLE_CHARACTERS.md`. The newest notice at the foot of the clock's menu, and every other text cut to its
+  room, is cut at a character: "°" is never halved, and the game's log no longer fills with parsing errors. TX2.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
