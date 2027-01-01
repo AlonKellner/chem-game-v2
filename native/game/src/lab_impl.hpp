@@ -1935,10 +1935,6 @@ struct Lab::Impl {
 	bool set_pumping(Item &jar, bool on);
 
 	void leave_bath(int inner);
-	// (Stage 1803) the two halves of leaving: what the thing GETS from the bath, cut the moment a hand takes it, and
-	// WHERE it stands, which the picture is drawn from and which is given up only when it is really somewhere else
-	void leave_bath_exchange(int inner);
-	void leave_bath_place(int inner);
 	// (Stage 900, GAME_SPEC §6 "A membrane between two vessels") each tied vessel standing in another as its mouth in that one's
 	// liquid (Simulation::tie_mouth), tied again where anything changed, untied where it left; and a refusal of what a tied
 	// vessel is not done to (a divider, a cap, a pour)
