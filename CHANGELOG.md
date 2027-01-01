@@ -5,8 +5,6 @@
 - `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
   2.2x. Every puzzle is laid out now but "Carry it safely", and two kept a little wider for their labels.
 
-## Unreleased (2027-01-01, Stage 1833; twenty-one more puzzles laid out in shelves)
-
 ## Unreleased (2027-01-01, Stage 1833; nineteen more puzzles laid out in shelves)
 
 - `docs/TDD_1833_SHELVES_BATCH_4.md`. Nineteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the
