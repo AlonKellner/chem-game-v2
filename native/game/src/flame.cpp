@@ -1419,7 +1419,7 @@ double reached_m2(const Flame &f, const glass::Vessel &g) {
 	return reach.m2;
 }
 
-std::vector<double> reached_shares(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights, double wall_k) {
+std::vector<double> reached_shares(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights, double wall_k, std::vector<double> *left) {
 	std::vector<double> out(heights.size() + 1, 0.0);
 	if (!(f.across > 0.0)) {
 		out.front() = 1.0;
@@ -1447,10 +1447,17 @@ std::vector<double> reached_shares(const Flame &f, const glass::Vessel &g, const
 	// e^-n(to its foot) - e^-n(to its top) of it, n = h m2 / C; they sum to taken_share)
 	const double per_m2 = f.carries_w_k > 0.0 ? stagnation_w_m2_k(f, wall_k) / f.carries_w_k : 0.0, whole = 1.0 - chem::portable::exp(-per_m2 * reach.m2);
 	double washed = 0.0;
+	if (left != nullptr) {
+		left->clear();
+	}
 	for (double &m2 : out) {
-		const double before = washed;
+		const double before = chem::portable::exp(-per_m2 * washed), n = per_m2 * m2;
 		washed += m2;
-		m2 = whole > 0.0 ? (chem::portable::exp(-per_m2 * before) - chem::portable::exp(-per_m2 * washed)) / whole : m2 / reach.m2;
+		const double gives = before - chem::portable::exp(-per_m2 * washed);
+		if (left != nullptr) {
+			left->push_back(n > 1e-9 ? gives / n : before);
+		}
+		m2 = whole > 0.0 ? gives / whole : m2 / reach.m2;
 	}
 	return out;
 }
