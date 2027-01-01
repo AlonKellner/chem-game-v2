@@ -121,6 +121,10 @@ TEST_CASE("mistake hints: what is put in Storage is not lost, what is thrown awa
 		must(*l, wait(120));
 		CHECK(spoilt(*l).empty());
 	}
+	auto thrown = bench("pink_washed");
+	must(*thrown, { { "do", "trash" }, { "item", "powder" } });
+	must(*thrown, wait(60));
+	CHECK(spoilt(*thrown) == Ids{ "pink_gone" });
 	auto l = bench("spend_the_acid");
 	std::string why;
 	auto again = lab::Lab::load(l->save(), why);

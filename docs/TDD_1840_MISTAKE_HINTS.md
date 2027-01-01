@@ -39,3 +39,5 @@ its own `"item"` (the balloon; pile 1 beside pile 2); a goal's may not, and is r
 
 `test_mistakehints_1840.cpp`: each mistake brings its card; no solution of a puzzle that declares a mistake does, all of them played; the ways back stay silent;
 Storage; a save; what is refused; the card by hand.
+
+passes on base: mistake hints: a bench that can still be won says nothing: the acid on the pile to keep, while the other pile is dry and its chalk can be tipped over; one jar of two wetted; one try of each (Stage 1840): main says nothing of any mistake on these benches; the case holds that the new cards stay silent there, and that the way back is won.
