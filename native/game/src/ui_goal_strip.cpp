@@ -485,7 +485,8 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		for (const std::string &id : g.sort.of) {
 			const auto it = sort_low_eased.find(id);
 			const float had = it == sort_low_eased.end() ? 0.0f : it->second;
-			const bool low = !g.sort.judged && std::find(g.sort.low.begin(), g.sort.low.end(), id) != g.sort.low.end();
+			const std::vector<std::string> &said = g.sort.judged ? g.sort.few : g.sort.low; // (Stage 1837) judged, over those it was wrong for
+			const bool low = std::find(said.begin(), said.end(), id) != said.end();
 			const float now_a = low ? std::min(1.0f, had + dt / 0.25f) : std::max(0.0f, had - dt / 0.25f);
 			float &out = low_next[id]; // (two rectangles may count one vessel: where either says it, it is said)
 			out = std::max(out, now_a);
@@ -969,7 +970,7 @@ void Ui::Impl::goal_lost_draw() {
 }
 
 // (Stage 1825, GAME_SPEC §13.5 "A sorting goal") a judged vessel's tick or cross, over its top left corner wherever it goes after; "too
-// little left" over one that stands there uncounted; and, over a failed rectangle, the button that begins the puzzle again
+// little left" over one that stands there with too little to belong; and, over a failed rectangle, the button that begins the puzzle again
 auto Ui::Impl::sort_again_rect(const Goal &g) const -> Rect {
 	const Rect d = drawn(item_index(g.sort.place));
 	float x = d.x + d.w / 2.0f, y = d.y;
@@ -1000,7 +1001,7 @@ auto Ui::Impl::paint_sorted() -> void {
 				continue;
 			}
 			const Rect r = on_screen(seen_now(i));
-			const bool good = g.sort.belongs(id);
+			const bool good = g.sort.fits(id);
 			const float cx = r.x - 8.0f, cy = r.y + 0.5f * r.h, u = 6.5f; // (at its side: clear of the tags over its mouth)
 			circle(cx, cy, 14.0f, faded(0xffffffffu, a));
 			circle(cx, cy, 12.0f, faded(good ? LOOK_GREEN : LOOK_RED, a));

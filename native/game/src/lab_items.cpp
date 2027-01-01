@@ -591,20 +591,41 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge`
 	s.standing.clear();
 	s.low.clear();
 	for (size_t k = 0; k < s.of.size(); ++k) {
-		if (reading(Quantity{ s.of[k], "on_mark", s.place }).value_or(0.0) >= 1.0) {
-			(liquid(s.of[k]) < s.left * s.first[k] ? s.low : s.standing).push_back(s.of[k]);
+		// (Stage 1837; the user, 2027-01-01: three in a rectangle and nothing was said) one stands there by its middle, not whole inside, and
+		// whatever it still holds: three that stand there are always judged
+		const int at = find(s.of[k]), m = find(s.place);
+		if (at < 0 || m < 0) {
+			continue;
+		}
+		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
+		if (i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand && middle_in(i.col, i.row, i.w, i.h, mark.col, mark.row, mark.w, mark.h)) {
+			s.standing.push_back(s.of[k]);
+			if (liquid(s.of[k]) < s.left * s.first[k]) {
+				s.low.push_back(s.of[k]);
+			}
 		}
 	}
 	const bool told = s.judged; // (said once, as it is judged)
 	if (judge && !s.judged && s.standing.size() >= s.right.size()) {
 		s.judged = true;
 		s.in = s.standing;
+		s.few = s.low;
 	}
 	g.lost = s.judged && !s.passed();
 	if (g.lost) {
-		const size_t good = s.good(), bad = s.in.size() - good;
-		g.lost_says = (good == 0 ? "None of these belongs here." : std::to_string(good) + (good == 1 ? " of these belongs here, " : " of these belong here, ") + std::to_string(bad) + (bad == 1 ? " does not." : " do not.")) +
-			" Start the puzzle again.";
+		const size_t good = s.good(), few = s.few.size(), bad = s.in.size() - good - few;
+		std::string &says = g.lost_says;
+		says = good == 0 && few == 0 ? "None of these belongs here" : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
+		const auto add = [&](const std::string &part) { says += (says.empty() ? "" : ", ") + part; };
+		if (bad > 0 && good > 0) {
+			add(std::to_string(bad) + (bad == 1 ? " does not" : " do not"));
+		} else if (bad > 0 && few > 0) {
+			add(std::to_string(bad) + (bad == 1 ? " of these does not belong here" : " of these do not belong here"));
+		}
+		if (few > 0) { // (Stage 1837)
+			add(std::to_string(few) + (few == 1 ? " has too little left" : " have too little left"));
+		}
+		says += ". Start the puzzle again.";
 		if (!told && !quiet) {
 			note(Notice::Warning, g.id, g.name + ": " + g.lost_says);
 		}
