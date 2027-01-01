@@ -3299,8 +3299,8 @@ struct Ui::Impl {
 		bool ringed = false; // the pair's ring of chips lies over it
 		float full_w = 0.0f; // (Stage 1781) a goal's label whole; `shortened`: only its tab stands (the number and the sign), where the whole has no place over its own mouth
 		bool shortened = false;
-		bool plate = false, lit = false; // (Stage 1790) a plain name plate (it gives way in steps: `step` 0 whole, 1 its head, 2 the sign); the pointer on it or its vessel
-		int step = 0;
+		bool plate = false, lit = false; // (Stage 1790) a plain name plate (cut at a whole word to its room, `shown`); the pointer on it or its vessel
+		std::string shown; // a plate's words as cut to its room ("pale brown water..."); the pointer on it shows the whole
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;

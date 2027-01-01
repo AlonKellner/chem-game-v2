@@ -585,9 +585,9 @@ TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is 
 		return a;
 	};
 	const int mine = card_alpha(*h.ui, "label:layers:given"), other = card_alpha(*h.ui, "label:" + far_item + ":given");
-	CHECK_MESSAGE(mine < 200, "the held vessel's own label is faded: ", mine);
-	const bool far_whole = other > 200;
-	CHECK_MESSAGE(far_whole, "the farthest bench vessel's label (", far_item, ") stays whole: ", other, " against ", mine);
+	CHECK_MESSAGE(other > 200, "a bench label stays whole: ", other); // (Stage 1790: the farthest bench vessel's)
+	CHECK_MESSAGE(mine < other, "the held vessel's own label is faded: ", mine, " against ", other);
+	CHECK_MESSAGE(mine < 200, "the held vessel's own label is faded under 200: ", mine);
 	h.ui->key(lab::Ui::KeyEscape);
 	h.frames(60);
 	CHECK_MESSAGE(card_alpha(*h.ui, "label:layers:given") > 200, "and whole again once it is put back: ", card_alpha(*h.ui, "label:layers:given"));

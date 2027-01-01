@@ -59,7 +59,9 @@ std::string plate_head(const std::string &s) {
 }
 
 float width_of(const labels::Type &t, const std::string &s) {
-	const float text = CHAR * static_cast<float>(characters(label_text(t, s)));
+	const std::string shown = label_text(t, s);
+	// (Stage 1790) the words end inside the card: the wider of the estimate and the typeset line, with a margin
+	const float text = std::max(CHAR * static_cast<float>(characters(shown)), static_cast<float>(typeset::width(shown, TEXT)) + 2.0f);
 	if (t.shape == labels::Shape::Disc) {
 		return std::max(H + 2.0f, text + 2.0f * PAD);
 	}
@@ -67,6 +69,30 @@ float width_of(const labels::Type &t, const std::string &s) {
 		return GOAL_TAB + 9.0f + text + PAD + GOAL_TAIL;
 	}
 	return SIGN + text + PAD + (t.ticked ? TICK : 0.0f);
+}
+
+// (Stage 1790) a plate's words cut to a width: the whole line; its head (before ":" or ","); its words to the last whole one
+// that fits, then "..."; at the least the first word and "..." (never a blank plate)
+std::string fit_plate(const labels::Type &t, const std::string &text, float room) {
+	if (width_of(t, text) <= room) {
+		return text;
+	}
+	const std::string head = plate_head(text);
+	if (width_of(t, head) <= room) {
+		return head;
+	}
+	std::string best;
+	for (size_t at = head.find(' ');; at = head.find(' ', at + 1)) {
+		const std::string with = head.substr(0, at) + "...";
+		if (!best.empty() && width_of(t, with) > room) {
+			break;
+		}
+		best = with;
+		if (at == std::string::npos) {
+			break;
+		}
+	}
+	return best;
 }
 
 uint32_t faded(uint32_t color, float alpha) {
@@ -143,6 +169,9 @@ auto Ui::Impl::follow_labels() -> void {
 		bool carried = false;
 		std::string carrier; // (Stage 1790) what it stands on: its labels hang from that one's foot
 		std::vector<HudLabel> labels;
+		float room_l = 0.0f, room_r = 0.0f; // (Stage 1790) where its plate may stand: between its neighbours' lines
+		bool behind = false; // under a panel: no plate
+		int cut = 0; // how many times its plate has been cut shorter for want of room
 	};
 	if (const Lab *now = lab ? lab.held.get() : nullptr; now != hud_labels_of) {
 		hud_labels_of = now;
@@ -278,27 +307,41 @@ auto Ui::Impl::follow_labels() -> void {
 	}
 	// (Stage 1790) a row gives way together: when any stack could stand only at an edge, every goal label of the screen is put in
 	// its short form and all are placed again
-	int stage = 0; // 0 whole; 1 the goals short; 2 the plates to their heads; 3 and on: the widest plates to their signs, one more each time
-	std::vector<std::pair<float, std::string>> plate_order; // (the widest first, by the head's width)
-	for (const Worn &v : vessels) {
-		for (const HudLabel &l : v.labels) {
-			if (l.goal.empty() && labels::TYPES[static_cast<size_t>(l.type)].sign == labels::Sign::Flask) {
-				plate_order.push_back({ -width_of(labels::TYPES[static_cast<size_t>(l.type)], plate_head(l.text)), l.name });
+	const size_t panels = fixed.size() - (view_button_shown() ? 1 : 0) - (fit_button_shown() ? 1 : 0); // (the panels; the view's buttons are last)
+	int stage = 0; // 0 whole; 1 the goals short
+	// (Stage 1790) a vessel behind a panel, a drawer or the checklist has no name plate (nor mark) and no leader for it (its goals keep theirs);
+	// each plate's room lies between the lines of the vessels beside it, and a plate too long for it is cut at a whole word
+	for (Worn &v : vessels) {
+		for (HudLabel &l : v.labels) {
+			l.full_w = l.w;
+			l.plate = l.goal.empty() && labels::TYPES[static_cast<size_t>(l.type)].sign == labels::Sign::Flask;
+		}
+		for (size_t f = 0; f < panels; ++f) {
+			const Rect &o = fixed[f];
+			if (v.ax > o.x && v.ax < o.x + o.w && v.ay > o.y && v.ay < o.y + o.h) {
+				std::erase_if(v.labels, [](const HudLabel &l) { return l.goal.empty(); }); // (its goals keep theirs)
+				v.behind = true;
 			}
 		}
 	}
-	std::sort(plate_order.begin(), plate_order.end());
-	const auto plate_rank = [&](const HudLabel &l) {
-		for (size_t i = 0; i < plate_order.size(); ++i) {
-			if (plate_order[i].second == l.name) {
-				return static_cast<int>(i);
+	std::erase_if(vessels, [](const Worn &v) { return v.labels.empty(); });
+	for (size_t k = 0; k < vessels.size(); ++k) {
+		Worn &v = vessels[k];
+		float lx = left, rx = right;
+		for (const Worn &o : vessels) {
+			if (!o.behind && o.ax < v.ax - 24.0f) {
+				lx = std::max(lx, o.ax);
+			}
+			if (!o.behind && o.ax > v.ax + 24.0f) {
+				rx = std::min(rx, o.ax);
 			}
 		}
-		return 1 << 20;
-	};
-	const int last_stage = 2 + static_cast<int>(plate_order.size());
-	for (int pass = 0; pass <= last_stage; ++pass) {
-	bool used_edge = false;
+		v.room_l = lx + HELD;
+		v.room_r = rx - HELD;
+	}
+	constexpr int MOST_PASSES = 14;
+	for (int pass = 0; pass <= MOST_PASSES; ++pass) {
+	std::vector<size_t> failed;
 	placed.clear();
 	lines.clear();
 	for (size_t k = 0; k < vessels.size(); ++k) {
@@ -306,20 +349,16 @@ auto Ui::Impl::follow_labels() -> void {
 		// its goal labels in full, or in their short form (the number and the sign, a tab wide): the words stay in the checklist and
 		// on the pointer; a vessel behind a drawer or the checklist has the short form at the edge it lies behind
 		const Rect *behind = nullptr;
-		for (const Rect &o : fixed) {
+		for (size_t f = 0; f < panels; ++f) {
+			const Rect &o = fixed[f];
 			if (v.ax > o.x && v.ax < o.x + o.w && v.ay > o.y && v.ay < o.y + o.h) {
 				behind = &o;
 			}
 		}
 		for (HudLabel &l : v.labels) {
-			if (pass == 0) {
-				l.full_w = l.w;
-				l.plate = l.goal.empty() && labels::TYPES[static_cast<size_t>(l.type)].sign == labels::Sign::Flask;
-			}
-			// (Stage 1790) a plate gives way in steps, only as far as the row needs: whole; its words before ":" or ","; the sign alone
-			l.step = 0;
-			if (l.plate && stage >= 2) {
-				l.step = stage >= 3 && plate_rank(l) < stage - 2 ? 2 : 1;
+			if (l.plate) { // (Stage 1790) its words fit its room; a crowded one's room is cut, a whole word at a time
+				const float room = std::max(60.0f, (v.room_r - v.room_l) * std::pow(0.75f, static_cast<float>(v.cut)));
+				l.shown = fit_plate(labels::TYPES[static_cast<size_t>(l.type)], l.text, room);
 			}
 		}
 		float x = v.ax, foot = 0.0f, wide = 0.0f, tall = -BETWEEN;
@@ -333,14 +372,18 @@ auto Ui::Impl::follow_labels() -> void {
 			for (HudLabel &l : v.labels) {
 				l.shortened = shorten && !l.goal.empty();
 				const labels::Type &lt = labels::TYPES[static_cast<size_t>(l.type)];
-				const float w = l.shortened ? std::min(l.full_w, GOAL_TAB) : l.step == 1 ? width_of(lt, plate_head(l.text)) : l.step == 2 ? std::min(l.full_w, GOAL_TAB) : l.full_w;
+				const float w = l.shortened ? std::min(l.full_w, GOAL_TAB) : l.plate ? width_of(lt, l.shown) : l.full_w;
 				wide = std::max(wide, w);
 				goal_wide = l.goal.empty() ? goal_wide : std::max(goal_wide, w);
 				tall += l.h + BETWEEN;
 			}
 			const float half = wide / 2;
-			const float lo = behind ? behind->x + behind->w + half + 2.0f : edge ? left + half : std::max(left + half, v.ax + HELD - half);
-			const float hi = behind ? right - half : edge ? right - half : std::min(right - half, v.ax - HELD + half);
+			float lo = behind ? behind->x + behind->w + half + 2.0f : edge ? left + half : std::max(left + half, v.ax + HELD - half);
+			float hi = behind ? right - half : edge ? right - half : std::min(right - half, v.ax - HELD + half);
+			if (!behind && !edge && v.room_r - v.room_l >= wide) { // (between its neighbours' lines)
+				lo = std::max(lo, v.room_l + half);
+				hi = std::min(hi, v.room_r - half);
+			}
 			const float home = std::clamp(v.ax, lo, std::max(lo, hi));
 			const float foot0 = std::min(v.ay + LEAD, bot - tall); // (the stack's top)
 			foot = foot0;
@@ -456,7 +499,9 @@ auto Ui::Impl::follow_labels() -> void {
 				break;
 			}
 		}
-		used_edge = used_edge || edge || loose;
+		if (edge || loose) {
+			failed.push_back(k);
+		}
 		const float half = wide / 2;
 		placed.push_back(Rect{ x - half, foot, wide, tall });
 		lines.push_back(Line{ v.ax, v.ay, foot });
@@ -464,10 +509,8 @@ auto Ui::Impl::follow_labels() -> void {
 		for (HudLabel &l : v.labels) {
 			if (l.shortened) {
 				l.w = std::min(l.full_w, GOAL_TAB);
-			} else if (l.step == 1) {
-				l.w = width_of(labels::TYPES[static_cast<size_t>(l.type)], plate_head(l.text));
-			} else if (l.step == 2) {
-				l.w = std::min(l.full_w, GOAL_TAB);
+			} else if (l.plate) {
+				l.w = width_of(labels::TYPES[static_cast<size_t>(l.type)], l.shown);
 			} else {
 				l.w = l.full_w;
 			}
@@ -480,10 +523,18 @@ auto Ui::Impl::follow_labels() -> void {
 			under += l.h + BETWEEN;
 		}
 	}
-	if (!used_edge || stage >= last_stage) {
+	if (failed.empty() || pass == MOST_PASSES) {
 		break;
 	}
-	++stage;
+	if (stage == 0) {
+		stage = 1; // the goals short first
+	} else { // then the plates of the vessels that failed, and those beside them, are cut
+		for (const size_t k : failed) {
+			for (size_t j = k > 0 ? k - 1 : 0; j <= std::min(k + 1, vessels.size() - 1); ++j) {
+				++vessels[j].cut;
+			}
+		}
+	}
 	}
 	// eased: from where each was held toward its place, and its fade (SM1: nothing on the screen at once)
 	const bool first = hud_labels_at < 0.0;
@@ -504,7 +555,7 @@ auto Ui::Impl::follow_labels() -> void {
 				l.w = l.full_w; // (Stage 1781) a short form under the pointer grows to its words (eased below, as any width)
 			}
 			l.lit = false;
-			if (l.plate && l.step > 0) { // (Stage 1790) a plate's whole line, while the pointer is on the plate or on its vessel
+			if (l.plate && l.shown != l.text) { // (Stage 1790) a plate's whole line, while the pointer is on the plate or on its vessel
 				bool on = l.rect().has(pointer_screen_x, pointer_screen_y);
 				for (const auto &[bid, br] : bodies) {
 					on = on || (bid == l.item && br.has(pointer_screen_x, pointer_screen_y));
@@ -711,10 +762,8 @@ auto Ui::Impl::paint_labels() -> void {
 		}
 		// its sign and its text
 		std::string words = label_text(t, l.text);
-		if (l.plate) { // (Stage 1790) as much of the line as its width holds: whole, its head, the sign alone
-			if (r.w + 0.5f < width_of(t, l.text)) {
-				words = r.w + 0.5f >= width_of(t, plate_head(l.text)) ? label_text(t, plate_head(l.text)) : std::string();
-			}
+		if (l.plate && !l.shown.empty() && r.w + 0.5f < width_of(t, l.text)) { // (Stage 1790) the words cut to the plate's room
+			words = label_text(t, l.shown);
 		}
 		float tx = x + SIGN;
 		switch (t.sign) {

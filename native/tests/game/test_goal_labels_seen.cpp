@@ -79,7 +79,10 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 			for (const lab::a11y::Element &o : tree) { // (a mouth right under the checklist has no tier of its own: owed to part 2's arrows)
 				behind = behind || (o.name.rfind("goals:", 0) == 0 && own != nullptr && own->x + own->w / 2 > o.x - 60.0f && own->x + own->w / 2 < o.x + o.w + 60.0f);
 			}
-			// (Stage 1790) under its own vessel's foot, and on no vessel
+			if (own != nullptr && !behind && !(b.x - 45.0f <= own->x + own->w / 2 && own->x + own->w / 2 <= b.x + b.w + 45.0f)) {
+				out.push_back(id + ": its label " + e.name + " is not over its own vessel's mouth");
+			}
+			// (Stage 1790) and under its own vessel's foot, and on no vessel
 			if (own != nullptr && !behind && b.y < own->y + own->h - 1.0f) {
 				out.push_back(id + ": its label " + e.name + " is not under its own vessel's foot");
 			}
@@ -91,6 +94,9 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 						continue;
 					}
 					for (const lab::a11y::Element &o : tree) {
+						// (Stage 1790) main's "lies over the mouth of another vessel just below" is the opposite of the new place: a label stands
+						// under its own foot, above whatever lies in the row below; it is replaced by the rules of the place (on no vessel, and
+						// under no other vessel's middle, in label_place_faults)
 						if (o.name == "item:" + oid && meets(b, Box{ o.x, o.y, o.w, o.h })) {
 							out.push_back(id + ": its label " + e.name + " lies on the vessel " + oid);
 						}
@@ -153,7 +159,7 @@ std::vector<std::string> label_place_faults(const nlohmann::json &bench, const s
 		}
 		const float off = mid < b.x ? b.x - mid : mid > b.x + b.w ? mid - (b.x + b.w) : 0.0f;
 		const bool behind = cabinet != nullptr && mid > cabinet->x && mid < cabinet->x + cabinet->w; // (its labels at the cabinet's edge)
-		if (off > 45.0f && cabinet == nullptr) { // (with the cabinet open the crowded rows' reach is owed: told to the inbox with its count)
+		if (off > 45.0f && !behind) { // (a vessel behind the cabinet has no plate; its goals' short forms stand at the cabinet's edge)
 			out.push_back(e.name + ": its vessel's middle is " + std::to_string(static_cast<int>(off)) + " px off the label");
 		}
 		for (const auto &[oid, ob] : vessels) {
@@ -166,6 +172,27 @@ std::vector<std::string> label_place_faults(const nlohmann::json &bench, const s
 			} else if (!behind && omid > b.x && omid < b.x + b.w && ofoot < b.y + 1.0f && b.y - ofoot < 160.0f) {
 				out.push_back(e.name + ": stands under the middle of " + oid + " (its foot " + std::to_string(static_cast<int>(b.y - ofoot)) + " px above)");
 			}
+		}
+	}
+	return out;
+}
+
+// (Stage 1790, the Judge's 01-01 place 5) the name plates shown with no word on them, and the words that run past their card
+std::vector<std::string> plate_faults(lab::Ui &ui) {
+	std::vector<std::string> out;
+	const lab::DrawList &d = ui.draw();
+	for (const lab::a11y::Element &e : ui.elements()) {
+		if (e.name.rfind("label:", 0) != 0 || e.name.size() < 7 || e.name.compare(e.name.size() - 6, 6, ":given") != 0 || e.w <= 0.0f) {
+			continue;
+		}
+		bool words = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && c.x >= e.x && c.x < e.x + e.w && c.y > e.y && c.y <= e.y + e.h + 2.0f && d.text[c.first] != '\0') {
+				words = true;
+			}
+		}
+		if (!words) {
+			out.push_back(e.name + ": a name plate with no word on it");
 		}
 	}
 	return out;
@@ -206,6 +233,9 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		for (const std::string &f : label_place_faults(bench, ui->elements())) {
 			FAIL_CHECK(p["id"].get<std::string>() << ": " << f);
 		}
+		for (const std::string &f : plate_faults(*ui)) {
+			FAIL_CHECK(p["id"].get<std::string>() << ": " << f);
+		}
 		goals += static_cast<int>(bench["goals"].size());
 	}
 	CHECK(goals == 136); // (Stage 1783 gave "Where a crystal starts" a second goal)
@@ -227,7 +257,8 @@ TEST_CASE("goal labels: the check fires on a label taken away, and on one set un
 		}
 	}
 	CHECK_MESSAGE(!goal_label_faults(bench, under).empty(), "a label under the checklist is not found");
-	std::vector<lab::a11y::Element> over = tree; // the water label moved onto the acid jug (Stage 1790: a label stands on no vessel)
+	std::vector<lab::a11y::Element> over = tree; // the water label moved over the acid jug's mouth
+	// (Stage 1790: a label stands on no vessel: it is moved onto the jug)
 	float acid = 0.0f, acid_y = 0.0f;
 	for (const lab::a11y::Element &e : tree) {
 		acid = e.name == "item:jug_acid" ? e.x + e.w / 2 : acid;
@@ -239,7 +270,7 @@ TEST_CASE("goal labels: the check fires on a label taken away, and on one set un
 			e.y = acid_y;
 		}
 	}
-	CHECK_MESSAGE(!goal_label_faults(bench, over).empty(), "a label on a neighbour is not found");
+	CHECK_MESSAGE(!goal_label_faults(bench, over).empty(), "a label over a neighbour's mouth is not found");
 	CHECK_MESSAGE(!label_place_faults(bench, over).empty(), "a label on a neighbour is not found by the place rule");
 	CHECK_MESSAGE(label_place_faults(bench, tree).empty(), "four_clear_cups as it opens breaks the place rule");
 	std::vector<lab::a11y::Element> high = tree; // the water label above its own vessel's foot
@@ -311,6 +342,19 @@ TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still
 		}
 		for (const std::string &f : label_place_faults(bench, tree, &cabinet)) { // (Stage 1790) the place rules hold with the cabinet open too
 			CHECK_MESSAGE(false, pzs << " (cabinet open): " << f);
+		}
+		for (const std::string &f : plate_faults(*ui)) {
+			CHECK_MESSAGE(false, pzs << " (cabinet open): " << f);
+		}
+		for (const lab::a11y::Element &e : tree) { // a vessel behind the cabinet has no name plate
+			if (e.name.rfind("label:", 0) == 0 && e.name.size() > 6 && e.name.compare(e.name.size() - 6, 6, ":given") == 0) {
+				for (const lab::a11y::Element &o : tree) {
+					if (o.name == "item:" + e.name.substr(6, e.name.size() - 12) && o.w > 0.0f) {
+						const float mid = o.x + o.w / 2.0f;
+						CHECK_MESSAGE(!(mid > cabinet.x && mid < cabinet.x + cabinet.w), pzs << ": " << e.name << " stands for a vessel behind the cabinet");
+					}
+				}
+			}
 		}
 	}
 	const std::vector<std::string> owed = {}; // (none crowd: a gap named here would stand with its reason and its count)
