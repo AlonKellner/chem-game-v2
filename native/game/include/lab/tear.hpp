@@ -38,6 +38,7 @@ struct TearFrame {
 	// flicker, which the eye reads as broken where the count of what is torn in a frame sees no worse than blocks of a
 	// pixel or two of now (the user's look, 2026-12-19)
 	int64_t jumps = 0, over_jumps = 0;
+	int64_t where[6] = {}, over_where[6] = {}; // (diagnosis) torn by what is there: none, glass over glass, liquid, empty |dx|>=0.8, 0.6-0.8, <0.6
 	double jump_share() const { return changed > 0 ? static_cast<double>(jumps) / static_cast<double>(changed) : 0.0; }
 	double over_jump_share() const { return over_changed > 0 ? static_cast<double>(over_jumps) / static_cast<double>(over_changed) : 0.0; }
 	int64_t torn() const { return ghost + hole + lagging; }

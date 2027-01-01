@@ -243,6 +243,12 @@ int carry_study(int argc, char **argv) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
 				rows.add(mark, i, t);
+				if (t.judged) {
+					std::printf("W %s %d %lld %lld %lld %lld", win.name.c_str(), i, (long long)t.changed, (long long)t.over_changed, (long long)t.torn(), (long long)t.over_torn);
+					for (int k = 0; k < 6; ++k) std::printf(" %lld", (long long)t.where[k]);
+					for (int k = 0; k < 6; ++k) std::printf(" %lld", (long long)t.over_where[k]);
+					std::printf("\n");
+				}
 				if (!shots.empty() && t.judged && static_cast<double>(t.torn()) > win.worst_torn) {
 					win.worst_torn = static_cast<double>(t.torn());
 					win.shot = win.tear->shot(shown);

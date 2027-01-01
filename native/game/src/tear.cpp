@@ -50,6 +50,39 @@ bool rect_holds(const OpticsScene &scene, float id, int nth, int x, int y) {
 	return x + 0.5 >= r[0] && x + 0.5 < r[0] + r[2] && y + 0.5 >= r[1] && y + 0.5 < r[1] + r[3];
 }
 
+// (diagnosis) what the scene has at a place: 0 no glass, 1 glass over glass, 2 liquid, 3/4/5 empty glass by |dx|
+int where_of(const OpticsScene &scene, int x, int y) {
+	int n = 0, one = -1;
+	for (int b = 0; b < bodies_of(scene); ++b) {
+		if (!(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::REFRACT) * 4 + 3] > 0.5f)) {
+			continue;
+		}
+		const float *r = rect_of(scene, b);
+		if (x + 0.5 >= r[0] && x + 0.5 < r[0] + r[2] && y + 0.5 >= r[1] && y + 0.5 < r[1] + r[3]) {
+			++n;
+			one = b;
+		}
+	}
+	if (n == 0) {
+		return 0;
+	}
+	if (n > 1) {
+		return 1;
+	}
+	const float *r = rect_of(scene, one);
+	const size_t lie = static_cast<size_t>(one) * 40;
+	const double cm_px = scene.table[static_cast<size_t>(L::HEADER_VECS + one * L::BODY_VECS + L::FORM) * 4 + 1];
+	const double floor_cm = scene.table[static_cast<size_t>(L::HEADER_VECS + one * L::BODY_VECS + L::REFRACT) * 4 + 2];
+	if (scene.lies.size() >= lie + 16 && scene.lies[lie + 14] > 0.5 && cm_px > 0.0) {
+		const double surface = r[1] + r[3] - (scene.lies[lie + 15] + floor_cm) / cm_px;
+		if (y + 0.5 >= surface) {
+			return 2;
+		}
+	}
+	const double dx = std::abs((x + 0.5 - r[0]) / (0.5 * r[2]) - 1.0);
+	return dx >= 0.8 ? 3 : dx >= 0.6 ? 4 : 5;
+}
+
 // (Stage 583) whether the rectangle of a body that bends the view, and is none of `moved`, holds a place
 bool other_holds(const OpticsScene &scene, const std::vector<std::pair<float, int>> &moved, int x, int y) {
 	for (int b = 0; b < bodies_of(scene); ++b) {
@@ -283,6 +316,11 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		const bool was_in = then && p.ring[static_cast<size_t>(best)].in_moved, is_in = p.ring[0].in_moved;
 		p.kind = !then || (!was_in && !is_in) ? 4 : is_in && was_in ? 3 : is_in ? 2 : 1;
 		++(p.kind == 1 ? out.ghost : p.kind == 2 ? out.hole : p.kind == 3 ? out.lagging : out.off);
+		if (p.kind != 4) {
+			const int w = where_of(scene, x, y);
+			++out.where[w];
+			out.over_where[w] += over ? 1 : 0;
+		}
 		if (over) {
 			++(p.kind == 4 ? out.over_off : out.over_torn);
 		}
