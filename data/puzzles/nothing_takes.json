@@ -1,82 +1,69 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3): what nothing takes. A dish each of table salt, chalk and sand (quartz, Stage 727), 1 g each; water; acid: the salt into the water, the chalk into the acid, the sand handed in. (Stage 1677, the user's note 12) Salt dissolves in the acid too, so the goals now keep each liquid for its own solid: the water cup holds none of the chalk's calcium (at most 0.0005 mol, a pinch's worth) and the acid cup none of the salt's sodium (at most 0.0005 mol, 0.029 g of salt: a pinch of 0.02 g to test passes, a gram does not). The salt's sodium floor is 0.016 mol (it was 0.0168, 98 % of the gram) and the chalk's calcium floor 0.0095 mol (it was 0.0098), so a pinch of 0.02 g tried in the other liquid leaves enough for the right one; the water also holds no solid chalk (at most 0.025 g). The sand's hand-in floor is 0.95 g (it was 0.99) so the 0.02 g pinch tried in each liquid still leaves enough to hand in.",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801 from the user's note of 2026-12-31): what nothing takes. 2.2 g of sand mixed into 4 g of table salt, 2.2 g of sand mixed into 2 g of chalk, water, acid, a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.1 g of salt, chalk and acid: one cup's sand is not enough, so each partner must be dissolved away from a sand that stays, and both sands brought onto one paper. The chloride left there counts salt, calcium chloride and acid at once: acid alone never gets under it, so the water is needed (the user, 2026-12-27), and one rinse with water does.",
+	"grid": [
+		56,
+		30
+	],
 	"room": {
 		"celsius": 20
 	},
 	"items": [
 		{
-			"id": "salt",
+			"id": "salty",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 50,
+			"volume_ml": 250,
 			"wall": "glass",
-			"wall_g": 40,
+			"wall_g": 80,
 			"at": [
-				20,
-				23
+				14,
+				22
 			],
-			"label": "table salt",
-			"contents": {
-				"sodium_chloride": {
-					"g": 1,
-					"particles": 1000000
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "table salt"
-				}
-			]
-		},
-		{
-			"id": "chalk",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 50,
-			"wall": "glass",
-			"wall_g": 40,
-			"at": [
-				23,
-				23
-			],
-			"label": "chalk",
-			"contents": {
-				"calcium_carbonate": {
-					"g": 1,
-					"particles": 1000000
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "chalk"
-				}
-			]
-		},
-		{
-			"id": "sand",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 50,
-			"wall": "glass",
-			"wall_g": 40,
-			"at": [
-				26,
-				23
-			],
-			"label": "sand",
+			"label": "sand + salt",
 			"contents": {
 				"quartz": {
-					"g": 1.1,
-					"particles": 1100000
+					"g": 2.2,
+					"particles": 2200000
+				},
+				"sodium_chloride": {
+					"g": 4,
+					"particles": 4000000
 				}
 			},
 			"labels": [
 				{
 					"type": "given",
-					"text": "sand"
+					"text": "sand + salt"
+				}
+			]
+		},
+		{
+			"id": "chalky",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "sand + chalk",
+			"contents": {
+				"quartz": {
+					"g": 2.2,
+					"particles": 2200000
+				},
+				"calcium_carbonate": {
+					"g": 2,
+					"particles": 2000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "sand + chalk"
 				}
 			]
 		},
@@ -88,13 +75,13 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				29,
+				22,
 				22
 			],
 			"label": "water",
 			"contents": {
 				"water": {
-					"g": 20
+					"g": 150
 				}
 			},
 			"labels": [
@@ -112,16 +99,16 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				33,
+				26,
 				22
 			],
 			"label": "acid",
 			"contents": {
 				"water": {
-					"g": 20
+					"g": 100
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.021
+					"mol": 0.1
 				}
 			},
 			"labels": [
@@ -130,89 +117,53 @@
 					"text": "acid"
 				}
 			]
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				30,
+				15
+			],
+			"label": "funnel with paper",
+			"labels": [
+				{
+					"type": "given",
+					"text": "funnel with paper"
+				}
+			]
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				30,
+				22
+			],
+			"label": "flask",
+			"labels": [
+				{
+					"type": "given",
+					"text": "flask"
+				}
+			]
 		}
 	],
 	"goals": [
 		{
-			"id": "salt_in",
-			"name": "the salt dissolved in the water, no chalk in it",
-			"label": "0.95 g salt dissolved, no chalk",
-			"slot": 1,
-			"item": "water",
-			"terms": [
-				{
-					"quantity": {
-						"what": "sodium_chloride",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.02
-				},
-				{
-					"quantity": {
-						"what": "sodium_ion",
-						"measure": "mol"
-					},
-					"compare": "at_least",
-					"value": 0.016
-				},
-				{
-					"quantity": {
-						"what": "calcium_ion",
-						"measure": "mol"
-					},
-					"compare": "at_most",
-					"value": 0.0005
-				},
-				{
-					"quantity": {
-						"what": "calcium_carbonate",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.025
-				}
-			]
-		},
-		{
-			"id": "chalk_in",
-			"name": "the chalk dissolved in the acid, no salt in it",
-			"label": "0.96 g chalk dissolved, no salt",
-			"slot": 2,
-			"item": "acid",
-			"terms": [
-				{
-					"quantity": {
-						"what": "calcium_carbonate",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.02
-				},
-				{
-					"quantity": {
-						"what": "calcium_ion",
-						"measure": "mol"
-					},
-					"compare": "at_least",
-					"value": 0.0095
-				},
-				{
-					"quantity": {
-						"what": "sodium_ion",
-						"measure": "mol"
-					},
-					"compare": "at_most",
-					"value": 0.0005
-				}
-			]
-		},
-		{
 			"id": "sand_out",
-			"name": "all the sand handed in, and nothing else",
-			"label": "0.95 g sand, no salt, no chalk",
-			"slot": 3,
-			"shown": "box",
+			"name": "the sand of both cups on the paper, with under 0.1 g of salt, chalk and acid in it",
+			"label": "3.4 g sand, under 0.1 g salt+chalk+acid",
+			"slot": 1,
+			"item": "funnel",
 			"terms": [
 				{
 					"quantity": {
@@ -220,7 +171,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 0.95
+					"value": 3.4
 				},
 				{
 					"quantity": {
@@ -228,7 +179,7 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.02
+					"value": 0.015
 				},
 				{
 					"quantity": {
@@ -236,7 +187,15 @@
 						"measure": "g"
 					},
 					"compare": "at_most",
-					"value": 0.02
+					"value": 0.015
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.04
 				}
 			]
 		}
