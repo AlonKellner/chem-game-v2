@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1810; a set-down weighs its glass once, and only what is set down knocks)
+
+- `docs/TDD_1810_SET_DOWN_ONCE.md`. Two faults in the sound of glass set down. A vessel's glass was weighed twice, so an empty one
+  rang twice as hard as it should; and a vessel standing still was knocked as if it too had been set down when another was set
+  into it. A small beaker set into a large one is about a third quieter (37.0 to 23.5 sone). It is still loud: the hand's speed and
+  the time glass touches glass wait for the user's ear.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

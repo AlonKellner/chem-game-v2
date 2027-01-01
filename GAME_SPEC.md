@@ -11056,7 +11056,8 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   lowest bending modes in the build-time table beside its wall's; its sound the lowest four of them all, so a test
   tube, a burette or a pipette clinks at its beam's pitch, a beaker rings as before.
 - **A set-down's blow** (Stage 812, `docs/TDD_812_SET_DOWN_MOMENTUM.md`): its momentum, the vessel's wall and contents'
-  mass over the palette's empty 250 mL beaker's, set down as fast.
+  mass over the palette's empty 250 mL beaker's, set down as fast. (Stage 1810, `docs/TDD_1810_SET_DOWN_ONCE.md`) The glass
+  weighs once; a vessel another is set into rings by that one's blow, and does not knock: it did not stop.
 - **A set-down drums the floor** (Stage 832, `docs/TDD_832_FLOOR_DRUMS.md`): a blow rings each mode by its swing where
   it lands over its modal mass; set down level, a vessel's foot rings its axisymmetric modes (a beaker's floor drums, a
   burette rings along its length), leaning a little the rest. Six modes a vessel.

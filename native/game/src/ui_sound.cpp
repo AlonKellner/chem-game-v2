@@ -232,7 +232,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		}
 		return 0.0;
 	}();
-	const auto strike = [&](int i, double pa_s, double contact_s, double at) {
+	const auto strike = [&](int i, double pa_s, double contact_s, double at, bool stops = false) {
 		if (i < 0 || view.items[static_cast<size_t>(i)].kind != "vessel" || view.items[static_cast<size_t>(i)].glassware.empty()) {
 			return;
 		}
@@ -242,7 +242,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
-		if (at < 0.0) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down from set_down_cm
+		if (stops) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down from set_down_cm (Stage 1810: one struck where it stands does not stop)
 			k.knock_pa = sound::knock_pa(v.nominal_ml * 1e-6, std::sqrt(2.0 * chem::STANDARD_GRAVITY * d.set_down_cm * 1e-2), contact_s, &k.knock_s);
 		}
 		// (Stage 832) each mode by its swing where it is struck over its modal mass (as the reference's); at its brim (a
@@ -264,7 +264,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		double g = std::max(v.wall_g, 0.0);
 		for (const SubstanceView &s : v.contents) {
-			g += std::max(s.g, 0.0);
+			g += s.wall ? 0.0 : std::max(s.g, 0.0); // (Stage 1810: its glass is among its contents' rows too: once)
 		}
 		return d.strike_pa_s * (g > 0.0 ? g / d.set_down_g : 1.0);
 	};
@@ -324,8 +324,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			on_metal = on_metal || (u.under >= 0 && static_cast<size_t>(u.under) < count && view.items[static_cast<size_t>(u.under)].id == v.id);
 		}
 		const double contact = in >= 0 ? d.contact_glass_s : on_metal ? d.contact_metal_s : d.contact_wood_s;
-		strike(i, blow(i), contact, -1.0);
-		strike(in, blow(i), contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in)
+		strike(i, blow(i), contact, -1.0, true);
+		strike(in, blow(i), contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)
 	}
 	sound_landings = std::move(landing_now);
 	const auto shut_before = sound_shut; // (Stage 959: as it was the frame before)
