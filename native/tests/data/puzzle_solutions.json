@@ -166,39 +166,55 @@
 		],
 		"nothing_takes": [
 			{
-				"do": "pour",
-				"from": "water",
-				"to": "salty",
-				"ml": 50
+				"do": "tip",
+				"from": "salty",
+				"to": "water",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "salty",
+				"to": "water",
+				"species": "sodium_chloride",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "chalky",
+				"to": "acid",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "chalky",
+				"to": "acid",
+				"species": "calcium_carbonate",
+				"all": true
 			},
 			{
 				"do": "stir",
-				"vessel": "salty",
+				"vessel": "water",
 				"on": true
 			},
 			{
-				"do": "pour",
-				"from": "acid",
-				"to": "chalky",
-				"ml": 50
-			},
-			{
 				"do": "stir",
-				"vessel": "chalky",
+				"vessel": "acid",
 				"on": true
 			},
 			{
 				"do": "wait",
-				"seconds": 180
+				"seconds": 240
 			},
 			{
 				"do": "stir",
-				"vessel": "salty",
+				"vessel": "water",
 				"on": false
 			},
 			{
 				"do": "stir",
-				"vessel": "chalky",
+				"vessel": "acid",
 				"on": false
 			},
 			{
@@ -208,47 +224,71 @@
 			},
 			{
 				"do": "pour",
-				"from": "salty",
+				"from": "acid",
 				"to": "funnel",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "salty",
-				"to": "funnel",
-				"species": "quartz",
-				"all": true
+				"ml": 35
 			},
 			{
 				"do": "wait",
-				"seconds": 120
+				"seconds": 60
 			},
 			{
 				"do": "pour",
-				"from": "chalky",
+				"from": "acid",
 				"to": "funnel",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "chalky",
-				"to": "funnel",
-				"species": "quartz",
 				"all": true
 			},
 			{
 				"do": "wait",
-				"seconds": 120
+				"seconds": 60
+			},
+			{
+				"do": "tip",
+				"from": "acid",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
 			},
 			{
 				"do": "pour",
 				"from": "water",
 				"to": "funnel",
-				"ml": 20
+				"ml": 50
 			},
 			{
 				"do": "wait",
-				"seconds": 120
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 50
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "tip",
+				"from": "water",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 180
 			}
 		],
 		"wait_pour": [

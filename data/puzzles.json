@@ -274,9 +274,9 @@
 			"hints": [
 				"Pour a little water into each cup and stir. What goes, and what stays? Then ask the same of the acid.",
 				"Each cup is two solids: find the liquid that takes the sand's partner. One cup does not hold enough sand for the goal, so you need the sand of both.",
-				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask, pour both cups onto the one paper, tip over any sand left behind, and then rinse the sand with clean water: wet sand keeps some of the last liquid, with the acid and the salt in it. An acid rinse only leaves more acid."
+				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask and pour both cups onto the one paper, with any sand left behind. Wet sand keeps some of the last liquid and what is in it, so use plenty of water for the salt; if the goal still says too much, rinse the sand with clean water."
 			],
-			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper, and clean water after them. Wet sand keeps some of the liquid it lay in, with the salt and the acid that are in it; only water can take their place. That is why acid alone is not enough, though it would take the salt too. The sand of both cups lies there together. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper. The sand of both cups lies there together. Wet sand keeps a little of the liquid it lay in: salt water, or what the chalk left of the acid, is thin enough to pass. Acid alone is not, though it would take the salt too: then the sand keeps the acid and all that salt at once, until clean water rinses it. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wrong_kept",
@@ -576,7 +576,7 @@
 			"bench": "puzzles/same_room.json",
 			"tutorial": null,
 			"hints": [
-				"Put each lump into the density jar, one at a time, and read its scale: what goes in, and how far the water rises.",
+				"Put each lump into the density jar, one at a time, and read its scale: what goes in, and how far the water rises. To take a lump out again, carry the jar over the lump's own empty beaker and press \"tip in the solid\": the water stays.",
 				"Each lump raises the water the same 5 mL: they take the same room. So what still tells them apart?",
 				"Same room, different weight: the scale reads about 13.5 g, 39.4 g and 56.7 g. The lightest is aluminium, the heaviest lead."
 			],
@@ -592,7 +592,7 @@
 			"bench": "puzzles/same_weight.json",
 			"tutorial": null,
 			"hints": [
-				"Put each lump into the density jar and read its scale. Can the weight sort them this time?",
+				"Put each lump into the density jar and read its scale. Can the weight sort them this time? To take a lump out again, carry the jar over the lump's own empty beaker and press \"tip in the solid\": the water stays.",
 				"The scale says 15 g each time, so weight cannot sort them. Watch the water instead: how far does each lump push it up?",
 				"The water rises about 5.6, 1.9 and 1.3 mL. The same weight in the most room is aluminium, in the least room lead."
 			],
@@ -608,7 +608,7 @@
 			"bench": "puzzles/heavier_for_size.json",
 			"tutorial": null,
 			"hints": [
-				"Sort the lumps by weight, as in the first set, and see whether the trays accept it.",
+				"Sort the lumps by weight, as in the first set, and see whether the trays accept it. To take a lump out again, carry the jar over the lump's own empty beaker and press \"tip in the solid\": the water stays.",
 				"The first set sorted by weight because the room was the same, the second by room because the weight was. Here both differ. The trays' labels give the grams in each mL.",
 				"Put each lump into the density jar: the scale reads its weight and, beside it, how far the water rose. Weight divided by the rise, and into the tray with that figure."
 			],

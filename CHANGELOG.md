@@ -282,6 +282,12 @@
 - `docs/TDD_1823_WRITTEN_FORM.md`. "Red out of black" has one acid of 1 M, "Three, and nothing lost" no
   burner. Gear is offered in the two ammonia puzzles, a pipette in 38 and 41. "Halves of a salt" no longer names what forms.
 
+## 0.1824.0 (2027-01-01, Stage 1824; the user's notes of 2027-01-01 from play)
+
+- `docs/TDD_1824_PLAY_NOTES.md`. "What nothing takes" is won by pouring the chalk mix into the acid, the salt mix into the water and both
+  through the funnel, in either order, unrinsed; acid alone still loses. A funnel with sand on its paper goes back onto a flask. The first
+  hint of the three density-jar puzzles says how a lump comes out of the jar.
+
 ## 0.1822.1 (2027-01-01, Stage 1821; the ends of the puzzles' written solutions are rows of the names' cases)
 
 - `docs/TDD_1821_NAMES_ENDS.md`. 125 rows more of a composition and the title common sense gives it (31 of them held aside):

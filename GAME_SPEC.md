@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1822.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1824.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8464,7 +8464,8 @@ nothing.
 **What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
 its solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
-table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). (Stage 1511, Playtest's finding: one press of a solid's
+table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). (Stage 1824, the user, 2027-01-01) A drained paper funnel
+with solid on it, off its flask, offers "on its mouth" too over a vessel whose mouth is free, beside the scrape of its solid. (Stage 1511, Playtest's finding: one press of a solid's
 name sorted a mixed powder and solved nine puzzles) **A hand cannot pick one solid out of a mixed heap**: from a vessel
 holding more than one solid (walls aside) the one tip chip is "the solid", all of its solids together in proportion, on
 every bench and by every player's route (the pour panel, the keys, the element tree, the text player); from one holding a
