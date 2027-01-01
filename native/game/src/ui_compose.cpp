@@ -2077,7 +2077,7 @@ auto Ui::Impl::hand_follow() -> void {
 	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (stand_kind(v.kind) == nullptr) {
+		if (stand_kind(v.kind) == nullptr && v.kind != "burner") { // (Stage 1803: a burner too, as what stood over it is put down elsewhere)
 			continue;
 		}
 		if (i == drag || (v.place != "bench" && v.place != "under") || (carrying_group() && chosen(i))) {

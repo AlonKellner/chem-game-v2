@@ -7,6 +7,7 @@
 // These cases are written BEFORE the mend, and each says what the lab does today, so a reader can see what changed.
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/smooth_screen.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
@@ -682,8 +683,12 @@ TEST_CASE("in hand: a vessel lifted off a gas burner leaves the burner standing 
 	REQUIRE_MESSAGE(lab->command(R"({"do": "move", "items": ["beaker"], "by": [4, 0]})", why), why);
 	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "beaker"})", why), why);
 	const lab::ItemView *after = thing(lab->view(), "burner");
-	const bool still_there = after->col == col && after->row == row;
-	CHECK_MESSAGE(still_there, "the burner left its square while the beaker was carried away and poured out");
+	// (the beaker is somewhere else now, so the burner is under nothing: on the bench where it was SEEN, under where the
+	// beaker stood at [16, 22], not back at the square it had before it was put there, and not in the cabinet)
+	const bool on_the_bench = after->place == "bench" && after->under < 0 && after->valve > 0.0;
+	CHECK_MESSAGE(on_the_bench, "the burner is not on the bench and burning once the beaker is carried off: \"" << after->place << "\"");
+	const bool where_seen = after->col >= 16 && after->col < 20;
+	CHECK_MESSAGE(where_seen, "the burner went to column " << after->col << " as the beaker left it: it was seen under the beaker, from column 16");
 	CHECK_MESSAGE(thing(lab->view(), "funnel")->liquid_ml > 99.0, "the pour from the hand did not reach the funnel");
 }
 
@@ -748,7 +753,9 @@ struct HandWalk {
 		REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed)
 		screen = std::make_unique<lab::SmoothScreen>(*ui, [this] { return open(); });
 		walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
-		frames(3, false);
+		walk->keep_scenes(true);
+		walk->frame(1.0 / 60.0); // (before any pointer: a place the walk can play again from, whatever the first pointer does)
+		frames(2, false);
 	}
 	lab::ItemView item(const std::string &id) const {
 		const lab::ItemView *v = thing(ui->lab().view(), id);
@@ -761,11 +768,43 @@ struct HandWalk {
 		ui->flame_floor(burner, gap, over);
 		return gap * 1e3;
 	}
+	// the bodies at the tile that are in one of its two scenes as they are in none of the other's: shape, rectangle
+	static std::string changed_by(const lab::SmoothFound &f) {
+		namespace L = lab::optics_layout;
+		const auto bodies = [&](const std::shared_ptr<const lab::OpticsScene> &scene) {
+			std::vector<std::array<float, 8>> out;
+			const size_t at = static_cast<size_t>(L::HEADER_VECS) * 4, each = static_cast<size_t>(L::BODY_VECS) * 4;
+			for (size_t b = 0; scene && b < static_cast<size_t>(L::MAX_BODIES) && at + (b + 1) * each <= scene->table.size(); ++b) {
+				std::array<float, 8> r{};
+				std::copy_n(&scene->table[at + b * each], 8, r.begin());
+				const auto fx = static_cast<float>(f.move.x), fy = static_cast<float>(f.move.y);
+				if (r[2] > 0.0f && r[0] < fx + 48.0f && r[0] + r[2] > fx - 16.0f && r[1] < fy + 48.0f && r[1] + r[3] > fy - 16.0f) {
+					out.push_back(r);
+				}
+			}
+			return out;
+		};
+		const auto was = bodies(f.before), now = bodies(f.after);
+		std::string text;
+		const auto only = [&](const char *when, const auto &in, const auto &not_in) {
+			for (const auto &r : in) {
+				if (std::find(not_in.begin(), not_in.end(), r) == not_in.end()) {
+					text += std::string("\n    ") + when;
+					for (const float v : r) {
+						text += " " + std::to_string(v);
+					}
+				}
+			}
+		};
+		only("before", was, now);
+		only("after", now, was);
+		return text;
+	}
 	void held_smooth() {
 		walk->finish();
 		for (const lab::SmoothFound &f : walk->report().found) {
 			MESSAGE("changed at once at " << f.screen_s << " s of the walk, a frame of " << f.frame_s * 1e9 << " ns: the tile at " << f.move.x << "," << f.move.y << ", " << f.move.samples << " samples, "
-					<< f.move.eye << " on the eye, " << f.move.tiles << " tiles; " << f.alike << " alike; excluded: " << f.excluded);
+					<< f.move.eye << " on the eye, " << f.move.tiles << " tiles; " << f.alike << " alike; excluded: " << f.excluded << changed_by(f));
 		}
 		CHECK(walk->report().shown > 0);
 		CHECK(screen->failure() == "");
@@ -812,7 +851,7 @@ TEST_CASE("in hand: a beaker lifted off a lit Bunsen and set down on the bench: 
 	h.held_smooth();
 	CHECK_FALSE(h.item("beaker").in_hand);
 	CHECK(h.item("burner").under < 0);
-	CHECK(h.item("burner").lit);
+	CHECK(h.item("burner").flame_shows());
 	CHECK(h.item("burner").place == "bench");
 	CHECK(h.item("burner").col < 24); // (under where the beaker stood, not the square it was taken from long before)
 }
@@ -894,7 +933,7 @@ TEST_CASE("in hand: a game opened from a save with a vessel in the hand, out of 
 		}
 		REQUIRE_MESSAGE(lab->advance(120, why), why);
 		command(*lab, json{ { "do", "lift" }, { "item", row.item } }.dump());
-		HandWalk h(json{ { "format", "chem-resume/1" }, { "save", lab->save() } }.dump(), {}, 0);
+		HandWalk h(lab->save(), {}, 0);
 		h.begin();
 		h.frames(45, false);
 		h.held_smooth();
