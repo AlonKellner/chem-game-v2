@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				6,
+				12,
 				22
 			],
 			"label": "strong hydrochloric acid",
@@ -38,7 +38,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				13,
+				16,
 				23
 			],
 			"label": "saltpetre",
@@ -57,7 +57,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				19,
+				20,
 				23
 			],
 			"label": "water",
@@ -75,7 +75,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				25,
+				24,
 				23
 			],
 			"label": "strong caustic soda",

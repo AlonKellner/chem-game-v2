@@ -1979,7 +1979,9 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 	if (alongside.on && alongside.drag >= 0) { // (the same, while the command runs beside the frames: the pour panel's source)
 		cheap(alongside.drag, 1.0f);
 	}
-	if (pouring && pour_over >= 0) {
+	// (Stage 1844) poured into a tap's sink, the tap's head is not what takes it: no ring on it
+	const int sink = pouring && pour_over >= 0 && view.items[static_cast<size_t>(pour_over)].kind == "water_tap" ? pour_over : -1;
+	if (pouring && pour_over >= 0 && sink < 0) {
 		cheap(pour_over, 1.0f);
 	}
 	if (panel || (alongside.on && alongside.panel)) { // (the pour panel's target, while the command runs beside the frames too)
@@ -1990,7 +1992,9 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 			cheap(static_cast<int>(i), 1.0f);
 		}
 	}
-	cheap(outlined_item(), HOVER_LEVEL);
+	if (const int over = outlined_item(); over != sink || sink < 0) {
+		cheap(over, HOVER_LEVEL);
+	}
 }
 
 // (Stage 1749, review: SM1) the outlines ease with the frame's own seconds, every frame, a frame that keeps the batch's too

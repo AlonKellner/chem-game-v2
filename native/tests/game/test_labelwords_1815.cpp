@@ -91,19 +91,19 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 	// CEILING (the Judge, request 2211): a puzzle cut and not on it fails; one on it no longer cut is only printed, to be taken off.
 	// (The opening view, the one a player starts from, has two plates cut since Stage 1826 (ten before it): cut_at_open below.)
 	const std::set<std::string> crowded = {
-		"acid_or_water", "acid_water_base", "ammonia_keeps_copper", "base_leaves", "bead_hangs", "blue_from_red",
-		"blue_into_brown", "blue_no_acid", "blue_no_base", "blue_out", "blue_yellow_blue", "both_alone",
+		"acid_or_water", "ammonia_keeps_copper", "base_leaves", "bead_hangs", "blue_from_red",
+		"blue_into_brown", "blue_no_acid", "blue_no_base", "blue_out", "both_alone",
 		"chalk_off_rust", "clean_chalk", "copper_from_blue", "copper_from_dust", "copper_round", "count_the_acid",
 		"everything_back", "four_clear_cups", "full_or_not", "green",
 		"heavier_for_size", "heavier_water", "hold_salt", "hot_without_fire", "make_solids", "not_that_one",
 		"nothing_takes", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved",
-		"pour_apart", "pure_water", "red_out_of_black", "rust_clean", "salt_fire",
+		"pour_apart", "pure_water", "rust_clean", "salt_fire",
 		"saltpetre_from_two", "same_room", "same_weight", "small_jug", "spend_the_acid", "ten_thousand_times",
 		"ten_times", "three_metals", "too_much", "two_dyes", "two_in_one", "two_small_cups",
 		"wait_pour", "water_three_ways", "weak_base", "white_vanishes", "who_goes_first" };
 	// the plates cut at the opening view itself, named: the layout (ui_labels) has no tier left for them; each a place for a stage of the
 	// screen's, and the test fails when one leaves or another joins
-	const std::set<std::string> cut_at_open = { "two_dyes: second dye: red in acid, yellow in base", "water_three_ways: ice, 0 °C" };
+	const std::set<std::string> cut_at_open = { "water_three_ways: ice, 0 °C" };
 	std::set<std::string> cut_at_open_now;
 	std::set<std::string> cut_at_whole;
 	size_t plates = 0;
