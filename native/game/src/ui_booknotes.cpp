@@ -1147,6 +1147,8 @@ auto Ui::Impl::paint_focus_card() -> void {
 	}
 	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size())) {
 		paint_hand_words(hud_hover);
+	} else {
+		hand_keep_of = -1;
 	}
 	focus_cards_to = list.commands.size();
 }
@@ -1206,6 +1208,9 @@ void Ui::Impl::paint_hand_words(int i) {
 		if (r.x < 4.0f || r.y < 4.0f || r.x + r.w > 1916.0f || r.y + r.h > 1076.0f) {
 			return false;
 		}
+		if (rects_meet(Rect{ r.x + 1.0f, r.y + 1.0f, r.w - 2.0f, r.h - 2.0f }, e)) { // (the thing itself: touched at its edge, not lain on)
+			return false;
+		}
 		for (const Rect &o : avoid) {
 			if (rects_meet(Rect{ r.x - 4.0f, r.y - 4.0f, r.w + 8.0f, r.h + 8.0f }, o)) {
 				return false;
@@ -1218,7 +1223,13 @@ void Ui::Impl::paint_hand_words(int i) {
 	const float tx = e.x + e.w * 0.5f, ty = e.y + e.h * 0.5f;
 	Rect r{ std::clamp(tx - w * 0.5f, 4.0f, 1916.0f - w), std::clamp(e.y + e.h + 10.0f, 4.0f, 1076.0f - h), w, h };
 	float best = 1e30f;
-	for (float dy = -520.0f; dy <= 520.0f; dy += 12.0f) {
+	// (the place stands while it is for one thing and still clear: a bar easing in must not move it under the hand going to "settings")
+	const bool kept = hand_keep_of == i && hand_keep.w == w && hand_keep.h == h && clear(hand_keep);
+	if (kept) {
+		r = hand_keep;
+		best = -1.0f;
+	}
+	for (float dy = -520.0f; dy <= 520.0f && !kept; dy += 12.0f) {
 		for (float dx = -700.0f; dx <= 700.0f; dx += 12.0f) {
 			const Rect t{ tx + dx - w * 0.5f, ty + dy - h * 0.5f, w, h };
 			if (!clear(t)) {
@@ -1236,6 +1247,8 @@ void Ui::Impl::paint_hand_words(int i) {
 			}
 		}
 	}
+	hand_keep = r;
+	hand_keep_of = i;
 	card(r, rgba(255, 255, 255, 245), 8.0f, 2);
 	rounded_outline(r, rgba(200, 212, 224), 8.0f, 1.0f);
 	const uint32_t ink = rgba(34, 48, 60), blue = rgba(42, 127, 192), deep = rgba(23, 70, 107);
@@ -1255,7 +1268,7 @@ void Ui::Impl::paint_hand_words(int i) {
 	const float sw = CH * 8.0f + 20.0f;
 	const Rect sr{ r.x + r.w * 0.5f - sw * 0.5f, my + MOUSE_H + 8.0f, sw, SETTINGS_H };
 	card(sr, blue, 5.0f);
-	text(sr.x + 10.0f, sr.y + 16.0f, "settings", rgba(255, 255, 255), 14);
+	text(sr.x + (sw - 8.0f * 0.58f * 14.0f) * 0.5f, sr.y + 16.0f, "settings", rgba(255, 255, 255), 14);
 	hud_cards.emplace_back(i, r); // (the pointer may go onto the plate: its card stays)
 	hand_settings = sr;
 	hand_plate = r;

@@ -82,7 +82,6 @@ TEST_CASE("mouse outline: at a person's pace, resting 0.5 s on the gas burner sh
 	REQUIRE(h.ui->locate("hand:settings", sx, sy));
 	for (const lab::a11y::Element &e : h.ui->elements()) {
 		if (e.name == "hand:plate" || e.name.starts_with("item:")) {
-			MESSAGE(e.name << " [" << e.x << "," << e.y << "," << e.w << "," << e.h << "]");
 		}
 	}
 	// it keeps clear of every label the screen draws, and of the bench's other things
@@ -111,27 +110,51 @@ TEST_CASE("mouse outline: at a person's pace, resting 0.5 s on the gas burner sh
 	}
 }
 
-TEST_CASE("mouse outline: a right click on a beaker stirs and opens nothing, again stops it (Stage 1808)") {
+TEST_CASE("mouse outline: a right click stirs a beaker and opens nothing, again stops it; the gas burner's flame likewise (Stage 1808)") {
 	Hand h("balloon_full");
+	// (the lab's own state, not an element's words)
+	const auto item = [&](const std::string &id) {
+		const lab::LabView v = h.ui->lab().view();
+		for (const lab::ItemView &i : v.items) {
+			if (i.id == id) {
+				return i;
+			}
+		}
+		FAIL("no item " << id);
+		return lab::ItemView{};
+	};
+	// a hand's press: held some 5 frames, then let go and settled
+	const auto right_click = [&]() {
+		for (int k = 0; k < 5; ++k) {
+			h.frame(true, lab::Ui::ModRight);
+		}
+		h.frame(false, lab::Ui::ModRight);
+		for (int k = 0; k < 20; ++k) {
+			h.frame();
+		}
+	};
+	float dx = 0.0f, dy = 0.0f;
+	const auto nothing_opened = [&]() {
+		CHECK_FALSE(h.ui->locate("panel:details", dx, dy));
+		CHECK_FALSE(h.ui->locate("panel:pour", dx, dy));
+	};
 	float vx = 0.0f, vy = 0.0f;
 	REQUIRE(h.ui->locate("item:acid", vx, vy));
 	h.reach(vx, vy, 0.7, 0.2);
-	float dx = 0.0f, dy = 0.0f;
-	const auto stirred = [&]() {
-		for (const lab::a11y::Element &e : h.ui->elements()) {
-			if (e.name == "item:acid") {
-				return e.value.find("stirred") != std::string::npos;
-			}
-		}
-		return false;
-	};
-	const bool before = stirred();
-	h.frame(true, lab::Ui::ModRight);
-	h.frame(false, lab::Ui::ModRight);
-	for (int k = 0; k < 20; ++k) {
-		h.frame();
-	}
-	CHECK_FALSE(h.ui->locate("panel:details", dx, dy));
-	CHECK_FALSE(h.ui->locate("panel:pour", dx, dy));
-	MESSAGE("stirred before " << before << " after " << stirred());
+	CHECK_FALSE(item("acid").stirred);
+	right_click();
+	CHECK(item("acid").stirred);
+	nothing_opened();
+	right_click();
+	CHECK_FALSE(item("acid").stirred);
+	nothing_opened();
+	REQUIRE(h.ui->locate("item:burner", vx, vy));
+	h.reach(vx, vy, 0.7, 0.2);
+	CHECK(item("burner").valve == doctest::Approx(0.0));
+	right_click();
+	CHECK(item("burner").valve > 0.0);
+	nothing_opened();
+	right_click();
+	CHECK(item("burner").valve == doctest::Approx(0.0));
+	nothing_opened();
 }
