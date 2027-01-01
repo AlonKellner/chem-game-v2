@@ -811,7 +811,7 @@ void readout_mark(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	std::string on;
 	for (const ItemView &x : ui.view.items) {
-		if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
+		if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && (v.w > 1 || v.h > 1 ? x.col >= v.col && x.row >= v.row && x.col + x.w <= v.col + v.w && x.row + x.h <= v.row + v.h : stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) /* (Stage 1799) a rectangle holds it whole */) {
 			on = x.id;
 		}
 	}

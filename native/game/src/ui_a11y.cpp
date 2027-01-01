@@ -730,7 +730,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.label = "mark " + v.label;
 				e.value = "nothing stands on it";
 				for (const ItemView &x : view.items) {
-					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && (v.w > 1 || v.h > 1 ? x.col >= v.col && x.row >= v.row && x.col + x.w <= v.col + v.w && x.row + x.h <= v.row + v.h : stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) /* (Stage 1799) a rectangle holds it whole */) {
 						e.value = "on it: " + a11y::words_of(x.id);
 					}
 				}
