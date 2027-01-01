@@ -1,17 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-01, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
-
-- Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar stands beside its own vessel, past its action icons, with no card, no leader
-  line and no figures on its left: each column 24 px wider, the mL column holds the volume (and the brim's figure) as tags, each layer's
-  contents title stands right of its slot (slots evenly spaced) with its own volume and temperature tag above it; no tick runs through a tag; the
-  columns are backed light inside. Where the screen has no room right of the bar and its titles, all of it opens left of the vessel (its titles
-  on its left; the columns are not yet swapped). A neighbour's standing tags and plate that the bar or its titles meet ease away (twice the
-  usual pace for tags) and back. A standing title's step up and its tags giving way are eased, a vessel in the hand eases its tags out, the
-  trend chevron's room is always kept; "-0 °C" reads "0 °C", no "+N" beside a title over 99.9 %. While a vessel is carried no hover bar is
-  painted and the bar alone holds no hover while chips stand. Left as they were: a pour bar's look (the mark numbers, target words), +N on
-  a layer's title (01-03 with the pour bars).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -288,6 +276,18 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1806.1 (2027-01-01, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
+
+- Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar stands beside its own vessel, past its action icons, with no card, no leader
+  line and no figures on its left: each column 24 px wider, the mL column holds the volume (and the brim's figure) as tags, each layer's
+  contents title stands right of its slot (slots evenly spaced) with its own volume and temperature tag above it; no tick runs through a tag; the
+  columns are backed light inside. Where the screen has no room right of the bar and its titles, all of it opens left of the vessel (its titles
+  on its left; the columns are not yet swapped). A neighbour's standing tags and plate that the bar or its titles meet ease away (twice the
+  usual pace for tags) and back. A standing title's step up and its tags giving way are eased, a vessel in the hand eases its tags out, the
+  trend chevron's room is always kept; "-0 °C" reads "0 °C", no "+N" beside a title over 99.9 %. While a vessel is carried no hover bar is
+  painted and the bar alone holds no hover while chips stand. Left as they were: a pour bar's look (the mark numbers, target words), +N on
+  a layer's title (01-03 with the pour bars).
 
 ## 0.1806.0 (2027-01-01, Stage 1806; "Where a crystal starts" needs its seed)
 
