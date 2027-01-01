@@ -25,3 +25,5 @@ everyday name and its percentage, largest first. A vessel in the hand keeps its 
 
 Stills of the built screen and the pace-hold/fail-first runs are the Judge's remaining asks; the second-card rows' edge cases (trace, hidden) are
 checked by reading only.
+
+passes on base: threaded: the pour panel's pour runs beside the frames: the panel away, the pour drawn as it goes, nothing waited for; a pointer and keys meanwhile done after it in their order, a second pour among them, as on a screen that waits (Stage 527): it is main's own test with one line changed (rest frames 240 before the two screens' draws are compared); it passes on main because main's tags do not ease with frames there; it is not a test of this stage.
