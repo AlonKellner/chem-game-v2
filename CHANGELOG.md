@@ -2,7 +2,7 @@
 
 ## Unreleased (2027-01-01, Stage 1808; the empty hand's right button, in puzzles)
 
-In a puzzle the right button with an empty hand stirs a vessel, lights or snuffs a spirit burner, turns a gas burner's flame on or off; at rest, the outline's words say what left and right do, and "settings" opens the controls.
+In a puzzle the right button with an empty hand stirs a vessel, lights or snuffs a spirit burner, turns a gas burner's flame on or off; at rest, the outline's words say what left and right do, and "settings" opens the controls; the words are a white mouse outline (left word, right word, "settings" under it), clear of labels, chips and bars.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
