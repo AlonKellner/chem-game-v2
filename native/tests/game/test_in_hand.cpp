@@ -246,3 +246,19 @@ TEST_CASE("in hand: the place it was lifted from is taken while it is held, so i
 	}
 	CHECK_MESSAGE(said, "nothing was said when the cup could not go back to the place it was lifted from");
 }
+
+// The rest of the user's sentence, 2026-12-31T19:22:24Z: "So pouring should be possible, as well as rigging it into
+// something else before placing it on the grid first." A vessel in the hand takes every command a vessel on the bench
+// takes: here it is stood into another vessel straight out of the bath, with no set-down in between.
+TEST_CASE("in hand: a vessel lifted out of the bath is stood into another without being set down first (Stage 1803)") {
+	std::unique_ptr<lab::Lab> lab = bench(cold_back());
+	command(*lab, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	REQUIRE(thing(lab->view(), "cup")->in_hand);
+	std::string why;
+	const bool stood = lab->command(R"({"do": "stand", "item": "cup", "in": "flask"})", why);
+	CHECK_MESSAGE(stood, "the cup in the hand could not be stood into the flask: " << why);
+	if (stood) {
+		CHECK(thing(lab->view(), "cup")->stands_in == "flask");
+	}
+}

@@ -1,0 +1,86 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 1803 (GAME_SPEC \u00a713.24, the rows heldnested and heldoff): puzzle 22's cup lifted out of the ice bath by the hand itself, carried over the funnel, poured into it, and let go over nothing. The four moments the Judge asked to see, as the built screen draws them (LAB_SHOTS).",
+	"steps": [
+		{
+			"to": "menu:puzzles",
+			"frames": 45,
+			"button": "click",
+			"mark": "open"
+		},
+		{
+			"to": "experiment:cold_back",
+			"frames": 60,
+			"button": "click",
+			"mark": "open"
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "settled",
+			"shot": "inhand-1-bench"
+		},
+		{
+			"do": {
+				"do": "stand",
+				"item": "cup",
+				"in": "bath"
+			}
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "settled",
+			"shot": "inhand-2-cup-in-the-bath"
+		},
+		{
+			"to": "item:cup",
+			"frames": 30,
+			"button": "click",
+			"mark": "lift"
+		},
+		{
+			"rest": true,
+			"frames": 60,
+			"mark": "lift",
+			"shot": "inhand-3-lifted-out-of-the-bath"
+		},
+		{
+			"to": "item:funnel@0.5,-0.8",
+			"frames": 40,
+			"mark": "carry"
+		},
+		{
+			"rest": true,
+			"frames": 60,
+			"mark": "carry",
+			"shot": "inhand-4-over-the-funnel"
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "cup",
+				"to": "funnel",
+				"ml": 5
+			}
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "pour",
+			"shot": "inhand-5-poured-into-the-funnel"
+		},
+		{
+			"to": "square:22,24",
+			"frames": 30,
+			"button": "click",
+			"mark": "let go"
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "let go",
+			"shot": "inhand-6-let-go-on-bare-bench"
+		}
+	]
+}

@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1803; the hand is a place of its own)
+
+- `docs/TDD_1803_THE_HAND_IS_A_PLACE.md`. A vessel standing in another -- a cup in an ice bath, a tube in a rack -- is a
+  thing the hand lifts, and in the hand it can be poured from, stood into a third vessel, carried anywhere a vessel goes
+  (the user, 2026-12-31). While it is held it is cut off from the burner it was over and from all it was rigged to, and
+  the flame it leaves goes on burning with nothing over it (the user, 2026-12-29): with the lamp lit the held cup rose
+  0.5440186967 C in 30 s, and with the same lamp snuffed at the moment of the lift, 0.5440182003 C -- a difference of
+  5e-7 C, so what warms it is its own hot wall and not the flame. Let go over nothing, it goes back where it was, stood
+  and rigged as before; carried anywhere first, it stays where the hand put it. The way back is the hand's and is not
+  written to a save, so an older game reads these saves and a held vessel loaded from one lets go where it stands. When
+  the old place has been filled meanwhile, the bench says "put down beside ..., its place is taken".
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
