@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1820.0 (2027-01-01, Stage 1820; every sound is paid for)
+
+- `docs/TDD_1820_SOUND_ENERGY.md`. The user: "If sounds are produced without enough energy spent to make them, the invariant should fail." Each
+  sound is charged to the body that lost the energy for it (AU2). It found two: glass cracking sounded by more than its crack lets go, and
+  a screw cap by a rubber stopper's blow. Both are softer now. Everything else sounds as it did.
+
 ## 0.1819.2 (2027-01-01, Stage 1812; shares on the second card, tags stay on a held vessel)
 
 - Each row of a layer's second card leads with its share of the layer's mass, largest first ("< 0.1 %" for traces, "? %" where the mass is kept, and then by name). A title rested on 0.5 s opens the list of every part with its share, as many as the screen has room for, then "N more not listed"; a compound pressed on it opens its page. A vessel in the hand keeps its readings and title, held to where it is seen (one function, `seen_now`, for tags, titles, labels and signs), taken by a drag or by a click. Own tests at a person's pace; docs/TDD_1812_PARTS_ON_THE_TITLE.md.

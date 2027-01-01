@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1819.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1820.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11080,8 +11080,8 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   after it, driven so its first swing is the knock's peak (as recordings of glass set down hear the ring beside the
   knock). Every blow on glass (set-downs, bursts, grains' rings) on that one scale: the by-ear tune of Stage 745 gone.
 - **Glass that cracks** (Stage 894, `docs/TDD_894_GLASS_CRACKING_HEARD.md`): as a vessel cracks, a click and its wall
-  struck where it cracked, by a burst's blow as the root of its crack's share of its wall; its crack's ticks over the
-  screen's 0.3 s as it grows.
+  struck where it cracked; its crack's ticks over the screen's 0.3 s as it grows. (Stage 1820) Its blow is the momentum
+  the strain it lets go would give the square of glass it runs through, no longer a share of a burst's.
 - **Every gas burner by its jet** (Stage 842, `docs/TDD_842_BURNERS_ROAR.md`): a gas burner roars as the Bunsen heard
   wide open, scaled by Smith and Kilham's law (rho U^2 D^2 S_L^2 a port, a grid's holes heard apart), its peak a
   grid's by their Strouhal number; turned down, softer as its flow's square; a Meker's laminar holes softer and higher.
@@ -11153,6 +11153,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   a corner from 400 Hz falling likewise below, at 3 mPa times one less the lab's gain (in as the lab's sound fades,
   never silent between), 3 dB softer a decade past 10x and 0.1x; none at 1x.
 - **Nothing is said by sound alone**: every sound has its picture (§11's bubbles), so muted nothing is lost.
+- **Every sound is paid for** (AU2, §18; Stage 1820, `docs/TDD_1820_SOUND_ENERGY.md`; the user, 2026-12-31: "I want an invariant of
+  energy conservation to sounds"): each sound is charged to the body that lost the energy for it, by the lab's own account of what
+  moved or was given off: what fell, by the mass its vessel gained; a thing set down, by its own motion; a stopper or a cap put on, by
+  its; bubbles, by their surfaces and their rise; a flame and its gas; a gas let out; a crack, by the strain it lets go (Griffith's
+  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock. The clock's cue (above) is no event of the lab's: none pays.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
@@ -12381,6 +12386,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | SM-M2 | (Stage 813; `lab::smell::check_smooth`) Along a walk in small steps, of place or of an amount, its intensity and its look weighed by it move by no more than a bound a step. Self-test: a jump made in a walk (`test_gas_share.cpp`) |
 | SM-M3 | (Stage 813; `lab::smell::check_odourless`) An odourless gas added, the rest as they were, leaves the point as it was, bit for bit. Self-test: weight given to it (`test_smell_point.cpp`) |
 | AU1 | The sound is bounded and a silent bench silent (Stage 715; §13.22; `lab::sound::check_AU1`, `lab/sound.hpp`): every sample the mixer writes is finite and within [-1, 1], and once the scene has been empty (or muted) for its glide every sample is exactly 0. **Self-test:** fires on a sample past full scale and on one sounding on a silent bench; passes a bench of six vessels fizzing faster than any of the game's | exact | 715 |
+| AU2 | Every sound is paid by a body that lost the energy for it (Stage 1820; §13.22; `lab::sound::check_AU2`, `Mixer::audit`): in each body's account of each cause, the sound energy heard (its pressure at the listener's distance, over a sphere, before the volume, the room and the limiter) never passes what that body had lost by that cause; what it lost and was not heard falls away by e each 0.5 s, so an old loss does not pay for a later sound. **Self-test:** fires on a beaker knocked where it stands (Stage 1810's fault), on a stream that brings its vessel nothing (Stage 1794's), and on a set-down given less than it sounds by | exact | 1820 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | CL1 | A vessel's column holds together (L1 until Stage 1444): the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

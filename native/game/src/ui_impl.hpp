@@ -905,6 +905,13 @@ struct Ui::Impl {
 	// ticks heard as it grows
 	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
+	// (Stage 1820, AU2) what each body has lost since the last frame, for the sound's accounts: by the lab's own view of what
+	// moved and what was given off (ui_sound_spent.cpp); each vessel's liquid and solid (g) the frame before
+	void sound_spent(sound::Scene &out, const std::map<std::string, bool> &shut_before, const std::map<std::string, std::pair<double, double>> &gas_before) const;
+	double crack_j(const ItemView &v) const; // what its glass lets go as it cracks (J)
+	mutable std::map<std::string, double> sound_held_g;
+	mutable int64_t sound_spent_ticks = -1;
+	mutable std::map<std::string, bool> sound_striking, sound_broke;
 	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
 	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
