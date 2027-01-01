@@ -242,8 +242,8 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		k.id = v.id;
 		k.pa_s = pa_s;
 		k.contact_s = contact_s;
-		if (stops) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down from set_down_cm (Stage 1810: one struck where it stands does not stop)
-			k.knock_pa = sound::knock_pa(v.nominal_ml * 1e-6, std::sqrt(2.0 * chem::STANDARD_GRAVITY * d.set_down_cm * 1e-2), contact_s, &k.knock_s);
+		if (stops) { // (Stage 980) set down: the vessel's own stop, as a sphere of its size set down at hand_m_s (Stage 1810: one struck where it stands does not stop)
+			k.knock_pa = sound::knock_pa(v.nominal_ml * 1e-6, d.hand_m_s, contact_s, &k.knock_s);
 		}
 		// (Stage 832) each mode by its swing where it is struck over its modal mass (as the reference's); at its brim (a
 		// stopper, a burst) every mode; set down, its foot's whole ring its axisymmetric ones, leaning the rest
@@ -256,17 +256,14 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		out.strikes.push_back(k);
 		sounds[static_cast<size_t>(i)] = 1;
 	};
-	// (Stage 812) a set-down's blow as its momentum, set down as fast: its wall's mass and what is in it, over set_down_g
-	const auto blow = [&](int i) {
-		if (i < 0 || !(d.set_down_g > 0.0)) {
-			return d.strike_pa_s;
-		}
-		const ItemView &v = view.items[static_cast<size_t>(i)];
-		double g = std::max(v.wall_g, 0.0);
-		for (const SubstanceView &s : v.contents) {
+	// (Stage 812) a set-down's blow as its momentum: its wall's mass and what is in it (g), (Stage 1810) at the hand's speed,
+	// over those strike_pa_s was heard by (set_down_g from set_down_cm)
+	const auto set_down_g = [&](int i) {
+		double g = std::max(view.items[static_cast<size_t>(i)].wall_g, 0.0);
+		for (const SubstanceView &s : view.items[static_cast<size_t>(i)].contents) {
 			g += s.wall ? 0.0 : std::max(s.g, 0.0); // (Stage 1810: its glass is among its contents' rows too: once)
 		}
-		return d.strike_pa_s * (g > 0.0 ? g / d.set_down_g : 1.0);
+		return g > 0.0 ? g : d.set_down_g;
 	};
 	// (Stage 1796; the user, 2026-12-31: "it should be synced to actual drops which fall") each drop that has landed since the last
 	// frame, as the picture lands it: one sound each, of its own size and speed. In liquid deep enough to hold its bubble,
@@ -323,9 +320,11 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		for (const ItemView &u : view.items) {
 			on_metal = on_metal || (u.under >= 0 && static_cast<size_t>(u.under) < count && view.items[static_cast<size_t>(u.under)].id == v.id);
 		}
-		const double contact = in >= 0 ? d.contact_glass_s : on_metal ? d.contact_metal_s : d.contact_wood_s;
-		strike(i, blow(i), contact, -1.0, true);
-		strike(in, blow(i), contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)
+		const double g = set_down_g(i);
+		const double contact = in >= 0 || on_metal ? sound::touch_s(g * 1e-3, d.hand_m_s, in < 0) : d.contact_wood_s;
+		const double blow = sound::grain_pa_s(g, d.hand_m_s);
+		strike(i, blow, contact, -1.0, true);
+		strike(in, blow, contact, -1.0); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)
 	}
 	sound_landings = std::move(landing_now);
 	const auto shut_before = sound_shut; // (Stage 959: as it was the frame before)

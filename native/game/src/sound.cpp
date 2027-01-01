@@ -102,8 +102,11 @@ const Data &data() {
 			o.limit_release_s = j.at("limit").at("release_s").get<double>();
 		}
 		o.set_down_cm = strike.value("set_down_cm", o.set_down_cm); // (Stage 956)
+		o.hand_m_s = strike.at("hand_m_s").get<double>(); // (Stage 1810)
+		o.foot_m = strike.at("hertz").at("foot_mm").get<double>() * 1e-3;
+		o.steel_e_pa = strike.at("hertz").at("steel").at("e_gpa").get<double>() * 1e9;
+		o.steel_poisson = strike.at("hertz").at("steel").at("poisson").get<double>();
 		o.contact_wood_s = strike.at("contact_s").at("wood").get<double>();
-		o.contact_metal_s = strike.at("contact_s").at("metal").get<double>();
 		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
 		o.contact_soft_s = strike.at("contact_s").at("soft").get<double>();
 		o.burst_pa_s = strike.at("burst_pa_s").get<double>();
@@ -302,6 +305,17 @@ double tick_pa_s(double grain_g, double m_s, double glass_mm) {
 		return 0.0;
 	}
 	return d.air_kg_m3 * grain_g * 1e-3 * m_s / (2.0 * PI * d.listener_m * surface_kg_m2);
+}
+
+double touch_s(double kg, double m_s, bool steel) {
+	const Data &d = data();
+	if (!(kg > 0.0) || !(m_s > 0.0)) {
+		return d.contact_glass_s;
+	}
+	const double glass = (1.0 - d.glass_poisson * d.glass_poisson) / d.glass_e_pa;
+	const double other = steel ? (1.0 - d.steel_poisson * d.steel_poisson) / d.steel_e_pa : glass;
+	const double e = 1.0 / (glass + other);
+	return 2.87 * chem::portable::pow(kg * kg / (d.foot_m * e * e * m_s), 0.2);
 }
 
 double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s) {

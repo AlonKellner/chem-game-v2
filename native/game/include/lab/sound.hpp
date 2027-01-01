@@ -78,7 +78,10 @@ struct Data {
 	// (Stage 959; the inbox's q634 B) a peak limiter before the output's soft clip: down at once to what comes out at
 	// limit_dbfs, back up over limit_release_s
 	double limit_dbfs = -1.0, limit_release_s = 0.08;
-	double set_down_cm = 1.0; // (Stage 956) the fall it was set down from (Stage 745's "about 1 cm"): its speed
+	double set_down_cm = 1.0; // (Stage 956) the fall strike_pa_s was heard from (Stage 745's "about 1 cm"): its speed
+	// (Stage 1810) how fast a hand sets glass down (m/s), and what Hertz's contact needs: its foot's rounding (m), steel's
+	// Young's modulus (Pa) and Poisson's ratio (a burner's stand)
+	double hand_m_s = 0.1, foot_m = 2e-3, steel_e_pa = 210e9, steel_poisson = 0.3;
 	// (Stage 832) a blow rings each mode by its swing where it lands over its modal mass, as the modal mass of
 	// modes_kind's (of modes_ml) lowest mode of modes_n, whose ring Stage 745 was heard by; set down level, the foot's
 	// whole ring at once, only its axisymmetric modes (n 0); as it leans by tilt_rad, one point of it first, the rest
@@ -86,7 +89,7 @@ struct Data {
 	std::string modes_kind = "beaker";
 	double modes_ml = 250.0;
 	int modes_n = 2;
-	double strike_pa_s = 2.05e-3, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
+	double strike_pa_s = 2.05e-3, contact_wood_s = 5e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
 	double burst_pa_s = 8e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
 	// (Stage 894) its glass cracking: a burst's blow as the root of its crack's share of its wall's round where it
 	// cracked, its click crack_click_pa of noise dying in crack_click_s; as it grows, crack_ticks ticks each crack_tick
@@ -192,6 +195,9 @@ double tick_pa_s(double grain_g, double m_s, double glass_mm);
 // force (U'' half a cosine's cycle, its peak pi^2 v / (2 tau^2)), cos(theta) knock_cos (every direction's rms); its time
 // no shorter than the sphere's own 2a/c (past ka of 1 its radiation no longer grows). Returns its peak, and its time.
 double knock_pa(double volume_m3, double m_s, double contact_s, double *knock_s);
+// (Stage 1810) how long a glass vessel of `kg` set down at m_s touches glass, or steel: Hertz's impact of a rounded foot on a
+// flat, 2.87 (m^2 / (R E*^2 v))^(1/5), 1/E* = (1 - nu1^2)/E1 + (1 - nu2^2)/E2 (Johnson, Contact Mechanics, 1985, section 11.4)
+double touch_s(double kg, double m_s, bool steel);
 
 // (Stage 769) the roar's pressure at the listener, Pa (root mean square), of a flame releasing `w` with its air open `air`
 double roar_pa(double w, double air);
