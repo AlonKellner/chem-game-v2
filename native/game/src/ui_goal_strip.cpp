@@ -651,7 +651,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					under = std::max(under, person_bar(j).y + person_bar(j).h);
 				}
 				GoalLook l = look;
-				l.r = Rect{ base + 6.0f + static_cast<float>(side) * 246.0f, under + 13.0f, 236.0f, r.h };
+				l.r = Rect{ base + 6.0f + static_cast<float>(side) * 272.0f, under + 13.0f, 262.0f, r.h };
 				l.arrow = true;
 				paint_goal_look(l);
 				const uint32_t col = faded(goal_colour(g), a);
