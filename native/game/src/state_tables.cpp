@@ -1698,6 +1698,7 @@ Record<Goal> make_goal_record() {
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		truth<Goal>("kept", &Goal::kept, "kept").when([](const Goal &g) { return g.kept; }).since(1802),
 		truth<Goal>("reached", &Goal::reached, "reached").when([](const Goal &g) { return g.reached; }).since(1802),
+		text<Goal>("after", &Goal::after, "after").when([](const Goal &g) { return !g.after.empty(); }).since(1829),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
 		derived<Goal>({ "progress", "shares" }, "(Stage 1227) how near it is and (Stage 1814) each term's share of it, worked out again from its terms' readings each step and after a load"),
 		// (Stage 1644) lost for good, and the lab's words for why: both made again every step by detect_goals from the

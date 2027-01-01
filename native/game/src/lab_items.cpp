@@ -577,7 +577,16 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
+// (Stage 1829, GAME_SPEC §13.5 "A goal in its turn")
+auto Lab::Impl::goal_turn(const Goal &g) const -> bool {
+	const int before = g.after.empty() ? -1 : find_goal(g.after);
+	return g.after.empty() || (before >= 0 && goals[static_cast<size_t>(before)].reached);
+}
+
 auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	if (!goal_turn(g)) {
+		return false;
+	}
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	// (Stage 1644) A GOAL ABOUT THE PERSON NEEDS NO VESSEL. The four bars (§13.24) are the person's, not a vessel's:
 	// `reading` takes them whatever item is named, so a goal or spoil that names no item and no slot was asking about
@@ -694,6 +703,11 @@ static double term_share(const GoalTerm &t, double v) {
 }
 
 auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
+	if (!goal_turn(g)) { // (Stage 1829) not its turn: no way yet, and where its terms begin is read when its turn comes
+		g.progress = 0.0;
+		g.shares.clear();
+		return;
+	}
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	const bool level = of_level(table(), g); // (Stage 1783) of no one vessel: what every vessel holds
 	const bool there = i >= 0 || level;

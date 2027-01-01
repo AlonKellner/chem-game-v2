@@ -1231,6 +1231,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.kept = j.at("kept").get<bool>();
 			}
+			if (j.contains("after")) { // (Stage 1829) its turn comes once that goal has been reached
+				const int before = j.at("after").is_string() ? impl->find_goal(j.at("after").get<std::string>()) : -1;
+				if (before < 0 || !impl->goals[static_cast<size_t>(before)].kept) {
+					why = "the bench's goal \"" + g.id + "\": its \"after\" is the id of a goal listed before it that is \"kept\"";
+					return nullptr;
+				}
+				g.after = j.at("after").get<std::string>();
+			}
 			if (j.contains("label")) { // (Stage 1722) the goal list's row
 				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || chars_of(j.at("label").get<std::string>()) > 40) {
 					why = "the bench's goal \"" + g.id + "\": its \"label\" is words of at most 40 characters";

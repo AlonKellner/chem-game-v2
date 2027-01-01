@@ -9210,6 +9210,11 @@ does not judge the player: it says what is wanted, and whether what is there mee
   tells no "now", and it can't be lost. Without the key a goal is live, as before: met while its terms hold. That it was reached is history, saved with the
   goal (`reached`) and in no digest; a bench without a kept goal saves no word of it. A state gone back to from before it was met, or the bench begun again,
   has it not met. A game older than this stage refuses a bench or a save that says `kept`, naming the key, as it does any key it has not learnt.
+- **A goal in its turn** (Stage 1829, `docs/TDD_1829_IN_TURN.md`). A game goal may say `"after"`: the id of a kept goal listed before it. Until that
+  goal has been reached this one is not met and has no progress, whatever its terms read; where its terms begin is read when its turn comes. So
+  goals can ask an order: blue, then yellow, then blue again. Nothing done too early is a mistake: it only does not count yet. The goal's card and its
+  label's "what counts" say "after:" and the words of the goal that comes first, while that one is open. It is refused as the bench opens if it names
+  no goal, a later one or one that is not kept. Saved with the goal; a bench without it saves no word of it.
 - **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
   iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the

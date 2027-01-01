@@ -377,11 +377,8 @@
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "0522224494a6062c",
-   "says": "differs",
-   "differs": "blue, then yellow, then blue is written; the one goal is the end alone, blue with acid in it",
-   "owner": "Year1",
-   "until": "2027-01-04"
+   "bench": "c0c97e7848585248",
+   "says": "same"
   },
   "44": {
    "id": "two_dyes",
