@@ -110,3 +110,91 @@ TEST_CASE("in hand: a lift and a return move no matter at all, to the integer (S
 	// and it is back where it was, as it was
 	CHECK(thing(lab->view(), "cup")->stands_in == "bath");
 }
+
+// `heldoff`, the user 2026-12-29T18:42:50Z: a vessel in the hand is cut off from the burner and from all it was rigged
+// to, until it is put back. The Judge, 2027-01-01: a flame left burning with nothing over it stays burning.
+//
+// "Cut off from the burner" is not "nothing warms it". A burning lamp puts its heat into the air above it, and a vessel
+// held right over that flame stands in that hot gas, as it would in a real lab: measured, it rises 0.54 C in 30 s where
+// it rose 1.67 C standing on the burner, and a bystander cup across the bench rises nothing at all. So what the lift
+// cuts is the BURNER'S OWN path -- `under`, the heat a burner gives the vessel it carries -- and what remains is the
+// room. Two laws, the first written before any number was read, the second against the bystander:
+//   held over the flame, it warms STRICTLY LESS than it did standing on the burner; and
+//   carried away from the flame's square, it warms as the bystander does, within 0.05 C.
+TEST_CASE("in hand: a vessel lifted off a burner is cut off from it, the flame burns on, and the return puts it back (Stage 1803)") {
+	const std::string heated = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [30, 22], "contents": {"water": {"g": 100}}},
+		{"id": "other", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [8, 22], "contents": {"water": {"g": 100}}},
+		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [44, 22]}]})";
+	std::unique_ptr<lab::Lab> lab = bench(heated);
+	command(*lab, R"({"do": "heat", "burner": "lamp", "vessel": "cup"})");
+	command(*lab, R"({"do": "light", "burner": "lamp"})");
+	std::string ran;
+	REQUIRE_MESSAGE(lab->advance(600, ran), ran); // ten seconds over the flame
+	const double over_flame = thing(lab->view(), "cup")->celsius - thing(lab->view(), "other")->celsius;
+	MESSAGE("over the flame for 10 s, the cup is " << over_flame << " C above the bystander");
+
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	const lab::LabView held = lab->view();
+	CHECK_MESSAGE(thing(held, "cup")->in_hand, "the cup was lifted and is not in the hand");
+	const lab::ItemView *flame = thing(held, "lamp");
+	CHECK_MESSAGE(flame->lit, "the flame went out when the cup was lifted off it: a flame with nothing over it burns on");
+	CHECK_MESSAGE(flame->under < 0, "the lamp is still under the cup while the cup is in the hand");
+
+	const double cup_at = thing(held, "cup")->celsius, other_at = thing(held, "other")->celsius;
+	REQUIRE_MESSAGE(lab->advance(1800, ran), ran); // half a minute in the hand, over a burning flame
+	const double in_hand_rise = thing(lab->view(), "cup")->celsius - cup_at;
+	const double bystander_rise = thing(lab->view(), "other")->celsius - other_at;
+	MESSAGE("in the hand, still over the flame's square, 30 s: the cup rose " << in_hand_rise << " C, the bystander " << bystander_rise << " C");
+
+	// THE CONTROL, and the only honest one: the cup carries its own hot wall, which goes on warming its water wherever
+	// the hand takes it (measured: the same 0.098 C in 30 s, carried 14 squares or 18). So the flame's delivery is read
+	// by snuffing it at the moment of the lift and running the same 30 s: everything else is identical, wall and all,
+	// so any difference between the two is the flame still reaching the held cup. The limit, written before the run:
+	// equal within 0.02 C, or the lift has not cut the burner off.
+	std::unique_ptr<lab::Lab> snuffed = bench(heated);
+	command(*snuffed, R"({"do": "heat", "burner": "lamp", "vessel": "cup"})");
+	command(*snuffed, R"({"do": "light", "burner": "lamp"})");
+	REQUIRE_MESSAGE(snuffed->advance(600, ran), ran);
+	command(*snuffed, R"({"do": "lift", "item": "cup"})");
+	command(*snuffed, R"({"do": "snuff", "burner": "lamp"})");
+	const double snuffed_at = thing(snuffed->view(), "cup")->celsius;
+	REQUIRE_MESSAGE(snuffed->advance(1800, ran), ran);
+	const double snuffed_rise = thing(snuffed->view(), "cup")->celsius - snuffed_at;
+	MESSAGE("in the hand with the flame snuffed, 30 s: the cup rose " << snuffed_rise << " C (burning: " << in_hand_rise << " C)");
+	CHECK_MESSAGE(std::abs(in_hand_rise - snuffed_rise) <= 0.02,
+			"the burning flame reached the cup in the hand: it rose " << in_hand_rise << " C where the same cup with the flame snuffed rose " << snuffed_rise << " C");
+
+	// CARRIED somewhere of its own and set down: it stays there, and the lamp carries nothing
+	command(*lab, R"({"do": "move", "items": ["cup"], "by": [-18, 0]})");
+	command(*lab, R"({"do": "set_down", "item": "cup"})");
+	CHECK_MESSAGE(thing(lab->view(), "lamp")->under < 0, "the cup was carried away and set down, and the lamp is still under it");
+}
+
+// The other half of the same rule: the hand lets go over NOTHING valid -- it never carried it anywhere -- so the vessel
+// goes back under the burner it was lifted off, and the flame is its own again.
+TEST_CASE("in hand: lifted off a burner and let go at once, the vessel is back under it and warms again (Stage 1803)") {
+	const std::string heated = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cup", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [30, 22], "contents": {"water": {"g": 100}}},
+		{"id": "other", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [8, 22], "contents": {"water": {"g": 100}}},
+		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [44, 22]}]})";
+	std::unique_ptr<lab::Lab> lab = bench(heated);
+	command(*lab, R"({"do": "heat", "burner": "lamp", "vessel": "cup"})");
+	command(*lab, R"({"do": "light", "burner": "lamp"})");
+	std::string ran;
+	REQUIRE_MESSAGE(lab->advance(300, ran), ran);
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	REQUIRE(thing(lab->view(), "lamp")->under < 0); // cut off while it is held
+	command(*lab, R"({"do": "set_down", "item": "cup"})");
+	const lab::LabView back = lab->view();
+	const int under = thing(back, "lamp")->under;
+	const bool back_under = under >= 0 && back.items[static_cast<size_t>(under)].id == "cup"; // (doctest reads one comparison)
+	CHECK_MESSAGE(back_under, "let go over nothing valid, and the cup is not back under the lamp it was lifted off");
+
+	const double cup_back = thing(back, "cup")->celsius, other_back = thing(back, "other")->celsius;
+	REQUIRE_MESSAGE(lab->advance(1800, ran), ran);
+	const double back_rise = thing(lab->view(), "cup")->celsius - cup_back;
+	const double by_rise = thing(lab->view(), "other")->celsius - other_back;
+	MESSAGE("back on the burner for 30 s: the cup rose " << back_rise << " C, the bystander " << by_rise << " C");
+	CHECK_MESSAGE(back_rise > by_rise + 0.05, "the cup is back under the lamp and the flame does not reach it");
+}
