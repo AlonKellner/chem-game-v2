@@ -80,7 +80,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
 			under_bar = zone.x < c.x + c.w && c.x < zone.x + zone.w && zone.y < c.y + c.h && c.y < zone.y + zone.h;
 		}
-		if (!under_bar && !hud_bars_last.empty()) {
+		if (!under_bar && !card_facts && !hud_bars_last.empty()) { // (the older card's rows: no bar alone, the tags stand as on main)
 			const Rect here = on_screen(drawn(i));
 			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (what its tags and title may span, about its middle)
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
