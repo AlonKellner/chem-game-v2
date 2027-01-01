@@ -69,10 +69,13 @@ back where they were**, and no species moved by a single unit of 1e-12 mol.
    sentence -- `"cup" stands in "bath": take it out first`. The screen now asks for a vessel standing in another too.
    The case drives the pointer as a person does, on puzzle 22's own bench, and pours 5.000375453373046 mL; with the
    screen put back as main has it, the same case fails on that sentence.
-2. **A save made with a full hand is saved as put back.** `Lab::save` takes its text from a COPY with the hand emptied:
-   the file holds an ordinary bench with no hand in it (an older game reads it), the cup is written back in its bath or
-   over its lit lamp, and the lab that wrote the save is untouched, so the player who saved is still holding the cup.
-   No digest moves: places are not digested.
+2. **A save keeps the hand; the way back it does not keep.** I built this the other way first -- the save written from
+   a copy with the hand emptied, the cup put back in its bath -- and main said no in a case of its own: Stage 1559's
+   "a bench saved with a cup in the hand opens again with it in the hand" (`test_marks`). Main wins, and `lab_save.cpp`
+   is main's line again. What does NOT outlive a save is the way back: `was_in`, `was_under`, `was_col`, `was_row` are
+   derived, never written, so a cup opened in the hand is held by a hand that does not remember the bath and letting go
+   of it over nothing leaves it where the hand is. The lab that wrote the save still has its way back. The two cases
+   walk both halves. No digest moves: places are not digested.
 3. **The thermometer goes with the cup.** Main refused the carry, the pour and the standing, each by the Stage 71 rule
    that anything standing IN a vessel pins it. A vessel IN THE HAND now takes its passengers into a move, is tipped
    with them, and may be stood in a bath with them. Nothing outside the hand changes.

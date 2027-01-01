@@ -357,7 +357,9 @@ bool Lab::Impl::cmd_place(const json &c, std::string &why) {
 		why = refuse("cannot_moved_joined_something_handed", "\"{id}\" cannot be moved as it is: it is joined to something, or handed in", { { "id", x.id } });
 		return false;
 	}
-	if (const int fixed = fixed_under(thing); fixed >= 0) {
+	// (Stage 1803) a vessel IN THE HAND is no thing the burner under it holds down: the hand has it, and the rig's record
+	// stands only until it is set down somewhere else (the heat was cut when the hand took it)
+	if (const int fixed = x.in_hand ? -1 : fixed_under(thing); fixed >= 0) {
 		if (!(items[static_cast<size_t>(fixed)].oven && items[static_cast<size_t>(fixed)].under == thing)) {
 			why = refuse("cannot_moved_depends_where_stands", "\"{id}\" cannot be moved as it is: \"{id2}\" depends on where it stands", { { "id", x.id }, { "id2", items[static_cast<size_t>(fixed)].id } });
 			return false;
@@ -487,7 +489,9 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 				why = refuse("cannot_moved_not_bench_joined_something", "\"{id}\" cannot be moved as it is: it is not on the bench, or it is joined to something", { { "id", x.id } });
 				return false;
 			}
-			const int under_it = fixed_under(thing); // (Stage 1803: what the hand carries in it is no reason to refuse)
+			// (Stage 1803) what the hand carries in it is no reason to refuse; nor is the burner a held vessel was
+			// lifted off, whose record stands for the picture's sake until the vessel is set down somewhere else
+			const int under_it = x.in_hand ? -1 : fixed_under(thing);
 			if (const int fixed = under_it >= 0 && a_passenger(under_it) ? -1 : under_it; fixed >= 0) { // (a balance under it goes with it: Stage 50)
 				why = refuse("cannot_moved_depends_where_stands", "\"{id}\" cannot be moved as it is: \"{id2}\" depends on where it stands", { { "id", x.id }, { "id2", items[static_cast<size_t>(fixed)].id } });
 				return false;
@@ -531,6 +535,17 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 			Item &x = items[static_cast<size_t>(thing)];
 			x.col += dc;
 			x.row += dr;
+			// (Stage 1803) what the hand carries away leaves the burner it was lifted off: the record the picture is
+			// drawn from goes here, where the vessel is already somewhere else, and not at the lift
+			if (x.in_hand && x.was_under >= 0 && x.was_under < static_cast<int>(items.size())) {
+				Item &flame = items[static_cast<size_t>(x.was_under)];
+				if (flame.under == thing) {
+					flame.under = -1;
+					if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
+						lay_soot(flame, nullptr);
+					}
+				}
+			}
 			if (!x.in_hand) { // (Stage 1708) a move of what is not in the hand is a carry in one command: lifted, carried, set down
 				x.in_hand = true;
 				track_hold(x, true);
@@ -1213,6 +1228,17 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	if (!on_bench(items[static_cast<size_t>(vessel)], why)) {
 		return false;
 	}
+	// (Stage 1803) a burner whose vessel is IN THE HAND is free for another: the record it keeps is the picture's, held
+	// only until that vessel is set down somewhere, and a second vessel set over the flame takes it -- the held one then
+	// has nowhere to go back to, which the bench says in its own words ("put down beside ..., its place is taken")
+	if (flame.under >= 0 && items[static_cast<size_t>(flame.under)].in_hand) {
+		// (its way back is LEFT pointing at this burner: the hand finds it taken when it lets go, and the bench says so
+		// in its own words -- "put down beside ..., its place is taken")
+		flame.under = -1;
+		if (flame.gas.on) { // (Stage 538) its soot falls on nothing for that moment
+			lay_soot(flame, nullptr);
+		}
+	}
 	if (flame.under >= 0) {
 		why = refuse("already_under", "\"{id}\" is already under \"{id2}\"", { { "id", flame.id }, { "id2", items[static_cast<size_t>(flame.under)].id } });
 		return false;
@@ -1478,7 +1504,9 @@ bool Lab::Impl::cmd_load(const json &c, std::string &why) {
 		why = refuse("pouring_set_upright_first", "\"{id}\" is pouring: set it upright first", { { "id", x.id } });
 		return false;
 	}
-	if (const int fixed = fixed_under(thing); fixed >= 0) {
+	// (Stage 1803) in the hand, the burner under it holds it down no longer: the rig's record stands for the picture
+	// until the vessel is set down somewhere else, and the heat was cut when the hand took it
+	if (const int fixed = x.in_hand ? -1 : fixed_under(thing); fixed >= 0) {
 		why = refuse("cannot_moved_depends_where_stands", "\"{id}\" cannot be moved as it is: \"{id2}\" depends on where it stands", { { "id", x.id }, { "id2", items[static_cast<size_t>(fixed)].id } });
 		return false;
 	}
@@ -2026,6 +2054,18 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		// stays where the hand left it, and whatever it was let go of over asks what to do with it. A set_down with no
 		// "carried" -- a key's, a test's, the lab's own -- is letting go over nothing, and the way back is taken.
 		if (c.value("carried", false)) {
+			// (Stage 1803) put down somewhere else: the burner it was lifted off loses its vessel HERE, where the hand
+			// has already carried it away and the screen's own fade takes the tripod out over its clock (Stage 547).
+			// Cut at the lift instead, the whole rig moved in a frame of no time
+			if (x.was_under >= 0 && x.was_under < static_cast<int>(items.size())) {
+				Item &flame = items[static_cast<size_t>(x.was_under)];
+				if (flame.under == at) {
+					flame.under = -1;
+					if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
+						lay_soot(flame, nullptr);
+					}
+				}
+			}
 			x.was_in = x.was_under = x.was_col = x.was_row = -1; // the way back is spent: it stays where the hand left it
 		} else {
 			out_of_hand(at); // (Stage 1803) let go over nothing valid: back where it was, as it was
@@ -2051,12 +2091,15 @@ bool Lab::Impl::take_into_hand(int at, std::string &why) {
 			// beside the vessel or in the cabinet, and the flame dies with it. A hand lifting the vessel only breaks
 			// the rig: the heat it was giving stops, and the burner stays where it stands, burning with nothing over
 			// it (the user, 2026-12-29; the Judge, 2027-01-01).
+			// (Stage 1803) THE HEAT is cut here and the RIG'S RECORD is not: the burner goes on standing under that
+			// vessel until the vessel is put down somewhere else. The record is what the picture is drawn from -- the
+			// tripod under it, its gauze, the flame's floor -- and cutting it the moment a hand takes the vessel moved
+			// the whole rig in a frame of no time: the lab's clock stands still while a hand is at work, so the cut,
+			// the gesture's own command and the set_down all fall on one tick (quota's guided pour, sm1_rows.5; 340
+			// such cuts in one walk). The vessel put down elsewhere, the record goes with it, and the screen's own
+			// fade carries the tripod out over its clock (Stage 547).
 			Item &flame = items[b];
 			world().disconnect(flame.heats);
-			flame.under = -1;
-			if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
-				lay_soot(flame, nullptr);
-			}
 			x.was_under = static_cast<int>(b);
 			break;
 		}

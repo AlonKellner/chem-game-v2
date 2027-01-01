@@ -14,8 +14,9 @@
   pointer asks for such a lift now -- until this stage it asked only for a thing whose place was the bench, so a cup in
   a bath could not be picked up at all and every pour from that hand was refused with "cup" stands in "bath": take it
   out first. A cup carries a thermometer standing in it through a carry, a pour and a standing in the bath, as a real
-  hand does. A save made with a full hand is written as put back, in its bath or over its lit lamp, so an older game
-  reads it and nothing is held by nobody.
+  hand does. A save made with a full hand keeps it full, as Stage 1559 wrote it; what
+  no save carries is the way back, so a cup opened in the hand is held by a hand that does not remember the bath, and
+  letting go of it over nothing leaves it where the hand is.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

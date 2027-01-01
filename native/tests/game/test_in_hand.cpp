@@ -143,7 +143,10 @@ TEST_CASE("in hand: a vessel lifted off a burner is cut off from it, the flame b
 	CHECK_MESSAGE(thing(held, "cup")->in_hand, "the cup was lifted and is not in the hand");
 	const lab::ItemView *flame = thing(held, "lamp");
 	CHECK_MESSAGE(flame->lit, "the flame went out when the cup was lifted off it: a flame with nothing over it burns on");
-	CHECK_MESSAGE(flame->under < 0, "the lamp is still under the cup while the cup is in the hand");
+	// (Stage 1803) the RECORD of the rig stands while the cup is merely held over it -- the picture is drawn from it
+	// (the tripod, the gauze, the burner's own place) and cutting it at the lift moved the whole rig in a frame of no
+	// time (sm1_rows.5, quota's guided pour). What the lift cuts is the HEAT, which the rise below holds to 5e-7 C
+	CHECK_MESSAGE(flame->under >= 0, "the lamp let go of the cup at the lift: the rig's record is the picture's, and it stands until the cup is set down elsewhere");
 
 	const double cup_at = thing(held, "cup")->celsius, other_at = thing(held, "other")->celsius;
 	REQUIRE_MESSAGE(lab->advance(1800, ran), ran); // half a minute in the hand, over a burning flame
@@ -188,7 +191,7 @@ TEST_CASE("in hand: lifted off a burner and let go at once, the vessel is back u
 	std::string ran;
 	REQUIRE_MESSAGE(lab->advance(300, ran), ran);
 	command(*lab, R"({"do": "lift", "item": "cup"})");
-	REQUIRE(thing(lab->view(), "lamp")->under < 0); // cut off while it is held
+	REQUIRE(thing(lab->view(), "lamp")->under >= 0); // (Stage 1803) the heat is cut, the record stands: the cup has gone nowhere
 	command(*lab, R"({"do": "set_down", "item": "cup"})");
 	const lab::LabView back = lab->view();
 	const int under = thing(back, "lamp")->under;
@@ -248,15 +251,23 @@ TEST_CASE("in hand: a cup lifted off a lit burner and saved opens in the hand, t
 	command(*lab, R"({"do": "heat", "burner": "lamp", "vessel": "cup"})");
 	command(*lab, R"({"do": "light", "burner": "lamp"})");
 	command(*lab, R"({"do": "lift", "item": "cup"})");
-	REQUIRE(thing(lab->view(), "lamp")->under < 0); // cut off while it is held
+	REQUIRE(thing(lab->view(), "lamp")->under >= 0); // (Stage 1803) the heat cut, the record standing: the cup has gone nowhere yet
 
 	std::string why;
 	std::unique_ptr<lab::Lab> again = lab::Lab::load(lab->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	const lab::LabView v = again->view();
 	CHECK_MESSAGE(thing(v, "cup")->in_hand, "the save was made with the cup in the hand and opened with an empty hand");
-	CHECK_MESSAGE(thing(v, "lamp")->under < 0, "the cup is held, and the lamp opened heating it");
 	CHECK_MESSAGE(thing(v, "lamp")->lit, "the lamp went out across the save");
+	// (Stage 1803) the rig's RECORD crosses the save with the hand, and no heat with it: what the lift cut is the heat's
+	// own path, and a save carries that cut as it carries the hand (Stage 1559). Held over a burning lamp for half a
+	// minute in the loaded bench, the cup must rise no more than the one the flame was snuffed under did: 5e-7 C
+	std::string ran;
+	const double was = thing(again->view(), "cup")->celsius;
+	REQUIRE_MESSAGE(again->advance(1800, ran), ran);
+	const double rose = thing(again->view(), "cup")->celsius - was;
+	MESSAGE("in the hand in the LOADED bench, 30 s over the burning lamp: the cup rose " << rose << " C");
+	CHECK_MESSAGE(rose < 0.02, "the loaded bench heated a cup that is in the hand: it rose " << rose << " C");
 }
 
 // The hard edge the Judge named: the old place is taken while it was held. It is put on the bench where it stands and
@@ -657,7 +668,9 @@ TEST_CASE("in hand: a vessel lifted off a gas burner leaves the burner standing 
 	std::string why;
 	REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "beaker"})", why), why);
 	const lab::ItemView *now = thing(lab->view(), "burner");
-	CHECK_MESSAGE(now->under < 0, "the beaker is in the hand and the burner still heats it");
+	// (Stage 1803) the heat is cut at the lift; the rig's RECORD, which the picture is drawn from, stands until the
+	// beaker is carried off -- and the burner does not stir from its square either way
+	CHECK_MESSAGE(now->under >= 0, "the burner let go of the beaker at the lift: the record stands until it is carried off");
 	const bool stayed = now->col == col && now->row == row && now->place == place;
 	CHECK_MESSAGE(stayed, "lifting the beaker moved the burner off its square: it is at [" << now->col << ", " << now->row
 			<< "] in \"" << now->place << "\" where it stood at [" << col << ", " << row << "] in \"" << place << "\"");
