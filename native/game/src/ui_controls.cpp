@@ -1215,7 +1215,13 @@ auto Ui::Impl::tell_hand() -> void {
 		// (Stage 1803) a vessel STANDING IN another is a thing the hand lifts too: the lab takes it out of the bath, the
 		// rack or the clamp's vessel and holds it as any other (the user, 2026-12-31). Anything else the lab refuses, and
 		// the refusal is remembered for this carry.
-		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel");
+		// It is told when the hand is CLEAR OF THE MOUTH of what it stood in -- `lifted`, the screen's own "clear of
+		// where it stood, it is the hand's" (Stage 557), which for a thing standing in a vessel is the rise over its
+		// mouth (Stage 646). Told at the press instead, the lab had it out of the bath while the picture still showed it
+		// in: the flask never rose out, and the bath's level fell 2.94 cm in one frame of the 2.94 it falls in all
+		// (smooth_screen, Stage 646). Stage 646's own rise does the gliding, as it was built to; the hand takes it at
+		// the end of that rise, and from then on it pours and rigs like any other thing in a hand.
+		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel" && lifted);
 		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
 			if (lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why)) {
