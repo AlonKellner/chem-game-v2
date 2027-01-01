@@ -7,6 +7,7 @@
 // These cases are written BEFORE the mend, and each says what the lab does today, so a reader can see what changed.
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/smooth_screen.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -83,11 +84,7 @@ TEST_CASE("in hand: puzzle 22's cup is lifted out of the ice bath and poured int
 	}
 	const lab::ItemView *cup = thing(lab->view(), "cup");
 	CHECK_MESSAGE(cup->in_hand, "the cup was lifted and is not in the hand");
-	// (Stage 1803) the bath's RECORD of it stands while the hand merely holds it over the bath -- the picture is drawn
-	// from it (the clamp, the level the bath is at, the room it takes up), and giving it up at the lift moved the whole
-	// bath in a frame of no lab time (charles, sm1_rows.3). What the lift takes away is what the bath GIVES it, which
-	// the pour below proves: a vessel that truly stood in one may not pour
-	CHECK_MESSAGE(cup->stands_in == "bath", "the bath let go of the cup at the lift: the record stands until it is set down elsewhere");
+	CHECK_MESSAGE(cup->stands_in.empty(), "the cup is in the hand and still stands in \"" << cup->stands_in << "\"");
 
 	// and it pours, where a standing vessel may not ("take_out_first")
 	const double was_ml = cup->liquid_ml;
@@ -232,7 +229,7 @@ TEST_CASE("in hand: a save keeps the hand, and carries no way back: what is let 
 	REQUIRE_MESSAGE(again != nullptr, why);
 	const lab::ItemView *cup = thing(again->view(), "cup");
 	CHECK_MESSAGE(cup->in_hand, "the save was made with a full hand and opened with an empty one");
-	CHECK_MESSAGE(cup->stands_in == "bath", "the record of where the held cup came from did not cross the save");
+	CHECK_MESSAGE(cup->stands_in.empty(), "the cup opened still standing in \"" << cup->stands_in << "\", though the hand holds it");
 	const std::map<std::string, long long> before = all_matter(*lab), after = all_matter(*again);
 	CHECK_MESSAGE(before == after, "the save and its load hold different matter");
 
@@ -240,9 +237,7 @@ TEST_CASE("in hand: a save keeps the hand, and carries no way back: what is let 
 	command(*again, R"({"do": "set_down", "item": "cup"})");
 	const lab::ItemView *down = thing(again->view(), "cup");
 	CHECK_FALSE(down->in_hand);
-	// (Stage 1803) no WAY BACK crosses a save, but the bath's record does: the hand held it over its own bath, and
-	// letting go there puts it in the bath it never left. Carried anywhere first, it would stay where the hand left it
-	CHECK_MESSAGE(down->stands_in == "bath", "the cup was let go of over the bath it was held over and did not go into it");
+	CHECK_MESSAGE(down->stands_in.empty(), "a save carries no way back, yet the cup went back into \"" << down->stands_in << "\"");
 
 	// and in the lab that saved, which never stopped holding it, the way back is still there
 	command(*lab, R"({"do": "set_down", "item": "cup"})");
@@ -464,10 +459,9 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 			++lifted;
 			const lab::ItemView *held = thing(lab->view(), id);
 			const bool in_hand = held != nullptr && held->in_hand; // (doctest reads one comparison)
-			// (Stage 1803) the hand takes what the bath GIVES it, not the record of where it came from: nothing it stood
-			// in reaches it (the heat control holds that to 5e-7 C), and the record is given up when it is really
-			// somewhere else. So what this sweep holds is the hand and the matter, over every bench the game ships
+			const bool out_of_it = held != nullptr && held->stands_in.empty();
 			CHECK_MESSAGE(in_hand, name << ": \"" << id << "\" was lifted and is not in the hand");
+			CHECK_MESSAGE(out_of_it, name << ": \"" << id << "\" is in the hand and still stands in something");
 			REQUIRE_MESSAGE(lab->command(json{ { "do", "set_down" }, { "item", id } }.dump(), why), name << ": " << why);
 			const lab::ItemView *down = thing(lab->view(), id);
 			const bool home = down != nullptr && down->stands_in == outer;
@@ -558,11 +552,12 @@ TEST_CASE("in hand: the pointer lifts the cup out of the ice bath and carries it
 		ui->pointer(cx + (fx - cx) * static_cast<float>(k) / 20.0f, cy + (fy - cy) * static_cast<float>(k) / 20.0f, false);
 		frames(1);
 	}
-	// carried clear of the mouth, the hand has it -- and the pour below is what says the bath gives it nothing: a vessel
-	// the bath truly holds may not pour (Stage 71's "take it out first"), and this one does
+	// carried clear of the mouth, the hand has it, and it is out of the bath
 	const lab::ItemView *held = thing(ui->lab().view(), "cup");
 	const bool lifted = held != nullptr && held->in_hand;
 	CHECK_MESSAGE(lifted, "the pointer carried the cup out of the ice bath and the screen never lifted it");
+	const bool out_of_the_bath = held != nullptr && held->stands_in.empty(); // (doctest reads one comparison)
+	CHECK_MESSAGE(out_of_the_bath, "the cup is in the screen's hand and still stands in the bath");
 	const double was = thing(ui->lab().view(), "cup")->liquid_ml;
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "cup", "to": "funnel", "ml": 5})", why), why);
 	frames(600); // ten seconds of it
@@ -691,4 +686,88 @@ TEST_CASE("in hand: a vessel lifted off a gas burner leaves the burner standing 
 	const bool still_there = after->col == col && after->row == row;
 	CHECK_MESSAGE(still_there, "the burner left its square while the beaker was carried away and poured out");
 	CHECK_MESSAGE(thing(lab->view(), "funnel")->liquid_ml > 99.0, "the pour from the hand did not reach the funnel");
+}
+
+// (Stage 1803; the Judge's condition 1, 2027-01-01) lifted off a LIT burner by the pointer, carried away, brought back and
+// let go over it, at a person's pace: nothing of the picture changes at once, the flame under it least of all
+TEST_CASE("in hand: a beaker lifted off a lit Bunsen, carried away, brought back and set down by the pointer: nothing changes at once (Stage 1803)") {
+	const std::string b = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 22], "contents": {"water": {"g": 100}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [40, 22]}]})";
+	std::vector<lab::SmoothExcluded> declared;
+	std::vector<std::string> excluded;
+	std::string refused;
+	REQUIRE_MESSAGE(lab::smooth_excluded(pupil::read("data/smooth.json"), declared, refused), refused);
+	for (const lab::SmoothExcluded &e : declared) {
+		excluded.push_back(e.id);
+	}
+	double clock_ms = 0.0;
+	const auto open = [&] {
+		std::string no;
+		auto made = lab::Ui::open(b, no);
+		REQUIRE_MESSAGE(made != nullptr, no);
+		made->set_clock([&clock_ms] { return clock_ms += 0.25; });
+		return made;
+	};
+	auto ui = open();
+	std::string why;
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0.65})", why), why);
+	std::unique_ptr<lab::SmoothScreen> screen;
+	std::unique_ptr<lab::SmoothWalk> walk;
+	float x = 960.0f, y = 20.0f;
+	const auto frames = [&](int n, bool down) {
+		for (int k = 0; k < n; ++k) {
+			ui->pointer(x, y, down);
+			walk ? walk->frame(1.0 / 60.0) : ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto glide = [&](float to_x, float to_y, int n, bool down) {
+		const float from_x = x, from_y = y;
+		for (int k = 1; k <= n; ++k) {
+			x = from_x + (to_x - from_x) * static_cast<float>(k) / static_cast<float>(n);
+			y = from_y + (to_y - from_y) * static_cast<float>(k) / static_cast<float>(n);
+			frames(1, down);
+		}
+	};
+	frames(60, false);
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(ui->place_of("item:beaker", bx, by));
+	glide(bx, by, 30, false);
+	frames(30, false);
+	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
+	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
+	const auto said = [&](const char *when) {
+		const lab::LabView v = ui->lab().view();
+		double gap = 0.0;
+		int over = 0;
+		ui->flame_floor("burner", gap, over);
+		MESSAGE(when << ": in hand " << thing(v, "beaker")->in_hand << ", the burner's record " << thing(v, "burner")->under << ", the flame's gap " << gap * 1e3 << " mm, over " << over << ", " << walk->report().violations() << " violations");
+	};
+	said("rested");
+	frames(6, true);
+	said("pressed");
+	glide(bx, by - 120.0f, 30, true);
+	said("raised 120 px");
+	glide(bx - 260.0f, by - 120.0f, 40, true);
+	said("carried away");
+	CHECK(thing(ui->lab().view(), "beaker")->in_hand);
+	glide(bx, by - 120.0f, 40, true);
+	glide(bx, by, 30, true);
+	said("brought back");
+	frames(1, false);
+	said("let go");
+	frames(90, false);
+	said("a second and a half after");
+	walk->finish();
+	for (const lab::SmoothFound &f : walk->report().found) {
+		MESSAGE("changed at once at " << f.screen_s << " s of the walk, a frame of " << f.frame_s * 1e9 << " ns: the tile at " << f.move.x << "," << f.move.y << ", " << f.move.samples << " samples, "
+				<< f.move.eye << " on the eye, " << f.move.tiles << " tiles; " << f.alike << " alike; excluded: " << f.excluded);
+	}
+	CHECK(walk->report().shown > 0);
+	CHECK(screen->failure() == "");
+	CHECK(lab::check_SM1(walk->report()) == "");
+	// put back over it, the burner heats it again
+	CHECK_FALSE(thing(ui->lab().view(), "beaker")->in_hand);
+	CHECK(thing(ui->lab().view(), "burner")->under >= 0);
 }

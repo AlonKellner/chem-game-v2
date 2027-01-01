@@ -795,6 +795,14 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		why = "the save's room is not in its world";
 		return nullptr;
 	}
+	for (size_t b = 0; b < impl->items.size(); ++b) { // (Stage 1803) what the hand holds over its burner goes back over it: the record is the way
+		if (const Item &flame = impl->items[b]; flame.kind == Kind::Burner && flame.under >= 0 && impl->items[static_cast<size_t>(flame.under)].in_hand) {
+			Item &x = impl->items[static_cast<size_t>(flame.under)];
+			x.was_under = static_cast<int>(b);
+			x.was_col = x.col;
+			x.was_row = x.row;
+		}
+	}
 	impl->sim.emplace(std::move(*world), impl->own_reactions); // (a copy: the lab keeps its own, in their order)
 	impl->retable(); // (Stage 362) its model's tables, as its knobs say
 	impl->sim->set_guiding(true); // (Stage 117)

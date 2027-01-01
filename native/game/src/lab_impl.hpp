@@ -2744,6 +2744,7 @@ struct Lab::Impl {
 	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
 	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
 	bool take_into_hand(int at, std::string &why); // (Stage 1803) the place it was in lets go of it, and it remembers it
+	auto off_burner(int at) -> void; // (Stage 1803) the burner recorded under it lets go of it: it is somewhere else
 	auto out_of_hand(int at) -> void; // (Stage 1803) let go over nothing valid: back where it was, as it was
 	bool cmd_hold(const json &c, std::string &why);
 	bool cmd_unpour(const json &c, std::string &why);

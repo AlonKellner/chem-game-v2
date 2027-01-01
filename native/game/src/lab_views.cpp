@@ -168,8 +168,11 @@ auto Lab::Impl::step_kinds() -> void {
 }
 
 auto Lab::Impl::fixed_under(int thing) const -> int {
+	// (Stage 1803) a burner holds down nothing that is in the HAND: its record of the vessel stands until the vessel is
+	// somewhere else, but its heat was cut at the lift
+	const bool held = thing >= 0 && items[static_cast<size_t>(thing)].in_hand;
 	for (size_t i = 0; i < items.size(); ++i) {
-		if ((items[i].under == thing && !stands_under(items[i].kind)) || items[i].stands_in == thing) { // (Stage 71: or stands in it)
+		if ((items[i].under == thing && !stands_under(items[i].kind) && !(held && items[i].kind == Kind::Burner)) || items[i].stands_in == thing) { // (Stage 71: or stands in it)
 			return static_cast<int>(i);
 		}
 	}
