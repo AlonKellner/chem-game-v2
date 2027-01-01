@@ -1,0 +1,121 @@
+{
+	"format": "chem-play/1",
+	"whole_room": true,
+	"note": "Stage 1844 (GAME_SPEC §13 water tap), the tap's own bench: a beaker held over the tap with the button is filled; carried over the sink and held there it pours, by its bar; back in the hand; then clicked there, which stands it under the tap.",
+	"steps": [
+		{
+			"frames": 20
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:tap",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "tutorial:strict",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"to": "view:whole",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 20
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "beaker_1000ml",
+				"at": [
+					6,
+					16
+				]
+			}
+		},
+		{
+			"to": "item:beaker_250ml",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "item:water_tap",
+			"frames": 30
+		},
+		{
+			"to": "item:water_tap",
+			"frames": 20,
+			"button": "down"
+		},
+		{
+			"to": "square:22,8",
+			"frames": 30
+		},
+		{
+			"frames": 120,
+			"shot": "sink-1-held-over-the-tap-it-fills"
+		},
+		{
+			"frames": 420
+		},
+		{
+			"to": "square:22,8",
+			"frames": 5,
+			"button": "up"
+		},
+		{
+			"to": "square:22,19",
+			"frames": 30
+		},
+		{
+			"frames": 30,
+			"shot": "sink-2-filled-over-the-sink"
+		},
+		{
+			"to": "square:22,19",
+			"frames": 30,
+			"button": "down"
+		},
+		{
+			"to": "square:22,22",
+			"frames": 30
+		},
+		{
+			"frames": 75,
+			"shot": "sink-3-held-over-the-sink-it-pours"
+		},
+		{
+			"frames": 300
+		},
+		{
+			"to": "square:22,22",
+			"frames": 5,
+			"button": "up"
+		},
+		{
+			"frames": 60,
+			"shot": "sink-4-back-in-the-hand"
+		},
+		{
+			"to": "square:22,19",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"frames": 60,
+			"shot": "sink-5-a-click-stands-it-under-the-tap"
+		}
+	]
+}
