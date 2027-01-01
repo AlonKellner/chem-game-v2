@@ -1237,19 +1237,7 @@ auto Ui::Impl::tell_hand() -> void {
 		}
 		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
-			// (Stage 1803) a set_down says what the pointer is OVER, where it is over a thing: the hand did not let go
-			// over nothing, so the vessel's way back into its bath is not taken -- what it was let go of over asks first
-			json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
-			// (Stage 1803) a set_down says whether the hand CARRIED it: `lifted`, the screen's own "clear of where it
-			// stood, it is the hand's" (Stage 557). Carried, it stays where the hand left it and what it was let go of
-			// over -- a vessel whose chips ask to stand it in or pour it into -- has it. Not carried, the hand let go
-			// where it picked it up, which is letting go over nothing: the way back into its bath is taken. Without
-			// this the syringe carried from the cold bath to the hot one was put back into the cold one under the
-			// panel still asking, because the lab's own square for a carried thing is the one it was lifted from
-			// (the screen moves it only when it is let go on the bench) -- smooth_screen, Stage 652.
-			if (!in && lifted) {
-				hand_says["carried"] = true;
-			}
+			const json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
 			if (lab->command(hand_says.dump(), why)) {
 				told = true;
 				// (Stage 1803) a word the lab took but the thing did not follow is not said again in this carry: the lab
@@ -1381,6 +1369,12 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (v.place != "bench") {
 		return rect(index).has(x, y);
+	}
+	// (Stage 1803) what is raised over its squares, on a tripod or a pan, is on its own place where it is seen there again:
+	// by the square under the pointer a beaker clicked up and down went two squares up, and off its burner
+	if (lift_of(index) > STAND) {
+		const Rect own = rect(index);
+		return BENCH.has(x, y) && std::fabs(x - grab_x - own.x) < 0.5f * square() && std::fabs(y - grab_y - own.y) < 0.5f * square();
 	}
 	// (Stage 557) back where it was taken, it is seen as it was there: at an instrument's middle, by the same shift
 	const int col = std::clamp(static_cast<int>((x - anchor_shift - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));

@@ -784,9 +784,7 @@ const Object &command() {
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece put on") } };
 	// (Stage 1559, GAME_SPEC §13.24) the person's hand: what the screen carries, lifted, and set down where it goes
 	static const Object lift{ .name = "lift", .keys = { K("item", STRING).req().d("(Stage 1559) the thing on the bench taken into the hand (the screen's carry)") } };
-	static const Object set_down{ .name = "set_down",
-		.keys = { K("item", STRING).req().d("(Stage 1559) the thing in the hand set down, where it now stands"),
-			K("carried", BOOL).d("(Stage 1803) true where the hand took it CLEAR of where it stood before letting go (the screen's `lifted`, Stage 557): it stays where the hand left it, and whatever it was let go of over asks what to do with it. Left out -- a key's set_down, a test's, the lab's own -- the hand let go over nothing, and a vessel lifted out of a bath or off a burner goes back to it") } };
+	static const Object set_down{ .name = "set_down", .keys = { K("item", STRING).req().d("(Stage 1559) the thing in the hand set down, where it now stands") } };
 	static const Object take_off{ .name = "take_off",
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece taken off") } };
 	static const Object lead{ .name = "lead",

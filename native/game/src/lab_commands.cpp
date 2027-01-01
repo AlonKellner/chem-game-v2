@@ -529,12 +529,13 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 			parts[static_cast<size_t>(thing - n)].row += dr;
 		} else {
 			Item &x = items[static_cast<size_t>(thing)];
+			const Item was = x;
 			x.col += dc;
 			x.row += dr;
 			// (Stage 1803) what the hand carries away leaves the burner it was lifted off: the record the picture is
 			// drawn from goes here, where the vessel is already somewhere else, and not at the lift
 			if (x.in_hand) {
-				off_burner(thing);
+				off_burner(thing, was);
 			}
 			if (!x.in_hand) { // (Stage 1708) a move of what is not in the hand is a carry in one command: lifted, carried, set down
 				x.in_hand = true;
@@ -1222,7 +1223,8 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	// only until that vessel is set down somewhere, and a second vessel set over the flame takes it -- the held one then
 	// has nowhere to go back to, which the bench says in its own words ("put down beside ..., its place is taken")
 	if (flame.under >= 0 && items[static_cast<size_t>(flame.under)].in_hand) {
-		off_burner(flame.under); // (its way back is LEFT pointing at this burner: the hand finds it taken when it lets go)
+		const Item held = items[static_cast<size_t>(flame.under)];
+		off_burner(flame.under, held); // (its way back is LEFT pointing at this burner: the hand finds it taken when it lets go)
 	}
 	if (flame.under >= 0) {
 		why = refuse("already_under", "\"{id}\" is already under \"{id2}\"", { { "id", flame.id }, { "id2", items[static_cast<size_t>(flame.under)].id } });
@@ -2031,22 +2033,7 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 	x.in_hand = lift;
 	track_hold(x, lift); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
 	if (!lift) {
-		// (Stage 1803) The way back is the hand's answer to letting go OVER NOTHING, and only the hand knows whether it
-		// carried the thing anywhere: the lab's own square for a carried thing is still the one it was lifted from, so
-		// "carried" is what the screen says of a hand that took it clear of where it stood (Stage 557). Carried, it
-		// stays where the hand left it, and whatever it was let go of over asks what to do with it. A set_down with no
-		// "carried" -- a key's, a test's, the lab's own -- is letting go over nothing, and the way back is taken.
-		// But CARRIED, and standing on the square it was lifted from over its burner, it is where it was: a guided pour
-		// lifts the beaker clear, pours it and lets it go where it stood, and the rig is made again. Only a burner's: a
-		// thing out of a bath, let go of over another, is on the bath's square still and is not to go back into it; nor
-		// is what a command has put in another vessel meanwhile.
-		const bool over_its_own = x.was_in < 0 && x.was_under >= 0 && x.place == Place::Bench && x.col == x.was_col && x.row == x.was_row;
-		if (c.value("carried", false) && !over_its_own) {
-			off_burner(at); // (somewhere else: the burner it was lifted off loses it here, and the screen fades the tripod out)
-			x.was_in = x.was_under = x.was_col = x.was_row = -1; // the way back is spent: it stays where the hand left it
-		} else {
-			out_of_hand(at); // (Stage 1803) let go over nothing valid: back where it was, as it was
-		}
+		out_of_hand(at); // (Stage 1803) with no place of its own given meanwhile, back where it was, as it was
 	}
 	detect_goals(false); // (a goal held for a time is timed from the putting down itself, not from the next step's end)
 	return true;
@@ -2077,6 +2064,7 @@ bool Lab::Impl::take_into_hand(int at, std::string &why) {
 			// fade carries the tripod out over its clock (Stage 547).
 			Item &flame = items[b];
 			world().disconnect(flame.heats);
+			flame.heats = EdgeId{}; // (its edge may be another's from here)
 			x.was_under = static_cast<int>(b);
 			break;
 		}
@@ -2084,36 +2072,56 @@ bool Lab::Impl::take_into_hand(int at, std::string &why) {
 	Item &v = items[static_cast<size_t>(at)];
 	if (v.place == Place::In && v.stands_in >= 0) {
 		v.was_in = v.stands_in;
+		const int outer = v.stands_in;
 		leave_bath(at);
 		v.place = Place::Bench;
+		v.col = items[static_cast<size_t>(outer)].col; // (it is held over the square it was taken from until the hand moves)
+		v.row = items[static_cast<size_t>(outer)].row;
+		v.was_col = v.col;
+		v.was_row = v.row;
 	}
 	return true;
 }
 
 // (Stage 1803) The burner recorded under AT, whose heat was cut when the hand took it, lets go of it: AT is really
-// somewhere else
-auto Lab::Impl::off_burner(int at) -> void {
-	for (Item &flame : items) {
-		if (flame.kind == Kind::Burner && flame.under == at) {
-			world().disconnect(flame.heats); // (cut at the lift already, but for a save from before this stage)
-			flame.under = -1;
-			if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
-				lay_soot(flame, nullptr);
-			}
+// somewhere else. The burner stays where it is seen, on the floor AT stood over (squares WAS), or beside what is there
+auto Lab::Impl::off_burner(int at, const Item &was) -> void {
+	for (size_t b = 0; b < items.size(); ++b) {
+		Item &flame = items[b];
+		if (flame.kind != Kind::Burner || flame.under != at) {
+			continue;
+		}
+		world().disconnect(flame.heats); // (cut at the lift already, but for a save from before this stage)
+		flame.heats = EdgeId{};
+		flame.under = -1;
+		if (flame.gas.on) { // (Stage 538) its soot falls on nothing now
+			lay_soot(flame, nullptr);
+		}
+		const int col = was.col + (was.w - flame.w) / 2, row = was.row + was.h - flame.h;
+		if (was.col >= 0 && on_grid(col, row, flame.w, flame.h) && standing_in(col, row, flame.w, flame.h, static_cast<int>(b)) < 0) {
+			flame.place = Place::Bench;
+			flame.col = col;
+			flame.row = row;
+		} else {
+			set_beside(static_cast<int>(b), was);
 		}
 	}
 }
 
-// (Stage 1803) The hand lets go of AT. It was carried by `move`, which changes its square, so a hand that let go over
-// nothing valid left it on the square it was taken from: that, and only that, is what goes back -- into the vessel it
-// stood in, under the burner it was over. Where its old place is taken or gone it stays where it is and says so.
+// (Stage 1803) The hand lets go of AT. Put somewhere meanwhile -- on another square, in another vessel -- it stays there.
+// Put nowhere, it goes back (the user, 2026-12-31: "the only situation where it should go back is if the player lets go
+// without placing it anywhere valid"): into the vessel it stood in, over the burner it was over, poured from or not. Where
+// its old place is taken or gone it stays where it is and says so.
 auto Lab::Impl::out_of_hand(int at) -> void {
 	Item &x = items[static_cast<size_t>(at)];
 	const int back_in = x.was_in, back_under = x.was_under;
 	const bool moved = x.col != x.was_col || x.row != x.was_row;
+	Item was = x;
+	was.col = x.was_col;
+	was.row = x.was_row;
 	x.was_in = x.was_under = x.was_col = x.was_row = -1;
 	if (moved || x.place != Place::Bench || (back_in < 0 && back_under < 0)) {
-		off_burner(at);
+		off_burner(at, was);
 		return; // set down somewhere of its own: it stays there, as any vessel set down does
 	}
 	// (the indices keep: the lab never erases an item, it only changes where it stands)
@@ -2129,7 +2137,12 @@ auto Lab::Impl::out_of_hand(int at) -> void {
 		// by its own law from a clean record -- the heat's path and all -- and only a burner that has taken another
 		// vessel meanwhile says the place is taken
 		Item &was_over = items[static_cast<size_t>(back_under)];
-		off_burner(at);
+		if (was_over.under == at) {
+			was_over.under = -1;
+			if (was_over.gas.on) { // (Stage 538) its soot's edges, laid again as it goes back
+				lay_soot(was_over, nullptr);
+			}
+		}
 		if (!run(json{ { "do", "heat" }, { "burner", was_over.id }, { "vessel", x.id } }, no)) {
 			taken(back_under); // another vessel went over the burner while this one was held
 		}

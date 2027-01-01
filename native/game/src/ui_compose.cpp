@@ -1994,6 +1994,9 @@ auto Ui::Impl::lift_need() const -> float {
 	if (drag < 0 || drag >= supply_base) {
 		return 0.0f;
 	}
+	if (lifted) {
+		return rose; // (Stage 1803: clear already. The lab takes it out of its bath at that moment, and by its new place it would need less: it fell back into the bath)
+	}
 	const ItemView &v = view.items[static_cast<size_t>(drag)];
 	const Rect &r = lift_place;
 	if (const int in = v.place == "in" ? holder_of(drag) : -1; in >= 0 && in != drag) {
@@ -2052,6 +2055,7 @@ auto Ui::Impl::hand_follow() -> void {
 		// (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its
 		// valve, under a tripod, came before its gauze at once; Stage 671: a supply taken from the cabinet (its copy, fresh), at its click,
 		// as before 588: its change of layer and the hand's ease came in its carry's first frames, torn)
+		rose = static_cast<float>(need);
 		lifted = true;
 		lifted_at = clock;
 	} else if (!lifted && (moved || carrying)) {

@@ -2923,6 +2923,7 @@ struct Ui::Impl {
 	// it rises no lower for the pointer coming back
 	float risen = 0.0f;
 	float lift_need() const; // how far it rises before it is the hand's: 0, at once
+	float rose = 0.0f; // (Stage 1803) what it needed to get clear, as it was the moment it did: not asked again in this hold
 	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
 	// clock about its foot on the housing (the lab's is open or shut at once); by the item
@@ -4169,6 +4170,14 @@ struct Ui::Impl {
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	// (Stage 588: of its flame as drawn, where that is given: going down, its floor was lost while it was still tall)
 	double flame_gap_m(int i, const ItemView *as = nullptr) const;
+	// (Stage 1803) the one reading the four are of: what stands over its flame, its gap and its half width, each by the share
+	// of it that is a floor (floor_share: its nearness to the bench's plane, and what of the flame it covers)
+	struct FlameFloor {
+		double gap_m = 0.0, over_m = 0.0;
+		int item = -1;
+	};
+	FlameFloor flame_floor(int i, const ItemView *as = nullptr) const;
+	float floor_share(int j, const Rect &a, const Rect &f) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
 	double flame_over_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)

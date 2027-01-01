@@ -10,10 +10,12 @@
 #include "lab/smooth_screen.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <map>
@@ -732,18 +734,26 @@ TEST_CASE("in hand: a beaker lifted off a lit Bunsen, carried away, brought back
 	};
 	frames(60, false);
 	float bx = 0.0f, by = 0.0f;
-	REQUIRE(ui->place_of("item:beaker", bx, by));
-	glide(bx, by, 30, false);
-	frames(30, false);
+	std::vector<std::array<float, 2>> way; // (as a hand reaches it: a shut panel over it by its booknote, reach.hpp)
+	REQUIRE(reach::way_to(*ui, "item:beaker", x, y, false, way));
+	for (const auto &to : way) {
+		glide(to[0], to[1], 30, false);
+		frames(30, false);
+	}
+	bx = x;
+	by = y;
+	REQUIRE_MESSAGE(ui->name_at(bx, by) == "item:beaker", "under the hand: " << ui->name_at(bx, by));
+	REQUIRE_FALSE(ui->hand_busy()); // (a walk begins where its screen can be placed)
 	screen = std::make_unique<lab::SmoothScreen>(*ui, open);
 	walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
-	const auto said = [&](const char *when) {
+	const auto said = [&](const std::string &when) {
 		const lab::LabView v = ui->lab().view();
 		double gap = 0.0;
 		int over = 0;
 		ui->flame_floor("burner", gap, over);
 		MESSAGE(when << ": in hand " << thing(v, "beaker")->in_hand << ", the burner's record " << thing(v, "burner")->under << ", the flame's gap " << gap * 1e3 << " mm, over " << over << ", " << walk->report().violations() << " violations");
 	};
+	frames(5, false); // (at rest: a place the walk can play again from)
 	said("rested");
 	frames(6, true);
 	said("pressed");
