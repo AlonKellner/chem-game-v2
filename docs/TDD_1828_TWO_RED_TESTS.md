@@ -8,8 +8,9 @@ Found by Watch on main at e054327b4 (run 53180533672). Stage 1823's gate had lef
    its heat; nothing of what it makes is said or drawn; the puzzle done, the row is told whole. The count of rows is held as
    before. Checked by hand: with the row logged as hiding nothing, the branch fails.
 2. `goal_labels_seen.3`. Stage 1823 set a pipette at [32, 11] on "Four clear cups" (41). With the Supplies open, its label
-   pushed the acid jug's plate 146 px and its goal label 171 px off the jug. The pipette stands at [33, 10]. No label code
-   changes.
+   pushed the acid jug's plate 146 px and its goal label 171 px off the jug. The pipette stands at [31, 23], beside the
+   quartz dish. No label code changes. (At [33, 10] the labels were right too, but the bench opened smaller, at 2.09x under its
+   floor of 2.2x: `puzzle_fit_1725.2`, found by the gate.)
 
 From now on a stage of puzzle data runs these whole, by name, before its ask, whatever its gate left out: `secret_log`,
 `goal_labels_seen`, `puzzle_fit`, `labelwords`, `puzzle_solutions` (the Judge, 2027-01-01).

@@ -2,7 +2,7 @@
 
 ## Unreleased (2027-01-01, Stage 1828; two tests green again)
 
-- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands one square over, so the acid jug's labels stay at
+- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the quartz dish, so the acid jug's labels stay at
   the jug with the Supplies open. The reaction log's test holds a puzzle that keeps only what forms.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
