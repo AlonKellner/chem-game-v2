@@ -1,0 +1,111 @@
+diff --git a/native/tests/game/test_bar_boundaries.cpp b/native/tests/game/test_bar_boundaries.cpp
+index 80bb333d89..4f13f0d124 100644
+--- a/native/tests/game/test_bar_boundaries.cpp
++++ b/native/tests/game/test_bar_boundaries.cpp
+@@ -630,6 +630,106 @@ std::vector<float> bounds_at(lab::Ui &ui, float col) {
+ 
+ } // namespace
+ 
++// PROBE (Stage 1849, never committed): the solids' pour, the hold rule
++namespace {
++double grams_of(lab::Ui &ui, const std::string &id, const std::string &sp) {
++	const lab::LabView view = ui.lab().view();
++	const lab::ItemView *v = lab::item_of(view, id);
++	double g = 0;
++	if (v != nullptr) {
++		for (const lab::SubstanceView &s : v->contents) {
++			g += s.species == sp ? s.g : 0.0;
++		}
++	}
++	return g;
++}
++void probe_one(const std::string &bench_text, const std::string &src, const std::string &dst, const std::string &sp, int rest) {
++	std::string why;
++	auto ui = lab::Ui::open(bench_text, why);
++	REQUIRE_MESSAGE(ui != nullptr, why);
++	ui->whole_view();
++	ui->frame(1.0 / 60);
++	float ax = 0, ay = 0, fx = 0, fy = 0;
++	REQUIRE(ui->locate("item:" + src, ax, ay));
++	REQUIRE(ui->locate("item:" + dst, fx, fy));
++	ui->pointer(ax, ay, true);
++	ui->pointer(ax, ay, false);
++	for (int k = 1; k <= 20; ++k) {
++		ui->pointer(ax + (fx - ax) * k / 20.0f, ay + (fy - ay) * k / 20.0f, false);
++		ui->frame(1.0 / 60);
++	}
++	ui->pointer(fx, fy, true);
++	ui->frame(1.0 / 60);
++	ui->draw();
++	float bx = 0, by = 0;
++	if (!ui->locate("pourbar", bx, by)) {
++		std::fprintf(stderr, "PROBE %s rest %d: no pourbar\n", src.c_str(), rest);
++		return;
++	}
++	const float foot = by + 150.0f;
++	float low = -1e9f, px = bx + 36.0f + 13;
++	std::string all;
++	for (const lab::DrawCommand &c : ui->draw().commands) {
++		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f && c.x > bx + 10 && c.y >= foot - 300 && c.y <= foot - 3) {
++			all += " (" + std::to_string(c.x) + "," + std::to_string(foot - c.y) + ")";
++			if (c.y > low) { low = c.y; px = c.x + 13; }
++		}
++	}
++	for (const lab::DrawCommand &c : ui->draw().commands) {
++		if (c.type == lab::DrawCommand::Rect && c.x > bx - 40 && c.x < bx + 120 && c.y > foot - 320 && c.y < foot + 20 && rest == 999) {
++			std::fprintf(stderr, "RECT x %.1f y %.1f w %.1f h %.1f\n", c.x, c.y, c.w, c.h);
++		}
++	}
++	std::fprintf(stderr, "PROBE %s bx %.1f foot %.1f bounds (x, px above foot):%s\n", src.c_str(), bx, foot, all.c_str());
++	float y = foot - 3;
++	float target = low > -1e8f ? low : foot - 3;
++	for (int k = 1; k <= 40; ++k) {
++		const double t = k / 40.0, e = t * t * t * (10 - 15 * t + 6 * t * t);
++		ui->pointer(fx + (px - fx) * static_cast<float>(e), fy + (foot - fy) * static_cast<float>(e), true);
++		ui->frame(1.0 / 60);
++		ui->draw();
++	}
++	for (int k = 0; k < rest; ++k) { ui->pointer(px, foot, true); ui->frame(1.0 / 60); ui->draw(); }
++	const float y0 = foot;
++	int last_flow = -1;
++	double g_next = -1;
++	for (int k = 1; k <= 2400; ++k) {
++		const double t = std::min(1.0, k / 30.0), s = t * t * t * (10 - 15 * t + 6 * t * t);
++		y = y0 + (target - y0) * static_cast<float>(s) + ((k & 1) ? 1.f : -1.f);
++		ui->pointer(px, y, true);
++		ui->frame(1.0 / 60);
++		ui->draw();
++		const lab::LabView view = ui->lab().view();
++		const lab::ItemView *v = lab::item_of(view, src);
++		if (v != nullptr && (v->pours_ml_s > 0 || v->pours_solid_ml_s > 0)) {
++			last_flow = k;
++			g_next = -1;
++		} else if (g_next < 0 && last_flow >= 0 && k == last_flow + 1) {
++			g_next = grams_of(*ui, dst, sp);
++		}
++	}
++	{
++		const lab::LabView view = ui->lab().view();
++		const lab::ItemView *v = lab::item_of(view, src);
++		for (const auto &l : v->layers) std::fprintf(stderr, "LAYER liquid_ml %.3f\n", l.liquid_ml);
++		std::fprintf(stderr, "held_ml %.3f\n", v->held_ml());
++	}
++	std::fprintf(stderr, "PROBE %s rest %d: target y %.1f last flow frame %d, g over next %.5f, at 40 s %.5f\n", src.c_str(), rest, target, last_flow, g_next, grams_of(*ui, dst, sp));
++}
++} // namespace
++
++TEST_CASE("probe 1849 small_jug") {
++	const std::string muddy = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
++		{"id": "muddy", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
++			"contents": {"water": {"g": 120}, "copper_oxide": {"g": 60, "particles": 1000000000}}},
++		{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})";
++	for (int rest : { 0, 12, 20 }) {
++		probe_one(pupil::read("data/puzzles/small_jug.json"), "dish", "waste", "quartz", rest);
++		probe_one(pupil::read("data/puzzles/no_room.json"), "cup_a", "cup_b", "calcium_carbonate", rest);
++		probe_one(muddy, "muddy", "empty", "copper_oxide", rest);
++	}
++}
++
+ TEST_CASE("bar target by side: at a person's pace, the pointer on the layers' column of a pour's bar puts the mL line at the same volume as the line it is on (Stage 1678)") {
+ 	Pouring p;
+ 	const float ml_col = kMl, layer_col = kLy;
