@@ -577,6 +577,12 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
+// (Stage 1829, GAME_SPEC §13.5 "A goal in its turn")
+auto Lab::Impl::goal_turn(const Goal &g) const -> bool {
+	const int before = g.after.empty() ? -1 : find_goal(g.after);
+	return g.after.empty() || (before >= 0 && goals[static_cast<size_t>(before)].reached);
+}
+
 // (Stage 1825, GAME_SPEC §13.5 "A sorting goal") what stands in its rectangle, and the one judgement of it. What is still in the hand
 // stands nowhere (on_mark), so the last one is judged as it is let go, not as it is carried over
 auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge` false, after a load: read again, never judged by it)
@@ -633,6 +639,9 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge`
 }
 
 auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	if (!goal_turn(g)) {
+		return false;
+	}
 	if (!g.sort.place.empty()) {
 		return g.sort.passed();
 	}
@@ -752,6 +761,11 @@ static double term_share(const GoalTerm &t, double v) {
 }
 
 auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
+	if (!goal_turn(g)) { // (Stage 1829) not its turn: no way yet, and where its terms begin is read when its turn comes
+		g.progress = 0.0;
+		g.shares.clear();
+		return;
+	}
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	const bool level = of_level(table(), g); // (Stage 1783) of no one vessel: what every vessel holds
 	const bool there = i >= 0 || level;

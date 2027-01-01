@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1832.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1832.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9218,6 +9218,11 @@ does not judge the player: it says what is wanted, and whether what is there mee
   many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
   each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle. The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
+- **A goal in its turn** (Stage 1829, `docs/TDD_1829_IN_TURN.md`). A game goal may say `"after"`: the id of a kept goal listed before it. Until that
+  goal has been reached this one is not met and has no progress, whatever its terms read; where its terms begin is read when its turn comes. So
+  goals can ask an order: blue, then yellow, then blue again. Nothing done too early is a mistake: it only does not count yet. The goal's card and its
+  label's "what counts" say "after:" and the words of the goal that comes first, while that one is open. It is refused as the bench opens if it names
+  no goal, a later one or one that is not kept. Saved with the goal; a bench without it saves no word of it.
 - **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
   iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the

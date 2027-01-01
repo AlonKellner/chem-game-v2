@@ -2054,6 +2054,10 @@
           "description": "(Stage 1802) once met it stays met, though what met it changes after: a stage on the way",
           "type": "boolean"
         },
+        "after": {
+          "description": "(Stage 1829) the id of a kept goal listed before it: this one counts only once that one has been reached",
+          "type": "string"
+        },
         "shown": {
           "description": "(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)",
           "type": "string"
