@@ -199,6 +199,8 @@ else()
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
 endif()
+# (Stage 1805) every optics table a medium reads ("table": its csv) is embedded too: a csv edited alone embeds again
+file(GLOB CHEM_OPTICS_TABLES CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/optics/*.csv")
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
         "${CHEM_GEN_DIR}/flame.json" "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" # (Stage 1293: data/flame.json worked out from the tables)
@@ -207,6 +209,7 @@ add_custom_command(
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
             "${CHEM_DATA_DIR}/optics/flame_ch.csv" "${CHEM_DATA_DIR}/optics/flame_c2.csv" "${CHEM_DATA_DIR}/optics/flame_co2.csv" # (Stage 498)
             "${CHEM_DATA_DIR}/optics/flame_soot.csv" # (Stage 535)
+            ${CHEM_OPTICS_TABLES} # (Stage 1805)
     COMMENT "Embedding the species and reactions (data/), every reaction balanced")
 
 add_library(chem_core STATIC ${CHEM_CORE_SOURCES} "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp")
