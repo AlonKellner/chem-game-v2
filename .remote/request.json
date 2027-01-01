@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1833",
+ "kind": "check",
+ "lsf": "test_bath_held.cpp,*test_dropper.cpp,*test_drops_lab.cpp,*test_goal_in_turn_1829.cpp,*test_goal_labels_seen.cpp,*test_goal_share.cpp,*test_goal_strip.cpp,*test_goals.cpp,*test_label_constant.cpp,*test_labelwords_1815.cpp,*test_mix_tips_whole.cpp,*test_mystery_labels.cpp,*test_pour_tip.cpp,*test_puzzle_dish_texts.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_labels.cpp,*test_puzzle_meter.cpp,*test_puzzle_mysteries.cpp,*test_puzzle_numbers.cpp,*test_puzzle_tools.cpp,*test_puzzles.cpp,*test_puzzles_1276.cpp,*test_puzzles_1290.cpp,*test_puzzles_1301.cpp,*test_puzzles_1305.cpp,*test_puzzles_1312.cpp,*test_puzzles_1324.cpp,*test_puzzles_1334.cpp,*test_puzzles_1335.cpp,*test_puzzles_1369.cpp,*test_puzzles_1431.cpp,*test_puzzles_1451.cpp,*test_puzzles_1471.cpp,*test_puzzles_1509.cpp,*test_puzzles_1609.cpp,*test_secret_log.cpp,*test_secret_walkthroughs.cpp,*test_sign_truth.cpp,*test_sorted_1825.cpp,*test_sound.cpp,*test_sound_energy.cpp,*test_spill.cpp,*test_tip_slurry_1689.cpp,*test_written_form_1823.cpp,*test_puzzle_dyes_1687.cpp,*test_puzzle_green_drops.cpp,*test_puzzles_1336.cpp,*test_puzzle_solutions.cpp,*test_text_cuts_1827.cpp,*test_whole_characters_1827.cpp",
+ "made": 1798834990,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_bath_held.cpp,*test_dropper.cpp,*test_drops_lab.cpp,*test_goal_in_turn_1829.cpp,*test_goal_labels_seen.cpp,*test_goal_share.cpp,*test_goal_strip.cpp,*test_goals.cpp,*test_label_constant.cpp,*test_labelwords_1815.cpp,*test_mix_tips_whole.cpp,*test_mystery_labels.cpp,*test_pour_tip.cpp,*test_puzzle_dish_texts.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_labels.cpp,*test_puzzle_meter.cpp,*test_puzzle_mysteries.cpp,*test_puzzle_numbers.cpp,*test_puzzle_tools.cpp,*test_puzzles.cpp,*test_puzzles_1276.cpp,*test_puzzles_1290.cpp,*test_puzzles_1301.cpp,*test_puzzles_1305.cpp,*test_puzzles_1312.cpp,*test_puzzles_1324.cpp,*test_puzzles_1334.cpp,*test_puzzles_1335.cpp,*test_puzzles_1369.cpp,*test_puzzles_1431.cpp,*test_puzzles_1451.cpp,*test_puzzles_1471.cpp,*test_puzzles_1509.cpp,*test_puzzles_1609.cpp,*test_secret_log.cpp,*test_secret_walkthroughs.cpp,*test_sign_truth.cpp,*test_sorted_1825.cpp,*test_sound.cpp,*test_sound_energy.cpp,*test_spill.cpp,*test_tip_slurry_1689.cpp,*test_written_form_1823.cpp,*test_puzzle_dyes_1687.cpp,*test_puzzle_green_drops.cpp,*test_puzzles_1336.cpp,*test_puzzle_solutions.cpp,*test_text_cuts_1827.cpp,*test_whole_characters_1827.cpp",
+ "worktree": "stage-1833"
+}
