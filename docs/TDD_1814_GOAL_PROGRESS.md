@@ -33,3 +33,12 @@ The Judge took all five on 2027-01-01 (the 1758 rules they replace were the Judg
 raising the figure, the fall at the tip alone and the end above it; one portion of 10 g or 12 g still never falls.
 
 The card opened from the line stands under it (`NameSpot::clear`), so the row and its figures stay readable.
+
+## Its cases on main without it (`make fail-first`, run 53140505858, on main 455d692c1; asked with Stage 1816)
+
+Of 11 cases 5 fail there, as a test of something new should: salt in two portions, chalk in the salt cup, oil in the acid cup, and the two of
+`test_goal_strip.cpp`. The five of `test_goal_parts_1814.cpp` do not compile there, for the file reads `SubstanceName::plain`, which this stage
+adds: nothing was seen to fail for them. Two of those five (no puzzle opens with the line; no secret puzzle has it) hold what must never appear,
+and would pass on a main that has no line at all.
+
+passes on base: goal share: several measures: every one counts (Stage 1814: their geometric mean), and a term that has no way counts 0 or 100: A's water half way is held to 0 by the warmth asked beside it, never a hundred while one is open (Stage 1758): it holds that a part at nothing keeps the whole at 0, true of the weakest part's rule too; only its words changed
