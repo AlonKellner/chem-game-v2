@@ -28,8 +28,8 @@ two sessions. So a cup without its seed was not held for longer on the paper.
 
 ## Tests
 
-`test_level_goal_1783.cpp`: the four forgiving ways are held to a third to spare on the share as well. `test_puzzle_first_crystal_1806.cpp`:
+`test_level_goal_1783.cpp`: the four forgiving ways are held to a third to spare on the share as well, read
+from the goal itself; on main it fails at the shortest way, 43 % against 40. `test_puzzle_first_crystal_1806.cpp`:
 the new case of the cups without a seed. No line of main's tests is changed or taken out; one is added to an older case.
 
 passes on base: puzzle Where a crystal starts: with the lower share asked on the paper, no cup without the seed meets either goal once it is filtered: still or stirred, with the table salt or not, 15 minutes to an hour (Stage 1822): a guard on the lowered share: with nothing solid in the cup it holds at 40 % too
-passes on base: puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirred 10 to 20, a quarter of the crystals left in the cup, both goals are met with grams to spare (Stage 1783): the crystals are the same, only what is asked moved; the spare is now measured from 32 %
