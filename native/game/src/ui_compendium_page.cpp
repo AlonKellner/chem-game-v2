@@ -464,7 +464,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		float at = y + 6.0f;
 		for (const std::vector<typeset::Run> &l : eq_lines) {
 			PagePart part{ PagePart::Runs, "", Rect{ x0 + 12.0f, at, W - 24.0f, 22.0f }, {}, n, INK, 15.0f, l, layer };
-			part.seen = Rect{ x0, y, W, h };
+			part.seen = Rect{ x0 - part.r.x, y - part.r.y, W, h };
 			k.parts.push_back(std::move(part));
 			at += 22.0f;
 		}
@@ -1171,8 +1171,12 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		}
 		break;
 	case PagePart::Runs: { // (Stage 1404) a piece of the answer: a term (its name a name of §13.26, or grey), words
-		const atoms::Glow row_glow = p.seen.w > 0.0f ? glow_of("page:reaction:" + std::to_string(p.index), // (Stage 1846) its row's box, moved as it is
-				Rect{ p.seen.x + r.x - p.r.x, p.seen.y + r.y - p.r.y, p.seen.w, p.seen.h }.has(name_px, name_py) && a >= 1.0f && !card_covers(name_px, name_py)) : atoms::Glow{};
+		atoms::Glow row_glow; // (Stage 1846) a seen reaction's equation: coloured while the pointer is on its row, as the body's host shows it
+		if (p.seen.w > 0.0f) {
+			const Rect row{ r.x + p.seen.x, r.y + p.seen.y, p.seen.w, p.seen.h };
+			const Rect shown = ref_cur != nullptr ? ref_cur->to_host(row) : row;
+			row_glow = glow_of("page:reaction:" + std::to_string(p.index), a >= 1.0f && shown.has(name_px, name_py) && !card_covers(name_px, name_py));
+		}
 		for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
 			const typeset::Run &run = p.runs[q.run];
 			if (run.mark == typeset::Mark::Arrow) { // (Stage 1488) an equation's arrow, a drawn mark (§13.29)

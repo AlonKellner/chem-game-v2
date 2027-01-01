@@ -21,7 +21,7 @@ namespace lab::atoms {
 // the left's colours and the right's, by a term's place: apart to an eye without one of the three cones too, all seen on a
 // card, none the goals' green or red, none of one side's on the other (test_atom_tints_1846.cpp)
 inline constexpr std::array<uint32_t, 5> LEFT_INKS{ 0xf68c11ffu, 0xa17ff5ffu, 0x91c3f6ffu, 0xeead89ffu, 0x49a8b3ffu };
-inline constexpr std::array<uint32_t, 3> RIGHT_INKS{ 0x7195e8ffu, 0xc5c619ffu, 0xe58ac0ffu };
+inline constexpr std::array<uint32_t, 3> RIGHT_INKS{ 0x7195e8ffu, 0xc5c619ffu, 0x4dece4ffu };
 inline constexpr double STILL_S = 3.0, TURN_S = 1.0; // a colouring stands, then fades into the other
 
 // the second colouring's part, `t` seconds after the first came: 0, up over TURN_S, 1, down again

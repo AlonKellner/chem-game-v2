@@ -1765,7 +1765,7 @@ struct Ui::Impl {
 		float size = 13.0f;
 		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
 		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases); (Stage 1488) 3, 4, 5 the reactions seen's (seen_dy)
-		Rect seen{}; // (Stage 1846) an equation's: its reaction's whole row
+		Rect seen{}; // (Stage 1846) an equation's: its reaction's whole row, from this part's corner
 	};
 	struct PageKept {
 		std::string key;
