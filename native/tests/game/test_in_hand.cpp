@@ -6,6 +6,7 @@
 //
 // These cases are written BEFORE the mend, and each says what the lab does today, so a reader can see what changed.
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -417,4 +418,82 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 	CHECK(nested >= 100); // the rule is read on a hundred benches and more, not on the two that ship a nest
 	CHECK(lifted == nested); // every one of them: the rule is general
 	CHECK(back == lifted);
+}
+
+// The Judge, 2179, on still 5: the flask looked empty after the pour and the jar still read its full 22 mL. So the
+// pour from the hand is read here against the same pour from the bench -- the same two vessels, the same 5 mL, once
+// with the jar standing and once with it held. Whatever the hand does to a pour, the two must agree.
+TEST_CASE("in hand: a vessel pours from the hand exactly as it pours from the bench (Stage 1803)") {
+	const std::string pair = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [16, 22], "contents": {"water": {"g": 22}}},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 90, "at": [30, 22]}]})";
+	double standing = 0.0, held = 0.0;
+	for (const bool lift : { false, true }) {
+		std::unique_ptr<lab::Lab> lab = bench(pair);
+		if (lift) {
+			command(*lab, R"({"do": "lift", "item": "jar"})");
+			REQUIRE(thing(lab->view(), "jar")->in_hand);
+		}
+		const double was = thing(lab->view(), "jar")->liquid_ml;
+		std::string why;
+		const bool poured = lab->command(R"({"do": "pour", "from": "jar", "to": "flask", "ml": 5})", why);
+		CHECK_MESSAGE(poured, (lift ? "held: " : "standing: ") << why);
+		std::string ran;
+		REQUIRE_MESSAGE(lab->advance(600, ran), ran);
+		const double went = was - thing(lab->view(), "jar")->liquid_ml;
+		const double got = thing(lab->view(), "flask")->liquid_ml;
+		MESSAGE(std::string(lift ? "from the hand" : "from the bench") << ": the jar gave " << went << " mL, the flask took " << got << " mL");
+		(lift ? held : standing) = got;
+	}
+	CHECK_MESSAGE(standing > 4.5, "the pour of 5 mL from the bench did not reach the flask either: " << standing << " mL");
+	CHECK_MESSAGE(std::abs(held - standing) <= 0.01, "a pour from the hand is not the pour from the bench: " << held << " mL against " << standing << " mL");
+}
+
+// THE SCREEN'S OWN HAND, which is what the user asked for (2026-12-31T19:22:24Z: "when holding a vessel inside another
+// one and lifting it"). The lab's rule is reachable only if the screen asks for it, and until this stage it did not:
+// ui_controls.cpp asked the lab to lift a thing only where its place was "bench", and a cup in an ice bath stands "in".
+// So the pointer is driven here as a person drives it: the cup pressed in the bath and carried to the funnel.
+TEST_CASE("in hand: the pointer lifts the cup out of the ice bath and carries it, on puzzle 22's own bench (Stage 1803)") {
+	std::string why;
+	json b = json::parse(pupil::read("data/puzzles/cold_back.json"));
+	b.erase("goals");
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(b.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+		}
+	};
+	frames(10);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "stand", "item": "cup", "in": "bath"})", why), why);
+	frames(10);
+	REQUIRE(thing(ui->lab().view(), "cup")->stands_in == "bath");
+
+	float cx = 0.0f, cy = 0.0f, fx = 0.0f, fy = 0.0f;
+	REQUIRE(ui->locate("item:cup", cx, cy));
+	REQUIRE(ui->locate("item:funnel", fx, fy));
+	ui->pointer(cx, cy, false);
+	frames(2);
+	ui->pointer(cx, cy, true); // pressed on the cup, in the bath
+	frames(2);
+	ui->pointer(cx, cy, false);
+	frames(4);
+	const lab::ItemView *held = thing(ui->lab().view(), "cup");
+	const bool lifted = held != nullptr && held->in_hand;
+	CHECK_MESSAGE(lifted, "the pointer pressed the cup standing in the ice bath and the screen never lifted it");
+	const bool out_of_the_bath = held != nullptr && held->stands_in.empty(); // (doctest reads one comparison)
+	CHECK_MESSAGE(out_of_the_bath, "the cup is in the screen's hand and still stands in the bath");
+
+	for (int k = 1; k <= 20; ++k) { // carried to the funnel, as a person's hand carries it
+		ui->pointer(cx + (fx - cx) * static_cast<float>(k) / 20.0f, cy + (fy - cy) * static_cast<float>(k) / 20.0f, false);
+		frames(1);
+	}
+	const double was = thing(ui->lab().view(), "cup")->liquid_ml;
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "cup", "to": "funnel", "ml": 5})", why), why);
+	frames(600); // ten seconds of it
+	const double gave = was - thing(ui->lab().view(), "cup")->liquid_ml;
+	MESSAGE("carried by the pointer and poured: the cup gave " << gave << " mL of its " << was << " mL");
+	CHECK_MESSAGE(gave > 4.5, "the cup carried by the screen's own hand poured " << gave << " mL where 5 mL was asked");
 }

@@ -1,112 +1,135 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): on the game's own bench, the 50 mL jar stood in the 250 mL beaker as a cup stands in an ice bath, then lifted out by the hand itself, carried over the conical flask, poured into it, and let go on bare bench. The moments of the stage's rule, as the built screen draws them (LAB_SHOTS).",
+	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): puzzle 24's own bench, \"Cooling for a change\". The cup stood in the ice bath, lifted straight out of it by the hand, carried over the funnel, poured into it with both readings in sight, and let go over nothing, which puts it back in the bath. The moments of the stage's rule, as the built screen draws them (LAB_SHOTS).",
 	"steps": [
 		{
-			"do": {
-				"do": "place",
-				"item": "beaker",
-				"at": [
-					16,
-					12
-				]
-			}
+			"frames": 20
 		},
 		{
-			"do": {
-				"do": "place",
-				"item": "jar",
-				"at": [
-					30,
-					12
-				]
-			}
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
 		},
 		{
-			"do": {
-				"do": "place",
-				"item": "flask",
-				"at": [
-					44,
-					12
-				]
-			}
+			"frames": 10
 		},
 		{
-			"do": {
-				"do": "pour",
-				"from": "acid",
-				"to": "jar",
-				"ml": 20
-			}
+			"to": "menu:puzzles",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:cold_back",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": [
+				960,
+				640
+			],
+			"frames": 5
 		},
 		{
 			"rest": true,
-			"frames": 90,
+			"frames": 150,
 			"mark": "settled",
-			"shot": "inhand-1-bench"
+			"shot": "inhand-1-the-puzzle-bench"
+		},
+		{
+			"frames": 30
 		},
 		{
 			"do": {
 				"do": "stand",
-				"item": "jar",
-				"in": "beaker"
-			}
+				"item": "cup",
+				"in": "bath"
+			},
+			"frames": 2
 		},
 		{
 			"rest": true,
-			"frames": 90,
+			"frames": 150,
 			"mark": "settled",
-			"shot": "inhand-2-jar-stood-in-the-beaker"
+			"shot": "inhand-2-cup-in-the-ice-bath"
 		},
 		{
-			"to": "item:jar",
+			"frames": 30
+		},
+		{
+			"to": "item:cup",
 			"frames": 30,
 			"button": "click",
 			"mark": "lift"
 		},
 		{
 			"rest": true,
-			"frames": 60,
+			"frames": 90,
 			"mark": "lift",
-			"shot": "inhand-3-lifted-out-of-the-beaker"
+			"shot": "inhand-3-lifted-out-of-the-bath"
 		},
 		{
-			"to": "item:flask@0.5,-0.8",
+			"frames": 30
+		},
+		{
+			"to": "item:funnel@0.5,-0.8",
 			"frames": 40,
 			"mark": "carry"
 		},
 		{
 			"rest": true,
-			"frames": 60,
+			"frames": 90,
 			"mark": "carry",
-			"shot": "inhand-4-over-the-flask"
+			"shot": "inhand-4-over-the-funnel"
+		},
+		{
+			"frames": 30
 		},
 		{
 			"do": {
 				"do": "pour",
-				"from": "jar",
-				"to": "flask",
+				"from": "cup",
+				"to": "funnel",
 				"ml": 5
-			}
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 30
+			},
+			"frames": 2
 		},
 		{
 			"rest": true,
-			"frames": 120,
+			"frames": 150,
 			"mark": "pour",
-			"shot": "inhand-5-poured-into-the-flask"
+			"shot": "inhand-5-poured-into-the-funnel"
 		},
 		{
-			"to": "square:24,16",
+			"frames": 30
+		},
+		{
+			"to": "item:cup",
 			"frames": 30,
 			"button": "click",
 			"mark": "let go"
 		},
 		{
 			"rest": true,
-			"frames": 120,
+			"frames": 150,
 			"mark": "let go",
-			"shot": "inhand-6-let-go-on-bare-bench"
+			"shot": "inhand-6-let-go-over-nothing"
+		},
+		{
+			"frames": 30
 		}
 	]
 }
