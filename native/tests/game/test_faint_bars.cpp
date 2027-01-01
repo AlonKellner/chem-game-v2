@@ -542,24 +542,55 @@ TEST_CASE("faint pour bars: leaving the pair and letting go at once sets the ves
 // and the goal labels stay
 TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is faint, the others stay (Stage 1745)") {
 	Held h(90, true, "pour_apart", "layers", "cup_c", true);
-	const auto alpha_of = [](lab::Ui &ui, const std::string &start) {
+	// (Judge 01-01) no new elements for a test: the bench vessel FARTHEST from the held one has a label far from the chips, and it is judged;
+	// the neighbour's, which may stand under the chips, no more
+	float hx = 0, hy = 0;
+	REQUIRE(h.ui->locate("item:layers", hx, hy));
+	std::string far_item;
+	float far_d = -1.0f;
+	for (const lab::a11y::Element &e : h.ui->elements()) {
+		if (e.name.rfind("item:", 0) == 0 && e.name != "item:layers" && e.w > 0.0f) {
+			const float d = std::hypot(e.x + e.w / 2 - hx, e.y + e.h / 2 - hy);
+			bool labelled = false;
+			for (const lab::a11y::Element &l : h.ui->elements()) {
+				labelled = labelled || (l.name == "label:" + e.name.substr(5) + ":given" && !l.label.empty());
+			}
+			if (labelled && d > far_d) {
+				far_d = d;
+				far_item = e.name.substr(5);
+			}
+		}
+	}
+	REQUIRE_MESSAGE(!far_item.empty(), "a bench vessel with a name plate");
+	// the label's card: the fill drawn on its own rectangle (a plate may stand as its sign alone, with no words to measure)
+	const auto card_alpha = [](lab::Ui &ui, const std::string &name) {
+		float x = 0, y = 0, w = 0;
+		bool told = false;
+		for (const lab::a11y::Element &e : ui.elements()) {
+			if (e.name == name && e.w > 0.0f) {
+				x = e.x;
+				y = e.y;
+				w = e.w;
+				told = true;
+			}
+		}
 		int a = -1;
-		const lab::DrawList &d = ui.draw();
-		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(start) != std::string::npos) {
-				a = std::max(a, static_cast<int>(c.color & 0xffu));
+		if (told) {
+			for (const lab::DrawCommand &c : ui.draw().commands) {
+				if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - x) < 1.5f && std::fabs(c.y - y) < 1.5f && std::fabs(c.w - w) < 1.5f) {
+					a = std::max(a, static_cast<int>(c.color & 0xffu));
+				}
 			}
 		}
 		return a;
 	};
-	const int mine = alpha_of(*h.ui, "oil (iodine)"), other = alpha_of(*h.ui, "hydrochloric acid");
-	// (Stage 1790: the labels stand under their feet, where the pair's chips may stand: a bench label there fades or is not drawn, the held one fades alone)
+	const int mine = card_alpha(*h.ui, "label:layers:given"), other = card_alpha(*h.ui, "label:" + far_item + ":given");
 	CHECK_MESSAGE(mine < 200, "the held vessel's own label is faded: ", mine);
-	const bool whole_or_gone = other < 0 || other > 200 || other >= mine;
-	CHECK_MESSAGE(whole_or_gone, "a bench label is whole, faded under the chips or not drawn, never fainter than the held one: ", other, " against ", mine);
+	const bool far_whole = other > 200;
+	CHECK_MESSAGE(far_whole, "the farthest bench vessel's label (", far_item, ") stays whole: ", other, " against ", mine);
 	h.ui->key(lab::Ui::KeyEscape);
 	h.frames(60);
-	CHECK_MESSAGE(alpha_of(*h.ui, "oil (iodine)") > 200, "and whole again once it is put back: ", alpha_of(*h.ui, "oil (iodine)"));
+	CHECK_MESSAGE(card_alpha(*h.ui, "label:layers:given") > 200, "and whole again once it is put back: ", card_alpha(*h.ui, "label:layers:given"));
 }
 
 // (13) Escape and a choice's own press are never a height

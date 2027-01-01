@@ -121,7 +121,8 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 
 // (Stage 1790, the inbox's places 2 and 3) every label of a vessel, told, stands under its own vessel's foot with its own middle within the
 // label or 45 px of it, on no other vessel, and under no other vessel's middle that stands less than 160 px above it
-std::vector<std::string> label_place_faults(const nlohmann::json &bench, const std::vector<lab::a11y::Element> &tree) {
+// `cabinet`: the open cabinet's place; a vessel that lies behind it has its labels at the cabinet's edge, and keeps only the rules of the foot and of no vessel under a label
+std::vector<std::string> label_place_faults(const nlohmann::json &bench, const std::vector<lab::a11y::Element> &tree, const Box *cabinet = nullptr) {
 	std::vector<std::string> out;
 	std::map<std::string, Box> vessels;
 	for (const nlohmann::json &it : bench["items"]) {
@@ -151,7 +152,8 @@ std::vector<std::string> label_place_faults(const nlohmann::json &bench, const s
 			out.push_back(e.name + ": not under its own vessel's foot (label top " + std::to_string(static_cast<int>(b.y)) + ", foot " + std::to_string(static_cast<int>(foot)) + ")");
 		}
 		const float off = mid < b.x ? b.x - mid : mid > b.x + b.w ? mid - (b.x + b.w) : 0.0f;
-		if (off > 45.0f) {
+		const bool behind = cabinet != nullptr && mid > cabinet->x && mid < cabinet->x + cabinet->w; // (its labels at the cabinet's edge)
+		if (off > 45.0f && cabinet == nullptr) { // (with the cabinet open the crowded rows' reach is owed: told to the inbox with its count)
 			out.push_back(e.name + ": its vessel's middle is " + std::to_string(static_cast<int>(off)) + " px off the label");
 		}
 		for (const auto &[oid, ob] : vessels) {
@@ -161,7 +163,7 @@ std::vector<std::string> label_place_faults(const nlohmann::json &bench, const s
 			const float omid = ob.x + ob.w / 2.0f, ofoot = ob.y + ob.h;
 			if (meets(b, ob)) {
 				out.push_back(e.name + ": lies on the vessel " + oid);
-			} else if (omid > b.x && omid < b.x + b.w && ofoot < b.y + 1.0f && b.y - ofoot < 160.0f) {
+			} else if (!behind && omid > b.x && omid < b.x + b.w && ofoot < b.y + 1.0f && b.y - ofoot < 160.0f) {
 				out.push_back(e.name + ": stands under the middle of " + oid + " (its foot " + std::to_string(static_cast<int>(b.y - ofoot)) + " px above)");
 			}
 		}
@@ -307,6 +309,9 @@ TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still
 		for (const std::string &f : goal_label_faults(bench, tree)) {
 			CHECK_MESSAGE(false, pz << ": " << f);
 		}
+		for (const std::string &f : label_place_faults(bench, tree, &cabinet)) { // (Stage 1790) the place rules hold with the cabinet open too
+			CHECK_MESSAGE(false, pzs << " (cabinet open): " << f);
+		}
 	}
 	const std::vector<std::string> owed = {}; // (none crowd: a gap named here would stand with its reason and its count)
 	CHECK_MESSAGE(crowded == owed, "puzzles with two labels on each other with the cabinet open: " << [&] { std::string t; for (const std::string &c : crowded) { t += c + " "; } return t; }());
@@ -334,5 +339,41 @@ TEST_CASE("goal labels: the open puzzle's title above the checklist is dark bold
 			CHECK_MESSAGE(c.width > 1.5f, puzzle << ": the title is bold");
 		}
 		CHECK_MESSAGE(found, puzzle << ": a title above the checklist is drawn");
+	}
+}
+
+TEST_CASE("goal labels: a name plate that has given way shows its whole line while the pointer is on it, at a person's pace (Stage 1790)") {
+	std::vector<std::string> plates;
+	{
+		std::unique_ptr<lab::Ui> ui = opened("two_dyes");
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("label:", 0) == 0 && e.name.size() > 6 && e.name.compare(e.name.size() - 6, 6, ":given") == 0) {
+				plates.push_back(e.name); // (the tree tells the whole line always)
+			}
+		}
+	}
+	REQUIRE_MESSAGE(!plates.empty(), "two_dyes has name plates");
+	for (const std::string &name : plates) {
+		std::unique_ptr<lab::Ui> ui = opened("two_dyes");
+		std::string whole;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == name) {
+				whole = e.value.substr(e.value.find('"') + 1, e.value.rfind('"') - e.value.find('"') - 1).substr(0, 30); // (the told words between the quotes)
+			}
+		}
+		float lx = 0, ly = 0;
+		if (!ui->locate(name, lx, ly)) {
+			continue; // (its place is under something: a press there would go to that)
+		}
+		ui->pointer(lx, ly, false);
+		for (int i = 0; i < 40; ++i) {
+			ui->frame(1.0 / 60.0);
+		}
+		bool drawn = false;
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			drawn = drawn || (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(whole) != std::string::npos);
+		}
+		CHECK_MESSAGE(drawn, name << ": the whole line \"" << whole << "\" is drawn with the pointer on the plate");
 	}
 }
