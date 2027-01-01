@@ -1029,6 +1029,9 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			if (g.kept) { // (Stage 1802)
 				out += "; once is enough";
 			}
+			if (const std::string first = goal_waits_for(g); !first.empty()) { // (Stage 1829)
+				out += "; after: " + first;
+			}
 			return out;
 		}
 	}

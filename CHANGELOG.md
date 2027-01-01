@@ -291,6 +291,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1832.1 (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
+
+- `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before
+  it has been reached; acid first does no harm. Any bench's goal may say `"after"`.
+
 ## 0.1832.0 (2027-01-01, Stage 1832; onebars A: what a call asks of the bar is a value of the call)
 
 - `docs/TDD_1832_ONEBARS_A.md`. `paint_bar` takes a `BarOpts` (hides the mL, tagged, faint) in place of three member flags; the bar's two frame colours stand together; the hover bar stands at the vessel seen, on its way back too; the carry test holds that the vessel moved. Nothing else moves: no record changes.

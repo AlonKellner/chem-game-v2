@@ -4803,6 +4803,7 @@ struct Ui::Impl {
 	std::string goal_hover_now() const; // the id of the row under the pointer now, "" for none
 	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
 	std::string goal_lost_line() const;
+	std::string goal_waits_for(const Goal &g) const; // (Stage 1829)
 	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
 	mutable std::string goal_lost_said; // the last words shown, kept while goal_lost_alpha eases back to nought
 	// (Stage 1644) whether a LOST verdict may be shown at all: never while the hand still carries something, so a player
