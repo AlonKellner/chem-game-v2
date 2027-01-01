@@ -2046,6 +2046,10 @@
           "description": "(Stage 1169) met once its terms have held this long without a break, on the lab's clock [s]",
           "type": "number"
         },
+        "kept": {
+          "description": "(Stage 1802) once met it stays met, though what met it changes after: a stage on the way",
+          "type": "boolean"
+        },
         "shown": {
           "description": "(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)",
           "type": "string"
@@ -2108,7 +2112,7 @@
           "type": "string"
         },
         "measure": {
-          "description": "how a species is measured (g, mol, ml, count, size, purity; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
+          "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
           "type": "string"
         }
       },

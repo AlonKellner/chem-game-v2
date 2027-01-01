@@ -806,6 +806,7 @@ struct Goal {
 	// under the goal strip -- in one place, so the screen never words it differently from the lab (inbox q1793).
 	bool lost = false;
 	std::string lost_says;
+	std::string open_says; // (Stage 1799) why it stands open while the thing is where it belongs: only the gear it was carried in was short; said under the strip in the open colour
 	std::string id; // the bench's ("co2"), or "goal1" for the player's
 	std::string name;
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") the row's words in the goal list, at most 40 characters: an amount first, in g or mL of what the player
@@ -823,6 +824,10 @@ struct Goal {
 	std::string item{};
 	// (Stage 1169) met only once its terms have held this long without a break, on the lab's clock: 0, at once
 	double for_s = 0.0;
+	// (Stage 1802, GAME_SPEC §13.5 "A kept goal") declared by its bench: once met it stays met, though what met it has changed
+	// or gone (copper burnt black, then dissolved); and whether it has been (history: saved). The bench begun again takes it back
+	bool kept = false;
+	bool reached = false;
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench"; puzzle system 7) a spoil: a mistake its bench declares (the same
 	// terms, item and time as a goal's), its hint, and whether it has spoilt the bench (once met, kept: history)

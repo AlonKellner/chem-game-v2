@@ -3350,6 +3350,10 @@ struct Ui::Impl {
 		bool ringed = false; // the pair's ring of chips lies over it
 		float full_w = 0.0f; // (Stage 1781) a goal's label whole; `shortened`: only its tab stands (the number and the sign), where the whole has no place over its own mouth
 		bool shortened = false;
+		bool plate = false, lit = false; // (Stage 1790) a plain name plate (cut at a whole word to its room, `shown`); the pointer on it or its vessel
+		bool signless = false; // (Stage 1799) a rectangle's name: a place, no flask sign
+		std::string strong; // (Stage 1799) a word of the text drawn bold and red
+		std::string shown; // a plate's words as cut to its room ("pale brown water..."); the pointer on it shows the whole
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
@@ -4518,6 +4522,7 @@ struct Ui::Impl {
 
 	bool act(const json &command);
 	void tell_hand(); // (Stage 1559)
+	void paint_rectangles(); // (Stage 1799) the dashed outlines of the marks that are rectangles, painted under all
 	void paint_marks(); // (Stage 1559) a mark's letter
 	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
 	static constexpr float MARK_CHIP_H = 24.0f;
@@ -4745,6 +4750,7 @@ struct Ui::Impl {
 	float goal_strip_x() const;
 	float goal_chip_w() const; // (Stage 1722) as wide as the widest label, at least GOAL_CHIP_W
 	float goal_strip_y() const; // (Stage 1574)
+	std::string strip_title() const; // (Stage 1790) the open puzzle's number and title, above the checklist; "" for an experiment
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
 	bool goal_of_level(const Goal &g) const; // (Stage 1783) of what every vessel holds together
@@ -4782,11 +4788,15 @@ struct Ui::Impl {
 		float tab = 40.0f, text_size = 13.0f, alpha = 1.0f, fill = 0.0f, met = 0.0f, share = 0.0f, lost = 0.0f, lit = 0.0f;
 		std::size_t terms = 0; // counted by this many terms: segments
 		float words_alpha = 1.0f; // (Stage 1781) the share of the words shown while a label widens from its tab or narrows to it
+		bool keeping = false; // (Stage 1799) met but only kept so far: its tail says "so far" until the other goals are met
 		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
 	};
 	void paint_goal_look(const GoalLook &k);
 	float goal_lit(const std::string &id) const;
 	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
+	uint32_t goal_colour(const Goal &g) const; // (Stage 1799) the one table of goals' colours: blue open, green met, red lost
+	std::string goal_open_words() const;
+	bool goal_keeping(const Goal &g) const; // (Stage 1799) a goal on the safety bars alone, met, while another goal is still open: kept so far, not done
 	bool goal_has_row(const Goal &g) const; // (Stage 1772) a chip of the checklist stands for it: its shares are the one look's; with none (author mode) the label's own
 	void paint_goal_strip();
 	bool goal_strip_press(float x, float y);
@@ -4936,7 +4946,7 @@ struct Ui::Impl {
 			return m + " nm"; // (Stage 288) an absorbance's wavelength
 		}
 		// (Stage 1047, Playtest: a volume's button named "purity", beside purity's own) each its own name
-		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m; // (Stage 1682)
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "solid_share" ? "share of the solids" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m; // (Stage 1682)
 	}
 	void choose_kind(QuantityKind k);
 	void choose_quantity(const std::string &what);

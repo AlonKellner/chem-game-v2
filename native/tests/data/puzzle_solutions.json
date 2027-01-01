@@ -166,41 +166,89 @@
 		],
 		"nothing_takes": [
 			{
-				"do": "tip",
-				"from": "salt",
-				"to": "water",
-				"species": "sodium_chloride",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "chalk",
-				"to": "acid",
-				"species": "calcium_carbonate",
-				"all": true
+				"do": "pour",
+				"from": "water",
+				"to": "salty",
+				"ml": 50
 			},
 			{
 				"do": "stir",
-				"vessel": "water",
+				"vessel": "salty",
 				"on": true
 			},
 			{
+				"do": "pour",
+				"from": "acid",
+				"to": "chalky",
+				"ml": 50
+			},
+			{
 				"do": "stir",
-				"vessel": "acid",
+				"vessel": "chalky",
 				"on": true
 			},
 			{
 				"do": "wait",
-				"seconds": 300
+				"seconds": 180
 			},
 			{
-				"do": "submit",
-				"item": "sand",
-				"slot": 3
+				"do": "stir",
+				"vessel": "salty",
+				"on": false
+			},
+			{
+				"do": "stir",
+				"vessel": "chalky",
+				"on": false
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "salty",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "salty",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
 			},
 			{
 				"do": "wait",
-				"seconds": 1
+				"seconds": 120
+			},
+			{
+				"do": "pour",
+				"from": "chalky",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "chalky",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 120
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 120
 			}
 		],
 		"wait_pour": [
@@ -8630,11 +8678,6 @@
 			{
 				"do": "wait",
 				"seconds": 30
-			},
-			{
-				"do": "submit",
-				"item": "funnel_2",
-				"slot": 1
 			}
 		],
 		"up_to_the_mark": [

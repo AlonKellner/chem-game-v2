@@ -287,6 +287,28 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1804.0 (2027-01-01, Stage 1804; a plate's arrow ends at its panel)
+
+- The arrow of a goal plate under the bars' panel ends within the panel it points at (#5 no longer at the clock); a test holds that a rectangle's dashes go back to blue when the vessel is lifted off.
+
+## 0.1802.0 (2027-01-01, Stage 1802; a goal at each stage of "Copper, there and back")
+
+- `docs/TDD_1802_COPPER_STAGES.md`. "Copper, there and back" asks for 1 g of copper oxide, then 1 g of blue flakes, then 1 g of clean red
+  copper, all of one dish of dust. A goal may be `kept`: once met it stays done, though its copper goes on to the next stage.
+
+## 0.1801.1 (2027-01-01, Stage 1799; carry safely's goals point at rectangles)
+
+- "1 Carry it safely": the three placement goals point at dashed rectangles A, B, C (blue open, green met) that a vessel fits whole into; vessels read "empty", "acid, **dangerous**" (bold red), "very hot water"; the gear goal and a new last goal, "bars kept full" (lost for good once a bar falls), point at the gear and the bars. A mark may have a `size`.
+
+## 0.1801.0 (2027-01-01, Stage 1801; "What nothing takes" can't be won without its premise)
+
+- "What nothing takes" is a new bench: the sand is mixed into the salt and into the chalk, and the one goal is the sand of both on the paper. Each
+  partner must be dissolved away from sand that stays, and the sand rinsed with water: acid alone does not win. It is played tenth now, behind "Rinse, and rinse again"; the four before it move up by one.
+
+## 0.1797.2 (2026-12-31, Stage 1790; labels under the foot, names, title above the checklist)
+
+- A vessel's labels stand under its foot (the plate nearest, the goal's label under it, its arrow pointing up), the plain `label` is shown where no `labels` list stands, the open puzzle's number and title stand above the checklist, the opening view keeps a band under the lowest feet; a plate takes the room between its neighbours' middles and is cut at a whole word with "..." where it does not fit, and a vessel behind the cabinet or a panel shows no plate. A look stage (inbox/SHOW_FIRST.md).
+
 ## 0.1797.1 (2026-12-31, Stage 1796; each drop heard as it lands)
 
 - Every drop is heard once, at the moment it is seen to land, by its own size and speed: a pipette, a burette, a dropper or

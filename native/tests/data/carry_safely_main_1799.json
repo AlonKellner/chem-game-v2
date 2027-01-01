@@ -1,0 +1,318 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 2a (Stage 1615; PUZZLE_WALKTHROUGHS.md, 'Move things, and wear the gear'): the first puzzle, before any pour: carry an empty beaker, a beaker of 1 M hydrochloric acid and a beaker of hot water, each to its marked place, with the four bars (eyes, body, hands, lungs) kept whole (at least 0.99; Stage 1645): the bench's rule is that nothing reaches the person, not that a bar stays above a line; it is a lab rule, not a claim that a small reading is an injury (data/burn.json puts the reversible injury at a bar of 47 %). The second form (Stage 1551's heat at the hands, with Stage 1645's goals): the acid's splash the spill stage's, and the hot beaker's water is 82 C, which Stage 1551 set from its gripped wall's own measured 82.0 C, under the 83.8 C its design bounds.",
+	"grid": [
+		40,
+		20
+	],
+	"room": {
+		"celsius": 20
+	},
+	"gear": [
+		"goggles",
+		"lab_coat",
+		"gloves",
+		"gas_mask"
+	],
+	"items": [
+		{
+			"id": "empty",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"size": [
+				2,
+				4
+			],
+			"at": [
+				3,
+				11
+			],
+			"label": "beaker"
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"size": [
+				2,
+				4
+			],
+			"at": [
+				8,
+				11
+			],
+			"label": "hydrochloric acid, 1 M",
+			"labels": [
+				{
+					"type": "given",
+					"text": "hydrochloric acid, 1 M"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 150
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.15
+				}
+			}
+		},
+		{
+			"id": "hot",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"size": [
+				2,
+				4
+			],
+			"at": [
+				13,
+				11
+			],
+			"label": "hot water",
+			"celsius": 82,
+			"labels": [
+				{
+					"type": "given",
+					"text": "hot water"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 150
+				}
+			}
+		},
+		{
+			"id": "spot_a",
+			"kind": "mark",
+			"at": [
+				24,
+				14
+			],
+			"label": "A"
+		},
+		{
+			"id": "spot_b",
+			"kind": "mark",
+			"at": [
+				30,
+				14
+			],
+			"label": "B"
+		},
+		{
+			"id": "spot_c",
+			"kind": "mark",
+			"at": [
+				36,
+				14
+			],
+			"label": "C"
+		}
+	],
+	"goals": [
+		{
+			"id": "gear_on",
+			"name": "gloves, coat and goggles on",
+			"label": "gloves, coat, goggles on",
+			"terms": [
+				{
+					"quantity": {
+						"what": "worn",
+						"measure": "gloves"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn",
+						"measure": "lab_coat"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn",
+						"measure": "goggles"
+					},
+					"compare": "at_least",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "empty_on_a",
+			"name": "the empty beaker on A",
+			"label": "empty beaker on A, bars full",
+			"slot": 1,
+			"item": "empty",
+			"for_s": 2,
+			"terms": [
+				{
+					"quantity": {
+						"what": "on_mark",
+						"measure": "spot_a"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "hands"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "eyes"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "body"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "lungs"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				}
+			]
+		},
+		{
+			"id": "acid_on_b",
+			"name": "the acid on B",
+			"label": "acid on B, gear on all along",
+			"slot": 2,
+			"item": "acid",
+			"for_s": 2,
+			"terms": [
+				{
+					"quantity": {
+						"what": "on_mark",
+						"measure": "spot_b"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "hands"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "eyes"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "body"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "lungs"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "worn_throughout",
+						"measure": "gloves"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn_throughout",
+						"measure": "lab_coat"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "worn_throughout",
+						"measure": "goggles"
+					},
+					"compare": "at_least",
+					"value": 1
+				}
+			]
+		},
+		{
+			"id": "hot_on_c",
+			"name": "the hot water on C",
+			"label": "hot water on C, bars full",
+			"slot": 3,
+			"item": "hot",
+			"for_s": 2,
+			"terms": [
+				{
+					"quantity": {
+						"what": "on_mark",
+						"measure": "spot_c"
+					},
+					"compare": "at_least",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "hands"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "eyes"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "body"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				},
+				{
+					"quantity": {
+						"what": "lungs"
+					},
+					"compare": "at_least",
+					"value": 0.99
+				}
+			]
+		}
+	]
+}

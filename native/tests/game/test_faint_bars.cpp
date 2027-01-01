@@ -28,7 +28,7 @@ namespace {
 struct Held {
 	std::unique_ptr<lab::Ui> ui;
 	float x = 880.0f, y = 600.0f;
-	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false, bool record = false) {
+	explicit Held(int rest_frames = 90, bool to_green = true, const std::string &exp = "layers", const std::string &from = "beaker", const std::string &to = "green", bool puzzle = false, bool record = false, bool whole = true, bool lift = true) {
 		std::string why;
 		ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
@@ -41,7 +41,7 @@ struct Held {
 			ui->frame(1.0 / 60.0);
 		}
 		lab::Play play;
-		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, )") + (puzzle ? R"({"to": "menu:puzzles", "button": "click"}, )" : "") + R"({"to": "experiment:)" + exp + R"(", "button": "click"}, {"to": "view:whole", "frames": 20, "button": "click"}, {"to": "item:)" + from + R"(", "frames": 20, "button": "click"}, {"to": ")" + (to_green ? "item:" + to : "item:" + from) + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}]}", play, why), why);
+		REQUIRE_MESSAGE(lab::Play::read(std::string(R"({"format": "chem-play/1", "steps": [{"to": "menu:experiments", "button": "click"}, )") + (puzzle ? R"({"to": "menu:puzzles", "button": "click"}, )" : "") + R"({"to": "experiment:)" + exp + R"(", "button": "click"}, )" + std::string(whole ? R"({"to": "view:whole", "frames": 20, "button": "click"}, )" : "") + (lift ? R"({"to": "item:)" + from + R"(", "frames": 20, "button": "click"}, {"to": ")" + (to_green ? "item:" + to : "item:" + from) + R"(", "frames": 60}, {"frames": )" + std::to_string(std::max(rest_frames, 1)) + "}" : std::string(R"({"frames": 90})")) + "]}", play, why), why);
 		while (play.next(*ui)) {
 			ui->frame(1.0 / 60.0);
 			(void)ui->optics(); // (the host's: the scene made each frame, the bars' colours taken from it)
@@ -541,23 +541,77 @@ TEST_CASE("faint pour bars: leaving the pair and letting go at once sets the ves
 // (11) Stage 1745, ruled by Judge: the HELD vessel's own label gives way while the faint pair stands (as in a running pour); the target's
 // and the goal labels stay
 TEST_CASE("faint pour bars: the held vessel's own label fades while the pair is faint, the others stay (Stage 1745)") {
-	Held h(90, true, "pour_apart", "layers", "cup_c", true);
-	const auto alpha_of = [](lab::Ui &ui, const std::string &start) {
+	Held h(90, true, "pour_apart", "layers", "cup_c", true, false, false); // (Stage 1790: the puzzle's opening view, as a player pours; a plate hangs at the foot and the whole view puts every one under a chip)
+	// (Judge 01-01) every label of a bench vessel that no chip meets (a ringed label is not told): markers A, B, C too
+	std::vector<std::string> clear;
+	for (const lab::a11y::Element &e : h.ui->elements()) {
+		if (e.name.rfind("label:", 0) == 0 && e.name.rfind("label:layers:", 0) != 0 && e.w > 0.0f) {
+			clear.push_back(e.name);
+		}
+	}
+	REQUIRE_MESSAGE(!clear.empty(), "a bench label that no chip meets");
+	// (Judge 01-01) the tree leaves a ringed label out: the labels of the view before the lift (the held vessel's aside) must each be
+	// told here and whole, or lie under a chip; at most one (B) is missing
+	Held before(90, true, "pour_apart", "layers", "cup_c", true, false, false, false);
+	std::vector<std::pair<std::string, lab::a11y::Element>> was;
+	for (const lab::a11y::Element &e : before.ui->elements()) {
+		if (e.name.rfind("label:", 0) == 0 && e.name.rfind("label:layers:", 0) != 0 && e.w > 0.0f) {
+			was.emplace_back(e.name, e);
+		}
+	}
+	REQUIRE_MESSAGE(was.size() >= 6, "the view before the lift tells the plates, markers and goal labels: ", was.size());
+	int missing = 0;
+	for (const auto &[name, r] : was) {
+		bool told = false;
+		for (const std::string &c : clear) {
+			told = told || c == name;
+		}
+		bool under = false;
+		for (const lab::a11y::Element &c : h.ui->elements()) {
+			if (c.name.rfind("panel:", 0) == 0 && c.w > 0.0f) {
+				under = under || (r.x < c.x + c.w && c.x < r.x + r.w && r.y < c.y + c.h && c.y < r.y + r.h);
+			}
+		}
+		if (!told) {
+			CHECK_MESSAGE(under, name, " is gone and no chip lies on it");
+			++missing;
+		}
+	}
+	CHECK_MESSAGE(missing <= 1, "at most marker B is left out: ", missing);
+	// the label's card: the shape drawn on its own rectangle (a marker is its sign alone, with no words to measure)
+	const auto card_alpha = [](lab::Ui &ui, const std::string &name) {
+		float x = 0, y = 0, w = 0, h = 0;
+		bool told = false;
+		for (const lab::a11y::Element &e : ui.elements()) {
+			if (e.name == name && e.w > 0.0f) {
+				x = e.x;
+				y = e.y;
+				w = e.w;
+				h = e.h;
+				told = true;
+			}
+		}
 		int a = -1;
-		const lab::DrawList &d = ui.draw();
-		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(start) != std::string::npos) {
-				a = std::max(a, static_cast<int>(c.color & 0xffu));
+		if (told) {
+			for (const lab::DrawCommand &c : ui.draw().commands) {
+				if (((c.type == lab::DrawCommand::Rect && std::fabs(c.x - x) < 1.5f && std::fabs(c.y - y) < 1.5f && std::fabs(c.w - w) < 1.5f) || (c.type == lab::DrawCommand::Circle && std::fabs(c.x - (x + w / 2)) < 1.5f && std::fabs(c.y - (y + h / 2)) < 1.5f))) {
+					a = std::max(a, static_cast<int>(c.color & 0xffu));
+				}
 			}
 		}
 		return a;
 	};
-	const int mine = alpha_of(*h.ui, "oil (iodine)"), other = alpha_of(*h.ui, "hydrochloric acid");
-	CHECK_MESSAGE(other > 200, "a bench label stays whole: ", other);
+	const int mine = card_alpha(*h.ui, "label:layers:given");
+	int other = 1000;
+	for (const std::string &n : clear) {
+		other = std::min(other, card_alpha(*h.ui, n));
+	}
+	CHECK_MESSAGE(other > 200, "a bench label stays whole: ", other); // (Stage 1790: the faintest of them)
 	CHECK_MESSAGE(mine < other, "the held vessel's own label is faded: ", mine, " against ", other);
+	CHECK_MESSAGE(mine < 200, "the held vessel's own label is faded under 200: ", mine);
 	h.ui->key(lab::Ui::KeyEscape);
 	h.frames(60);
-	CHECK_MESSAGE(alpha_of(*h.ui, "oil (iodine)") > 200, "and whole again once it is put back: ", alpha_of(*h.ui, "oil (iodine)"));
+	CHECK_MESSAGE(card_alpha(*h.ui, "label:layers:given") > 200, "and whole again once it is put back: ", card_alpha(*h.ui, "label:layers:given"));
 }
 
 // (13) Escape and a choice's own press are never a height
