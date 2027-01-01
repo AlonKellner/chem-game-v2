@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1814.0 (2027-01-01, Stage 1814; a goal of several parts shows how near it is, and what holds it back)
+
+- `docs/TDD_1814_GOAL_PROGRESS.md`. Look stage (`SHOW_FIRST.md`), rough. A goal of two or more parts fills by the geometric mean of its parts, and the part furthest from met is written under its
+  row: its name, what is there, what is asked. Its name opens its card and its compendium page.
+  It comes with the first change in the goal's vessel, and never on a secret bench. Ten ions' cards and pages begin in plain words.
+
 ## 0.1813.1 (2027-01-01, Stage 1811; quartz sand, brighter)
 
 - `docs/TDD_1811_QUARTZ_SAND.md`. Sand's grains reflect as the USGS library's Ottawa quartz sand (splib07a Record 9302,

@@ -162,7 +162,7 @@ auto Ui::Impl::opening_view() const -> View {
 		// the strip stands top left, a column of GOAL_CHIPS_A_COLUMN chips, the next column beside it
 		const std::size_t rows = std::min<std::size_t>(goals.size(), GOAL_CHIPS_A_COLUMN), columns = (goals.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN;
 		const float sl = goal_strip_shown_x, st = goal_strip_shown_y;
-		const float sr = sl + static_cast<float>(columns) * (GOAL_CHIP_W + 12.0f), sb = st + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f;
+		const float sr = sl + static_cast<float>(columns) * (GOAL_CHIP_W + 12.0f), sb = st + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f; // (Stage 1814: without the under lines, which come as the player works)
 		// the box on the screen under this view
 		const float bl = VIEW_ROOM.x + (box->x - v.x) * v.scale, bt = VIEW_ROOM.y + (box->y - v.y) * v.scale;
 		const float br = bl + box->w * v.scale, bb = bt + box->h * v.scale;

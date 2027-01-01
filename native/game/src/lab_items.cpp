@@ -1,4 +1,5 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab_impl.hpp"
 #include "lab/conditions.hpp"
@@ -675,6 +676,23 @@ static bool amount_asked(const GoalTerm &t) {
 	return amount && !kept_out && (t.comparison.op == Comparison::AtLeast || t.comparison.op == Comparison::Above);
 }
 
+// (Stage 1814, GAME_SPEC §13.5 "A goal of several parts") a term's share of what it asks, 0 to 1: met 1; an upper limit broken, what
+// is asked over what is there; at least an amount, what is there over what is asked. What has no zero to share from (a
+// temperature, a pH), or two bounds, keeps its way from where it began
+static double term_share(const GoalTerm &t, double v) {
+	if (meets(t.comparison, v, std::nullopt)) {
+		return 1.0;
+	}
+	static const std::set<std::string> no_zero{ "celsius", "reading_c", "holder", "ph" };
+	const Comparison &c = t.comparison;
+	const bool most = c.op == Comparison::AtMost || c.op == Comparison::Below, least = c.op == Comparison::AtLeast || c.op == Comparison::Above;
+	if ((!most && !least) || no_zero.count(t.quantity.what) > 0 || c.a < 0.0 || v < 0.0) {
+		return term_progress(t, v);
+	}
+	const double over = most ? v : c.a, under = most ? c.a : v;
+	return over > 0.0 ? std::clamp(under / over, 0.0, 0.9999) : 0.0; // (1 only when met)
+}
+
 auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	const bool level = of_level(table(), g); // (Stage 1783) of no one vessel: what every vessel holds
@@ -686,6 +704,9 @@ auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	bool solid_broke = false;
 	double solid_way = 1.0;
 	double least_rest = there && !g.terms.empty() ? 1.0 : 0.0;
+	const bool several = g.terms.size() > 1;
+	double product = 1.0; // (Stage 1814) of the terms' shares
+	g.shares.clear();
 	for (GoalTerm &t : g.terms) {
 		const std::optional<double> v = there ? reading(Quantity{ of, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
@@ -720,17 +741,27 @@ auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 			}
 		}
 		const double way = judged ? term_progress(t, *judged, &broke) : 0.0;
+		double share = judged ? term_share(t, *judged) : 0.0; // (Stage 1814)
 		if (broke && solid) {
 			solid_broke = true;
 			// how much of what came in has gone: the last grains of a dissolving salt read 99 %, a heap that just lies 0 %
-			solid_way = std::min(solid_way, put > t.comparison.a ? std::clamp((put - *judged) / (put - t.comparison.a), 0.0, 1.0) : 0.0);
+			const double gone = put > t.comparison.a ? std::clamp((put - *judged) / (put - t.comparison.a), 0.0, 1.0) : 0.0;
+			solid_way = std::min(solid_way, gone);
+			share = std::max(share, std::min(gone, 0.9999)); // (Stage 1814: a salt dissolving climbs to its end, its last grains not a fall to a tenth)
 		} else {
 			least = std::min(least, way);
 			least_rest = std::min(least_rest, way);
 		}
+		if (several && there) {
+			product *= share;
+			g.shares.push_back(share);
+		}
 	}
 	if (solid_broke) {
 		least = std::min(least_rest, solid_way); // the solid reads how much of it has gone of what came in (the weakest term sets the row): 12 g tipped in for 0.17 mol never falls when the ions are met and 2 g still lie there
+	}
+	if (several && there) { // (Stage 1814) every term counts, and one at nothing keeps the whole at nothing
+		least = chem::portable::pow(product, 1.0 / static_cast<double>(g.terms.size()));
 	}
 	if (g.lost) {
 		g.progress = 0.0; // (Stage 1644) nothing is nearer than nothing when it can never be met again

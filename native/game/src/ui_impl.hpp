@@ -1386,6 +1386,7 @@ struct Ui::Impl {
 		std::string name;
 		Rect box;
 		int level = 0;
+		Rect clear{}; // (Stage 1814) what its card leaves readable and opens under, where it has a width: a goal's row and its line
 	};
 	std::vector<NameSpot> name_spots; // painted this frame (level 0; the cards' own are laid from them)
 	struct NameCard {
@@ -4718,13 +4719,15 @@ struct Ui::Impl {
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 5 px between (Stage 1772), one column (the design: ten goals, about 270 px)
-	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f;
+	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f, GOAL_PART_H = 17.0f;
 	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
 		float share = 0.0f; // (Stage 1758) the row's "NN %", crossfaded 0 to 1
+		int part = -1; // (Stage 1814) the term its under line tells, and the line's strength and its room, each 0 to 1 (eased: SM1)
+		float part_a = 0.0f, part_room = 0.0f;
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
 	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
@@ -4777,6 +4780,12 @@ struct Ui::Impl {
 	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
 	// goal_state): the whole percent a goal stands at, or none (met, lost, a box or gear, a counted bench's goal)
 	std::optional<int> goal_share(const Goal &g) const;
+	std::map<std::string, double> goal_first_g; // (Stage 1814) what each goal's vessel held as the bench opened, g
+	double goal_grams(const Goal &g) const;
+	std::string part_name(const GoalTerm &t) const;
+	int goal_part(const Goal &g) const; // (Stage 1814) the term its row's under line tells: the one furthest from met; -1 none
+	std::string part_words(const Goal &g, const GoalTerm &t) const; // ": what is there now, what is asked"
+	float goal_rows_h(std::size_t first, std::size_t end) const; // the height of these rows, their under lines with them
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
 	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);
