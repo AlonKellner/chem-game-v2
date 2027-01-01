@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1849; water over a bed poured in the plan's 1.5 s)
+
+- `docs/TDD_1849_SOLIDS_POUR_A.md`. A hand's aim over a bed's top, with liquid over the bed, takes the plan of any liquid (0.5 s and 1.5 s at the lab's own clock); the lab's
+  line counts the bed's grains as the bar does. A line under the bed's top, a dry heap and a pour of all of it keep the old pour until part B. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
