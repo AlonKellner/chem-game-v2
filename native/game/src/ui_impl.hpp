@@ -4710,6 +4710,9 @@ struct Ui::Impl {
 	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
 	// goal_state): the whole percent a goal stands at, or none (met, lost, a box or gear, a counted bench's goal)
 	std::optional<int> goal_share(const Goal &g) const;
+	std::map<std::string, double> goal_first_g; // (Stage 1814) what each goal's vessel held as the bench opened, g
+	double goal_grams(const Goal &g) const;
+	std::string part_name(const GoalTerm &t) const;
 	int goal_part(const Goal &g) const; // (Stage 1814) the term its row's under line tells: the one furthest from met; -1 none
 	std::string part_words(const Goal &g, const GoalTerm &t) const; // ": what is there now, what is asked"
 	float goal_rows_h(std::size_t first, std::size_t end) const; // the height of these rows, their under lines with them

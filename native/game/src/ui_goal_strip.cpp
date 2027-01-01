@@ -119,7 +119,7 @@ auto Ui::Impl::goal_chip_w() const -> float {
 		most = std::max(most, static_cast<float>(typeset::width(goal_words(*g), ROW_TEXT_SIZE)));
 		if (g->terms.size() > 1 && !view.secret && !goal_plain(*g)) { // (Stage 1814) room for any of its under lines, whole
 			for (const GoalTerm &t : g->terms) {
-				most = std::max(most, static_cast<float>(typeset::width(term_plain(t) + part_words(*g, t), PART_TEXT_SIZE)) - ROW_TAIL + 16.0f);
+				most = std::max(most, static_cast<float>(typeset::width(part_name(t) + part_words(*g, t), PART_TEXT_SIZE)) - ROW_TAIL + 16.0f);
 			}
 		}
 	}
@@ -174,22 +174,67 @@ auto Ui::Impl::goal_share(const Goal &g) const -> std::optional<int> {
 	return std::min(99, static_cast<int>(std::floor(goal_way(g, met_terms) * 100.0f)));
 }
 
-// (Stage 1814, GAME_SPEC §13.5 "A goal of several parts") the part its row tells under it: the one furthest from met, once
-// something the goal asks for is there (an empty bench's list says what it asks, and no more)
+// (Stage 1814) what a vessel holds, g: what the line's first change is judged by
+static double grams_held(const ItemView &v) {
+	double g = 0.0;
+	for (const SubstanceView &x : v.contents) {
+		g += x.phase == 'g' || x.wall ? 0.0 : x.g;
+	}
+	return g;
+}
+
+auto Ui::Impl::goal_grams(const Goal &g) const -> double {
+	const int i = item_index(goal_held(g));
+	return i >= 0 ? grams_held(view.items[static_cast<std::size_t>(i)]) : 0.0;
+}
+
+// (Stage 1814, GAME_SPEC §13.5 "A goal of several parts") the part its row tells under it: the one furthest from met, once the
+// goal's vessel holds anything and has changed since the bench was opened (no puzzle opens with the line standing). The part told
+// stays told until it is met or another is clearly further off: two about as far do not take turns. Nothing on a bench that keeps
+// what it holds secret: that there is something else in a cup, or how much, is what such a puzzle asks
 auto Ui::Impl::goal_part(const Goal &g) const -> int {
 	const std::string held = goal_held(g);
-	if (g.met || g.lost || g.furthest < 0 || g.furthest >= static_cast<int>(g.terms.size()) || view.secret || !goal_judged(g) || goal_plain(g) || goal_counted(g, held)) {
+	if (g.met || g.lost || g.shares.size() != g.terms.size() || view.secret || !goal_judged(g) || goal_plain(g) || goal_counted(g, held)) {
 		return -1;
 	}
-	bool asks = false, begun = false;
-	for (const GoalTerm &t : g.terms) {
-		if (t.comparison.op == Comparison::AtLeast || t.comparison.op == Comparison::Above) {
-			asks = true;
-			const std::optional<double> v = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
-			begun = begun || (v && *v > 0.0);
+	const double now = goal_grams(g);
+	const auto first = goal_first_g.find(g.id);
+	bool begun = g.item.empty() || (first != goal_first_g.end() && std::fabs(now - first->second) > 0.01 + 0.01 * first->second);
+	for (const GoalTerm &t : g.terms) { // (and after a load, or where only a part of it changed: a term's reading from where it began)
+		const std::optional<double> v = begun ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
+		begun = begun || (v && t.started && std::fabs(*v - t.from) > 0.01 * std::max(std::fabs(t.comparison.a), std::fabs(t.from)));
+	}
+	if (!begun || (now <= 0.0 && !goal_of_level(g))) {
+		return -1;
+	}
+	int furthest = -1;
+	for (std::size_t k = 0; k < g.shares.size(); ++k) {
+		if (g.shares[k] < 1.0 && (furthest < 0 || g.shares[k] < g.shares[static_cast<std::size_t>(furthest)])) {
+			furthest = static_cast<int>(k);
 		}
 	}
-	return begun || !asks ? g.furthest : -1;
+	for (const GoalChip &c : goal_chips) {
+		if (c.id == g.id && c.part >= 0 && furthest >= 0 && c.part < static_cast<int>(g.shares.size())) {
+			const double told = g.shares[static_cast<std::size_t>(c.part)];
+			if (told < 1.0 && told < 1.5 * g.shares[static_cast<std::size_t>(furthest)] + 0.02) {
+				return c.part;
+			}
+		}
+	}
+	return furthest;
+}
+
+// (Stage 1814) a part's name as its line says it: with its state where the substance has more than one in the lab (salt, solid or dissolved)
+auto Ui::Impl::part_name(const GoalTerm &t) const -> std::string {
+	const chem::SpeciesTable &table = table_of(view.table);
+	const chem::SpeciesId id = table.find(t.quantity.what);
+	const SubstanceName *n = name_of(t.quantity.what);
+	if (!table.has(id) || n == nullptr || n->species.size() < 2) {
+		return term_plain(t);
+	}
+	static const char *const STATE[] = { "solid", "liquid", "gas", "dissolved" };
+	const chem::Phase p = table.species(id).phase;
+	return term_plain(t) + ", " + STATE[p == chem::Phase::Solid ? 0 : p == chem::Phase::Liquid ? 1 : p == chem::Phase::Gas ? 2 : 3];
 }
 
 auto Ui::Impl::part_words(const Goal &g, const GoalTerm &t) const -> std::string {
@@ -334,6 +379,10 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		goal_strip_shown_x = goal_strip_x();
 		goal_strip_shown_y = goal_strip_y();
 		goal_strip_alpha = drawer_shown(Drawer::Storage) ? 0.0f : 1.0f;
+		goal_first_g.clear(); // (Stage 1814) what each goal's vessel held as the bench opened
+		for (const Goal *g : goals) {
+			goal_first_g[g->id] = goal_grams(*g);
+		}
 		for (const Goal *g : goals) {
 			int n = 0;
 			GoalChip c;
@@ -687,7 +736,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		paint_goal_look(look);
 		if (c.part >= 0 && c.part < static_cast<int>(g.terms.size()) && c.part_a > 0.0f) { // (Stage 1814) the part furthest from met, under its row
 			const GoalTerm &t = g.terms[static_cast<std::size_t>(c.part)];
-			const std::string name = term_plain(t), rest = part_words(g, t);
+			const std::string name = part_name(t), rest = part_words(g, t);
 			const Rect under{ r.x + ROW_TAB, r.y + r.h, r.w - ROW_TAB, GOAL_PART_H };
 			const float pa = a * c.part_a, base = under.y + 12.5f, name_w = static_cast<float>(typeset::width(name, PART_TEXT_SIZE));
 			rect_fill(under, faded(0xf3f6f9ffu, pa));

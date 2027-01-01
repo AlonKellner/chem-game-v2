@@ -690,7 +690,7 @@ static double term_share(const GoalTerm &t, double v) {
 		return term_progress(t, v);
 	}
 	const double over = most ? v : c.a, under = most ? c.a : v;
-	return over > 0.0 ? std::clamp(under / over, 0.0, 1.0) : 0.0;
+	return over > 0.0 ? std::clamp(under / over, 0.0, 0.9999) : 0.0; // (1 only when met)
 }
 
 auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
@@ -705,8 +705,8 @@ auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	double solid_way = 1.0;
 	double least_rest = there && !g.terms.empty() ? 1.0 : 0.0;
 	const bool several = g.terms.size() > 1;
-	double product = 1.0, lowest = 2.0; // (Stage 1814) of the terms' shares
-	g.furthest = -1;
+	double product = 1.0; // (Stage 1814) of the terms' shares
+	g.shares.clear();
 	for (GoalTerm &t : g.terms) {
 		const std::optional<double> v = there ? reading(Quantity{ of, t.quantity.what, t.quantity.measure }) : std::nullopt;
 		if (v && !t.started) {
@@ -747,17 +747,14 @@ auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 			// how much of what came in has gone: the last grains of a dissolving salt read 99 %, a heap that just lies 0 %
 			const double gone = put > t.comparison.a ? std::clamp((put - *judged) / (put - t.comparison.a), 0.0, 1.0) : 0.0;
 			solid_way = std::min(solid_way, gone);
-			share = std::max(share, gone); // (Stage 1814: a salt dissolving climbs to its end, its last grains not a fall to a tenth)
+			share = std::max(share, std::min(gone, 0.9999)); // (Stage 1814: a salt dissolving climbs to its end, its last grains not a fall to a tenth)
 		} else {
 			least = std::min(least, way);
 			least_rest = std::min(least_rest, way);
 		}
 		if (several && there) {
 			product *= share;
-			if (share < lowest && !(judged && meets(t.comparison, *judged, std::nullopt))) {
-				lowest = share;
-				g.furthest = static_cast<int>(&t - g.terms.data());
-			}
+			g.shares.push_back(share);
 		}
 	}
 	if (solid_broke) {
@@ -765,9 +762,6 @@ auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
 	}
 	if (several && there) { // (Stage 1814) every term counts, and one at nothing keeps the whole at nothing
 		least = chem::portable::pow(product, 1.0 / static_cast<double>(g.terms.size()));
-	}
-	if (g.lost || g.met) {
-		g.furthest = -1;
 	}
 	if (g.lost) {
 		g.progress = 0.0; // (Stage 1644) nothing is nearer than nothing when it can never be met again

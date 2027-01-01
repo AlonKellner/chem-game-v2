@@ -748,7 +748,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.value = goal_state(*strip_goal);
 			if (const int part = goal_part(*strip_goal); part >= 0) { // (Stage 1814) and the part furthest from met, as its under line says it
 				const GoalTerm &t = strip_goal->terms[static_cast<std::size_t>(part)];
-				e.value += "; furthest from met: " + term_plain(t) + part_words(*strip_goal, t);
+				e.value += "; furthest from met: " + part_name(t) + part_words(*strip_goal, t);
 			}
 			// (Stage 1644, inbox q1793) a lost goal's reason belongs TO THE CHIP and not to a node of its own, so that it
 			// is heard where the goal is heard, as it is drawn where the goal is drawn (Element has no description of its

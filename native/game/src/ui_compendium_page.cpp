@@ -6,6 +6,7 @@
 // making a solution, dilution: lab/calculator.hpp, each written to the notebook), the reactions seen (Stage 1488: each row
 // of the reaction log that takes or makes it, as its bench lets it be shown, lab/reaction_log.hpp) and its sources. An element's page: name, symbol, its facts, the substances met with it.
 // Scrolled by the wheel and the arrows from where it is (SM1); a part faded at the view's edge, found only whole.
+#include "lab/names.hpp"
 #include "ui_impl.hpp"
 #include "lab/mixtures.hpp"
 
@@ -96,6 +97,14 @@ struct Lay {
 			y += size + 6.0f;
 		}
 	}
+	// (Stage 1814) what it is in plain words, under its names
+	void plain(const std::string &species, uint32_t color, float size) {
+		if (const SubstanceName *n = name_of(species); n != nullptr && !n->plain.empty()) {
+			y += 2.0f;
+			words(n->plain, color, size, static_cast<size_t>(W / (0.56f * size)));
+			y += 6.0f;
+		}
+	}
 	// PROPERTIES: the facts as rows, each with its source's marker (a page's; a hover shows none: Stage 1699)
 	void facts(const std::vector<page::Fact> &all, const char *title = "PROPERTIES") {
 		heading(title);
@@ -126,6 +135,7 @@ struct Lay {
 				add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, fit(sub.scientific, 15.0f, typeset::Face::Regular, W));
 				y += 1.5f * 15.0f;
 			}
+			plain(sub.species, ink, 13.0f);
 			add(PagePart::Formula, "", Rect{ x0, y, W, 27.0f }, sub.formula, 0, ink, CARD_FORMULA_PX);
 			y += 1.5f * CARD_FORMULA_PX + 7.0f;
 			return;
@@ -136,6 +146,7 @@ struct Lay {
 			add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, fit(sub.scientific, 15.0f, typeset::Face::Regular, W));
 			y += 24.0f;
 		}
+		plain(sub.species, ink, 15.0f);
 		add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, sub.formula, 0, ink, 20.0f);
 		y += 34.0f;
 		if (!chips) { // (Stage 1699: a hover's head is names and diagram; its phase, state and labels are the page's)
