@@ -282,7 +282,7 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## Unreleased (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
+## 0.1832.1 (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
 
 - `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before
   it has been reached; acid first does no harm. Any bench's goal may say `"after"`.
