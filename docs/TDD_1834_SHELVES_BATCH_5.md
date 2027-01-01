@@ -1,7 +1,7 @@
 # Stage 1834: the thirteen benches with a funnel laid out in shelves (the user's play note 5, 2026-12-27; fifth and last batch)
 
-**Why:** note 5, as Stages 1725, 1727, 1729 and 1833. Positions only (`tools/relayout.py`). `UNMOVED` loses thirteen names; three are left:
-carry_safely, whose distance is its mechanics (Stage 1727), and chalk_with_acid and salt_from_two, which Stage 1833 drew together as far as their labels stay whole.
+**Why:** note 5, as Stages 1725, 1727, 1729 and 1833. Positions only (`tools/relayout.py`). `UNMOVED` loses thirteen names; four are left:
+carry_safely, whose distance is its mechanics (Stage 1727), hold_salt, whose solved labels want their room (Stage 1833), and chalk_with_acid and salt_from_two, which Stage 1833 drew together as far as their labels stay whole.
 
 | puzzle | before (squares, ratio to the least) | after | opened at | opens at |
 |---|---|---|---|---|
