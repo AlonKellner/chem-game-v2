@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1810.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1813.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1785,8 +1785,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   own smoothing by a beam on an elastic foundation, `(β/2) e^(−β|u|) (cos βu + sin β|u|)`, `β⁴ = 3 (1 − ν²) / (R t)²`,
   read from half a wave over its foot (the floor's one temperature is its middle's, not its corner's), stiffness `E α`.
   Its **strength** is its maker's rated water-quench step at the maker's conditions (water at 20 °C): `σ = E α / (1 − ν)
-  ΔT e_w / (e_m + e_w)`, DURAN's 100 K giving 13.5 MPa; soda-lime glass (about 31 K) and fused silica (about 550 K) are
-  kinds a later stage may give a vessel, porcelain (a crucible's) its own. At half its strength a **warning** names the
+  ΔT e_w / (e_m + e_w)`, DURAN's 100 K giving 13.5 MPa; or its maker's tensile strength itself (Stage 1813: fused silica, 48 MPa); soda-lime glass (about 31 K) is
+  a kind a later stage may give a vessel, fused silica a puzzle's dish (Stage 1795), porcelain (a crucible's) its own. At half its strength a **warning** names the
   vessel, the share and the cause (once, until it falls under 0.4); before a pour, the contact (b) the poured liquid
   would make with the hottest of its floor and wet wall, warned at half (warned, never refused: the user's rule). At its
   strength it **cracks** where the stress peaked: a hairline slit 0.1 mm by 2 cm (in the floor, across it), its liquid

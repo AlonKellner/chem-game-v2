@@ -1353,6 +1353,61 @@
 			}
 		},
 		{
+			"id": "momentive2027quartz",
+			"type": "webpage",
+			"title": "Mechanical properties of fused quartz",
+			"publisher": "Momentive Technologies",
+			"issued": {
+				"date-parts": [
+					[
+						2027
+					]
+				]
+			},
+			"URL": "https://www.momentivetech.com/materials/fused-quartz-materials/quartz-properties/mechanical-properties",
+			"accessed": {
+				"date-parts": [
+					[
+						2027,
+						1,
+						1
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "tosoh2011silica",
+			"type": "webpage",
+			"title": "Optical silica glass, ES and ED-H series",
+			"publisher": "Tosoh",
+			"issued": {
+				"date-parts": [
+					[
+						2011,
+						11
+					]
+				]
+			},
+			"URL": "https://cdn.shopify.com/s/files/1/1090/0622/files/Tosoh-ES-ED-H-Series-Fused-Silica.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2027,
+						1,
+						1
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "un2023ghs10",
 			"type": "report",
 			"title": "Globally Harmonized System of Classification and Labelling of Chemicals (GHS), Tenth revised edition (ST/SG/AC.10/30/Rev.10)",

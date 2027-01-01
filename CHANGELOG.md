@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1813.0 (2027-01-01, Stage 1813; the quartz dish does not crack)
+
+- `docs/TDD_1813_QUARTZ_ITS_OWN_STRENGTH.md`. The quartz dish of "A little tells all" and "Name five clear cups" can be left dry over the full
+  flame and take cold drops, or 20 mL at once, without cracking. Quartz glass had ordinary lab glass's strength, a stand-in; it has its makers' measured one
+  now, 48 MPa.
+
 ## 0.1810.2 (2026-12-31, Stage 1754; a hand's pour is one smooth bell, 1.5 s, never beyond the line)
 
 - `docs/TDD_1754_THE_POURS_BELL.md`. A hand's pour takes 1.5 s of the lab's clock after the 0.5 s aim, whatever the vessel holds (the user, 2026-12-30:
