@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1828; two tests green again)
+
+- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the quartz dish, so the acid jug's labels stay at
+  the jug with the Supplies open. The reaction log's test holds a puzzle that keeps only what forms.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
