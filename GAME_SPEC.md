@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1795.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1797.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11083,8 +11083,11 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
-  speed; the air goes into bubbles of a spread of sizes, each ringing as a bubble does. A drop landing rings once in
-  most drops, a bubble of half its size. Every frame from the lab's own state: the receiver and its level now.
+  speed; the air goes into bubbles of a spread of sizes, each ringing as a bubble does; it is heard while a length
+  of it lands, from its front's landing to its end's. (Stage 1796, `docs/TDD_1796_DROPS_IN_STEP.md`; the user,
+  2026-12-31) Every drop the lab lands is heard once, as it is seen to land: a bubble of half its own size, swinging as
+  its own speed, so its sound's energy goes as its fall's; on bare glass, or a film too thin for that bubble, a soft blow
+  on the floor by its momentum. No drop, no sound. Every frame from the lab's own state: the receiver and its level now.
 - **A vessel's column**: the open air over a vessel's liquid (none stoppered) rings with whatever sounds in it, a
   quarter-wave resonator for its length and its mouth, so a vessel filling sings higher as its liquid rises, and a
   fizz in a tall cylinder rings lower than in a beaker.
@@ -11110,7 +11113,7 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   stepped a tenth by the settings' − and +, and mute (`mute`; the settings' button, or **M** on the keyboard), both
   kept between runs; the gain moves to them over 0.03 s.
 - **At the clock's speed** (Stage 1182, `docs/TDD_1182_EVENTS_AT_THE_LABS_RATE.md`; the user, 2026-12-24): a vessel's
-  events (its bubbles, a stream's air, drops, grains on glass) come as often as the clock makes them: at 10x ten times as
+  events (its bubbles, a stream's air, grains on glass; its drops one by one, each the lab's own: Stage 1796) come as often as the clock makes them: at 10x ten times as
   many a second, at 1/10x a tenth, each sounding as it does; its steady sounds (a splash, a boil's burble, a flame's roar,
   a gas's hiss) as they are. Past 60x (`sound.json` `events_speed_most`) as at 60x: neither denser nor louder;
   in slow motion each event at its own pitch, only rarer (the user's choice, q1104: B, with A's slow motion; Stage

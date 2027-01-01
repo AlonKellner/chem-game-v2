@@ -221,6 +221,15 @@ struct ItemView {
 	};
 	std::vector<Aloft> aloft;
 	int lands_into = -1;
+	// (Stage 1796, GAME_SPEC §13.22 "Pouring") each drop of its tip's, its lip's or its foot's that landed in the clock's last
+	// second or is on its way down: when it left and when it lands on the clock (ticks), its volume, its speed then, and the vessel it lands
+	// in ("": the bench). What is heard of drops is by these, and nothing else is
+	struct Fall {
+		int64_t left = 0, at = 0;
+		double ml = 0.0, m_s = 0.0;
+		std::string into;
+	};
+	std::vector<Fall> drop_falls;
 	// (Stage 264, GAME_SPEC §11 Over the brim) What ran over its brim and is on its outside: each length as the air's are
 	// (`began_s`, `ended_s` since its first and last bit went over, `falls_s` its run down the wall) with its rivulet's
 	// half-width and its middle's depth on an upright wall (cm); `coat_stop_cm` where its rivulet ends over its base (a

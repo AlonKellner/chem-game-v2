@@ -57,6 +57,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) # (python3 -I: the tools' own directory is not on the path)
 import pass_compile # noqa: E402
 import gpu_snapshot # noqa: E402
+import playing # noqa: E402
 
 ROOT = pass_compile.ROOT
 LIMIT_S = 900 # the window's time limit: a hung script on the engine's thread never holds a window (CLAUDE.md)
@@ -458,6 +459,9 @@ def main():
 				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays, fps, limit, more)
 				# (each run's own lines kept: --read reads them again, a frame at a time)
 				os.makedirs(os.path.join(ROOT, "build", "profile", "pass_times"), exist_ok=True)
+				if playing.WOKE in log: # (Stage 1797) thrown away, and no older run's log left in its place taken for it
+					print(log[-3000:])
+					return playing.WOKE_RC
 				with open(os.path.join(ROOT, "build", "profile", "pass_times", "%s_%s%s_%d_%d.log" % (name, mode, "_%sfps" % fps if fps else "",
 						[l for l, _, _ in asked].index(label), turn + 1)), "w") as out:
 					out.write(log)

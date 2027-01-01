@@ -124,8 +124,8 @@ struct Data {
 	double merge = 300.0, burst_least = 2.0, burst_most = 10.0, burst_exponent = 2.5, burst_excitation = 0.1, click_s = 0.001, click_pa = 2e-4;
 	double collapse_subcooling_k = 10.0, burble_efficiency = 1e-4, burble_hz = 2000.0, cloud_q = 4.0, cloud_gain = 8.0;
 	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
-	// a drop landing: a bubble of this share of its radius, in this share of the drops
-	double drop_bubble = 0.5, drop_share = 0.6;
+	// a drop landing: a bubble of this share of its radius, swinging by drop_swing of it at drop_at_m_s, as its speed
+	double drop_bubble = 0.5, drop_swing = 0.03, drop_at_m_s = 1.4;
 };
 const Data &data();
 
@@ -159,8 +159,6 @@ struct Source {
 	double column_m = 0.0, mouth_m = 0.0;
 	// a stream plunging into it: its flow (mL/s), its speed at the surface (m/s), how far it fell (m)
 	double jet_ml_s = 0.0, jet_m_s = 0.0, jet_fall_m = 0.0;
-	// drops landing in it: a second, a drop's radius (m)
-	double drops_per_s = 0.0, drop_radius_m = 0.0;
 	// (Stage 733) its boil: the bulk's subcooling (K), how high its steam bubbles rise (m), the steam's share of the
 	// liquid over its depth, and that depth (m)
 	double subcooled_k = 0.0, steam_rise_m = 0.0, steam_void = 0.0, depth_m = 0.0;
@@ -270,12 +268,20 @@ struct Strike {
 	std::array<double, 6> weight{};
 };
 
+// (Stage 1796, GAME_SPEC §13.22 "Pouring") a drop landing in a vessel's liquid since the last frame: the vessel, the drop's
+// own radius (m) and speed as it lands (m/s), and how far into what is heard next it lands (s). One sound each
+struct Drop {
+	std::string id;
+	double radius_m = 0.0, m_s = 0.0, in_s = 0.0;
+};
+
 // Every vessel that sounds, this frame (none: the bench is silent), and the blows on glass since the last
 struct Scene {
 	std::vector<Source> sources;
 	std::vector<Strike> strikes;
 	std::vector<Pop> pops; // (Stage 769)
 	std::vector<Release> releases; // (Stage 959)
+	std::vector<Drop> drops{}; // (Stage 1796)
 };
 
 // (Stage 948) the listener's two ears, m (as `Source::at`); off: each source panned by its `pan`
@@ -306,6 +312,7 @@ public:
 	// what it has made: bubbles rung and collapses (a test's counts)
 	uint64_t rings_made() const { return rings_made_; }
 	uint64_t collapses_made() const { return collapses_made_; }
+	uint64_t drops_made() const { return drops_made_; } // (Stage 1796) drops that have landed
 	size_t voices() const { return rings_.size() + pulses_.size() + blows_.size() + bursts_.size(); }
 
 private:
@@ -319,7 +326,7 @@ private:
 	struct Track { // a vessel's slot: its voices add into it, its column rings it, it is panned
 		std::string id;
 		Source now, to; // what it sounds by, and the frame's
-		double steam_due = 0.0, gas_due = 0.0, jet_due = 0.0, drop_due = 1.0; // time left to the next of each
+		double steam_due = 0.0, gas_due = 0.0, jet_due = 0.0; // time left to the next of each
 		double grain_due = 1.0; // (Stage 956) its grains' (few a sample)
 		bool gone = false, used = true;
 		int voices = 0;
@@ -375,6 +382,7 @@ private:
 	double uniform();
 	double exponential();
 	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0, double cycles = 0.0);
+	void start_ring(size_t slot, double r, const Ring &g, double swing, int rate); // a bubble of this very size and swing
 	void spawn_collapse(size_t slot, double radius, int rate);
 	void tune(Track &t, int rate) const;
 
@@ -397,6 +405,13 @@ private:
 	std::vector<Burst> bursts_;
 	std::vector<Pop> pops_due_;
 	std::vector<Release> releases_due_; // (Stage 959)
+	std::vector<Drop> drops_due_; // (Stage 1796) the scene's, and those of them on their way: samples till each lands
+	struct Falling {
+		size_t slot = 0;
+		double radius_m = 0.0, m_s = 0.0, samples = 0.0;
+	};
+	std::vector<Falling> falling_;
+	uint64_t drops_made_ = 0;
 	double limit_ = 1.0; // (Stage 959) the limiter's gain
 	std::vector<Blow> blows_;
 	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)

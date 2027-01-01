@@ -335,6 +335,7 @@ private:
 	int rest_usec_was_ = 0;
 	static constexpr int REST_USEC = 20'000; // an input waits this at most for the loop to take it
 	bool rest();
+	static void say_asleep(bool asleep); // (Stage 1797) to this Mac's own tools, where LAB_ASLEEP_DIR names their folder
 	int probe_ = -1;
 	uint64_t probe_usec_ = 0, probe_frames_ = 0;
 	void sleep_probe(uint64_t now);

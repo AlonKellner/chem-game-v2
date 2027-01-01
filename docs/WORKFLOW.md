@@ -760,7 +760,9 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 - (Stage 1586) **While a person plays** on this Mac (a Steam game, our own, or `touch ~/Library/Caches/chem-game-v2/playing`:
   `tools/playing.py`) no GPU run starts and the slots drop to 4 in all; what runs is let finish. `slots.py play-hold`,
   started by the conductor, holds the rest meanwhile, for the worktrees' older copies (Stage 1590). A build begun on the slots
-  play left goes on wider once the person stops (Stage 1602). A script that waits for the Mac asks
+  play left goes on wider once the person stops (Stage 1602). (Stage 1797) Our game asleep (`make run`'s, the window minimised or
+  its screen asleep) is nobody playing: it says so in `~/Library/Caches/chem-game-v2/asleep`. Woken, no new run starts; a picture's
+  run ends by itself, and one that times (`slots.py times`) is ended within seconds, its timings thrown away (exit 75). A script that waits for the Mac asks
   `python3 -I tools/slots.py free --wait` ("yes" or "no: why" without `--wait`), never play_hold's file or process: it lives on
   after a game. Under 20 % of the memory free
   nothing starts and what runs is paused until 25 % is. A job past 6 GB of memory in one
