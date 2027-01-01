@@ -119,6 +119,56 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 	return out;
 }
 
+// (Stage 1790, the inbox's places 2 and 3) every label of a vessel, told, stands under its own vessel's foot with its own middle within the
+// label or 45 px of it, on no other vessel, and under no other vessel's middle that stands less than 160 px above it
+std::vector<std::string> label_place_faults(const nlohmann::json &bench, const std::vector<lab::a11y::Element> &tree) {
+	std::vector<std::string> out;
+	std::map<std::string, Box> vessels;
+	for (const nlohmann::json &it : bench["items"]) {
+		const std::string kind = it.value("kind", "");
+		if (kind != "vessel" && kind != "balloon") {
+			continue;
+		}
+		for (const lab::a11y::Element &o : tree) {
+			if (o.name == "item:" + it["id"].get<std::string>() && o.w > 0.0f) {
+				vessels[it["id"].get<std::string>()] = Box{ o.x, o.y, o.w, o.h };
+			}
+		}
+	}
+	for (const lab::a11y::Element &e : tree) {
+		if (e.name.rfind("label:", 0) != 0 || e.label.empty() || e.w <= 0.0f) {
+			continue;
+		}
+		const size_t c = e.name.find(':', 6);
+		const std::string item = e.name.substr(6, c == std::string::npos ? std::string::npos : c - 6);
+		const auto own = vessels.find(item);
+		if (own == vessels.end()) {
+			continue;
+		}
+		const Box b{ e.x, e.y, e.w, e.h };
+		const float mid = own->second.x + own->second.w / 2.0f, foot = own->second.y + own->second.h;
+		if (b.y < foot - 1.0f) {
+			out.push_back(e.name + ": not under its own vessel's foot (label top " + std::to_string(static_cast<int>(b.y)) + ", foot " + std::to_string(static_cast<int>(foot)) + ")");
+		}
+		const float off = mid < b.x ? b.x - mid : mid > b.x + b.w ? mid - (b.x + b.w) : 0.0f;
+		if (off > 45.0f) {
+			out.push_back(e.name + ": its vessel's middle is " + std::to_string(static_cast<int>(off)) + " px off the label");
+		}
+		for (const auto &[oid, ob] : vessels) {
+			if (oid == item || (ob.x <= mid && mid <= ob.x + ob.w && ob.y + ob.h >= foot - 1.0f)) { // (what carries it)
+				continue;
+			}
+			const float omid = ob.x + ob.w / 2.0f, ofoot = ob.y + ob.h;
+			if (meets(b, ob)) {
+				out.push_back(e.name + ": lies on the vessel " + oid);
+			} else if (omid > b.x && omid < b.x + b.w && ofoot < b.y + 1.0f && b.y - ofoot < 160.0f) {
+				out.push_back(e.name + ": stands under the middle of " + oid + " (its foot " + std::to_string(static_cast<int>(b.y - ofoot)) + " px above)");
+			}
+		}
+	}
+	return out;
+}
+
 std::unique_ptr<lab::Ui> opened(const std::string &puzzle) {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
@@ -149,6 +199,9 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + p["bench"].get<std::string>()));
 		const std::unique_ptr<lab::Ui> ui = opened(p["id"].get<std::string>());
 		for (const std::string &f : goal_label_faults(bench, ui->elements())) {
+			FAIL_CHECK(p["id"].get<std::string>() << ": " << f);
+		}
+		for (const std::string &f : label_place_faults(bench, ui->elements())) {
 			FAIL_CHECK(p["id"].get<std::string>() << ": " << f);
 		}
 		goals += static_cast<int>(bench["goals"].size());
@@ -185,6 +238,26 @@ TEST_CASE("goal labels: the check fires on a label taken away, and on one set un
 		}
 	}
 	CHECK_MESSAGE(!goal_label_faults(bench, over).empty(), "a label on a neighbour is not found");
+	CHECK_MESSAGE(!label_place_faults(bench, over).empty(), "a label on a neighbour is not found by the place rule");
+	CHECK_MESSAGE(label_place_faults(bench, tree).empty(), "four_clear_cups as it opens breaks the place rule");
+	std::vector<lab::a11y::Element> high = tree; // the water label above its own vessel's foot
+	float water_y = 0.0f;
+	for (const lab::a11y::Element &e : tree) {
+		water_y = e.name == "item:jug_water" ? e.y + 10.0f : water_y;
+	}
+	for (lab::a11y::Element &e : high) {
+		if (e.name.rfind("label:jug_water:goal", 0) == 0) {
+			e.y = water_y;
+		}
+	}
+	CHECK_MESSAGE(!label_place_faults(bench, high).empty(), "a label above its own foot is not found");
+	std::vector<lab::a11y::Element> beside = tree; // the water label moved under the neighbour's middle, its own vessel's middle far from it
+	for (lab::a11y::Element &e : beside) {
+		if (e.name.rfind("label:jug_water:goal", 0) == 0) {
+			e.x = acid - e.w / 2;
+		}
+	}
+	CHECK_MESSAGE(!label_place_faults(bench, beside).empty(), "a label under a neighbour is not found");
 }
 
 TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still told, clear of the cabinet, the checklist and each other (Stage 1781, GL1)") {

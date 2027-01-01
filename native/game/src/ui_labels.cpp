@@ -260,6 +260,13 @@ auto Ui::Impl::follow_labels() -> void {
 			controls.push_back(on_screen(seen(i)));
 		}
 	}
+	// (Stage 1790) a row gives way together: when any stack could stand only at an edge, every goal label of the screen is put in
+	// its short form and all are placed again
+	bool row_short = false;
+	for (int pass = 0; pass < 2; ++pass) {
+	bool used_edge = false;
+	placed.clear();
+	lines.clear();
 	for (size_t k = 0; k < vessels.size(); ++k) {
 		Worn &v = vessels[k];
 		// its goal labels in full, or in their short form (the number and the sign, a tab wide): the words stay in the checklist and
@@ -271,12 +278,13 @@ auto Ui::Impl::follow_labels() -> void {
 			}
 		}
 		for (HudLabel &l : v.labels) {
-			if (!l.goal.empty()) {
+			if (!l.goal.empty() && pass == 0) {
 				l.full_w = l.w;
 			}
 		}
 		float x = v.ax, foot = 0.0f, wide = 0.0f, tall = -BETWEEN;
-		bool shorten = behind != nullptr;
+		bool shorten = behind != nullptr || row_short;
+		bool loose = false; // (nothing clear even at an edge: the rule of a vessel's middle above is dropped, and told by the tests)
 		bool edge = false; // no place over its mouth clear of the cover: the short form at the cover's nearest edge
 		for (;; shorten = true) {
 			wide = 0.0f;
@@ -323,13 +331,21 @@ auto Ui::Impl::follow_labels() -> void {
 							return false; // its line through a stack
 						}
 					}
-					if (!behind && !edge) {
-						const Rect g{ c - goal_wide / 2, r.y, goal_wide, r.h };
-						for (const auto &[bid, br] : bodies) { // never on another vessel
-							if (bid != v.labels.front().item && bid != v.carrier && g.x < br.x + br.w && br.x < g.x + g.w && g.y < br.y + br.h && br.y < g.y + g.h) {
+					if (!behind) {
+						for (const auto &[bid, br] : bodies) { // never under another vessel: not on it, nor under its middle
+							if (bid == v.labels.front().item || bid == v.carrier) {
+								continue;
+							}
+							const float mid = br.x + br.w / 2.0f, foot_of = br.y + br.h;
+							if (r.x < br.x + br.w && br.x < r.x + r.w && r.y < br.y + br.h && br.y < r.y + r.h) {
+								return false;
+							}
+							if (!loose && mid > r.x && mid < r.x + r.w && foot_of < r.y + 1.0f && r.y - foot_of < 160.0f) {
 								return false;
 							}
 						}
+					}
+					if (!behind && !edge) {
 						if (!std::none_of(lines.begin(), lines.end(), [&](const Line &n) { return n.x > r.x - HELD / 2 && n.x < r.x + r.w + HELD / 2 && n.to > r.y && n.from < r.y + r.h; })) {
 							return false;
 						}
@@ -389,12 +405,17 @@ auto Ui::Impl::follow_labels() -> void {
 				edge = true;
 				continue;
 			}
+			if (shorten && !loose) {
+				loose = true;
+				continue;
+			}
 			if (shorten) {
 				x = home; // (no room at all, short form and all: left over its mouth on the lowest tier)
 				foot = foot0;
 				break;
 			}
 		}
+		used_edge = used_edge || edge;
 		const float half = wide / 2;
 		placed.push_back(Rect{ x - half, foot, wide, tall });
 		lines.push_back(Line{ v.ax, v.ay, foot });
@@ -411,6 +432,11 @@ auto Ui::Impl::follow_labels() -> void {
 			l.ay = v.ay;
 			under += l.h + BETWEEN;
 		}
+	}
+	if (!used_edge || row_short) {
+		break;
+	}
+	row_short = true;
 	}
 	// eased: from where each was held toward its place, and its fade (SM1: nothing on the screen at once)
 	const bool first = hud_labels_at < 0.0;
