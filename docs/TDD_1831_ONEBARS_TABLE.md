@@ -97,3 +97,26 @@ docs/TDD_1658_BAR_BOUNDARIES.md, TDD_1665_BAR_TWO_SIDES.md, TDD_1678_BAR_TARGET_
 
 Anchor (at the vessel vs at the press), pour titles, and the rail against the titles (Frictions 1 and 3) are settled by the
 onebars design, shown in pictures first (style0c, request 2239); none is decided here.
+
+## Row 39 (added by the Judge's answer, request 2240)
+
+| 39 | The pipette's bar: two target lines (sample depth and pour) | "12-31T19:32:46Z, 19:37:23Z" | not built | none | POUR | Not built in onebars, but the ONE bar takes a list of lines, not one | none |
+
+## Settlements (request 2240, answered by the inbox on the user's behalf, 2027-01-01)
+
+1. Places: both stay, each by the user's words. Hover at the vessel, a pour's two pairs about the press (12-27T23:53Z, 12-28T07:44Z). One bar, two places.
+2. Row 6 is corrected: not the same number twice. The tags IN the mL column are the total from the bottom at each boundary, and max; the icons by a layer's title are that layer's own volume, mass, temperature, pH. Both stay, with the layer's reactions row (01-01T10:39:50Z: the same as the whole vessel's).
+3. Order outwards on the right: column, rail with its drops, titles. In a pour the titles may be one line (title and icons) where two pairs leave no room; the stage says which.
+4. The target's words are a tag at the line, on the pointer's side, inside the column; the line wins over any other tag at its height.
+5. Row 8: "without any markers" meant words outside the bar; marks inside it, midpoints and boundaries, stay (12-28T18:24Z).
+6. Rows 13 and 38: one second card at a time, none while the button is held or a target is set.
+7. Frame: one for both, from one place; the dark one for now.
+
+Unsure rows 9, 24, 26, 32, 36 are read and settled before code is merged. Row 24 first: the user asked for lines on the RIGHT side at
+each boundary and midpoint with the total volume from the bottom (12-27T23:11Z, 23:12Z); if they are not drawn, onebars brings them.
+Row 36 is Puzzle's 1808.
+
+Two stages. A: one code path and one place for geometry, colours, edges and `bar_hides_mL`; nothing seen moves (pictures' records
+unchanged); O1 and O2 in it; lands by itself. B: the pour's tags, titles and icons; each row with its test, old and new stills to the
+Judge, then to the user before its land. Tests that hold the old look (the mL words on the left of a pour's bars, Stage 1665) change by
+the words of 12-31T16:50:10Z, place by place at B's ask, in B only.
