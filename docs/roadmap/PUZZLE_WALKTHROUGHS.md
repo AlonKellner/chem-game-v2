@@ -230,7 +230,7 @@ stir.
 falls back to a gentle one, turbulence that does not move the surface, like a weak stir bar.
 
 ### 5. What nothing takes (I)
-**Asked:** all of the sand on the paper, with under 0.2 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 2.5 g of table salt, 2.2 g of sand mixed
+**Asked:** all of the sand on the paper, with under 0.2 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed
 into 1.5 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
 **First:** water into both cups. In one the salt goes and sand is left. In the other nothing goes at all.
 **Then:** acid into that one. It fizzes, the chalk goes, and sand is left again. One cup's sand is not enough for the goal (3.4 g).

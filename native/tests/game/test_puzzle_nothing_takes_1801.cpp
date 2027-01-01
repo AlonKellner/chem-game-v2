@@ -124,8 +124,8 @@ TEST_CASE("puzzle nothing_takes: not won by one cup alone, by the dry piles, by 
 TEST_CASE("puzzle nothing_takes: each pile put into its own liquid, or the liquid onto it, and both through the paper win unrinsed, in either order, a third to spare (Stage 1824)") {
 	const J terms = J::parse(pupil::read("data/puzzles/nothing_takes.json")).at("goals").at(0).at("terms");
 	const std::vector<J> both = std::vector<J>{ SET_UP } + put_in("salty", "sodium_chloride", "water") + put_in("chalky", "calcium_carbonate", "acid");
-	const std::vector<J> salt_first = std::vector<J>{ SET_UP } + taken("water", "salty", 100) + taken("acid", "chalky", ACID);
-	const std::vector<J> chalk_first = std::vector<J>{ SET_UP } + taken("acid", "chalky", ACID) + taken("water", "salty", 100);
+	const std::vector<J> salt_first = std::vector<J>{ SET_UP } + taken("water", "salty", 120) + taken("acid", "chalky", ACID);
+	const std::vector<J> chalk_first = std::vector<J>{ SET_UP } + taken("acid", "chalky", ACID) + taken("water", "salty", 120);
 	for (const std::vector<J> &way : { both + through("water", 150) + through("acid", 70), both + through("acid", 70) + through("water", 150), salt_first, chalk_first }) {
 		const auto l = played(way);
 		CHECK(won(*l));
@@ -136,8 +136,8 @@ TEST_CASE("puzzle nothing_takes: each pile put into its own liquid, or the liqui
 			CHECK((t.at("compare") == "at_least" ? has > 1.25 * limit : has * 4.0 / 3.0 < limit));
 		}
 	}
-	// 75 mL of water is enough too, with less to spare
-	CHECK(won(*played(std::vector<J>{ SET_UP } + taken("acid", "chalky", ACID) + taken("water", "salty", 75))));
+	// 100 mL of water is enough too, with less to spare
+	CHECK(won(*played(std::vector<J>{ SET_UP } + taken("acid", "chalky", ACID) + taken("water", "salty", 100))));
 }
 
 // (the user, 2026-12-27: "the salt does dissolve in the acid [...] It kind of defeats the purpose of having both water and acid.")

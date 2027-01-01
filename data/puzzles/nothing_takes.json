@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801; forgiving since Stage 1824, the user's note of 2027-01-01): what nothing takes. 2.2 g of sand mixed into 2.5 g of table salt, 2.2 g of sand mixed into 1.5 g of chalk, 150 g of water, 70 g of 0.5 M acid (the chalk needs 60 of them), a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.2 g of salt, chalk and acid. Wet sand keeps about 3 mL of the last liquid: salt water, or what the chalk left of the acid, is thin enough, so the plain way wins unrinsed; the acid that took the salt too holds both and is over the limit by 1.5 times or more (the user, 2026-12-27), until water rinses it.",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801; forgiving since Stage 1824, the user's note of 2027-01-01): what nothing takes. 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed into 1.5 g of chalk, 150 g of water, 70 g of 0.5 M acid (the chalk needs 60 of them), a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.2 g of salt, chalk and acid. Wet sand keeps about 3 mL of the last liquid: salt water, or what the chalk left of the acid, is thin enough, so the plain way wins unrinsed; the acid that took the salt too holds both and is over the limit by 1.5 times or more (the user, 2026-12-27), until water rinses it.",
 	"grid": [
 		56,
 		30
@@ -27,8 +27,8 @@
 					"particles": 2200000
 				},
 				"sodium_chloride": {
-					"g": 2.5,
-					"particles": 2500000
+					"g": 3.2,
+					"particles": 3200000
 				}
 			},
 			"labels": [

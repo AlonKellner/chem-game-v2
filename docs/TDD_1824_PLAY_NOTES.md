@@ -11,24 +11,26 @@ trouble: 1 M, and two and a half times what the chalk needs. Chloride on the pap
 | way | was: limit 0.04 | now: limit 0.07 |
 |---|---|---|
 | each pile into its own liquid, water through first, acid last | 0.101 loses | 0.051 wins, 1.4 times |
-| the same, acid first, water last | 0.046 loses | 0.029 wins, 2.4 times |
-| liquid onto each pile, 100 mL of the water, acid last | | 0.051 wins, 1.4 times |
-| liquid onto each pile, 100 mL of the water, water last | | 0.044 wins, 1.6 times |
-| the same with 75 mL of the water | | 0.057 wins, 1.2 times |
-| the same with 50 mL of the water | | 0.087 loses, until it is rinsed |
-| acid alone: both piles in one cup of it | 0.170 loses | 0.113 loses, 1.6 times over |
-| acid alone: on the chalk, then that liquid on the salt | 0.174 loses | 0.115 loses, 1.6 times over |
-| acid alone: half on each | 0.238 loses | 0.175 loses, and 0.62 g of chalk is left |
-| acid alone: 20 mL on the salt, the rest on the chalk | | 0.27 g of chalk is left: loses |
-| acid alone: 10 mL or less on the salt, the rest on the chalk last | 0.103 loses | 0.052 wins |
+| the same, acid first, water last | 0.046 loses | 0.037 wins, 1.9 times |
+| liquid onto each pile, 120 mL of the water, acid last | | 0.051 wins, 1.4 times |
+| liquid onto each pile, 120 mL of the water, water last | | 0.047 wins, 1.5 times |
+| the same with 100 mL of the water | | 0.055 wins, 1.3 times |
+| the same with 75 mL of the water | | 0.074 loses, until it is rinsed |
+| acid alone: both piles in one cup of it | 0.170 loses | 0.130 loses, 1.9 times over |
+| acid alone: on the chalk, then that liquid on the salt | 0.174 loses | 0.132 loses, 1.9 times over |
+| acid alone: 20 mL on the salt, the rest on the chalk last | | 0.27 g of chalk is left: loses |
+| acid alone: 9 mL or less on the salt, the rest on the chalk last | 0.103 loses | 0.052 wins |
+| **by hand** (pressed pours, 0.5 mL left in each cup): acid first, water last | | 0.032 wins, 2.2 times |
+| **by hand**: water first, acid last | | 0.042 wins, 1.7 times |
+| **by hand**: acid alone, both piles in it | | 0.120 loses, 1.7 times over |
 
-The bench: 2.5 g of salt (was 4), 1.5 g of chalk (was 2), 70 mL of 0.5 M acid (was 100 mL of 1 M; the chalk takes 60 of them), 150 g of
+The bench: 3.2 g of salt (was 4), 1.5 g of chalk (was 2), 70 mL of 0.5 M acid (was 100 mL of 1 M; the chalk takes 60 of them), 150 g of
 water as before. The goal: 3.4 g of sand as before, chloride under 0.07 g (was 0.04). Its label says "under 0.2 g" of salt, chalk and acid
-(was 0.1): the three limits together allow at most 0.15 g.
+(was 0.1): the three limits together allow at most 0.15 g. With 2.5 g of salt a hand's acid alone was 0.092 g, only 1.3 times over.
 
 **The last line of the table is a way round the rule** that acid alone must lose. It cannot be closed by a limit: the sand ends in the acid the
-chalk has used, exactly as in the plain way with the acid last, so whatever passes one passes the other. It needs the salt's 2.5 g taken by
-10 mL or less, poured through first, and every drop of the rest put on the chalk: 14 mL on the salt leaves 0.10 g of chalk and loses.
+chalk has used, exactly as in the plain way with the acid last, so whatever passes one passes the other. It needs the salt's 3.2 g taken by
+9 mL or less, poured through first, and the rest put on the chalk: 10 mL on the salt leaves 0.018 g of chalk, 14 mL 0.12 g, and loses.
 
 ## 2. A funnel with sand on its paper goes back onto a flask
 
