@@ -366,7 +366,7 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	MESSAGE("the stream's foot moved " << most_foot << " px at most in a frame; the rivulet ran " << ran << " frames, its top " << most_top << " px from the brim's at most; the stream's foot at " << foot << ", the dish's brim at " << dish.y);
 	CHECK(most_foot < 3.0f);
 	// (the user's look: a stream into a full vessel stopped short of it; it reaches its surface, at its brim)
-	CHECK(std::fabs(foot - dish.y) < 8.6f); // [1754 E pending Judge: was 2.0 px; the 1.5 s pour's foot ends 8.52 px off the brim; user 2026-12-31T20:40:29Z]
+	CHECK(std::fabs(foot - dish.y) < 8.6f); // [1754 E, Judge-ruled at its sign-off: was 2.0 px; the 1.5 s pour's foot ends 8.52 px off the brim; user 2026-12-31T20:40:29Z]
 	CHECK(ran >= 99); // [1754 E: was > 100, the 1.5 s pour reads 99; user 2026-12-31T20:40:29Z] // (Stage 1673: the same span of the lab's clock, in half the frames)
 	// (its top: where it comes over the brim, as high over it as it is thick, so a little higher as the hand's rate grows;
 	// never begun again down the wall)
