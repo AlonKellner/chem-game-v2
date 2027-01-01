@@ -26,3 +26,8 @@ The crack law is not touched.
 - dry, then cold water: still cracks, all 7. NOT ACCEPTED: dry tubes, the 250 mL beaker and the flask crack 0.1 s after the
   flame meets them (2.8, 4.8, 48.5, 48.0 s before). Glass 1.5 mm thick does not carry a gradient across it in 0.1 s
   (shock::relax_s): `through` takes the slab as steady at once. To settle before anything else.
+- why: a dry vessel's lower ring is the 2 to 3 mm over its foot (walls::split), which takes the flame's peak flux; a wet one's
+  is its whole wet wall, the same flux averaged. `shock::slab` gives the inside face q t / 6k with the inside insulated (dry), q t
+  / 2k with water taking it (wet), so the wet foot, read at its peak, would be worse, not better. The stress must not depend on
+  where the ring is cut: read it at the flux where it is highest on the ring, for both, or spread as the glass and a gauze
+  spread it. So "all 42 whole" above is NOT yet an answer either.
