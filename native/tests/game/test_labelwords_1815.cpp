@@ -10,6 +10,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace {
 nlohmann::json load(const std::string &relative) {
@@ -63,4 +64,14 @@ TEST_CASE("puzzle hints call a vessel by the label's words, not the ones taken o
 		++bench;
 	}
 	CHECK(bench == 80);
+	// and the bench's own labels are the new words (on base they are the old ones)
+	const std::pair<const char *, const char *> now[] = { { "chalk_with_acid", "caustic soda" }, { "bead_hangs", "salt water" }, { "spend_the_acid", "salt and chalk" }, { "water_three_ways", "ice and salt" } };
+	for (const auto &[id, label] : now) {
+		const nlohmann::json b = load(std::string("data/puzzles/") + id + ".json");
+		bool found = false;
+		for (const auto &i : b.at("items")) {
+			found = found || (i.contains("label") && i.at("label") == label);
+		}
+		CHECK_MESSAGE(found, id << ": " << label);
+	}
 }
