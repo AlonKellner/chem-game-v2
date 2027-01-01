@@ -241,7 +241,7 @@ auto Ui::Impl::paint_recorder_panel() -> void {
 	outline(READOUT, GRID, 1);
 	const float x = READOUT.x + 16;
 	text(x, READOUT.y + 34, "step " + std::to_string(rec.steps.size() + 1) + ": " + rec.drafted.title, INK, 20);
-	text(x, READOUT.y + 64, rec.drafted.text.size() > 70 ? rec.drafted.text.substr(0, 67) + "..." : rec.drafted.text, DIM, 14);
+	text(x, READOUT.y + 64, rec.drafted.text.size() > 70 ? typeset::start_of(rec.drafted.text, 67) + "..." : rec.drafted.text, DIM, 14);
 	text(x, READOUT.y + 104, rec.proposed.empty() ? "nothing changed that a check reads: the step completes at once" : "its checks, from what changed: tick those it waits on", INK, 16);
 	text(x, READOUT.y + 126, "(the text is drafted: the text panels write it over)", DIM, 13);
 	for (int k = 0; k < std::min(static_cast<int>(rec.proposed.size()), CHECKS_MOST); ++k) {

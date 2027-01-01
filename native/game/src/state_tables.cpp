@@ -1698,11 +1698,13 @@ Record<Goal> make_goal_record() {
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		truth<Goal>("kept", &Goal::kept, "kept").when([](const Goal &g) { return g.kept; }).since(1802),
 		truth<Goal>("reached", &Goal::reached, "reached").when([](const Goal &g) { return g.reached; }).since(1802),
+		object<Goal>("sort", { text<Goal>("place", IN(sort.place)), plain<Goal>("of", IN(sort.of), schema::ARRAY), plain<Goal>("right", IN(sort.right), schema::ARRAY), num<Goal>("left", IN(sort.left)),
+			nums<Goal>("first", IN(sort.first)), truth<Goal>("judged", IN(sort.judged)), plain<Goal>("in", IN(sort.in), schema::ARRAY) }).when([](const Goal &g) { return !g.sort.place.empty(); }).since(1825),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
 		derived<Goal>({ "progress", "shares" }, "(Stage 1227) how near it is and (Stage 1814) each term's share of it, worked out again from its terms' readings each step and after a load"),
 		// (Stage 1644) lost for good, and the lab's words for why: both made again every step by detect_goals from the
 		// terms' own `worst`, which IS saved -- a loaded bench remembers what reached the person and says so again
-		derived<Goal>({ "lost", "lost_says", "open_says" }, "(Stage 1644) made again each step from the terms' worst readings, which are saved") });
+		derived<Goal>({ "lost", "lost_says", "open_says" }, "(Stage 1644) made again each step from the terms' worst readings, which are saved (Stage 1825: or from a sort's own judgement, saved)") });
 }
 
 // ------------------------------------------------------------- the bench (GAME_SPEC §13)

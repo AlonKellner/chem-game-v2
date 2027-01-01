@@ -792,6 +792,19 @@ auto Ui::Impl::press(float x, float y) -> void {
 			// 1338, Playtest) over another it can pour into, it comes back first and pours there from the hand, never on
 			// into the one it left
 			pour_next = target != pour_over && !own && !(mods & Ui::ModRight) && !guided() && pours_into(drag, target) ? target : -1;
+			// (Stage 1830, Fl-3) pressed on the pair that is still drawn as it goes, in the hand's way back: at the height pressed, as a press on the faint pair is, never the whole vessel
+			faint_aim_y = -1.0f;
+			faint_kept = false;
+			if (pour_next < 0 && !(mods & Ui::ModRight) && !guided() && !press_by_keys() && bars_gone_takes(screen_px, screen_py)) {
+				faint_kept = true;
+				faint_aim_y = screen_py;
+				const float centre = bars_gone_rect.x + BAR_WRITE + 8.0f + 0.5f * BAR_FULL;
+				if (screen_px > centre + SIDE_PLAY_PX) {
+					pour_layers = true;
+				} else if (screen_px < centre - SIDE_PLAY_PX) {
+					pour_layers = false;
+				}
+			}
 			return;
 		}
 		// (Stage 783) a spirit burner over a vessel has chips and pours nothing: the right button pins them, its plain drop heats

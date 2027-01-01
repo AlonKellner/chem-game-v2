@@ -741,7 +741,7 @@ auto Ui::Impl::paint_notebook() -> void {
 	if (const auto read = std::find_if(view.notebook.rbegin(), view.notebook.rend(), [](const NoteEntry &e) { return !e.quantity.item.empty(); });
 			read != view.notebook.rend()) {
 		// the last quantity recorded (Stage 55: not a number written), short of the buttons
-		const std::string named = read->label.size() > 14 ? read->label.substr(0, 13) + "." : read->label;
+		const std::string named = read->label.size() > 14 ? typeset::start_of(read->label, 13) + "." : read->label;
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 1000, "log " + named + ":", DIM, 14);
 		button(notebook_rect("log:1"), "1 s", false, 13);
 		button(notebook_rect("log:5"), "5 s", false, 13);

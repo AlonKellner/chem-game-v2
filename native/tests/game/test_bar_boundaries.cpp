@@ -892,8 +892,8 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	}
 	const double one = held_by(*p.ui, "beaker");
 	REQUIRE_MESSAGE(one < 0.6 * before[0] + 0.6 * before.back() + 10.0, "the top layer is poured away: ", one, " mL left");
-	for (int k = 0; k < 3; ++k) {
-		p.ui->pointer(p.x, p.y, false); // (let go, and at once press again: a new pour before the vessel is back in hand)
+	for (int k = 0; k < 22; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and press again before the vessel is back in hand: 22 frames on, the last pair of bars has gone from the screen [Stage 1830: a press on it, drawn as it goes, is at its height]; at 3 frames the press at (850, 700) was on it)
 		p.ui->frame(1.0 / 60.0);
 		p.ui->draw();
 	}
@@ -1268,8 +1268,8 @@ TEST_CASE("bar target by side: at a person's pace, the target pair's words stand
 // (Stage 1685, Judge) the unshifted stack: a press in the middle of the screen (850, 500) stands the gap centred on it, both pairs whole
 TEST_CASE("bar target by side: at a person's pace, a press in the middle of the screen stands both pairs whole about it (Stage 1685)") {
 	Pouring p;
-	for (int k = 0; k < 3; ++k) {
-		p.ui->pointer(p.x, p.y, false); // (let go, and press again where the screen is open)
+	for (int k = 0; k < 22; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and press again where the screen is open: 22 frames on, the last pair of bars has gone from the screen [Stage 1830: a press on it, drawn as it goes, is at its height; at 3 frames the press at (850, 500) was on it])
 		p.ui->frame(1.0 / 60.0);
 		p.ui->draw();
 	}

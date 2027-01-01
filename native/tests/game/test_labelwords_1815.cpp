@@ -11,12 +11,14 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <set>
 #include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 nlohmann::json load(const std::string &relative) {
@@ -87,24 +89,21 @@ TEST_CASE("puzzle hints call a vessel by the label's words, not the ones taken o
 TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the whole view (Stage 1815)") {
 	// the room's whole view draws every vessel small and near, and the plates keep their size: these puzzles' plates are cut there. The list is a
 	// CEILING (the Judge, request 2211): a puzzle cut and not on it fails; one on it no longer cut is only printed, to be taken off.
-	// (The opening view, the one a player starts from, has ten plates cut: cut_at_open below.)
+	// (The opening view, the one a player starts from, has two plates cut since Stage 1826 (ten before it): cut_at_open below.)
 	const std::set<std::string> crowded = {
 		"acid_or_water", "acid_water_base", "ammonia_keeps_copper", "base_leaves", "bead_hangs", "blue_from_red",
 		"blue_into_brown", "blue_no_acid", "blue_no_base", "blue_out", "blue_yellow_blue", "both_alone",
 		"chalk_off_rust", "clean_chalk", "copper_from_blue", "copper_from_dust", "copper_round", "count_the_acid",
-		"everything_back", "filter_hot", "first_crystal", "four_clear_cups", "full_or_not", "green",
+		"everything_back", "four_clear_cups", "full_or_not", "green",
 		"heavier_for_size", "heavier_water", "hold_salt", "hot_without_fire", "make_solids", "not_that_one",
-		"nothing_takes", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved", "pink_washed",
-		"pour_apart", "pure_water", "red_out_of_black", "rust_clean", "salt_fire", "salt_from_two",
+		"nothing_takes", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved",
+		"pour_apart", "pure_water", "red_out_of_black", "rust_clean", "salt_fire",
 		"saltpetre_from_two", "same_room", "same_weight", "small_jug", "spend_the_acid", "ten_thousand_times",
 		"ten_times", "three_metals", "too_much", "two_dyes", "two_in_one", "two_small_cups",
 		"wait_pour", "water_three_ways", "weak_base", "white_vanishes", "who_goes_first" };
 	// the plates cut at the opening view itself, named: the layout (ui_labels) has no tier left for them; each a place for a stage of the
 	// screen's, and the test fails when one leaves or another joins
-	const std::set<std::string> cut_at_open = { "everything_back: strong hydrochloric acid", "four_clear_cups: quartz dish", "make_solids: brown water with iron", "one_dye_a_little_base: caustic soda",
-		"one_dye_a_little_base: dye: yellow in acid, blue in base", "three_metals: dye: yellow in acid, blue in base", "three_metals: strong caustic soda",
-		"two_dyes: dye: yellow in acid, blue in base", "two_dyes: second dye: red in acid, yellow in base",
-		"water_three_ways: ice, 0 °C" };
+	const std::set<std::string> cut_at_open = { "two_dyes: second dye: red in acid, yellow in base", "water_three_ways: ice, 0 °C" };
 	std::set<std::string> cut_at_open_now;
 	std::set<std::string> cut_at_whole;
 	size_t plates = 0;
@@ -178,4 +177,52 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 	}
 	CHECK_MESSAGE(new_whole.empty(), "cut at the whole view, not on the list: ", new_whole);
 	CHECK_MESSAGE(new_open.empty(), "cut at the opening view, not on the list: ", new_open);
+}
+
+// (Stage 1826) a plate wider than any place it can stand is set in lines, before it is cut: the dyes' plates of the three puzzles that
+// show one, and make_solids' iron plate, say every one of their words at the opening view
+TEST_CASE("puzzle labels: a plate too wide for its place is set in lines and keeps every word (Stage 1826)") {
+	const std::vector<std::pair<std::string, std::string>> set_in_lines = { { "two_dyes", "dye: yellow in acid, blue in base" },
+		{ "three_metals", "dye: yellow in acid, blue in base" }, { "one_dye_a_little_base", "dye: yellow in acid, blue in base" },
+		{ "make_solids", "brown water with iron" } };
+	for (const auto &[id, label] : set_in_lines) {
+		std::string why;
+		auto ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->puzzles(pupil::read("data/puzzles.json"), why, [](const std::string &q) -> std::optional<std::string> { return pupil::read("data/" + q); }), why);
+		REQUIRE_MESSAGE(ui->choose(id, why), why);
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		const lab::DrawList &d = ui->draw();
+		std::vector<std::string> drawn;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				drawn.push_back(std::string(&d.text[static_cast<size_t>(c.first)]));
+			}
+		}
+		// the label's words, taken in order from the drawn texts (the lines of a plate follow one another)
+		std::istringstream words(label);
+		std::string word;
+		size_t at = 0;
+		size_t found = 0;
+		size_t total = 0;
+		while (words >> word) {
+			++total;
+			for (size_t k = at; k < drawn.size(); ++k) {
+				std::istringstream line(drawn[k]);
+				std::string w;
+				bool has = false;
+				while (line >> w) {
+					has = has || w == word;
+				}
+				if (has) {
+					at = k;
+					++found;
+					break;
+				}
+			}
+		}
+		CHECK_MESSAGE(found == total, id << ": " << label << " is drawn with " << found << " of its " << total << " words");
+	}
 }

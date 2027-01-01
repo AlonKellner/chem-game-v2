@@ -437,7 +437,7 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 			// in its tile, under its picture (Stage 48; Stage 779, the mockup: its name alone, centred, as wide as the tile)
 			std::string name = label.substr(0, label.find("  "));
 			const size_t most = static_cast<size_t>((box->w - 8.0f) / 6.6f);
-			name = name.size() > most ? name.substr(0, most - 1) + "." : name;
+			name = name.size() > most ? typeset::start_of(name, most - 1) + "." : name;
 			bold(box->cx() - 3.3f * static_cast<float>(name.size()), box->y + box->h - 9, name, WALL_INK, 13);
 		}
 	} else {
@@ -654,6 +654,11 @@ auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
 			bars_gone.push_back(std::move(g));
 		}
 		bars_gone_level = 1.0f;
+		if (const std::optional<Bar> now = pour_bar()) { // (Stage 1830: the faint pair's rectangle, of the pair that stood)
+			constexpr float PAD = 8.0f;
+			bars_gone_rect = Rect{ now->left - BAR_WRITE - PAD, now->top() - PAD, BAR_WRITE + BAR_FULL + RAIL_PAD + 2 * PAD, now->px + 2 * PAD };
+			bars_gone_foot = now->foot;
+		}
 		bars_gone_view = vw;
 		bars_gone_step = view.step;
 		bars_gone_from = view.items[static_cast<size_t>(drag)].id;
@@ -682,6 +687,10 @@ auto Ui::Impl::bars_gone_follow(size_t first_cmd) -> void {
 		c.color = (c.color & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c.color & 0xffu) * bars_gone_level));
 		list.commands.push_back(c);
 	}
+}
+
+auto Ui::Impl::bars_gone_takes(float x, float y) const -> bool {
+	return !bars_gone.empty() && bars_gone_level > 0.0f && bars_gone_rect.has(x, y) && y < bars_gone_foot && bars_gone_same();
 }
 
 auto Ui::Impl::bars_gone_same() const -> bool {
@@ -1785,6 +1794,7 @@ auto Ui::Impl::paint_rectangles() -> void {
 		{ // a dashed outline in its goal's colour, its name a label at its foot
 			uint32_t colour = 0x8a8a8affu;
 			for (const Goal &g : view.goals) {
+				colour = g.sort.place == v.id ? goal_colour(g) : colour; // (Stage 1825)
 				for (const GoalTerm &t : g.terms) {
 					if (t.quantity.what == "on_mark" && t.quantity.measure == v.id) {
 						colour = goal_colour(g);
@@ -1862,6 +1872,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		text(SPEED_TRACK.x + 180, SPEED_TRACK.y + SPEED_TRACK.h + 14, "keeping " + speed_text(achieved), WARN, 14);
 	}
 	paint_marks(); // (Stage 1559) each mark's letter, on its square
+	paint_sorted(); // (Stage 1825)
 	paint_labels(); // (Stage 1245) over the room, under every panel
 	if (!pour_bar()) { // (Stage 1736: the signs give way while a pour's bars stand: their words need the room)
 		paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner

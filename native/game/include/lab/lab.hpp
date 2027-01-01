@@ -803,6 +803,21 @@ struct GoalTerm {
 	double seen = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal") vessels put in a rectangle of the bench by what they are, judged once: when as
+// many of them stand in it as belong there. Each is known by its id, so by what it was, not by what was mixed into it since
+struct GoalSort {
+	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
+	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
+	double left = 0.0; // a vessel holding under this share of its first liquid is not counted
+	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
+	bool judged = false; // for good, until the bench is begun again
+	std::vector<std::string> in{}; // the vessels it was judged by
+	std::vector<std::string> standing{}, low{}; // now: those counted there, and those there with too little left (derived)
+	bool belongs(const std::string &id) const { return std::find(right.begin(), right.end(), id) != right.end(); }
+	size_t good() const { return static_cast<size_t>(std::count_if(in.begin(), in.end(), [this](const std::string &id) { return belongs(id); })); }
+	bool passed() const { return judged && in.size() == right.size() && good() == right.size(); }
+	bool operator==(const GoalSort &) const = default;
+};
 struct Goal {
 	// (Stage 1644, GAME_SPEC §13.5) LOST FOR GOOD: a safety term whose bar's worst has fallen past what the goal asks,
 	// and so can never be met again however long the bench stands. `lost_says` is the lab's own sentence for it, drawn
@@ -843,6 +858,7 @@ struct Goal {
 	// shares, in the terms' order (none: a goal of one term, or nothing to read)
 	double progress = 0.0;
 	std::vector<double> shares{};
+	GoalSort sort{}; // (Stage 1825) a sorting goal: no terms, no slot and no item
 	bool operator==(const Goal &) const = default;
 };
 
