@@ -258,8 +258,9 @@ auto Ui::Impl::follow_labels() -> void {
 						HudLabel &h = w.labels.back();
 						h.answered = true;
 						h.right = l.right;
-						h.w += TICK;
-						if (!l.right) {
+						h.judged = std::any_of(view.goals.begin(), view.goals.end(), [&](const Goal &g) { return g.sort.judged && std::find(g.sort.in.begin(), g.sort.in.end(), v.id) != g.sort.in.end(); });
+						h.w += h.judged ? 0.0f : TICK;
+						if (!l.right || h.judged) {
 							h.held = held_words(v.started, true); // (Stage 1292: as the bench was opened)
 							const std::string under = "it held " + held_words(v.started, false);
 							h.w = std::max(h.w, SIGN + CHAR * static_cast<float>(characters(label_text(t, under))) + PAD);
@@ -872,7 +873,7 @@ auto Ui::Impl::paint_labels() -> void {
 			std::string under = "it held " + held_words(view.items[static_cast<size_t>(item_index(l.item))].started, false);
 			text(x + SIGN, cy + 6 + SECOND, label_text(labels::TYPES[0], under), faded(t.ink, l.alpha * l.tick), TEXT);
 		}
-		if (l.answered) {
+		if (l.answered && !l.judged) {
 			const Rect box{ x + w - TICK, cy - 8, 16, 16 };
 			rect_fill(box, faded(0xffffffffu, l.alpha * l.tick));
 			outline(box, faded(t.edge, l.alpha * l.tick), 2);
@@ -922,14 +923,14 @@ auto Ui::Impl::ring_words(const HudLabel &l, const std::string &action) const ->
 		return "what counts";
 	}
 	if (action == "answer") {
-		return !l.answered ? "a guess, to check" : l.right ? "right" : "wrong";
+		return !l.answered ? "a guess, to check" : l.judged ? "what it held" : l.right ? "right" : "wrong";
 	}
 	return action; // ("progress", "edit", "remove")
 }
 
 auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const -> std::string {
 	if (action == "answer") {
-		return !l.answered ? std::string() : l.right ? "right" : "wrong: it held " + l.held;
+		return !l.answered ? std::string() : l.judged ? "it held " + l.held : l.right ? "right" : "wrong: it held " + l.held;
 	}
 	for (const Goal &g : view.goals) {
 		if (g.id != l.goal || goal_anchor(view, g) != l.item) {
@@ -985,7 +986,7 @@ auto Ui::Impl::ring_lines(const HudLabel &l, const std::string &read) const -> s
 	} else if (read == "progress") {
 		add("progress: " + ring_value(l, "progress"));
 	}
-	if (l.answered && !l.right) {
+	if (l.answered && (!l.right || l.judged)) {
 		add("it held " + l.held);
 	}
 	return out;

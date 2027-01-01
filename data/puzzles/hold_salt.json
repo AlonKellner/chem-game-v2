@@ -238,7 +238,7 @@
 		{
 			"id": "salt",
 			"name": "the three cups of salt water in their rectangle",
-			"label": "salt water",
+			"label": "cups of salt water",
 			"sort": {
 				"place": "place_salt",
 				"of": [
@@ -260,7 +260,7 @@
 		{
 			"id": "water",
 			"name": "the three cups of water in their rectangle",
-			"label": "water",
+			"label": "cups of water",
 			"sort": {
 				"place": "place_water",
 				"of": [

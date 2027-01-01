@@ -91,7 +91,7 @@ TEST_CASE("mystery labels: puzzle 27's six cups each wear the guess \"salt water
 	CHECK(ui->draw().text.find("it held") == std::string::npos);
 }
 
-TEST_CASE("mystery labels: at a person's pace: the hand presses cup 2's tag, \"a guess, to check\"; solved, each tag turns over, right on the salt cups, wrong and \"it held\" water on the others (Stage 1416)") {
+TEST_CASE("mystery labels: at a person's pace: the hand presses cup 2's tag, \"a guess, to check\"; solved, each tag turns over and tells what its cup held (Stage 1416, Stage 1825)") {
 	auto ui = bench();
 	frames(*ui, 30);
 	glide_press(*ui, "label:cup_2:mystery");
@@ -111,18 +111,16 @@ TEST_CASE("mystery labels: at a person's pace: the hand presses cup 2's tag, \"a
 	for (const char *cup : CUPS) {
 		CAPTURE(cup);
 		const std::string value = seen[std::string("label:") + cup + ":mystery"].value;
-		if (salty(cup)) {
-			CHECK(value == "guess, right: \"salt water\"");
-		} else {
-			CHECK(value.rfind("guess, wrong: \"salt water\"; it held ", 0) == 0);
-			CHECK(value.find("H2O") != std::string::npos);
-			CHECK(value.find("Na") == std::string::npos);
-		}
+		// (Stage 1825) its rectangle has judged each cup: the label tells what it held, and no right or wrong of its own
+		CHECK(value.rfind("guess: \"salt water\"; it held ", 0) == 0);
+		CHECK(value.find("H2O") != std::string::npos);
+		CHECK((value.find("Na") != std::string::npos) == salty(cup));
 	}
 	glide_press(*ui, "label:cup_2:mystery");
 	frames(*ui, 20);
 	seen = labels(*ui);
-	CHECK(seen["label:cup_2:mystery:answer"].value.rfind("wrong: it held ", 0) == 0);
+	CHECK(seen["label:cup_2:mystery:answer"].label == "what it held");
+	CHECK(seen["label:cup_2:mystery:answer"].value.rfind("it held ", 0) == 0);
 }
 
 // (Stage 1483; 50 since Stage 1761) puzzles 37, 45, 50 and 52 the same way: each mystery cup wears the one guess, and solving turns each over

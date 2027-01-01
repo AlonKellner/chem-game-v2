@@ -3395,6 +3395,7 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		bool judged = false; // (Stage 1825) on a vessel a rectangle has judged: what it held alone, no tick or cross of its own beside the rectangle's
 		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
 		// word on its second line, and the lab's own sentence heard with it in the tree
 		bool lost = false;

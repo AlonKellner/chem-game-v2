@@ -9,7 +9,7 @@ all are correct it says so and passes."
 
 | The rectangle holds | It says |
 |---|---|
-| none to two of the six cups | "salt water: 2 of 3"; nothing of right or wrong |
+| none to two of the six cups | "cups of salt water: 2 of 3"; nothing of right or wrong |
 | three, all its own | done, green, for good |
 | three, not all its own | lost, red, for good; "2 of these belong here, 1 does not. Start the puzzle again."; a tick or a cross on each; "start again" over it |
 | a cup with under three quarters of its first water | not counted; "too little left" over it |
@@ -20,6 +20,12 @@ all are correct it says so and passes."
 - The goal is a kind of its own in the data (`"sort"`), for any bench with rectangles; no code knows this puzzle.
 - The judgement is in the save. The lab has no undo yet (only the trash gives back); the spec says that one, when it comes, carries the
   judgement over: to be agreed with Flow, whose it is.
+
+## The look (the Judge, question 2235)
+
+The stills were read before the gate: the look stands, with two changes. A cup that a rectangle has judged gets no tick or cross on its mystery
+label, which would sit under the rectangle's own and answer both ways: the label tells what it held. The goals say what goes there, "cups of salt
+water: 1 of 3"; the plates stay "salt water" and "water".
 
 ## Other riddles that could take it
 

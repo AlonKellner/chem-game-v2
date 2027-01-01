@@ -658,7 +658,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = a11y::words_of(l.item) + " label";
 			e.value = labels::spoken(labels::TYPES[static_cast<size_t>(l.type)], l.text, l.met);
 			if (l.answered) { // (Stage 1246) a solved bench's mystery: its answer
-				e.value = std::string("guess, ") + (l.right ? "right" : "wrong") + ": \"" + l.text + "\"" + (l.right ? std::string() : "; it held " + l.held);
+				e.value = l.judged ? "guess: \"" + l.text + "\"; it held " + l.held : std::string("guess, ") + (l.right ? "right" : "wrong") + ": \"" + l.text + "\"" + (l.right ? std::string() : "; it held " + l.held);
 			}
 		}
 		if (!covered_by(name, r.cx(), r.cy()).empty()) {

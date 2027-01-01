@@ -9215,7 +9215,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those that stand whole inside, out of the hand; one holding
   under the share `"left"` of its first liquid is not counted, and "too little left" stands over it. Until as many stand there as belong it says how
   many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
-  each vessel it was judged by wears a tick or a cross wherever it is moved after, and "start again" stands over the rectangle. The judgement is
+  each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle. The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
 - **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
   iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
@@ -10191,7 +10191,7 @@ be edited): a level edited is another challenge (T-COM-1).
   vessel.
   (Stage 1416, q1464) A secret puzzle's vessels whose answer is the puzzle each wear a mystery label, the same guess on
   each so that none gives itself away; solving the bench turns them over. First puzzle 27, Hold the salt: six cups, each
-  "salt water", right on the three that hold salt.
+  "salt water", right on the three that hold salt. Since Stage 1825 its rectangles judge the cups, and each label tells what its cup held.
 - **A clamped vessel** (Stage 1199, `docs/TDD_1199_CLAMPED.md`; puzzle system 6, the user's 17: a puzzle's fixed cup,
   walkthrough 22). A vessel on the bench may say `"clamped": true`. It is never lifted or moved: `move` (alone or in a
   group), `place`, `stow`, `trash`, `weigh`, `insert`, `load`, `remove`, `invert`, `shake` and `stand` naming it are

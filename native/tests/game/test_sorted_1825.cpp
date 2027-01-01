@@ -141,6 +141,42 @@ TEST_CASE("sorting goal: a cup is counted by what it was, not by what it was mix
 	CHECK(goal(*l, "water").sort.standing == std::vector<std::string>{ "cup_2" });
 }
 
+TEST_CASE("sorting goal: before the third, nothing tells a right cup from a wrong one: the same goal, notices, goal rows and labels whether a cup of salt water or of water stands there (Stage 1825)") {
+	const auto after = [](const std::vector<std::string> &cups) {
+		std::string why;
+		auto ui = lab::Ui::open(pupil::read(BENCH), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		nlohmann::json out;
+		for (size_t k = 0; k < cups.size(); ++k) {
+			put(ui->lab(), cups[k], "place_salt", static_cast<int>(k));
+			for (int f = 0; f < 40; ++f) {
+				ui->frame(1.0 / 60.0);
+				ui->draw();
+			}
+			const lab::Goal g = goal(ui->lab(), "salt");
+			out.push_back({ g.met, g.lost, g.lost_says, g.progress, g.sort.judged, g.sort.standing.size(), ui->message() });
+			for (const lab::Notice &n : ui->lab().view().notices) { // (what the lab says of the goals: a cup's own air is its own)
+				if (n.says.find("cup_") == std::string::npos) {
+					out.push_back(n.says);
+				}
+			}
+			for (const lab::a11y::Element &e : ui->elements()) {
+				if (e.name.rfind("goals:", 0) == 0 || (e.name.rfind("label:", 0) == 0 && e.name.find(":goal") != std::string::npos) || e.name.rfind("sorted:", 0) == 0) {
+					out.push_back({ e.name, e.label, e.value });
+				}
+				if (e.name.find(":mystery") != std::string::npos) {
+					out.push_back(e.value);
+				}
+			}
+		}
+		return out.dump();
+	};
+	const std::string right = after({ "cup_1", "cup_3" });
+	CHECK(after({ "cup_2", "cup_4" }) == right);
+	CHECK(after({ "cup_1", "cup_2" }) == right);
+	CHECK(right.find("cups of salt water: 2 of 3") != std::string::npos);
+}
+
 TEST_CASE("sorting goal: a bench with a sort that names no rectangle, a vessel that is not there, or terms beside it does not open, and says why (Stage 1825)") {
 	const nlohmann::json whole = nlohmann::json::parse(pupil::read(BENCH));
 	const auto refused = [&](const std::function<void(nlohmann::json &)> &spoil) {
@@ -197,14 +233,14 @@ TEST_CASE("sorting goal at a person's pace: two cups carried in, \"2 of 3\"; the
 	};
 	const auto words = [&] { return ui->draw().text; };
 	frames(30);
-	CHECK(words().find("salt water: 0 of 3") != std::string::npos);
+	CHECK(words().find("cups of salt water: 0 of 3") != std::string::npos);
 	float x = 0, y = 0;
 	over("cup_1", "place_salt", 0);
 	click();
 	over("cup_3", "place_salt", 1);
 	click();
 	frames(30);
-	CHECK(words().find("salt water: 2 of 3") != std::string::npos);
+	CHECK(words().find("cups of salt water: 2 of 3") != std::string::npos);
 	CHECK(told(*ui)["item:cup_1"].find("right") == std::string::npos);
 	CHECK_FALSE(ui->locate("sorted:again", x, y));
 	over("cup_2", "place_salt", 2);
@@ -229,5 +265,5 @@ TEST_CASE("sorting goal at a person's pace: two cups carried in, \"2 of 3\"; the
 	CHECK(goal(ui->lab(), "salt").sort.standing.empty());
 	CHECK_FALSE(ui->locate("sorted:again", x, y));
 	CHECK(item(ui->lab(), "cup_1").row == 23);
-	CHECK(words().find("salt water: 0 of 3") != std::string::npos);
+	CHECK(words().find("cups of salt water: 0 of 3") != std::string::npos);
 }
