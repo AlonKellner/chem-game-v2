@@ -1,5 +1,3 @@
-#include <cstdio>
-#include <cstdlib>
 // A vessel's HUD labels (GAME_SPEC §13.10, R-LESSON-2; docs/TDD_1245_LABEL_TYPES.md) (Stage 1245): the same size at
 // every zoom, above the vessel's mouth, tied to it by a thin line, clear of one another, a stack going up a tier.
 #include "ui_impl.hpp"
@@ -17,6 +15,7 @@ namespace {
 
 constexpr double PI = 3.14159265358979323846;
 constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, GOAL_TAB = 50.0f, GOAL_TAIL = 52.0f;
+constexpr float LINE = 19.0f; // (Stage 1826) the step of a plate's next line
 constexpr float SECOND = 18.0f; // (Stage 1246) a wrong guess's second line
 constexpr float LEAD = 24.0f, BETWEEN = 6.0f; // the line's least length above the mouth; the gap within a stack
 constexpr float APART = 10.0f, HELD = 8.0f; // the gap between two stacks and about a line; a label's reach past its line
@@ -85,11 +84,74 @@ float width_of(const labels::Type &t, const std::string &s) {
 	return SIGN + text + PAD + (t.ticked ? TICK : 0.0f);
 }
 
+// (Stage 1826) a plate's lines ("\n" between them), and its width: its widest line
+std::vector<std::string> plate_lines(const std::string &s) {
+	std::vector<std::string> out;
+	size_t from = 0;
+	for (size_t at = s.find('\n'); at != std::string::npos; at = s.find('\n', from)) {
+		out.push_back(s.substr(from, at - from));
+		from = at + 1;
+	}
+	out.push_back(s.substr(from));
+	return out;
+}
+
+float plate_width(const labels::Type &t, const std::string &s) {
+	float w = 0.0f;
+	for (const std::string &l : plate_lines(s)) {
+		w = std::max(w, width_of(t, l));
+	}
+	return w;
+}
+
+// (Stage 1826) a plate's words set in at most n lines, none wider than the limit (a word alone on a line may be); empty where
+// more lines are needed
+std::string wrap_at(const labels::Type &t, const std::string &text, float limit, size_t n) {
+	std::vector<std::string> lines{ std::string() };
+	for (size_t at = 0; at < text.size();) {
+		const size_t end = std::min(text.find(' ', at), text.size());
+		const std::string word = text.substr(at, end - at);
+		const std::string with = lines.back().empty() ? word : lines.back() + " " + word;
+		if (lines.back().empty() || width_of(t, with) <= limit) {
+			lines.back() = with;
+		} else if (lines.size() < n) {
+			lines.push_back(word);
+		} else {
+			return std::string();
+		}
+		at = end + 1;
+	}
+	std::string out;
+	for (const std::string &l : lines) {
+		if (width_of(t, l) > limit + 0.01f) {
+			return std::string();
+		}
+		out += (out.empty() ? "" : "\n") + l;
+	}
+	return out;
+}
+
+// a plate too wide for its room is set in two to four lines before it is cut; empty where four do not hold it
+std::string wrap_plate(const labels::Type &t, const std::string &text, float room) {
+	for (size_t n = 2; n <= 4; ++n) {
+		if (const std::string out = wrap_at(t, text, room, n); !out.empty()) {
+			return out;
+		}
+	}
+	return std::string();
+}
+
 // (Stage 1790) a plate's words cut to a width: the whole line; its head (before ":" or ","); its words to the last whole one
 // that fits, then "..."; at the least the first word and "..." (never a blank plate)
 std::string fit_plate(const labels::Type &t, const std::string &text, float room) {
 	if (width_of(t, text) <= room) {
 		return text;
+	}
+	if (text.find("**") == std::string::npos) { // (a marked word stays on one line)
+		const std::string wrapped = wrap_plate(t, text, room);
+		if (!wrapped.empty()) {
+			return wrapped;
+		}
 	}
 	const std::string head = plate_head(text);
 	if (width_of(t, head) <= room) {
@@ -389,8 +451,11 @@ auto Ui::Impl::follow_labels() -> void {
 				for (int c = 0; c < v.cut; ++c) {
 					share *= 0.75f;
 				}
-				const float room = std::max(60.0f, (v.room_r - v.room_l) * share);
-				l.shown = fit_plate(labels::TYPES[static_cast<size_t>(l.type)], l.text, room);
+				const labels::Type &pt = labels::TYPES[static_cast<size_t>(l.type)];
+				// (Stage 1826) a cut takes its quarter off the plate's own width where its room is wider than it
+				const float room = std::max(60.0f, std::min(v.room_r - v.room_l, width_of(pt, l.text)) * share);
+				l.shown = fit_plate(pt, l.text, room);
+				l.h = H + LINE * static_cast<float>(plate_lines(l.shown).size() - 1);
 			}
 		}
 		float x = v.ax, foot = 0.0f, wide = 0.0f, tall = -BETWEEN;
@@ -404,7 +469,7 @@ auto Ui::Impl::follow_labels() -> void {
 			for (HudLabel &l : v.labels) {
 				l.shortened = shorten && !l.goal.empty();
 				const labels::Type &lt = labels::TYPES[static_cast<size_t>(l.type)];
-				const float w = l.shortened ? std::min(l.full_w, GOAL_TAB) : l.plate ? width_of(lt, l.shown) : l.full_w;
+				const float w = l.shortened ? std::min(l.full_w, GOAL_TAB) : l.plate ? plate_width(lt, l.shown) : l.full_w;
 				wide = std::max(wide, w);
 				goal_wide = l.goal.empty() ? goal_wide : std::max(goal_wide, w);
 				tall += l.h + BETWEEN;
@@ -542,7 +607,7 @@ auto Ui::Impl::follow_labels() -> void {
 			if (l.shortened) {
 				l.w = std::min(l.full_w, GOAL_TAB);
 			} else if (l.plate) {
-				l.w = width_of(labels::TYPES[static_cast<size_t>(l.type)], l.shown);
+				l.w = plate_width(labels::TYPES[static_cast<size_t>(l.type)], l.shown);
 			} else {
 				l.w = l.full_w;
 			}
@@ -566,8 +631,8 @@ auto Ui::Impl::follow_labels() -> void {
 		const auto plate_w = [&](size_t k) {
 			float w = 0.0f;
 			for (const HudLabel &l : vessels[k].labels) {
-				if (l.plate && width_of(labels::TYPES[static_cast<size_t>(l.type)], l.shown) > 0.0f) {
-					w = std::max(w, width_of(labels::TYPES[static_cast<size_t>(l.type)], l.shown));
+				if (l.plate && plate_width(labels::TYPES[static_cast<size_t>(l.type)], l.shown) > 0.0f) {
+					w = std::max(w, plate_width(labels::TYPES[static_cast<size_t>(l.type)], l.shown));
 				}
 			}
 			return w;
@@ -615,6 +680,7 @@ auto Ui::Impl::follow_labels() -> void {
 				if (on) {
 					l.lit = true;
 					l.w = l.full_w;
+					l.h = H; // (Stage 1826) the whole line, on one row)
 				}
 			}
 			const auto was = std::find_if(before.begin(), before.end(), [&](const HudLabel &b) { return b.name == l.name; });
@@ -863,7 +929,11 @@ auto Ui::Impl::paint_labels() -> void {
 			bold(sx, cy + 6, l.strong, red, TEXT);
 			text(sx + static_cast<float>(typeset::width(l.strong, TEXT)) + 1.0f, cy + 6, words.substr(at + l.strong.size()), ink, TEXT);
 		} else {
-			text(tx, cy + 6, words, ink, TEXT);
+			float row = cy + 6; // (Stage 1826) a wrapped plate: a line under a line
+			for (const std::string &part : plate_lines(words)) {
+				text(tx, row, part, ink, TEXT);
+				row += LINE;
+			}
 		}
 		if (!l.held.empty()) { // (Stage 1246) under a wrong guess, what was held
 			std::string under = "it held " + held_words(view.items[static_cast<size_t>(item_index(l.item))].started, false);
