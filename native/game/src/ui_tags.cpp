@@ -62,7 +62,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const int i = static_cast<int>(k);
 		const ItemView &v = view.items[k];
-		if (v.kind != "vessel" || v.place == "cabinet" || v.place == "outbox" || v.place == "trash" || drag == i) {
+		if (v.kind != "vessel" || v.place == "cabinet" || v.place == "outbox" || v.place == "trash") {
 			continue;
 		}
 		const bool rack = v.held_by >= 0; // (a tube in a rack: its title only)
@@ -71,11 +71,29 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		for (const SubstanceView &sv : v.contents) {
 			stuff += sv.wall || sv.phase == 'g' ? 0.0 : sv.g;
 		}
-		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9);
+		// (Stage 1798, SM1) while a hover bar stands over this vessel's tags, they ease away (as labels under chips do): never two writings over each other
+		bool under_bar = false;
+		if (slot_card.open && slot_card.at.w > 0.0f) { // (the second card open: nothing of a tag or a title is painted over it)
+			const Rect here = on_screen(drawn(i));
+			const Rect c = slot_card.at;
+			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (only where its tags and title stand: about its middle)
+			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
+			under_bar = zone.x < c.x + c.w && c.x < zone.x + zone.w && zone.y < c.y + c.h && c.y < zone.y + zone.h;
+		}
+		if (!under_bar && !card_facts && !hud_bars_last.empty()) { // (the older card's rows: no bar alone, the tags stand as on main)
+			const Rect here = on_screen(drawn(i));
+			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (what its tags and title may span, about its middle)
+			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
+			for (const auto &[bk, b] : hud_bars_last) {
+				const Rect bar_zone = b.zone();
+				under_bar = under_bar || (bar_zone.x < zone.x + zone.w && zone.x < bar_zone.x + bar_zone.w && bar_zone.y < zone.y + zone.h && zone.y < bar_zone.y + bar_zone.h);
+			}
+		}
+		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9) && drag != i && !under_bar; // (Stage 1798: a vessel in the hand eases its tags out, they go with it)
 		const float goal = wanted ? 1.0f : 0.0f;
 		const double dt = std::clamp(a11y_clock - t.seen, 0.0, 0.1);
 		t.seen = a11y_clock;
-		t.share += (goal - t.share) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
+		t.share += (goal - t.share) * static_cast<float>(std::min(1.0, dt / (under_bar ? 0.5 * L::FADE_S : L::FADE_S))); // (a bar's neighbour leaves at twice the pace: the bar is read at once)
 		if (!wanted && t.share < 0.01f) {
 			t.share = 0.0f;
 			continue;
@@ -105,7 +123,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				tags_of.push_back(Tag{ text_of(t.g.now < 10.0 ? "%.2f" : "%.1f", t.g.now), "g", t.g.dir });
 			}
 			if (!hides_c) {
-				tags_of.push_back(Tag{ text_of("%.0f", t.c.now), "\xC2\xB0""C", t.c.dir });
+				tags_of.push_back(Tag{ text_of("%.0f", std::round(t.c.now) == 0.0 ? 0.0 : t.c.now), "\xC2\xB0""C", t.c.dir }); // (Stage 1798: never "-0")
 			}
 			if (v.ph && !hides_ph) {
 				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir });
@@ -146,9 +164,19 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		if (with_tags && meets(row_rect(pill)) ) {
 			with_tags = false;
 		}
+		const float base_y = pill.y;
+		const bool row_wanted = with_tags;
 		for (int step = 0; step < L::STEPS_MOST && tw > 0.0f && meets(pill); ++step) {
 			pill.y -= L::STEP_UP;
 		}
+		// (Stage 1798, SM1) the title's step up and the tags' giving way are eased, not done in one frame
+		const float ease_k = static_cast<float>(std::min(1.0, dt / L::MOVE_S));
+		const float want_lift = base_y - pill.y;
+		t.lift = t.share < 0.05f ? want_lift : t.lift + (want_lift - t.lift) * ease_k;
+		t.row = t.share < 0.05f ? (row_wanted ? 1.0f : 0.0f) : t.row + ((row_wanted ? 1.0f : 0.0f) - t.row) * ease_k;
+		pill.y = base_y - t.lift;
+		with_tags = !tags_of.empty() && t.row > 0.02f;
+		const float row_share = share * t.row;
 		const auto under_drawer = [&](const Rect &r) { // (a drawer's panel is over the bench: what stands over it is not drawn, as a label is not; the tree still tells it)
 			for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
 				const Rect o = panel_open(d);
@@ -178,12 +206,12 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			for (const Tag &g : tags_of) {
 				const float bw = tag_w(g);
 				const Rect box{ x, row.y, bw, L::TAG_H };
-				inset_box(box, share);
-				bold(box.x + L::TAG_PAD, box.y + 14.0f, g.value, weak(INK, share), L::VALUE_SIZE);
-				text(box.x + L::TAG_PAD, box.y + 26.0f, g.unit, weak(DIM, share), L::UNIT_SIZE);
+				inset_box(box, row_share);
+				bold(box.x + L::TAG_PAD, box.y + 14.0f, g.value, weak(INK, row_share), L::VALUE_SIZE);
+				text(box.x + L::TAG_PAD, box.y + 26.0f, g.unit, weak(DIM, row_share), L::UNIT_SIZE);
 				if (g.dir != 0) { // (the trend: a chevron up or down at the box's right)
 					const float cx = box.x + bw - 8.0f, cy = box.y + L::TAG_H / 2.0f, d = g.dir > 0 ? -1.0f : 1.0f;
-					const uint32_t colour = weak(g.dir > 0 ? GOOD : WARN, share);
+					const uint32_t colour = weak(g.dir > 0 ? GOOD : WARN, row_share);
 					line(cx - 4.0f, cy - d * L::RISE, cx, cy + d * L::RISE, colour, 2.0f);
 					line(cx, cy + d * L::RISE, cx + 4.0f, cy - d * L::RISE, colour, 2.0f);
 				}

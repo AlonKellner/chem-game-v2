@@ -1,6 +1,7 @@
 // Wet powders as measured (Stage 490, GAME_SPEC §12, docs/TDD_490_WET_POWDERS.md): a bed of grains is seen through where
 // its grains turn aside little (ice's in its meltwater), opaque where they turn aside much (a precipitate's).
 #include "lab/colour.hpp"
+#include "lab/colour_names.hpp"
 #include "lab/mie.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -711,4 +712,19 @@ void tipped_while_easing(double after_s) {
 TEST_CASE("wet powders: dry sand tipped onto a heap while a drop still wets it moves its colour over frames, never at once (Stage 1753)") {
 	tipped_while_easing(0.1);
 	tipped_while_easing(0.2);
+}
+
+TEST_CASE("wet powders: pink rock salt's heap is drawn pink, its iron oxide taking the blue and green (Stage 1805)") {
+	// the heap as the pink salt puzzles hold it (6.5 g in 5720 grains), dry, as the screen draws it. The bound, set before any
+	// number was read (2027-01-01T08:28Z): red over green and over blue, green not over blue by more than a tenth (not
+	// cream or orange), and named a pink. Its row was 0.85 with one dip at 430 nm: cream
+	const Heap salt = heap(R"({"pink_rock_salt": {"g": 6.5, "particles": 5720}})");
+	const double r = std::pow((salt.rgb[0] / 255.0 + 0.055) / 1.055, 2.4), g = std::pow((salt.rgb[1] / 255.0 + 0.055) / 1.055, 2.4), b = std::pow((salt.rgb[2] / 255.0 + 0.055) / 1.055, 2.4);
+	const lab::ColourName named = lab::colour_name(salt.lab);
+	MESSAGE("pink rock salt: " << salt.px << " px of heap, drawn (" << salt.rgb[0] << ", " << salt.rgb[1] << ", " << salt.rgb[2] << "), L " << salt.lab.l << " a " << salt.lab.a << " b " << salt.lab.b << ": " << lab::colour_words(named));
+	REQUIRE(salt.px > 3);
+	CHECK(r > g);
+	CHECK(r > b);
+	CHECK(g <= 1.10 * b);
+	CHECK(named.name.find("pink") != std::string::npos);
 }

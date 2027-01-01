@@ -17,6 +17,7 @@ struct TagLook {
 	static constexpr float TITLE_H = 26.0f, TITLE_PAD = 10.0f, TITLE_SIZE = 15.0f;
 	static constexpr float ABOVE = 8.0f; // the title's foot over the vessel's top
 	static constexpr float VALUE_SIZE = 13.0f, UNIT_SIZE = 10.0f;
+	static constexpr double MOVE_S = 0.2; // a title's step up and the tags' giving way ease over this
 	static constexpr double FADE_S = 0.25; // a vessel's tags ease in and out over this (SM1: nothing changes at once)
 	static constexpr double TREND_S = 2.0; // a trend arrow stays this long after the last change it saw
 	static constexpr double SAMPLE_S = 0.5; // a reading is compared with the one this long ago
@@ -35,6 +36,7 @@ struct Tags {
 	};
 	struct One {
 		Reading ml, c, ph, g;
+		float lift = 0.0f, row = 1.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
