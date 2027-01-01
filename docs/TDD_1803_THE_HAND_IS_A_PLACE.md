@@ -130,6 +130,8 @@ air holds down, and the case holds that `place` refuses them in the same words.
   it, a dish has not changed its square: the set_down let go of the oven it had just been given, and nine experiments
   (`separate`, `yield`, `copper_cycle`) waited for ever on a dish that never dried. Only the burner a vessel was LIFTED OFF
   lets go of it now (`was_under`).
+  Taken OUT in strict mode, the step asked only after the gesture's command and not after the set_down that empties the
+  oven, and the clock stood: the screen asks the tutorial again when the hand has told the lab something (`tell_hand`).
 - **The burner's place, taken.** Another vessel goes over the lamp while this one is held. Letting go puts it down and
   says the same sentence it says of a bath, so the stage adds one new text and not two.
 

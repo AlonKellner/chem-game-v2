@@ -1240,6 +1240,7 @@ auto Ui::Impl::tell_hand() -> void {
 	hand_carry_on = carried;
 	if (told) {
 		refresh();
+		follow(); // (Stage 1803) a place is given up at the let-go, so a step that waits for it is read here, as after any command
 	}
 }
 
