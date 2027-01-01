@@ -24,7 +24,7 @@ Rule (the inbox's, request 2194, for the user's 12-31 words): (1) a label names 
 ## Left as they are (and why)
 | pour_apart, one_cup_short | hydrochloric acid (bromothymol blue); oil (iodine) on water (bromothymol blue); water (bromothymol blue, bicarbonate); oil (iodine) | hydrochloric acid, dyed; dyed oil on dyed water; dyed water with baking soda; oil with iodine |
 
-Pins changed in `test_puzzle_labels.cpp` (for the Judge, the Stage 1687 pins, as places): the `label:acid:given` and `label:layers:given` checks of the pour_apart case, and the `label:cup_a`, `cup_b`, `cup_c` `:given` checks of the one_cup_short case (7 lines, each the new words of the table above).
+Pins changed in `test_puzzle_labels.cpp` (for the Judge, the Stage 1687 pins, as places): the `label:acid:given` and `label:layers:given` checks of the pour_apart case, and the `label:cup_a`, `cup_b`, `cup_c` `:given` checks of the one_cup_short case (7 lines, each the new words of the table above), and two lines of `test_puzzle_dyes_1687.cpp` ("the first puzzles' dyed liquids are named on their labels": a dyed cup's label says "dyed" instead of "bromothymol blue"; an iodine cup's says "iodine" or "dyed").
 
 **Cut plates.** `test_labelwords_1815.cpp` draws every puzzle and reads the drawn texts: at the opening view no vessel's plate is cut to "..." in any of the 91. At the room's whole view the plates keep their size while the vessels draw small and near, and 14 puzzles cut some (who_goes_first, with nine "warm acid" cups, most); they are listed in the test, which fails when a puzzle leaves the list or joins it. Not fixed here: it is ui_labels' layout (a tier for every plate), a stage of Screen's, told to the Judge.
 
