@@ -25,3 +25,11 @@ After only five minutes of cold the puzzle wants about five minutes more of stir
 
 It rests on the first-speck law, the soluble salts' stand-in (`data/estimators.json`, `first_crystal_exponent`). When saltpetre's own is
 sourced, `test_puzzle_first_crystal_1806.cpp` says whether the bench still holds.
+
+## Cases that pass on main too
+
+They hold what the thinner water must not lose: that the seeded cup is still won with room to spare. Main's bench was easier, so it passes them.
+
+passes on base: puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirred 10 to 20, a quarter of the crystals left in the cup, both goals are met with grams to spare (Stage 1783): the forgiving side, which the tighter bench must keep
+passes on base: puzzle Where a crystal starts: seeded after 5, 10 or 20 minutes of cold and stirred 15 to 40, both goals are met with a fifth to spare, the cup poured in one go (Stage 1806): the forgiving side, which the tighter bench must keep
+passes on base: puzzle Where a crystal starts: an hour in the bath is not too long for a seeded cup; the seed in warm water dissolves, and the cup can still be won (Stage 1806): a long wait and a seed put in too early stay winnable on the tighter bench
