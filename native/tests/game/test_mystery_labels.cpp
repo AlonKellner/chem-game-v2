@@ -65,7 +65,8 @@ void glide_press(lab::Ui &ui, const std::string &what) {
 void solve(lab::Ui &ui) {
 	for (const char *cup : CUPS) {
 		std::string why;
-		const nlohmann::json c{ { "do", "pour" }, { "from", cup }, { "to", salty(cup) ? "jug_salt" : "jug_water" }, { "all", true } };
+		const int k = cup[4] - '1'; // (Stage 1825: the cup itself, into its rectangle)
+		const nlohmann::json c{ { "do", "move" }, { "items", { cup } }, { "by", { (salty(cup) ? 7 : 29) + 4 * (k / 2) - 3 * (k + 1), -11 } } };
 		REQUIRE_MESSAGE(ui.lab().command(c.dump(), why), c.dump() << ": " << why);
 	}
 	std::string why;

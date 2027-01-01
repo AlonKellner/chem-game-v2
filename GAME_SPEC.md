@@ -9210,6 +9210,13 @@ does not judge the player: it says what is wanted, and whether what is there mee
   tells no "now", and it can't be lost. Without the key a goal is live, as before: met while its terms hold. That it was reached is history, saved with the
   goal (`reached`) and in no digest; a bench without a kept goal saves no word of it. A state gone back to from before it was met, or the bench begun again,
   has it not met. A game older than this stage refuses a bench or a save that says `kept`, naming the key, as it does any key it has not learnt.
+- **A sorting goal** (Stage 1825, `docs/TDD_1825_SORTED.md`; the user, 2027-01-01). A game goal may give a `"sort"` in place of terms, slot and
+  item: vessels are put in a rectangle of the bench (a mark with a `"size"`) by what they are. `"of"` are the vessels it counts, `"right"` those that
+  belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those that stand whole inside, out of the hand; one holding
+  under the share `"left"` of its first liquid is not counted, and "too little left" stands over it. Until as many stand there as belong it says how
+  many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
+  each vessel it was judged by wears a tick or a cross wherever it is moved after, and "start again" stands over the rectangle. The judgement is
+  history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
 - **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
   iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the

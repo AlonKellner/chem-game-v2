@@ -506,17 +506,17 @@
 			"id": "hold_salt",
 			"title": "A little tells all",
 			"number": 27,
-			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
+			"summary": "Put each cup in the rectangle it belongs to. When three stand in one, they are judged, once.",
 			"kind": "R",
 			"section": "back",
 			"bench": "puzzles/hold_salt.json",
 			"tutorial": null,
 			"hints": [
-				"Boil one cup over the burner and see what stays. Then think about whether that cup can still go into its jug.",
-				"A cup boiled away is lost to its jug. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
-				"Pour a few drops of each cup into the quartz dish, one cup at a time, and boil it dry: a new white crust means salt water. Then pour each cup into its jug."
+				"Boil one cup over the burner and see what stays. Then think about whether that cup can still be put in its rectangle.",
+				"A cup boiled away no longer counts. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
+				"Pour a few drops of each cup into the quartz dish, one cup at a time, and boil it dry: a new white crust means salt water. Then put each cup in its rectangle."
 			],
-			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
+			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and no longer counts. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then put each cup in its rectangle. A little of a cup tells about all of it."
 		},
 		{
 			"id": "full_or_not",

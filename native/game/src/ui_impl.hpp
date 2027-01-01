@@ -4562,6 +4562,11 @@ struct Ui::Impl {
 	void tell_hand(); // (Stage 1559)
 	void paint_rectangles(); // (Stage 1799) the dashed outlines of the marks that are rectangles, painted under all
 	void paint_marks(); // (Stage 1559) a mark's letter
+	void paint_sorted(); // (Stage 1825) a sorting goal's ticks and crosses, and its "start again"
+	Rect sort_again_rect(const Goal &g) const;
+	const Goal *sort_again_shown() const; // the failed sorting goal whose "start again" stands on the screen
+	static constexpr const char *SORT_LOW = "too little left"; // said of a vessel that stands in the rectangle and is not counted
+	std::map<std::string, float> sort_low_eased; // such vessels, each's words' share (SM1)
 	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
 	static constexpr float MARK_CHIP_H = 24.0f;
 

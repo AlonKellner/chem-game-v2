@@ -1793,6 +1793,7 @@ auto Ui::Impl::paint_rectangles() -> void {
 		{ // a dashed outline in its goal's colour, its name a label at its foot
 			uint32_t colour = 0x8a8a8affu;
 			for (const Goal &g : view.goals) {
+				colour = g.sort.place == v.id ? goal_colour(g) : colour; // (Stage 1825)
 				for (const GoalTerm &t : g.terms) {
 					if (t.quantity.what == "on_mark" && t.quantity.measure == v.id) {
 						colour = goal_colour(g);
@@ -1870,6 +1871,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		text(SPEED_TRACK.x + 180, SPEED_TRACK.y + SPEED_TRACK.h + 14, "keeping " + speed_text(achieved), WARN, 14);
 	}
 	paint_marks(); // (Stage 1559) each mark's letter, on its square
+	paint_sorted(); // (Stage 1825)
 	paint_labels(); // (Stage 1245) over the room, under every panel
 	if (!pour_bar()) { // (Stage 1736: the signs give way while a pour's bars stand: their words need the room)
 		paint_signs(); // (Stage 1367) each vessel's reaction signs, beside its top-right corner

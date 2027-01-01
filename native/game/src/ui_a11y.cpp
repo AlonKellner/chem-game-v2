@@ -219,6 +219,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
 	}
+	if (sort_again_shown() != nullptr) {
+		add("sorted:again"); // (Stage 1825) a failed sorting goal's button
+	}
 	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
 		for (const GoalChip &c : goal_chips) {
 			add("goals:" + c.id);
@@ -733,6 +736,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
 				if (!v.spectrum.empty() && !lab_view.secret) { // (Stage 1170)
 					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
+				}
+			}
+			for (const Goal &g : view.goals) { // (Stage 1825) a sorting goal's word on it, as its tick, its cross or its words say it
+				if (const GoalSort &s = g.sort; lost_shown() && s.judged && std::find(s.in.begin(), s.in.end(), v.id) != s.in.end()) {
+					e.value += (e.value.empty() ? "" : "; ") + std::string(s.belongs(v.id) ? "right" : "wrong");
+				} else if (std::find(s.low.begin(), s.low.end(), v.id) != s.low.end() && !s.judged) {
+					e.value += (e.value.empty() ? "" : "; ") + std::string(SORT_LOW);
 				}
 			}
 			if (v.kind == "mark") { // (Stage 1559) a mark: its letter, and what stands on it

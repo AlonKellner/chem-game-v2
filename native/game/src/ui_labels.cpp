@@ -36,6 +36,9 @@ bool names_a_content(const std::string &s) {
 
 // (Stage 1799) where a goal's label hangs: the RECTANGLE (a sized mark) its on_mark term names, else its own item
 template <class V> std::string goal_anchor(const V &view, const Goal &g) {
+	if (!g.sort.place.empty()) { // (Stage 1825)
+		return g.sort.place;
+	}
 	for (const GoalTerm &t : g.terms) {
 		if (t.quantity.what == "on_mark") {
 			for (const ItemView &i : view.items) {
@@ -942,7 +945,7 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			return goal_state(g); // (Stage 1758) the one telling: "met", "NN %", "open" (what the row and the card say)
 		}
 		if (action == "counts") {
-			if (goal_asks_name(g)) {
+			if (goal_asks_name(g) || !g.sort.place.empty()) {
 				return goal_words(g);
 			}
 			std::string out;
