@@ -920,6 +920,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		// before anybody asks, since the screen draws from the view and the view is read before any step
 		std::map<std::string, std::pair<bool, bool>> fell;
 		impl->keep_worst(g, fell);
+		if (!g.sort.place.empty()) {
+			impl->sort_goal(g, true, false); // (Stage 1825) lost, and what stands there
+		}
 		impl->goal_progress(g, false); // (Stage 1227) derived, not saved: from the terms' readings and where they began
 	}
 	return std::unique_ptr<Lab>(new Lab(std::move(impl)));

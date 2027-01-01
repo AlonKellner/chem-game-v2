@@ -1426,7 +1426,7 @@ struct Lab::Impl {
 	json goals_json(bool exact) const;
 	json spoils_json(bool exact) const; // (Stage 1209)
 	bool spoils_from(const json &list, std::string &why);
-	void sort_goal(Goal &g, bool quiet); // (Stage 1825) a sorting goal: what stands in its rectangle, judged once
+	void sort_goal(Goal &g, bool quiet, bool judge = true); // (Stage 1825) a sorting goal: what stands in its rectangle, judged once
 	bool sort_from(const json &j, GoalSort &out, std::string &why) const;
 	bool goals_from(const json &list, int64_t count, std::string &why);
 

@@ -51,7 +51,7 @@ lab::Goal goal(const lab::Lab &l, const std::string &id) {
 void put(lab::Lab &l, const std::string &cup, const std::string &place, int n) {
 	const lab::ItemView c = item(l, cup), r = item(l, place);
 	must(l, { { "do", "move" }, { "items", { cup } }, { "by", { r.col + 1 + 4 * n - c.col, r.row + 1 - c.row } } });
-	must(l, { { "do", "wait" }, { "seconds", 0.1 } });
+	must(l, { { "do", "wait" }, { "seconds", 0.5 } }); // (the lab looks each quarter of a second)
 }
 
 std::map<std::string, std::string> told(lab::Ui &ui) {

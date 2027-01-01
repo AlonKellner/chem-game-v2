@@ -579,7 +579,7 @@ auto Lab::Impl::held_in(int slot) const -> int {
 
 // (Stage 1825, GAME_SPEC §13.5 "A sorting goal") what stands in its rectangle, and the one judgement of it. What is still in the hand
 // stands nowhere (on_mark), so the last one is judged as it is let go, not as it is carried over
-auto Lab::Impl::sort_goal(Goal &g, bool quiet) -> void {
+auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge` false, after a load: read again, never judged by it)
 	GoalSort &s = g.sort;
 	const auto liquid = [&](const std::string &id) { return reading(Quantity{ id, "liquid", "g" }).value_or(0.0); };
 	if (s.first.size() != s.of.size()) { // as the bench is opened
@@ -596,7 +596,7 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet) -> void {
 		}
 	}
 	const bool told = s.judged; // (said once, as it is judged)
-	if (!s.judged && s.standing.size() >= s.right.size()) {
+	if (judge && !s.judged && s.standing.size() >= s.right.size()) {
 		s.judged = true;
 		s.in = s.standing;
 	}
