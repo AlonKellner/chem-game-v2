@@ -4367,6 +4367,8 @@ struct Ui::Impl {
 	std::string right_action(int index) const;
 	bool right_act(int index);
 	void paint_hand_words(int index);
+	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
+	int hand_settings_of = -1;
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;

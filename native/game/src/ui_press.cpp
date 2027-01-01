@@ -772,6 +772,15 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
+	if (!carrying && hand_settings.w > 0.0f && hand_settings.has(x, y) && hand_settings_of >= 0) { // (Stage 1808 A) the outline's "settings": the controls, as the right button opened them before
+		const int chose = hand_settings_of;
+		choose_only(chose);
+		right_notes.hover = Drawer::Details;
+		details_by_right = true;
+		right_x = screen_px;
+		right_y = screen_py;
+		return;
+	}
 	if (carrying && drag >= 0) {
 		// a press while carrying (Stage 27): over a vessel it pours into, a held pour, or with the right button
 		// the full menu; anywhere else its release puts it down
@@ -1000,6 +1009,9 @@ auto Ui::Impl::open_again(const Tables &tables, const char *why_placed, std::str
 
 // (Stage 1808 A) the right button with an empty hand: a vessel is stirred, a spirit burner lit (again: out), a gas burner's flame turned on (again: off)
 std::string Ui::Impl::right_action(int index) const {
+	if (!puzzle_shown()) { // (Stage 1808 A: in a puzzle only; the lessons, the tutorials and the free lab as on main until A2 takes the switch away)
+		return "";
+	}
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (v.kind == "burner") {
 		if (v.oven || !v.lamp.empty()) {

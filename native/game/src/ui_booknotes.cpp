@@ -1134,6 +1134,8 @@ auto Ui::Impl::paint_focus_card() -> void {
 	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
 	slot_card_settle();
 	hud_cards.clear();
+	hand_settings = Rect{};
+	hand_settings_of = -1;
 	bar_told.clear();
 	hud_bars_last = std::move(hud_bars);
 	hud_bars.clear();
@@ -1150,20 +1152,25 @@ auto Ui::Impl::paint_focus_card() -> void {
 
 // (Stage 1808 A, the user's 12-27 mouse outline) at rest on a thing with an empty hand, under it: what the left button and the right do
 void Ui::Impl::paint_hand_words(int i) {
-	if (carrying || drag >= 0 || pouring || panel || !visible(i)) {
+	hand_settings = Rect{};
+	hand_settings_of = -1;
+	if (!puzzle_shown() || carrying || drag >= 0 || pouring || panel || !visible(i)) {
 		return;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(i)];
-	if (v.clamped && right_action(i).empty()) {
+	const std::string right = right_action(i);
+	if (v.clamped && right.empty()) {
 		return;
 	}
-	const std::string right = right_action(i);
-	const std::string words = std::string("left: take it") + (right.empty() ? "" : "   right: " + right);
+	const std::string words = std::string("left: take it") + (right.empty() ? "" : "   right: " + right) + "   settings";
 	const Rect e = on_screen(drawn(i));
 	const float w = 9.0f * static_cast<float>(words.size()) + 16.0f;
 	const Rect r{ std::clamp(e.x + e.w * 0.5f - w * 0.5f, 4.0f, 1916.0f - w), std::min(e.y + e.h + 8.0f, 1050.0f), w, 26.0f };
 	rect_fill(r, rgba(255, 255, 255, 235));
 	text(r.x + 8.0f, r.y + 18.0f, words, INK, 15);
+	hud_cards.emplace_back(i, r); // (the pointer may go onto the words: its card stays)
+	hand_settings = Rect{ r.x + r.w - 9.0f * 8.0f - 8.0f, r.y, 9.0f * 8.0f + 8.0f, r.h };
+	hand_settings_of = i;
 }
 
 namespace {
