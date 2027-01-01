@@ -3,7 +3,7 @@
 Working note, written before any number of the mend (limits first).
 
 ## What was wrong
-A 25 mL tube with water cracks the moment its flame goes off (ledger 1798009349): `tube_hot cracked at 41.5 s (the heat
+An 18 mL tube with water cracks the moment its flame goes off (ledger 1798009349): `tube_hot cracked at 41.5 s (the heat
 through its glass)`, sealed or open, from 60 to 101 C, 25, 35 and 45 g. `set_burner` works out what the flame gives by all the
 outside it washes (`flame::reached_m2`: floor and wall, falling along the wall as (1 + s / D)^-fall), and then puts the whole of
 it through the floor's edge (`heats`). A tube's floor is a few cm2 under a flame as wide as itself: its flux is many times what
@@ -37,3 +37,11 @@ The crack law is not touched.
   times its mean (1.1e5 W/m2 against 3.4e4), and read there, with water inside taking it (q t / 2k), a 1.8 mm wall would stand
   over the limit (about 85 K of 52). The model has three wall cells, so what the glass and a film spread at the foot is not in it.
   Dry, the worst is the 25 g tube, at 97 % of what cracks it.
+
+## One limit is not met: a case of Stage 714's is changed
+The limit above says TDD 714's own cases pass unedited. One does not: "a dry beaker heated on a full flame is warned of, then
+cracks". It cracked at 48 s because all the flame went into its floor, no measured time. Now it is warned of at 0.5 s (50 %) and is
+whole after ten minutes. The inbox ruled (2274, 2027-01-01, on the user's "too eager to break when I use a flame on it"): empty
+glass on a flame is warned of, and cracks when something cold meets it. The case holds that now; every other case of
+`test_shock.cpp` is as it was. What may be claimed: glass no longer cracks for the wrong reason; not that it is proven whole. No
+source was read for how long an empty beaker lasts on a Bunsen.

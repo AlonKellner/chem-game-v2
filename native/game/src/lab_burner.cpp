@@ -205,7 +205,7 @@ double Lab::Impl::wash_walls(Item &v, CellId from, const flame::Flame *f, double
 		for (const walls::Ring &r : rings_now(v, g)) {
 			tops.push_back(r.to); // (the floor's own first: its glass's edge is the floor's, walls::rings_of)
 		}
-		share = flame::reached_shares(*f, *g, tops);
+		share = flame::reached_shares(*f, *g, tops, floor_k);
 		share[1] += share[0]; // (its base and that edge)
 		share.erase(share.begin());
 	}
