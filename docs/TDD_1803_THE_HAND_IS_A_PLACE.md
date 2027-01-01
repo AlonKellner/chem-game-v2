@@ -153,6 +153,9 @@ air holds down, and the case holds that `place` refuses them in the same words.
   lift, the tutorial went on with the vessel still in the hand, and putting it down was "Not now". A step's `place` and
   `stands_in` read the place a held vessel was lifted out of (`ItemView::lifted_from`) until it is put down, as before this stage.
 
+One number of a record moves: `yield` takes one kernel step more (5210 of 5209; 3038 of 3037 at 100x), its burner's link cut as
+the beaker is lifted and made again as it is put down; no reading moves (the inbox, 2286).
+
 ## What the Judge sent back (2179), and what each answer cost
 
 1. **The screen never asked.** Still 5 showed no pour, and the reason was the stage's own hole: `ui_controls.cpp` asked
