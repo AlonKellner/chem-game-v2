@@ -51,3 +51,6 @@ spare on every term, the limits read from the bench; acid alone loses by 1.5 tim
 
 `test_play_notes_1824.cpp`, by the mouse at a person's pace: a funnel with iron on its paper off one flask, onto another and back by the chip,
 and poured through again; in each jar puzzle a lump in, out into its own beaker with the jar's water kept to 1 mL, and the next lump in and read.
+
+passes on base: puzzle nothing_takes: won where water took the salt and acid the chalk, in either order, and where acid took both and water rinsed them (Stage 1801): Stage 1801's rinsed ways, which won before and still must; only their amounts follow the smaller acid
+passes on base: puzzle nothing_takes: not won by one cup alone, by the dry piles, by water alone, or with each liquid in the other's cup (Stage 1801): Stage 1801's losing ways, a guard on the wider limit; only their amounts follow the smaller acid
