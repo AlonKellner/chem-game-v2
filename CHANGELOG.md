@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-01, Stage 1799; carry safely's goals point at rectangles)
-
-- "1 Carry it safely": the three placement goals point at dashed rectangles A, B, C (blue open, green met) that a vessel fits whole into; vessels read "empty", "acid, **dangerous**" (bold red), "very hot water"; the gear goal and a new last goal, "bars kept full" (lost for good once a bar falls), point at the gear and the bars. A mark may have a `size`.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -280,6 +276,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1801.1 (2027-01-01, Stage 1799; carry safely's goals point at rectangles)
+
+- "1 Carry it safely": the three placement goals point at dashed rectangles A, B, C (blue open, green met) that a vessel fits whole into; vessels read "empty", "acid, **dangerous**" (bold red), "very hot water"; the gear goal and a new last goal, "bars kept full" (lost for good once a bar falls), point at the gear and the bars. A mark may have a `size`.
 
 ## 0.1801.0 (2027-01-01, Stage 1801; "What nothing takes" can't be won without its premise)
 
