@@ -885,7 +885,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		m.mods = mods; // (the review: the press's own buttons, read by slot_card_press)
-		if (down && !m.down && m.drag < 0 && !m.menu && m.slot_card_press(names_x, names_y)) { // (Stage 1773) a compound on the second card: its page
+		if (down && !m.down && m.drag < 0 && !m.menu && (m.slot_card_press(names_x, names_y) || m.parts_card_press(names_x, names_y))) { // (Stage 1773) a compound on the second card: its page
 			m.down = down;
 			m.px = x;
 			m.py = y;
@@ -3583,6 +3583,37 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		x = r.x + r.w * static_cast<float>(open);
 		y = r.cy();
 		covers(r);
+		return true;
+	}
+	if (after("vessel-title:", rest)) { // (Stage 1812) a vessel's title as drawn this frame, its middle
+		const int i = index_of(rest);
+		for (const auto &[k, r] : m.title_rects) {
+			if (k == i) {
+				x = r.cx();
+				y = r.cy();
+				covers(r);
+				return true;
+			}
+		}
+		return false;
+	}
+	if (after("parts-card:", rest)) { // (Stage 1812) the parts card: "parts-card:card" its middle, "parts-card:<n>" its nth part's row
+		if (!m.parts_card.open) {
+			return false;
+		}
+		if (rest == "card") {
+			x = m.parts_card.at.cx();
+			y = m.parts_card.at.cy();
+			covers(m.parts_card.at);
+			return true;
+		}
+		const size_t n = static_cast<size_t>(std::atoi(std::string(rest).c_str()));
+		if (n >= m.parts_card.rows.size()) {
+			return false;
+		}
+		x = m.parts_card.rows[n].second.cx();
+		y = m.parts_card.rows[n].second.cy();
+		covers(m.parts_card.rows[n].second);
 		return true;
 	}
 	if (after("slot-card:", rest)) { // (Stage 1773) the second card: "slot-card:card" its middle, "slot-card:<n>" its nth compound's row, where drawn

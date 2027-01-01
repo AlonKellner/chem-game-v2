@@ -2981,3 +2981,76 @@ TEST_CASE("bar boundaries: a title is its share, its name and its formula; 100 %
 	CHECK_MESSAGE(title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})").find(" %") != std::string::npos, title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})"));
 	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 300}})") == "75 % alcohol C2H6O");
 }
+
+// (Stage 1812, the user 01-01) a vessel's title rested on opens every part of the whole, each with its share, largest first: the shares sum to 100
+// within rounding, a trace says "< 0.1 %", and the list is the title's own (its first row is what the title names)
+TEST_CASE("a title rested on opens the whole list of parts with their shares, largest first (Stage 1812)") {
+	Person p("layers");
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
+	float cx = 0.0f, cy = 0.0f;
+	p.reach(tx, ty, 0.15, 0.1);
+	CHECK_FALSE_MESSAGE(p.ui->locate("parts-card:card", cx, cy), "not yet: the rest is 0.5 s");
+	p.reach(tx, ty, 0.01, 0.6);
+	REQUIRE_MESSAGE(p.ui->locate("parts-card:card", cx, cy), "resting on the title opens the list");
+	double sum = 0.0, last = 1e9;
+	int rows = 0;
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		if (e.name.rfind("parts-card:", 0) != 0 || e.name == "parts-card:card") {
+			continue;
+		}
+		++rows;
+		const std::string &w = e.label; // "97 %  water  H2O", "< 0.1 %  ..."
+		double pct = 0.0;
+		if (w.rfind("< 0.1", 0) == 0) {
+			pct = 0.05;
+		} else {
+			pct = std::atof(w.c_str());
+		}
+		CHECK_MESSAGE(pct <= last + 1e-9, "largest first: " << w);
+		last = pct;
+		sum += pct;
+	}
+	CHECK_MESSAGE(rows >= 2, "a beaker of layers has more than one part");
+	CHECK_MESSAGE(std::fabs(sum - 100.0) <= 0.5 * rows + 0.5, "the shares sum to 100 within rounding: " << sum);
+	p.reach(1700.0f, 900.0f, 0.5, 0.3);
+	CHECK_FALSE_MESSAGE(p.ui->locate("parts-card:card", cx, cy), "the pointer leaves: the list goes");
+}
+
+// (Stage 1812) at a person's pace: take a vessel, carry it, put it down: its title is there in every frame and moves with it, nothing jumps
+TEST_CASE("a vessel carried keeps its title in every frame, and it moves with the vessel (Stage 1812)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f, tx = 0.0f, ty = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.3);
+	REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
+	const float dy0 = ty - vy;
+	p.ui->pointer(p.x, p.y, true);
+	p.ui->frame(1.0 / 60.0);
+	p.ui->draw();
+	float last_x = tx, last_y = ty, pstep_x = 0.0f, pstep_y = 0.0f;
+	for (int k = 1; k <= 60; ++k) {
+		p.x = vx + 3.0f * static_cast<float>(k);
+		p.y = vy + 1.0f * static_cast<float>(k);
+		p.ui->pointer(p.x, p.y, true);
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("vessel-title:beaker", nx, ny), "the title is there in frame " << k << " of the carry");
+		const float sx = nx - last_x, sy = ny - last_y; // (this frame's step: the hand's 3,1 and the vessel's own lift and glide into the hand, as the vessel itself moves: the title is never left behind or out)
+		CHECK_MESSAGE(std::max(std::fabs(sx - pstep_x), std::fabs(sy - pstep_y)) < 30.0f, "the title jumped in frame " << k << ": " << sx << "," << sy << " after " << pstep_x << "," << pstep_y);
+		pstep_x = sx;
+		pstep_y = sy;
+		last_x = nx;
+		last_y = ny;
+	}
+	CHECK_MESSAGE(last_x > tx + 100.0f, "the title went with the vessel");
+	p.ui->pointer(p.x, p.y, false);
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("vessel-title:beaker", nx, ny), "the title is there after the set-down, frame " << k);
+	}
+	(void)dy0;
+}

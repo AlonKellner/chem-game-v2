@@ -59,6 +59,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 	}
 	const int hovered = hovered_item();
+	title_rects.clear();
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const int i = static_cast<int>(k);
 		const ItemView &v = view.items[k];
@@ -196,6 +197,9 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		if (tw > 0.0f) {
 			placed.push_back(pill);
+			if (share > 0.5f) {
+				title_rects.emplace_back(i, pill);
+			}
 			floating_card(pill, share);
 			paint_title(pill.x + L::TITLE_PAD, pill.y + 19.0f, name, weak(INK, share), L::TITLE_SIZE);
 		}
@@ -218,6 +222,133 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				x += bw + L::TAG_GAP;
 			}
 		}
+	}
+	paint_parts_card();
+}
+
+// (Stage 1812, the user 01-01: "resting on the title opens every part, with its everyday name and its %, largest first") a vessel's title rested on
+// CARD_REST_S (the pointer within CARD_STRAY_PX of where it came to rest) opens a card of every part of the whole, as the title counts them (the
+// layers' and the solids': one list); it stays while the pointer is on the title, the card or the way between; a second card or a vessel in the hand: none
+void Ui::Impl::parts_card_follow() {
+	const float x = screen_px, y = screen_py;
+	int over = -1;
+	for (const auto &[i, r] : title_rects) {
+		if (r.has(x, y)) {
+			over = i;
+		}
+	}
+	if (drag >= 0 || slot_card.open || view.instruments) {
+		parts_card.open = false;
+		parts_pend = -1;
+		return;
+	}
+	if (parts_card.open && (parts_card.at.has(x, y) || parts_card.way.has(x, y)) && (over == parts_card.item || over < 0)) {
+		parts_pend = -1;
+		return;
+	}
+	if (over >= 0) {
+		if (parts_pend != over) {
+			parts_pend = over;
+			parts_pend_since = clock;
+			parts_rest_x = x;
+			parts_rest_y = y;
+		} else if ((x - parts_rest_x) * (x - parts_rest_x) + (y - parts_rest_y) * (y - parts_rest_y) > CARD_STRAY_PX * CARD_STRAY_PX) {
+			parts_pend_since = clock;
+			parts_rest_x = x;
+			parts_rest_y = y;
+		} else if (clock - parts_pend_since >= CARD_REST_S - 1e-9) {
+			parts_card.open = true;
+			parts_card.item = over;
+		}
+		if (parts_card.open && parts_card.item != over) {
+			parts_card.open = false; // (another vessel's title: its own rest first)
+		}
+		return;
+	}
+	parts_pend = -1;
+	parts_card.open = false;
+}
+
+auto Ui::Impl::parts_card_press(float x, float y) -> bool {
+	if (!parts_card.open || !parts_card.at.has(x, y) || (mods & Ui::ModRight) || under_panel(x, y)) {
+		return false;
+	}
+	for (const auto &[species, r] : parts_card.rows) {
+		if (r.has(x, y)) {
+			open_page(species);
+			return true;
+		}
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_parts_card() -> void {
+	parts_card_follow();
+	parts_card.rows.clear();
+	parts_card.row_words.clear();
+	parts_card.words.clear();
+	if (!parts_card.open || parts_card.item < 0 || parts_card.item >= static_cast<int>(view.items.size())) {
+		parts_card.open = false;
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(parts_card.item)];
+	const auto tr = std::find_if(title_rects.begin(), title_rects.end(), [&](const std::pair<int, Rect> &t) { return t.first == parts_card.item; });
+	if (tr == title_rects.end() || (view.secret && view.limits.hides(v.id, "contents"))) {
+		parts_card.open = false;
+		return;
+	}
+	std::vector<SubstanceView> in;
+	for (const SubstanceView &s : v.contents) {
+		if (!s.wall && s.phase != 'g') {
+			in.push_back(s);
+		}
+	}
+	std::stable_sort(in.begin(), in.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.g > b.g; });
+	constexpr size_t MOST_ROWS = 12;
+	constexpr float ROW_H = 24.0f, PAD = 14.0f;
+	const auto rows = share_rows(in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS);
+	if (rows.empty()) {
+		parts_card.open = false;
+		return;
+	}
+	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
+	const std::string more = in.size() > rows.size() ? text_of("%.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string();
+	float widest = wide(more, 13.0f, lab::typeset::Face::Regular);
+	for (const auto &r : rows) {
+		widest = std::max(widest, wide(r.second, 15.0f, lab::typeset::Face::Regular));
+	}
+	const float w = std::min(2.0f * PAD + widest, 420.0f);
+	const float h = 2.0f * PAD + ROW_H * static_cast<float>(rows.size()) + (more.empty() ? 0.0f : 20.0f) - 8.0f;
+	const Rect &pill = tr->second;
+	const float x = std::clamp(pill.cx() - w / 2.0f, 8.0f, 1880.0f - w);
+	const bool below = pill.y + pill.h + h <= 1064.0f;
+	const float y = below ? pill.y + pill.h : pill.y - h;
+	parts_card.at = Rect{ x, y, w, h };
+	const float l = std::min(x, pill.x), r = std::max(x + w, pill.x + pill.w), t = std::min(y, pill.y), b = std::max(y + h, pill.y + pill.h);
+	parts_card.way = Rect{ l, t, r - l, b - t };
+	floating_card(parts_card.at);
+	const auto fit = [&](const std::string &s, float size, lab::typeset::Face f) {
+		std::string o = s;
+		while (o.size() > 1 && wide(o, size, f) > w - 2.0f * PAD) {
+			o.pop_back();
+		}
+		return o.size() < s.size() ? o + "." : o;
+	};
+	float ty = y + PAD - 4.0f;
+	for (const auto &[species, words] : rows) {
+		const Rect row{ x + 4.0f, ty, w - 8.0f, ROW_H };
+		if (row.has(screen_px, screen_py)) {
+			rect_fill(row, rgba(60, 62, 66));
+		}
+		text(x + PAD, ty + 17.0f, fit(words, 15.0f, lab::typeset::Face::Regular), cards::ACCENT, 15);
+		parts_card.rows.emplace_back(species, row);
+		parts_card.row_words.push_back(words);
+		parts_card.words += (parts_card.words.empty() ? "" : "; ") + words;
+		ty += ROW_H;
+	}
+	if (!more.empty()) {
+		text(x + PAD, ty + 14.0f, fit(more, 13.0f, lab::typeset::Face::Regular), DIM, 13);
+		parts_card.words += "; " + more;
 	}
 }
 
