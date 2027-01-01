@@ -354,6 +354,18 @@ const Object &watch() {
 	return o;
 }
 
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal")
+const Object &goal_sort() {
+	static const Object o{ .name = "a sorting goal's vessels",
+		.keys = {
+			K("place", STRING).req().d("the rectangle they are put in: a mark of the bench with a \"size\""),
+			K("of", ARRAY).req().el(STRING).d("the vessels it counts"),
+			K("right", ARRAY).req().el(STRING).d("those of them that belong there; as many standing there are judged, once"),
+			K("left", NUMBER).d("a vessel holding under this share of its first liquid is not counted, 0 to 1 (none: every one is)"),
+		} };
+	return o;
+}
+
 const Object &goal() {
 	static const Object o{ .name = "a goal",
 		.keys = {
@@ -361,7 +373,8 @@ const Object &goal() {
 			K("name", STRING).req().d("what it is called"),
 			K("label", STRING).d("(Stage 1722) the goal list's row: at most 40 characters, an amount first (in g or mL of what the player holds), then what must not be in it; none: its name"),
 			K("slot", INTEGER).in(1, 6).d("its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox"),
-			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
+			K("terms", ARRAY).el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met; only a sorting goal has none"),
+			K("sort", OBJECT).of_(goal_sort()).d("(Stage 1825) a sorting goal: vessels put in a rectangle by what they are, judged once"),
 			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in"),
 			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
 			K("kept", BOOL).d("(Stage 1802) once met it stays met, though what met it changes after: a stage on the way"),

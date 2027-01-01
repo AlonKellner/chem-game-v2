@@ -39,7 +39,7 @@ constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW
 
 auto Ui::Impl::goal_plain(const Goal &g) const -> bool {
 	const bool level = goal_of_level(g); // (Stage 1783: it has a way, as a vessel's)
-	return g.shown == "box" || (g.item.empty() && g.slot <= 0 && !level) || (view.secret && (level || !g.item.empty()) && goal_counted(g, g.item));
+	return g.shown == "box" || (g.item.empty() && g.slot <= 0 && !level && g.sort.place.empty() /* (Stage 1825: it has a way, a vessel at a time) */) || (view.secret && (level || !g.item.empty()) && goal_counted(g, g.item));
 }
 
 // (Stage 1783, GAME_SPEC §13.5 "A goal of the level") a goal of what every vessel holds together
@@ -167,7 +167,7 @@ auto Ui::Impl::term_plain(const GoalTerm &t) const -> std::string {
 // to go (a box, a piece of gear, a limit it began within) it counts 0 or 100 in `progress`; none where
 //  the bench keeps what its terms read (a moving figure would tell), or where nothing is there to judge yet.
 auto Ui::Impl::goal_share(const Goal &g) const -> std::optional<int> {
-	if (g.met || (g.lost && lost_shown()) || !goal_judged(g) || goal_plain(g) || goal_counted(g, goal_held(g))) {
+	if (g.met || (g.lost && lost_shown()) || !g.sort.place.empty() /* (Stage 1825: its words count) */ || !goal_judged(g) || goal_plain(g) || goal_counted(g, goal_held(g))) {
 		return std::nullopt;
 	}
 	int met_terms = 0;
@@ -337,6 +337,9 @@ auto Ui::Impl::goal_way(const Goal &g, int &met_terms) const -> float {
 		met_terms = 0;
 		return 0.0f;
 	}
+	if (!g.sort.place.empty()) { // (Stage 1825) how many stand there, and nothing of which
+		return static_cast<float>(std::min(g.sort.standing.size(), g.sort.right.size())) / static_cast<float>(g.sort.right.size());
+	}
 	if (goal_plain(g)) {
 		return 0.0f;
 	}
@@ -359,7 +362,11 @@ auto Ui::Impl::goal_number(const Goal &g) const -> int {
 }
 
 auto Ui::Impl::goal_words(const Goal &g) const -> std::string {
-	return g.label.empty() ? g.name : g.label;
+	const std::string &own = g.label.empty() ? g.name : g.label;
+	if (!g.sort.place.empty()) { // (Stage 1825) "salt water: 2 of 3"
+		return own + ": " + std::to_string(g.sort.judged ? g.sort.in.size() : g.sort.standing.size()) + " of " + std::to_string(g.sort.right.size());
+	}
+	return own;
 }
 
 // its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met,
@@ -374,6 +381,9 @@ auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
 	// over, once in ink at full strength beside the red one, for fourteen frames.
 	if (with_loss && g.lost && lost_shown()) {
 		return "lost"; // (Stage 1644) it can never be met again: said in the tree exactly as it is drawn on the chip
+	}
+	if (!g.sort.place.empty() && !g.sort.judged) { // (Stage 1825)
+		return std::to_string(g.sort.standing.size()) + " of " + std::to_string(g.sort.right.size()) + " there";
 	}
 	if (!goal_judged(g)) {
 		return "open";
@@ -470,6 +480,18 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		lost_next[g.id] = lost_to > was ? std::min(lost_to, was + dt / 0.25f) : std::max(lost_to, was - dt / 0.25f);
 	}
 	goal_lost_eased = std::move(lost_next);
+	std::map<std::string, float> low_next; // (Stage 1825) "too little left", over each vessel it is so of
+	for (const Goal &g : view.goals) {
+		for (const std::string &id : g.sort.of) {
+			const auto it = sort_low_eased.find(id);
+			const float had = it == sort_low_eased.end() ? 0.0f : it->second;
+			const bool low = !g.sort.judged && std::find(g.sort.low.begin(), g.sort.low.end(), id) != g.sort.low.end();
+			const float now_a = low ? std::min(1.0f, had + dt / 0.25f) : std::max(0.0f, had - dt / 0.25f);
+			float &out = low_next[id]; // (two rectangles may count one vessel: where either says it, it is said)
+			out = std::max(out, now_a);
+		}
+	}
+	sort_low_eased = std::move(low_next);
 	// (Stage 1644) the line under the strip eases in over 0.5 s, and is gone while a hand carries
 	const float lost_to = goal_lost_line().empty() ? 0.0f : 1.0f;
 	goal_lost_said = lost_to > 0.0f ? goal_lost_line() : goal_lost_said; // (kept for the fade, cleared when it is done)
@@ -512,10 +534,11 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 
 // the vessel a row's goal is judged on (a bench goal with an item), where it stands in the room's layout
 auto Ui::Impl::goal_target(const Goal &g, Rect &body) const -> bool {
-	if (g.item.empty()) {
+	const std::string &at = g.sort.place.empty() ? g.item : g.sort.place; // (Stage 1825)
+	if (at.empty()) {
 		return false;
 	}
-	const int i = item_index(g.item);
+	const int i = item_index(at);
 	if (i < 0 || !visible(i)) {
 		return false;
 	}
@@ -957,6 +980,68 @@ void Ui::Impl::goal_lost_draw() {
 	for (std::size_t k = 0; k < lines.size(); ++k) {
 		text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(k) * 17.0f, lines[k], faded(goal_lost_words().empty() ? mix(INK, LOOK_BLUE, 0.6f) : INK, a), 13); // (Stage 1799) an open reason in the open colour
 	}
+}
+
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal") a judged vessel's tick or cross, over its top left corner wherever it goes after; "too
+// little left" over one that stands there uncounted; and, over a failed rectangle, the button that begins the puzzle again
+auto Ui::Impl::sort_again_rect(const Goal &g) const -> Rect {
+	const Rect d = drawn(item_index(g.sort.place));
+	float x = d.x + d.w / 2.0f, y = d.y;
+	to_screen(x, y);
+	return Rect{ x - 80.0f, y - 42.0f, 160.0f, 34.0f };
+}
+
+auto Ui::Impl::sort_again_shown() const -> const Goal * {
+	for (const Goal &g : view.goals) {
+		if (!g.sort.place.empty() && g.lost && lost_eased(g) > 0.5f && !menu && VIEWED.has(sort_again_rect(g).cx(), sort_again_rect(g).cy())) {
+			return &g;
+		}
+	}
+	return nullptr;
+}
+
+auto Ui::Impl::paint_sorted() -> void {
+	const int was = room_paint;
+	room_paint = 0;
+	for (const Goal &g : view.goals) {
+		if (g.sort.place.empty()) {
+			continue;
+		}
+		const float a = std::max(lost_eased(g), goal_look_of(g, Rect{}, 1.0f, 13.0f, 40.0f).met); // (eased: SM1)
+		for (const std::string &id : g.sort.in) {
+			const int i = item_index(id);
+			if (i < 0 || a <= 0.0f || !visible(i) || hidden(i) || view.items[static_cast<size_t>(i)].place != "bench") {
+				continue;
+			}
+			const Rect r = on_screen(seen_now(i));
+			const bool good = g.sort.belongs(id);
+			const float cx = r.x - 8.0f, cy = r.y + 0.5f * r.h, u = 6.5f; // (at its side: clear of the tags over its mouth)
+			circle(cx, cy, 14.0f, faded(0xffffffffu, a));
+			circle(cx, cy, 12.0f, faded(good ? LOOK_GREEN : LOOK_RED, a));
+			if (good) {
+				line(cx - u, cy, cx - u * 0.3f, cy + u * 0.7f, faded(0xffffffffu, a), 3.0f);
+				line(cx - u * 0.3f, cy + u * 0.7f, cx + u, cy - u * 0.7f, faded(0xffffffffu, a), 3.0f);
+			} else {
+				line(cx - u * 0.8f, cy - u * 0.8f, cx + u * 0.8f, cy + u * 0.8f, faded(0xffffffffu, a), 3.0f);
+				line(cx + u * 0.8f, cy - u * 0.8f, cx - u * 0.8f, cy + u * 0.8f, faded(0xffffffffu, a), 3.0f);
+			}
+		}
+		if (sort_again_shown() == &g) {
+			button(sort_again_rect(g), "start again", false, 17);
+		}
+	}
+	for (const auto &[id, a] : sort_low_eased) {
+		const int i = item_index(id);
+		if (i < 0 || a <= 0.0f || !visible(i) || hidden(i)) {
+			continue;
+		}
+		const Rect r = on_screen(seen_now(i));
+		const float w = static_cast<float>(typeset::width(SORT_LOW, 13.0f)) + 12.0f;
+		const Rect c{ r.cx() - w / 2.0f, r.y - 26.0f, w, 22.0f };
+		rect_fill(c, faded(0xffffffffu, a));
+		text(c.x + 6.0f, c.y + 15.5f, SORT_LOW, faded(LOOK_INK, a), 13);
+	}
+	room_paint = was;
 }
 
 // a press on a chip: Storage opened, pinned, at the goal's slot (where it is handed in)

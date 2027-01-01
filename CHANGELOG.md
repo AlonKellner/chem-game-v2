@@ -282,6 +282,12 @@
 - `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before
   it has been reached; acid first does no harm. Any bench's goal may say `"after"`.
 
+## Unreleased (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
+
+- `docs/TDD_1825_SORTED.md`. The six cups themselves are put in two dashed rectangles, "salt water" and "water"; the jugs are gone. A rectangle
+  says how many stand in it, and judges them once, at the third: all right, it passes for good; else it has failed until the puzzle is begun
+  again, each cup shows a tick or a cross, and "start again" stands there.
+
 ## 0.1831.2 (2027-01-01, Stage 1827; no text cut inside a character)
 
 - `docs/TDD_1827_WHOLE_CHARACTERS.md`. The newest notice at the foot of the clock's menu, and every other text cut to its

@@ -878,6 +878,14 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
+		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y)) { // (Stage 1825)
+			m.spoil_release = true; // (the release that follows is this press's, not the fresh bench's)
+			m.reset_bench();
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		if (down && !m.down && m.drag < 0 && m.goal_strip_press(x, y)) { // (Stage 1513) a goal's chip: Storage at its slot
 			m.down = down;
 			m.px = x;
@@ -3280,6 +3288,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what.substr(0, 6) == "goals:") { // (Stage 1513) a goal's chip on the strip
 		Rect r;
 		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);
+	}
+	if (what == "sorted:again") { // (Stage 1825)
+		const Goal *again = m.sort_again_shown();
+		return again != nullptr && centre(m.sort_again_rect(*again));
 	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
