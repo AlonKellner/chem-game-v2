@@ -1,9 +1,9 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-01, Stage 1833; twenty-one more puzzles laid out in shelves)
+## Unreleased (2027-01-01, Stage 1833; nineteen more puzzles laid out in shelves)
 
-- `docs/TDD_1833_SHELVES_BATCH_4.md`. Twenty-one puzzles stand in the smallest rectangle, in the order they stood; the five widest, the
-  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Fourteen are left.
+- `docs/TDD_1833_SHELVES_BATCH_4.md`. Nineteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the
+  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Sixteen are left.
 
 ## Unreleased (2027-01-01, Stage 1828; two tests green again)
 
