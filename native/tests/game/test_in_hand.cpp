@@ -10,7 +10,9 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
@@ -322,4 +324,97 @@ TEST_CASE("in hand: the burner it was lifted off carries another vessel by the t
 		}
 	}
 	CHECK_MESSAGE(said, "nothing was said when the cup could not go back over the lamp it was lifted off");
+}
+
+// The rule is one rule, not a rule about ice baths: over EVERY bench and puzzle the game ships, each vessel that stands
+// in another is lifted out, let go again where the hand found it, and weighed both times. Nothing may be lost, and
+// every one of them must go back where it came from.
+TEST_CASE("in hand: over every shipped bench, each vessel standing in another is lifted out and let go back (Stage 1803)") {
+	std::vector<std::string> files;
+	for (const char *dir : { "/data/benches", "/data/puzzles" }) {
+		for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + dir)) {
+			if (f.path().extension() == ".json") {
+				files.push_back(f.path().string());
+			}
+		}
+	}
+	std::sort(files.begin(), files.end());
+	REQUIRE(files.size() >= 200); // (as Stage 1782 counts them: 120 benches and 80 puzzles)
+
+	int benches = 0, nested = 0, lifted = 0, back = 0, made = 0;
+	for (const std::string &f : files) {
+		json b = json::parse(pupil::read(f.substr(std::string(CHEM_REPO_ROOT).size() + 1)));
+		b.erase("goals"); // a goal met on the way is not this case's business
+		const std::string name = std::filesystem::path(f).stem().string();
+		CAPTURE(name);
+		std::string why;
+		std::unique_ptr<lab::Lab> lab = lab::Lab::open(b.dump(), why);
+		CHECK_MESSAGE(lab != nullptr, why);
+		if (lab == nullptr) {
+			continue;
+		}
+		++benches;
+		std::vector<std::string> inner;
+		for (const lab::ItemView &i : lab->view().items) {
+			if (!i.stands_in.empty() && !i.in_hand) {
+				inner.push_back(i.id);
+			}
+		}
+		if (inner.empty()) {
+			// the bench ships no vessel standing in another, so one is MADE: the first pair the bench will take, at
+			// most thirty tries, and the case goes on with that. Without this the sweep would be two benches wide.
+			std::vector<std::string> vessels;
+			for (const lab::ItemView &i : lab->view().items) {
+				if (i.kind == "vessel" && i.stands_in.empty() && !i.in_hand) {
+					vessels.push_back(i.id);
+				}
+			}
+			int tries = 0;
+			for (size_t a = 0; a < vessels.size() && inner.empty(); ++a) {
+				for (size_t c = 0; c < vessels.size() && inner.empty() && tries < 30; ++c) {
+					if (a == c) {
+						continue;
+					}
+					++tries;
+					if (lab->command(json{ { "do", "stand" }, { "item", vessels[a] }, { "in", vessels[c] } }.dump(), why)) {
+						inner.push_back(vessels[a]);
+						++made;
+					}
+				}
+			}
+		}
+		for (const std::string &id : inner) {
+			const lab::ItemView *was = thing(lab->view(), id);
+			if (was == nullptr) {
+				continue;
+			}
+			const std::string outer = was->stands_in;
+			++nested;
+			const std::map<std::string, long long> before = all_matter(*lab);
+			if (!lab->command(json{ { "do", "lift" }, { "item", id } }.dump(), why)) {
+				MESSAGE(name << ": \"" << id << "\" standing in \"" << outer << "\" is not lifted: " << why);
+				continue;
+			}
+			++lifted;
+			const lab::ItemView *held = thing(lab->view(), id);
+			const bool in_hand = held != nullptr && held->in_hand; // (doctest reads one comparison)
+			const bool out_of_it = held != nullptr && held->stands_in.empty();
+			CHECK_MESSAGE(in_hand, name << ": \"" << id << "\" was lifted and is not in the hand");
+			CHECK_MESSAGE(out_of_it, name << ": \"" << id << "\" is in the hand and still stands in something");
+			REQUIRE_MESSAGE(lab->command(json{ { "do", "set_down" }, { "item", id } }.dump(), why), name << ": " << why);
+			const lab::ItemView *down = thing(lab->view(), id);
+			const bool home = down != nullptr && down->stands_in == outer;
+			CHECK_MESSAGE(home, name << ": \"" << id << "\" was lifted out of \"" << outer << "\" and let go where it was, and stands in \""
+					<< (down == nullptr ? std::string("nothing") : down->stands_in) << "\"");
+			back += home ? 1 : 0;
+			const std::map<std::string, long long> after = all_matter(*lab);
+			CHECK_MESSAGE(before == after, name << ": lifting \"" << id << "\" out of \"" << outer << "\" and letting it go moved matter");
+		}
+	}
+	MESSAGE(benches << " benches and puzzles opened, " << nested << " vessels standing in another (" << made
+			<< " of them stood there by this case), " << lifted << " lifted out by the hand, " << back << " back where they were");
+	CHECK(benches >= 200);
+	CHECK(nested >= 100); // the rule is read on a hundred benches and more, not on the two that ship a nest
+	CHECK(lifted == nested); // every one of them: the rule is general
+	CHECK(back == lifted);
 }
