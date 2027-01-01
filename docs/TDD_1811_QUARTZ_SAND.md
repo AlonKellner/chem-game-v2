@@ -46,3 +46,13 @@ drew dark (light 0.272, L* 59), darker than a person's sandbox sand.
 A reading moves wherever sand is drawn: "What nothing takes", "Rinse, and rinse again", "While it is warm", "Clean chalk
 out of dirty chalk", "Red copper out of blue crystals", and the bench's copper ore. Those the gate names are remade and
 listed here; none is a golden the user approves.
+
+## Passes on base
+
+passes on base: wet powders: damp sand tipped into an empty beaker is drawn damp from its first frame, never dry and then darkening (Stage 1753): they hold Stage 1753's law of smoothness, unchanged here; only their rows are read from the sand instead of Grand Isle's written in, so they pass with either sand
+
+passes on base: wet powders: a damp heap tipped out whole goes as damp as it was, never darkening as it leaves (Stage 1753): they hold Stage 1753's law of smoothness, unchanged here; only their rows are read from the sand instead of Grand Isle's written in, so they pass with either sand
+
+passes on base: wet powders: a lump of quartz tipped out of water goes as wet as it lay, never dry at once (Stage 1753): they hold Stage 1753's law of smoothness, unchanged here; only their rows are read from the sand instead of Grand Isle's written in, so they pass with either sand
+
+passes on base: wet powders: two damp pieces of quartz tipped out go as damp as they lay, never wetter at once (Stage 1753): they hold Stage 1753's law of smoothness, unchanged here; only their rows are read from the sand instead of Grand Isle's written in, so they pass with either sand
