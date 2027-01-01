@@ -2442,6 +2442,7 @@ struct Ui::Impl {
 	std::map<int, bool> slot_bed; // (Stage 1798) by item: its bar's lowest slot holds the bed (its solids), not the liquid over it
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
+	std::map<int, std::string> bar_told; // (Stage 1798: the words a card's bar writes beside its layers, by item, of the last frame drawn: the tree tells them)
 	std::vector<std::pair<int, Bar>> hud_bars_last; // (Stage 1798: the last frame's, for the tags painted before the cards: they ease away under a bar)
 	size_t focus_cards_from = 0, focus_cards_to = 0; // (Stage 1773) the draw commands of the hover cards, drawn once, the guide's commands rotated after them (a frame round a panel stays on top)
 	bool bar_armed = false;

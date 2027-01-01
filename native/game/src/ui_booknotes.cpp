@@ -1106,6 +1106,7 @@ auto Ui::Impl::paint_focus_card() -> void {
 	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
 	slot_card_settle();
 	hud_cards.clear();
+	bar_told.clear();
 	hud_bars_last = std::move(hud_bars);
 	hud_bars.clear();
 	focus_cards_from = list.commands.size();
@@ -1316,6 +1317,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 						if (!slot_card.open || slot_card.at.w <= 0.0f || !rects_meet(slot_card.at, gb)) { // (Stage 1798: what the open second card covers in part goes wholly)
 							inset_box(gb);
 							bold(gx + 6.0f, cy - 19.0f, tag, INK, 12);
+							bar_told[i] += (bar_told[i].empty() ? "" : "; ") + tag;
 						}
 					}
 					reach = std::max(reach, tw);
@@ -1324,6 +1326,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					if (!slot_card.open || slot_card.at.w <= 0.0f || !rects_meet(slot_card.at, tb)) {
 						floating_card(tb);
 						paint_title(tx + 10.0f, cy + 8.5f, t, INK, 15.0f);
+						bar_told[i] += (bar_told[i].empty() ? "" : "; ") + t.words();
 					}
 				}
 			}
