@@ -267,6 +267,8 @@ auto Ui::Impl::follow_labels() -> void {
 			}
 			if (rectangle && t.name == "given" && !v.label.empty()) { // (Stage 1799) its name, an ordinary label at its foot
 				wear(v.label, false);
+				w.labels.back().signless = true;
+				w.labels.back().w -= SIGN - 6.0f;
 			}
 			if (puzzle_open && !rectangle && t.name == "given" && v.labels.empty() && names_a_content(v.label)) { // (Stage 1790) the item's plain label, where no `labels` list stands
 				wear(v.label, false);
@@ -815,8 +817,8 @@ auto Ui::Impl::paint_labels() -> void {
 		if (l.plate && !l.shown.empty() && r.w + 0.5f < width_of(t, l.text)) { // (Stage 1790) the words cut to the plate's room
 			words = label_text(t, l.shown);
 		}
-		float tx = x + SIGN;
-		switch (t.sign) {
+		float tx = l.signless ? x + 8.0f : x + SIGN;
+		if (!l.signless) switch (t.sign) {
 		case labels::Sign::Flask:
 			rect_fill(Rect{ x, y, SIGN - 6, h }, edge);
 			{

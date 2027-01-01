@@ -425,6 +425,9 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 	} else if (v.place == "bench" && v.inverted && v.pours_into >= 0) {
 		text(r.x + r.w + 6, r.y + 16, label, WALL_INK, 14); // upside down over another: beside it, where it is (Stage 27)
 	} else if (v.place == "bench") {
+		if (!strip_title().empty()) { // (Stage 1799) a puzzle's plates stand at the foot and name it: nothing is written under a label
+			return;
+		}
 		const Rect c = foot(v);
 		text(c.x + 2, c.y + c.h - 10, label, WALL_INK, 14);
 	} else if (v.place == "cabinet") {

@@ -518,7 +518,7 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 			text(r.x + r.w - 8.0f - static_cast<float>(typeset::width(s, sz - 1.0f)), mid_y + sz * 0.33f, s, faded(c, a * share * k.words_alpha), sz - 1.0f);
 		}
 	};
-	tail("done", k.met);
+	tail(k.keeping ? "so far" : "done", k.met);
 	tail("lost", k.lost * (1.0f - k.met));
 	if (k.share > 0.0f) {
 		tail(std::to_string(std::min(99, static_cast<int>(std::floor(k.fill * 100.0f)))) + " %", k.share * (1.0f - k.met) * (1.0f - k.lost));
@@ -528,6 +528,22 @@ auto Ui::Impl::paint_goal_look(const GoalLook &k) -> void {
 // (Stage 1772) how far a goal's row and label are lit by the pointer on either: the eased hover share
 auto Ui::Impl::goal_lit(const std::string &id) const -> float {
 	return (id == goal_hover_id ? goal_hover_a : 0.0f) > (id == goal_hover_prev ? goal_hover_prev_a : 0.0f) ? goal_hover_a : (id == goal_hover_prev ? goal_hover_prev_a : 0.0f);
+}
+
+auto Ui::Impl::goal_keeping(const Goal &g) const -> bool {
+	if (!g.met || g.lost || g.terms.empty()) {
+		return false;
+	}
+	for (const GoalTerm &t : g.terms) {
+		bool bar = false;
+		for (int j = 0; j < 4; ++j) {
+			bar = bar || t.quantity.what == GEAR[j].word;
+		}
+		if (!bar) {
+			return false;
+		}
+	}
+	return std::any_of(view.goals.begin(), view.goals.end(), [&](const Goal &o) { return o.id != g.id && !o.met; });
 }
 
 auto Ui::Impl::goal_has_row(const Goal &g) const -> bool {
@@ -551,6 +567,7 @@ auto Ui::Impl::goal_look_of(const Goal &g, const Rect &r, float alpha, float tex
 	k.words = goal_words(g);
 	k.lit = goal_lit(g.id);
 	k.lost = lost_eased(g);
+	k.keeping = goal_keeping(g);
 	const std::vector<const Goal *> goals = strip_goals();
 	for (std::size_t i = 0; i < goal_chips.size() && i < goals.size(); ++i) {
 		if (goals[i]->id == g.id) {
@@ -584,6 +601,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	if (const std::string title = strip_title(); !title.empty()) { // (Stage 1790)
 		bold(goal_strip_shown_x + 4.0f, goal_strip_shown_y - 10.0f, title, faded(LOOK_INK, a), 17); // (the checklist's own dark ink: white was unreadable on the grey room)
 	}
+	int side = 0; // (Stage 1799) the plates under the bars' panel
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		const Goal &g = *goals[k];
 		const GoalChip &c = goal_chips[k];
@@ -599,6 +617,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		look.met = c.met;
 		look.share = c.share;
 		look.lost = lost_eased(g);
+		look.keeping = goal_keeping(g);
 		look.lit = goal_lit(g.id);
 		if (!goal_plain(g) && goal_counted(g, goal_held(g)) && !g.terms.empty()) {
 			look.terms = g.terms.size();
@@ -625,10 +644,21 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					}
 				}
 			}
-			if (any) {
-				const float cx = std::clamp(r.x + r.w + 2.0f, 0.0f, tx0), cy = r.y + r.h / 2.0f;
-				line(r.x + r.w, cy, cx, cy, faded(goal_colour(g), 0.6f * a), 1.5f);
-				line(cx, cy, std::max(cx, tx0 - 4.0f), std::clamp(cy, ty0, ty1), faded(goal_colour(g), 0.6f * a), 1.5f);
+			if (any) { // a plate under the panel, its arrow up, as every goal's label: side by side, #1 at the gear, #5 at the bars
+				float base = gear_rect(0).x, under = ty1;
+				for (int j = 0; j < 4; ++j) {
+					base = std::min(base, gear_rect(j).x);
+					under = std::max(under, person_bar(j).y + person_bar(j).h);
+				}
+				GoalLook l = look;
+				l.r = Rect{ base + 6.0f + static_cast<float>(side) * 246.0f, under + 13.0f, 236.0f, r.h };
+				l.arrow = true;
+				paint_goal_look(l);
+				const uint32_t col = faded(goal_colour(g), a);
+				line(l.r.x + l.r.w / 2.0f, l.r.y, l.r.x + l.r.w / 2.0f, under + 2.0f, col, 1.5f);
+				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f - 4.0f, under + 8.0f, col, 1.5f);
+				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f + 4.0f, under + 8.0f, col, 1.5f);
+				++side;
 			}
 		}
 	}
