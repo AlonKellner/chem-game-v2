@@ -17,3 +17,13 @@ counts as pointed at; puzzle and goal labels stay).
 `test_titleonly_1838.cpp`: no "mL" text at rest; pointed at, the readings open; the pointer away, they close; a vessel picked up keeps them while it is
 carried. Tests that held readings or signs at rest change with this stage (the list is in the ask). No puzzle, tutorial or hint text tells to read a
 value off the bench without pointing (grep of data/puzzles, data/puzzles.json, data/tutorials: one "read the pH of the water", which pointing gives).
+
+## Fail-first
+
+passes on base: badges cover: at a person's pace, at the copper-ammonia lesson's step 5 the beaker's badges lie over the water, and a hand goes for the bottle's part they leave, takes it up and pours (Stage 1525): the test was mended, not added: it rests the hand on the beaker first, because its badges now stand only while pointed at; on main they stood at rest, so the mended form holds there too.
+
+passes on base: reaction signs: a sign fades in over 2 s beside its vessel's top-right corner, with no frame's jump, outside its glass (Stage 1367): mended, not added: the hand rests on the flask from the start (signs stand only while pointed at); on main the signs stood anywhere, so the same hand passes there; the bound on the fade's span went from 115 to 85 frames.
+
+passes on base: titleonly: a vessel picked up keeps its readings, wherever the pointer goes with it (Stage 1838): it holds what main already did (a carried vessel keeps its readings) and what the stage must not break; the fail-first is the case before it, which fails on main.
+
+passes on base: titleonly: no vessel's title ends in an ellipsis, over every puzzle's opening (Stage 1838; the user 2027-01-01 21:30Z: no ellipsis in titles): it holds what main already does (titles are drawn whole, never cut) as the user's rule; it guards the title at rest, which the stage now draws alone.
