@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1813; the quartz dish does not crack)
+
+- `docs/TDD_1813_QUARTZ_ITS_OWN_STRENGTH.md`. The quartz dish of "A little tells all" and "Name five clear cups" can be left dry over the full
+  flame and take cold drops, or 20 mL at once, without cracking. Quartz glass had ordinary lab glass's strength, a stand-in; it has its makers' measured one
+  now, 48 MPa.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

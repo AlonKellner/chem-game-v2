@@ -8,7 +8,8 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
-#include <algorithm>
+#include <bit>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -77,9 +78,10 @@ TEST_CASE("puzzle dish: left dry over the full flame for twenty minutes, the qua
 	struct Row {
 		const char *bench;
 		std::vector<std::string> cups;
+		std::string full; // (a cup with 20 mL left)
 	};
-	const Row rows[] = { { "data/puzzles/hold_salt.json", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" } },
-		{ "data/puzzles/four_clear_cups.json", { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" } } };
+	const Row rows[] = { { "data/puzzles/hold_salt.json", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }, "cup_5" },
+		{ "data/puzzles/four_clear_cups.json", { "cup_a", "cup_b", "cup_c", "cup_d", "cup_e" }, "cup_e" } };
 	for (const Row &r : rows) {
 		CAPTURE(r.bench);
 		std::string why;
@@ -95,17 +97,26 @@ TEST_CASE("puzzle dish: left dry over the full flame for twenty minutes, the qua
 			FAIL("no dish");
 			return lab::ItemView{};
 		};
-		// cold water onto the hot dry dish: the most its glass holds while the water lands and boils (a tenth of a second a read)
-		const auto cold = [&](const std::string &cup, double ml) {
-			const double hot = dish().celsius;
-			must({ { "do", "pour" }, { "from", cup }, { "to", "dish" }, { "ml", ml } });
-			double most = dish().strain;
-			for (int i = 0; i < 100; ++i) {
-				must({ { "do", "wait" }, { "seconds", 0.1 } });
-				most = std::max(most, dish().strain);
+		// the most its glass has held since the bench was opened, as the lab keeps it at its every read (the save's word; the
+		// view tells only the last read)
+		const auto most = [&] {
+			const nlohmann::json bench = nlohmann::json::parse(l->save()).at("bench");
+			for (const nlohmann::json &v : bench.at("items")) {
+				if (v.at("id") == "dish") {
+					// (a number in the save is its 64 bits, in hexadecimal after an f)
+					return v.contains("strain_most") ? std::bit_cast<double>(static_cast<uint64_t>(std::stoull(v.at("strain_most").get<std::string>().substr(1), nullptr, 16))) : 0.0;
+				}
 			}
-			MESSAGE(r.bench << ": " << ml << " mL of " << cup << " into the dish at " << hot << " C: " << 100.0 * most << " % of what cracks it");
-			CHECK(hot > 250.0); // (left dry over the flame it is far hotter than what it boils)
+			FAIL("no dish");
+			return 0.0;
+		};
+		// cold water onto the hot dry dish, all at once
+		const auto cold = [&](const std::string &cup, double ml) {
+			const double floor = dish().wall_c[0], before = most();
+			must({ { "do", "pour" }, { "from", cup }, { "to", "dish" }, { "ml", ml } });
+			must({ { "do", "wait" }, { "seconds", 20 } });
+			MESSAGE(std::string(r.bench) << ": " << ml << " mL of " << cup << " onto its floor at " << floor << " C: the most so far " << 100.0 * before << " % of what cracks it, then " << 100.0 * most() << " %");
+			CHECK(floor > 400.0); // (far hotter than what it boils)
 			CHECK_FALSE(dish().cracked);
 			CHECK_FALSE(dish().burst);
 		};
@@ -117,6 +128,6 @@ TEST_CASE("puzzle dish: left dry over the full flame for twenty minutes, the qua
 			must({ { "do", "wait" }, { "seconds", 300 } });
 		}
 		must({ { "do", "wait" }, { "seconds", 900 } });
-		cold(r.cups.front(), 20);
+		cold(r.full, 20);
 	}
 }
