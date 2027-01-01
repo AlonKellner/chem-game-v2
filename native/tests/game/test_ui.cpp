@@ -3816,8 +3816,8 @@ TEST_CASE("ui: what is in the air falls at the real frame rates of a hand's pour
 				continue;
 			}
 			++judged;
-			const double floor_g = judged <= 2 ? 0.35 : 0.75; // [1754 E (upper 1.29 pending the user, read 1.288): the plan's bell starts slower: 0.35 to 1.25 g dt^2 in the front's first two steps, 0.75 to 1.25 from the third; user 2026-12-31T20:40:29Z]
-			broke += (now > was && now - was < 1.29 * gdt2 && now - was > floor_g * gdt2) ? 0 : 1;
+			const double floor_g = judged <= 2 ? 0.35 : 0.75; // [1754 E: the plan's bell starts slower: 0.35 to 1.33 g dt^2 in the front's first two steps, 0.75 to 1.33 from the third (read 1.327 at 60 a second, phase 0.25); user 2026-12-31T20:40:29Z for the floors, 2027-01-01T09:44:57Z "yes, 1.33 times free fall is fine for the 1.5 second pour" for the upper]
+			broke += (now > was && now - was < 1.33 * gdt2 && now - was > floor_g * gdt2) ? 0 : 1;
 		}
 		return broke;
 	};
