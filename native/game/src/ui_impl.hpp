@@ -89,6 +89,8 @@
 #include <tuple>
 #include <utility>
 
+#include "ui_tags.hpp"
+
 namespace lab {
 
 // (Stage 779) a reagent's own colour as the optics give it (ui_paint.cpp): its liquid through 2 cm, or its solids
@@ -896,6 +898,7 @@ struct Ui::Impl {
 	mutable std::map<std::string, bool> sound_screwed; // (Stage 1011) a vessel shut by a cap the frame before (no pull heard)
 	float sound_opening = 1.0f; // (Stage 978) the experiment's opening view's zoom: where the ears stand at ears_m // (Stage 959) each vessel's pressure (kPa) and gas (mL), the frame before
 	mutable size_t sound_events = static_cast<size_t>(-1);
+	mutable int64_t sound_ticks = -1, sound_mark = -1; // (Stage 1796) the lab's clock the frame before; its drops heard up to
 	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
 	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
 	// (Stage 894) each cracked vessel as its crack is heard: the screen's clock it cracked at (below 0: this frame), its
@@ -2701,12 +2704,15 @@ struct Ui::Impl {
 	// and low beside it: "90 % water" with H2O; "hidden" where the bench withholds the contents; "? %" where only the strength is withheld
 	struct Title {
 		std::string share, name, formula;
-		std::string words() const { return (share.empty() ? std::string() : share + " ") + name + (formula.empty() ? std::string() : " " + formula); }
+		std::string more; // (Stage 1792) "+1": how many other substances the title leaves out (none at 100 %)
+		std::string words() const { return (share.empty() ? std::string() : share + " ") + name + (formula.empty() ? std::string() : " " + formula) + (more.empty() ? std::string() : " " + more); }
 		bool empty() const { return share.empty() && name.empty(); }
 	};
-	Title vessel_title(const ItemView &v) const; // the title above a vessel's hover card
-	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false) const; // by the share of the mass (GAME_SPEC 13.1)
+	Title vessel_title(const ItemView &v, bool hint = false) const; // (hint: the "+N" of what the title leaves out, Stage 1792) // the title above a vessel's hover card
+	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false, int *others = nullptr) const; // by the share of the mass (GAME_SPEC 13.1)
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
+	Tags tags; // (Stage 1792) the standing tags' whole state
+	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)

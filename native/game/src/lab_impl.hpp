@@ -298,6 +298,14 @@ struct Air {
 	// by how it left: as drops, and as anything else (a stream's lengths), m^3 of the liquid; a landing is a drop's by its
 	// own arrival, whatever its tip does after it let go. For the screen alone, worked out again at each step
 	double landed_drops_m3 = 0.0, landed_else_m3 = 0.0;
+	// (Stage 1796, GAME_SPEC §13.22 "Pouring") each drop that landed in the last second of the clock: when it left and landed, its volume with
+	// what it carries, its speed as it landed, and the vessel it landed in ("": the bench). For the sound alone
+	struct Fell {
+		int64_t left = 0, at = 0;
+		double m3 = 0.0, m_s = 0.0;
+		std::string into;
+	};
+	std::vector<Fell> fell;
 	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
 	// (a drain's rate, and so what is owed and what is aloft, is of the liquid itself: what is dissolved goes with it.
 	// `drop_share`: the liquid's share of a drop's volume, as of the last step)
@@ -1648,6 +1656,8 @@ struct Lab::Impl {
 	// (Stage 265: `less_ml`, as it would be with that much less of its mixture)
 	ByHand by_hand(const Item &x, const glass::Vessel &g, double less_ml = 0.0) const;
 	// (Stage 172) what a vessel's dry lip holds back, cm: a puddle's thickness of its liquid as it is
+	auto lands_in(const Air &x) const -> std::string; // (Stage 1796) the vessel what is aloft of it lands in ("": none)
+	static auto falling(const Air::Aloft &a, std::string into) -> Air::Fell; // a drop aloft as it lands
 	double lip_hold_cm(const Item &x) const;
 	// (Stage 174, GAME_SPEC §11 Drops and The air between) What a tip or a lip lets go this step, and what of all it
 	// has let go lands in it. `law` (m^3/s of the liquid itself; `share` its share of the volume that leaves) is what

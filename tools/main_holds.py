@@ -32,6 +32,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import playing as playing_tool  # noqa: E402
 
 
 def cache_dir():
@@ -223,6 +224,10 @@ def hold_once(sha, held, changed, run, tell, log, asked=None, entry=None, lands=
         rc, said = rc if isinstance(rc, tuple) else (rc, "")
         if name == "carry" and rc != 0 and (SHARED in said or playing()):  # (Stage 1586: or a game opened as it ran)
             log(f"main_holds: {sha[:9]}: carry not judged: it failed beside a person's game or a Godot outside its lock")
+            state["put_off"].append(name)
+            continue
+        if rc != 0 and playing_tool.WOKE in said:  # (Stage 1797) a game that slept as it began woke: run again once nobody plays
+            log(f"main_holds: {sha[:9]}: {name} not judged: {playing_tool.WOKE}")
             state["put_off"].append(name)
             continue
         why_not = refused(said) if rc != 0 else None
@@ -489,6 +494,11 @@ def self_test():
     run_holds("g2b", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="", playing=lambda: [],
               sleep=slept.append)
     assert ran.count("carry") == TRIES and not told and read("holds.json", {})["held"] == "g1", (ran, told)
+    answer["carry"] = (75, f"!! slots: carry-gpu-hold: {playing_tool.WOKE}: ended\n")  # (Stage 1797) a sleeping game woke: not judged
+    run_holds("g2c", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="", playing=lambda: [],
+              sleep=slept.append)
+    s = read("holds.json", {})
+    assert s["held"] == "g1" and s["put_off"] == ["carry"] and not s["failed"] and not told, (s, told)
     answer["carry"] = (1, "carry across: WORSE\n")  # the same failure with nobody beside it: told
     run_holds("g3", run=runs, tell=lambda *a: told.append(a), changed=changed, log=lambda *a: None, tree="", playing=lambda: [])
     assert read("holds.json", {})["failed"] == ["carry"] and len(told) == 1, told

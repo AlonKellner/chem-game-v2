@@ -2,19 +2,21 @@
 // it) A puzzle whose bench has ONE dish and whose solution boils drops of several cups dry one after another tells the player to let
 // the dish cool between them: its hints and its explanation. The walks of test_puzzles_1334.cpp and test_puzzles_1528.cpp wait
 // until the dish is under 60 C; the texts say so.
+#include "lab/lab.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
 #include <string>
+#include <vector>
 
 TEST_CASE("puzzle texts: the puzzles that boil several cups dry in one dish say to let the dish cool between them (Stage 1654)") {
 	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	int seen = 0;
 	for (const nlohmann::json &e : catalogue.at("experiments")) {
 		const std::string id = e.at("id").get<std::string>();
-		if (id != "hold_salt" && id != "four_clear_cups" && id != "salt_from_two") {
+		if (id != "salt_from_two") {
 			continue;
 		}
 		++seen;
@@ -26,5 +28,46 @@ TEST_CASE("puzzle texts: the puzzles that boil several cups dry in one dish say 
 		CHECK_MESSAGE(hints.find("dish cool") != std::string::npos, id << "'s hints do not say to let the dish cool");
 		CHECK_MESSAGE(e.at("explain").get<std::string>().find("dish cool") != std::string::npos, id << "'s explanation does not say it");
 	}
-	CHECK(seen == 3);
+	CHECK(seen == 1); // (Stage 1795: 27's and 41's dish is of quartz, and needs no cooling)
+}
+
+TEST_CASE("puzzle dish: the quartz dish of 27 and 41 stands the full flame boiled dry, and the next cup's cold drops at once, cup after cup; the drops of salt water leave a crust and water none (Stage 1795)") {
+	struct Row {
+		const char *bench;
+		std::vector<std::string> cups;
+		std::vector<bool> salt;
+	};
+	const Row rows[] = { { "data/puzzles/hold_salt.json", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }, { true, false, true, false, true, false } },
+		{ "data/puzzles/four_clear_cups.json", { "cup_c", "cup_d", "cup_e" }, { true, false, true } } };
+	for (const Row &r : rows) {
+		CAPTURE(r.bench);
+		std::string why;
+		auto l = lab::Lab::open(pupil::read(r.bench), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		const auto must = [&](const nlohmann::json &c) { REQUIRE_MESSAGE(l->command(c.dump(), why), c.dump() << ": " << why); };
+		const auto dish = [&] {
+			for (const lab::ItemView &v : l->view().items) {
+				if (v.id == "dish") {
+					return v;
+				}
+			}
+			FAIL("no dish");
+			return lab::ItemView{};
+		};
+		const auto crust = [&] { return lab::grams(dish(), "sodium_chloride") + lab::grams(dish(), "potassium_nitrate"); };
+		for (size_t i = 0; i < r.cups.size(); ++i) {
+			CAPTURE(r.cups[i]);
+			const double before = crust();
+			must({ { "do", "pour" }, { "from", r.cups[i] }, { "to", "dish" }, { "ml", 2 } });
+			must({ { "do", "heat" }, { "burner", "burner" }, { "vessel", "dish" } });
+			must({ { "do", "valve" }, { "burner", "burner" }, { "to", 1 } });
+			must({ { "do", "wait_until" }, { "item", "dish" }, { "species", "water" }, { "below_g", 0.01 }, { "timeout", 3000 } });
+			must({ { "do", "valve" }, { "burner", "burner" }, { "to", 0 } });
+			must({ { "do", "unheat" }, { "burner", "burner" } });
+			CHECK_FALSE(dish().cracked);
+			CHECK_FALSE(dish().burst);
+			CHECK(dish().strain < 0.5); // (never even warned)
+			CHECK((crust() > before + 0.01) == r.salt[i]);
+		}
+	}
 }

@@ -7,7 +7,9 @@ A person plays when
     command line: a search for the game by its line finds the search;
   - a program of tools/games.txt runs, or of this Mac's own list, ~/Library/Caches/chem-game-v2/games.txt (Stage 1592:
     a new game is one line there, and counts at once), by its path too;
-  - our own game or Godot's editor has its window open: a Godot with a window and no script of ours (Stage 1557);
+  - our own game or Godot's editor has its window open: a Godot with a window and no script of ours (Stage 1557), but not
+    one that sleeps (Stage 1797, docs/TDD_1797_ASLEEP_IS_AWAY.md): asleep it draws nothing, and nobody is at it. It says so by
+    a file named by its pid in ~/Library/Caches/chem-game-v2/asleep, there while it sleeps (make run gives it the folder);
   - the flag file is there: touch ~/Library/Caches/chem-game-v2/playing (rm it when done; forgotten, it counts for
     FLAG_MOST_S after its last touch).
 
@@ -59,16 +61,52 @@ def godot_of_a_person(cmd):
     return re.match(r"(\S*/)?[Gg]odot[^/ ]*( |$)", cmd) is not None and not re.search(r"\s(-s|--script|--headless)(\s|$)", cmd)
 
 
-def who(programs, command, flag_age=None, listed=()):
+def asleep_dir():
+    return os.environ.get("PLAYING_ASLEEP") or os.path.expanduser("~/Library/Caches/chem-game-v2/asleep")
+
+
+def asleep(pid, started=memory_cap.started):
+    """(Stage 1797) When the game PID fell asleep, None where it is awake (or says nothing). A file older than the process of its
+    pid is another's, which ended without taking it away: it says nothing of this one."""
+    try:
+        at = os.stat(os.path.join(asleep_dir(), str(pid))).st_mtime_ns
+    except OSError:
+        return None
+    since = started(pid)
+    return at if since is not None and at / 1e9 >= since else None
+
+
+class Woken:
+    """(Stage 1797) Whether a game that slept as a run began has been awake since: a run that times something is worth nothing
+    then. One that woke and fell asleep again between two looks wrote its file anew; one closed asleep never woke."""
+
+    def __init__(self):
+        try:
+            pids = [int(f) for f in os.listdir(asleep_dir()) if f.isdigit()]
+        except OSError:
+            pids = []
+        self.slept = {p: at for p in pids if (at := asleep(p)) is not None}
+        self.woke = False
+
+    def __call__(self):
+        self.woke = self.woke or any(asleep(p) != at and memory_cap.started(p) is not None for p, at in self.slept.items())
+        return self.woke
+
+
+WOKE = "the game that slept beside it woke"  # what a run ended for it says (tools/slots.py; main_holds.py reads it)
+WOKE_RC = 75  # and its return code
+
+
+def who(programs, command, flag_age=None, listed=(), sleeps=lambda pid: None):
     """[(pid, what)] of what a person plays: PROGRAMS [(pid, the program's path)], COMMAND(pid) its command line (asked of a
-    Godot alone), FLAG_AGE the flag file's age, None without one, LISTED games()."""
+    Godot alone), FLAG_AGE the flag file's age, None without one, LISTED games(), SLEEPS(pid) asleep()."""
     out = []
     for pid, p in programs:
         if STEAM.search(p):
             out.append((pid, p))
         elif name := next((n for n, part in listed if part in p.lower()), None):
             out.append((pid, name))
-        elif re.match(r"godot", os.path.basename(p), re.I) and godot_of_a_person(c := command(pid)):
+        elif re.match(r"godot", os.path.basename(p), re.I) and godot_of_a_person(c := command(pid)) and sleeps(pid) is None:
             out.append((pid, c))
     if flag_age is not None and flag_age < FLAG_MOST_S:
         out.append((0, f"the flag file {flag_path()}"))
@@ -77,7 +115,7 @@ def who(programs, command, flag_age=None, listed=()):
 
 def people(now=None):
     """who() of this machine, now (asked anew ASKED_S after the last time). A test's: PLAYING=0, nobody; PLAYING=flag, the
-    flag file alone."""
+    flag file alone; PLAYING=game:PID, that process alone, taken for our game's window."""
     if os.environ.get("PLAYING") == "0":
         return []
     now = time.time() if now is None else now
@@ -86,8 +124,12 @@ def people(now=None):
             age = now - os.path.getmtime(flag_path())
         except OSError:
             age = None
-        programs = [] if os.environ.get("PLAYING") == "flag" else [(p, memory_cap.program(p)) for p in memory_cap.every()]
-        last.update(at=now, who=who(programs, memory_cap.command, age, games()))
+        test, command = os.environ.get("PLAYING") or "", memory_cap.command
+        if test.startswith("game:"):
+            programs, command = [(int(test[5:]), "/a/godot")], lambda _: "/a/godot --path engines/godot"
+        else:
+            programs = [] if test == "flag" else [(p, memory_cap.program(p)) for p in memory_cap.every()]
+        last.update(at=now, who=who(programs, command, age, games(), asleep))
     return last["who"]
 
 
@@ -95,6 +137,47 @@ def said(found):
     """FOUND in a few words, without the machine's folders."""
     names = [re.sub(r".*/steamapps/common/([^/]+)/.*", r"\1", w) if STEAM.search(w) else w[:60] for _, w in found]
     return ", ".join(list(dict.fromkeys(names))[:3])
+
+
+def self_test_1797(godot, lines):
+    """A game asleep, awake, one that crashed asleep, two windows; and a run's Woken, with a process of its own for the game."""
+    import subprocess
+    import tempfile
+    two = {1: lines[1], 11: lines[1]}
+    of = lambda slept, pids=(1,): [p for p, _ in who([(p, godot) for p in pids], two.get, sleeps={p: 5 for p in slept}.get)]
+    assert of([1]) == [] and of([]) == [1], "asleep it does not count, awake it does"
+    assert of([1], (1, 11)) == [11] and of([1, 11], (1, 11)) == [], "two windows: one awake is a person"
+    sts = "/Users/x/steamapps/common/A/A"
+    assert who([(1, sts)], None, sleeps=lambda _: 5) and who([], None, 5, sleeps=lambda _: 5), "a Steam game, the flag: as before"
+    was = os.environ.get("PLAYING_ASLEEP")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["PLAYING_ASLEEP"] = d
+        games_ = [subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]) for _ in range(2)]
+        try:
+            a, b = (os.path.join(d, str(g.pid)) for g in games_)
+            assert abs(memory_cap.started(games_[0].pid) - time.time()) < 30 and asleep(games_[0].pid) is None and not Woken().slept
+            for f in (a, b):
+                open(f, "w").close()
+            os.utime(b, (1, 1))
+            assert asleep(games_[0].pid) and asleep(games_[1].pid) is None, "a file older than its process is another's"
+            run = Woken()
+            assert list(run.slept) == [games_[0].pid] and not run()
+            os.utime(a, (time.time() + 1, time.time() + 1))
+            assert run(), "woke, and asleep again"
+            run = Woken()
+            os.unlink(a)
+            assert run() and asleep(games_[0].pid) is None, "woke"
+            open(a, "w").close()
+            assert run() and not Woken()(), "it did wake, asleep again or not"
+            run = Woken()
+            games_[0].kill()
+            games_[0].wait()
+            assert not run() and asleep(games_[0].pid) is None, "closed asleep: it never woke, and its file says nothing now"
+        finally:
+            for g in games_:
+                g.kill()
+                g.wait()
+            os.environ.pop("PLAYING_ASLEEP") if was is None else os.environ.update(PLAYING_ASLEEP=was)
 
 
 def self_test():
@@ -125,6 +208,7 @@ def self_test():
             f.write("# a word = /Applications/No.app/\nTetris = /Applications/Tetris.app/\nAll = /\nShort = java\nnothing\n= /x/y/z/w/\n")
         assert games([own, os.path.join(d, "none")]) == [("Tetris", "/applications/tetris.app/")], games([own])
         assert said(who([(6, "/Applications/TETRIS.app/Contents/MacOS/t")], lines.get, None, games([own]))) == "Tetris"
+    self_test_1797(godot, lines)
     was = os.environ.get("PLAYING")
     os.environ["PLAYING"] = "0"
     try:

@@ -443,6 +443,7 @@ public:
 	void sound(float *lr, int frames, int rate);
 	double volume() const;
 	bool muted() const;
+	uint64_t drops_heard() const; // (Stage 1796) how many drops the sound has let land (a test's count)
 	// (Stage 1079, GAME_SPEC §13.23) asleep: the player away, the game spends next to nothing. Watched (a host's window a
 	// person plays, not a play's), it falls asleep after the settings' `sleep_min` of the screen's clock with no input (0:
 	// never); sleep(true) at once (Z on the keyboard, the settings' "sleep now", a host's window minimised). It dozes first
@@ -692,6 +693,8 @@ public:
 	// document that is not one.
 	std::string settings() const;
 	bool set_settings(std::string_view settings_json, std::string &why);
+	// (Stage 1792) the standing tags and titles over every vessel at rest (default on); off: over the hovered one alone
+	void set_standing_tags(bool on);
 	bool take_settings_changed();
 	std::string player() const;
 	std::vector<std::string> export_formats() const;
