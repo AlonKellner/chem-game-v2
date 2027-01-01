@@ -141,7 +141,7 @@ TEST_CASE("goal share: several measures: every one counts (Stage 1814: their geo
 	CHECK_MESSAGE(both.starts_with("0 %"), both); // (Stage 1814: and the part furthest from met after it)
 	for (const lab::a11y::Element &e : ui->elements()) {
 		if (e.name.rfind("goals:", 0) == 0 && e.value != "met") {
-			CHECK_MESSAGE(e.value != "100 %", e.name);
+			CHECK_FALSE_MESSAGE(e.value.starts_with("100 %"), e.name);
 		}
 	}
 }
@@ -483,7 +483,7 @@ TEST_CASE("goal share: every goal of every shipped puzzle: its row at the start 
 				continue;
 			}
 			++goals;
-			CHECK_MESSAGE(e->value != "100 %", path << " " << g.id << " reads 100 % while open");
+			CHECK_FALSE_MESSAGE(e->value.starts_with("100 %"), path << " " << g.id << " reads 100 % while open");
 			// a secret bench is decided by what its goal's own terms read (the bench's hidden classes), never a list of files: a
 			// moving percent there would be a hint, so none of its rows tells one
 			if (secret) {

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <string>
@@ -204,7 +205,7 @@ TEST_CASE("puzzle Where a crystal starts: on the screen goal 1's row tells its p
 	frames(60);
 	const std::string now = value("goals:grown");
 	MESSAGE("a minute stirred: " << now);
-	CHECK(now != "0 %");
+	CHECK_MESSAGE(std::atoi(now.c_str()) > 0, now); // (Stage 1816: the number, whatever words follow it)
 	CHECK(now.find('%') != std::string::npos);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("goals:grown", x, y));

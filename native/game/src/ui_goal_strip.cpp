@@ -237,6 +237,26 @@ auto Ui::Impl::part_name(const GoalTerm &t) const -> std::string {
 	return term_plain(t) + ", " + STATE[p == chem::Phase::Solid ? 0 : p == chem::Phase::Liquid ? 1 : p == chem::Phase::Gas ? 2 : 3];
 }
 
+namespace {
+// (Stage 1816) a figure as a goal writes it, without the zeros that say nothing: "2.100 g" is "2.1 g", "40.0 C" is "40 C"
+std::string plain_zeros(std::string s) {
+	const std::size_t dot = s.find('.');
+	if (dot == std::string::npos) {
+		return s;
+	}
+	std::size_t end = dot + 1;
+	while (end < s.size() && s[end] >= '0' && s[end] <= '9') {
+		++end;
+	}
+	std::size_t keep = end;
+	while (keep > dot + 1 && s[keep - 1] == '0') {
+		--keep;
+	}
+	s.erase(keep == dot + 1 ? dot : keep, end - (keep == dot + 1 ? dot : keep));
+	return s;
+}
+} // namespace
+
 auto Ui::Impl::part_words(const Goal &g, const GoalTerm &t) const -> std::string {
 	const Comparison &c = t.comparison;
 	if (yes_no(t.quantity) || t.quantity.what == "labelled" || t.quantity.what == "colour") {
@@ -249,8 +269,9 @@ auto Ui::Impl::part_words(const Goal &g, const GoalTerm &t) const -> std::string
 			now = (c.op == Comparison::AtMost || c.op == Comparison::Below ? "just over " : "just under ") + now;
 		}
 	}
+	asked = plain_zeros(asked);
 	if (c.op == Comparison::Between || c.op == Comparison::Outside) {
-		asked += " and " + shown(t.quantity, c.b);
+		asked += " and " + plain_zeros(shown(t.quantity, c.b));
 	}
 	return ": " + (now.empty() ? std::string() : now + " now, ") + op_name(c.op) + " " + asked;
 }
