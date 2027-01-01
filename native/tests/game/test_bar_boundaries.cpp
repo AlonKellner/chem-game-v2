@@ -3018,7 +3018,7 @@ TEST_CASE("bar boundaries: a title is its share, its name and its formula; 100 %
 
 // (Stage 1812, the user 01-01) a vessel's title rested on opens every part of the whole, each with its share, largest first: the shares sum to 100
 // within rounding, a trace says "< 0.1 %", and the list is the title's own (its first row is what the title names)
-TEST_CASE("a title rested on opens the whole list of parts with their shares, largest first (Stage 1812)") {
+TEST_CASE("at a person's pace, a title rested on opens the whole list of parts with their shares, largest first (Stage 1812)") {
 	Person p("layers");
 	float tx = 0.0f, ty = 0.0f;
 	REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
@@ -3052,7 +3052,7 @@ TEST_CASE("a title rested on opens the whole list of parts with their shares, la
 }
 
 // (Stage 1812) at a person's pace: take a vessel, carry it, put it down: its title is there in every frame and moves with it, nothing jumps
-TEST_CASE("a vessel carried keeps its title in every frame, and it moves with the vessel (Stage 1812)") {
+TEST_CASE("at a person's pace, a vessel carried keeps its title in every frame, and it moves with the vessel (Stage 1812)") {
 	Person p("layers");
 	float vx = 0.0f, vy = 0.0f, tx = 0.0f, ty = 0.0f;
 	REQUIRE(p.ui->locate("item:beaker", vx, vy));
