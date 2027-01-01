@@ -283,6 +283,16 @@
   crystal would start by itself. Its goals are 2 g of solid saltpetre, then 1.4 g on the paper (they were 3 g and 2 g). Hint 3 says not to stir on
   until the ice is gone.
 
+## 0.1805.0 (2027-01-01, Stage 1805; pink rock salt is pink)
+
+- `docs/TDD_1805_PINK_SALT_PINK.md`. Pink rock salt was drawn cream, and the game named it "yellow" (the user's play notes,
+  puzzle 14). Its colour now comes from the USGS library's 2 % hematite in quartz, scaled by Kubelka and Munk to the
+  salt's iron share and grain size: the heap is drawn pink.
+
+## 0.1804.0 (2027-01-01, Stage 1804; a plate's arrow ends at its panel)
+
+- The arrow of a goal plate under the bars' panel ends within the panel it points at (#5 no longer at the clock); a test holds that a rectangle's dashes go back to blue when the vessel is lifted off.
+
 ## 0.1802.0 (2027-01-01, Stage 1802; a goal at each stage of "Copper, there and back")
 
 - `docs/TDD_1802_COPPER_STAGES.md`. "Copper, there and back" asks for 1 g of copper oxide, then 1 g of blue flakes, then 1 g of clean red

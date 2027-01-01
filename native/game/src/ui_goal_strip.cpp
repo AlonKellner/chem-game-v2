@@ -655,9 +655,14 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				l.arrow = true;
 				paint_goal_look(l);
 				const uint32_t col = faded(goal_colour(g), a);
-				line(l.r.x + l.r.w / 2.0f, l.r.y, l.r.x + l.r.w / 2.0f, under + 2.0f, col, 1.5f);
-				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f - 4.0f, under + 8.0f, col, 1.5f);
-				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f + 4.0f, under + 8.0f, col, 1.5f);
+				// (Stage 1804) straight up, foot and tip at one x: the plate's middle clamped into what the target and the plate share;
+				// only where they share no x does it slant
+				const float plate_mid = l.r.x + l.r.w / 2.0f;
+				const float share0 = std::max(tx0, l.r.x) + 6.0f, share1 = std::min(tx1, l.r.x + l.r.w) - 6.0f;
+				const float ax = share0 <= share1 ? std::clamp(plate_mid, share0, share1) : std::clamp(plate_mid, tx0 + 6.0f, std::max(tx0 + 6.0f, tx1 - 6.0f));
+				line(ax, l.r.y, ax, under + 2.0f, col, 1.5f);
+				line(ax, under + 2.0f, ax - 4.0f, under + 8.0f, col, 1.5f);
+				line(ax, under + 2.0f, ax + 4.0f, under + 8.0f, col, 1.5f);
 				++side;
 			}
 		}
