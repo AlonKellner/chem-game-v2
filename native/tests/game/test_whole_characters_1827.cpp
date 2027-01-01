@@ -173,7 +173,8 @@ TEST_CASE("whole characters: the clock's menu left open while a puzzle whose goa
 	const nlohmann::json all = nlohmann::json::parse(pupil::read("native/tests/data/puzzle_solutions.json")).at("solutions");
 	const auto file = [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); };
 	size_t played = 0, met = 0;
-	for (const nlohmann::json &e : nlohmann::json::parse(pupil::read("data/puzzles.json")).at("experiments")) {
+	const nlohmann::json catalogue = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	for (const nlohmann::json &e : catalogue.at("experiments")) {
 		const std::string id = e.at("id").get<std::string>();
 		const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + e.at("bench").get<std::string>()));
 		const nlohmann::json goals = bench.value("goals", nlohmann::json::array());
