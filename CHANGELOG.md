@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1814; a goal of several parts shows how near it is, and what holds it back)
+
+- Look stage (`SHOW_FIRST.md`), rough. A goal of two or more parts fills by the geometric mean of its parts, and the part furthest from met is written under its
+  row: its name, what is there, what is asked. Its name opens its card and its compendium page.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

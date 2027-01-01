@@ -33,7 +33,7 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 
 constexpr uint32_t LOOK_BLUE = 0x1f6ba5ffu, LOOK_GREEN = 0x1d8a3affu, LOOK_RED = 0xc0262cffu, LOOK_ORANGE = 0xe8832aff, LOOK_INK = 0x1e1e1effu, LOOK_TRACK = 0xd9e5f0ffu;
 constexpr uint32_t SIGN_BLUE = 0x8fb8e0ffu;
-constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW_TAB = 40.0f; // the words start 48 px in (the tab, 40, and 8); the tail (the percent, "done" or "lost") takes the last 64
+constexpr float ROW_TEXT_X = 48.0f, ROW_TEXT_SIZE = 13.0f, ROW_TAIL = 64.0f, ROW_TAB = 40.0f, PART_TEXT_SIZE = 12.0f; // the words start 48 px in (the tab, 40, and 8); the tail (the percent, "done" or "lost") takes the last 64
 
 } // namespace
 
@@ -92,10 +92,18 @@ auto Ui::Impl::goal_strip_x() const -> float {
 	return x;
 }
 
+auto Ui::Impl::goal_rows_h(std::size_t from, std::size_t to) const -> float {
+	float h = 0.0f;
+	for (std::size_t k = from; k < to; ++k) {
+		h += GOAL_CHIP_H + GOAL_ROW_GAP + (k < goal_chips.size() ? goal_chips[k].part_room * GOAL_PART_H : 0.0f);
+	}
+	return h;
+}
+
 auto Ui::Impl::goal_chip_rect(std::size_t k) const -> Rect {
 	const std::size_t row = k % GOAL_CHIPS_A_COLUMN, column = k / GOAL_CHIPS_A_COLUMN;
 	const float w = goal_chip_w();
-	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (w + 12.0f), goal_strip_shown_y + static_cast<float>(row) * (GOAL_CHIP_H + GOAL_ROW_GAP), w, GOAL_CHIP_H };
+	return Rect{ goal_strip_shown_x + static_cast<float>(column) * (w + 12.0f), goal_strip_shown_y + goal_rows_h(k - row, k), w, GOAL_CHIP_H };
 }
 
 // (Stage 1722, the review) a quantity that is only so or not: on a mark, in the hand, worn
@@ -109,6 +117,11 @@ auto Ui::Impl::goal_chip_w() const -> float {
 	float most = 0.0f;
 	for (const Goal *g : strip_goals()) {
 		most = std::max(most, static_cast<float>(typeset::width(goal_words(*g), ROW_TEXT_SIZE)));
+		if (g->terms.size() > 1 && !view.secret && !goal_plain(*g)) { // (Stage 1814) room for any of its under lines, whole
+			for (const GoalTerm &t : g->terms) {
+				most = std::max(most, static_cast<float>(typeset::width(term_plain(t) + part_words(*g, t), PART_TEXT_SIZE)) - ROW_TAIL + 16.0f);
+			}
+		}
 	}
 	return std::max(GOAL_CHIP_W, std::ceil(ROW_TEXT_X + most + ROW_TAIL));
 }
@@ -159,6 +172,42 @@ auto Ui::Impl::goal_share(const Goal &g) const -> std::optional<int> {
 	}
 	int met_terms = 0;
 	return std::min(99, static_cast<int>(std::floor(goal_way(g, met_terms) * 100.0f)));
+}
+
+// (Stage 1814, GAME_SPEC §13.5 "A goal of several parts") the part its row tells under it: the one furthest from met, once
+// something the goal asks for is there (an empty bench's list says what it asks, and no more)
+auto Ui::Impl::goal_part(const Goal &g) const -> int {
+	const std::string held = goal_held(g);
+	if (g.met || g.lost || g.furthest < 0 || g.furthest >= static_cast<int>(g.terms.size()) || view.secret || !goal_judged(g) || goal_plain(g) || goal_counted(g, held)) {
+		return -1;
+	}
+	bool asks = false, begun = false;
+	for (const GoalTerm &t : g.terms) {
+		if (t.comparison.op == Comparison::AtLeast || t.comparison.op == Comparison::Above) {
+			asks = true;
+			const std::optional<double> v = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
+			begun = begun || (v && *v > 0.0);
+		}
+	}
+	return begun || !asks ? g.furthest : -1;
+}
+
+auto Ui::Impl::part_words(const Goal &g, const GoalTerm &t) const -> std::string {
+	const Comparison &c = t.comparison;
+	if (yes_no(t.quantity) || t.quantity.what == "labelled" || t.quantity.what == "colour") {
+		return ": not yet";
+	}
+	std::string asked = shown(t.quantity, c.a), now;
+	if (const std::optional<double> v = measure(view, Quantity{ goal_held(g), t.quantity.what, t.quantity.measure })) {
+		now = *v == 0.0 && c.a > 0.0 ? "none" : shown(t.quantity, *v);
+		if (now == asked && !meets(c, *v, std::nullopt)) { // (a hair past it: never "0.04 g now, at most 0.04 g")
+			now = (c.op == Comparison::AtMost || c.op == Comparison::Below ? "just over " : "just under ") + now;
+		}
+	}
+	if (c.op == Comparison::Between || c.op == Comparison::Outside) {
+		asked += " and " + shown(t.quantity, c.b);
+	}
+	return ": " + (now.empty() ? std::string() : now + " now, ") + op_name(c.op) + " " + asked;
 }
 
 // (Stage 1758, review) the strength the row's percent eases toward: from the way's first 1 %
@@ -292,6 +341,8 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 			c.fill = goal_way(*g, n);
 			c.met = g->met ? 1.0f : 0.0f;
 			c.share = chip_share_to(*g);
+			c.part = goal_part(*g);
+			c.part_a = c.part_room = c.part >= 0 ? 1.0f : 0.0f;
 			goal_chips.push_back(c);
 		}
 		goal_lost_eased.clear(); // (Stage 1644) this bench's own, at once, for every game goal the screen can draw
@@ -328,6 +379,14 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		c.share = share_to > c.share ? std::min(share_to, c.share + dt / 0.25f) : std::max(share_to, c.share - dt / 0.25f); // (Stage 1758) one fades as the other comes (SM1)
 		const float met_to = g->met ? 1.0f : 0.0f;
 		c.met = met_to > c.met ? std::min(met_to, c.met + dt / 0.25f) : std::max(met_to, c.met - dt / 0.25f);
+		// (Stage 1814) its under line: another part's words fade in once these have faded out; the rows under it make room
+		const int part = goal_part(*g);
+		if (part != c.part && c.part_a <= 0.0f) {
+			c.part = part;
+		}
+		const float part_to = part >= 0 && part == c.part ? 1.0f : 0.0f, room_to = part >= 0 ? 1.0f : 0.0f;
+		c.part_a = part_to > c.part_a ? std::min(part_to, c.part_a + dt / 0.2f) : std::max(part_to, c.part_a - dt / 0.2f);
+		c.part_room = room_to > c.part_room ? std::min(room_to, c.part_room + dt / 0.25f) : std::max(room_to, c.part_room - dt / 0.25f);
 		next.push_back(c);
 	}
 	goal_chips = std::move(next);
@@ -431,6 +490,9 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 		int n = 0;
 		if (goal_chips[k].fill != goal_way(*goals[k], n) || goal_chips[k].met != (goals[k]->met ? 1.0f : 0.0f) || goal_chips[k].share != chip_share_to(*goals[k])) {
 			return true;
+		}
+		if (const int part = goal_part(*goals[k]); goal_chips[k].part != part || goal_chips[k].part_a != (part >= 0 ? 1.0f : 0.0f) || goal_chips[k].part_room != (part >= 0 ? 1.0f : 0.0f)) {
+			return true; // (Stage 1814)
 		}
 	}
 	// (Stage 1644) and any game goal's lost mark still crossfading, the pill's and Storage's among them
@@ -623,6 +685,19 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			look.terms = g.terms.size();
 		}
 		paint_goal_look(look);
+		if (c.part >= 0 && c.part < static_cast<int>(g.terms.size()) && c.part_a > 0.0f) { // (Stage 1814) the part furthest from met, under its row
+			const GoalTerm &t = g.terms[static_cast<std::size_t>(c.part)];
+			const std::string name = term_plain(t), rest = part_words(g, t);
+			const Rect under{ r.x + ROW_TAB, r.y + r.h, r.w - ROW_TAB, GOAL_PART_H };
+			const float pa = a * c.part_a, base = under.y + 12.5f, name_w = static_cast<float>(typeset::width(name, PART_TEXT_SIZE));
+			rect_fill(under, faded(0xf3f6f9ffu, pa));
+			const bool page = table_of(view.table).has(table_of(view.table).find(t.quantity.what));
+			text(under.x + 8.0f, base, name, faded(page ? LOOK_BLUE : LOOK_INK, pa), PART_TEXT_SIZE);
+			text(under.x + 8.0f + name_w, base, rest, faded(LOOK_INK, pa), PART_TEXT_SIZE);
+			if (page && c.part_a > 0.5f && goal_strip_on()) { // a name as any other: its card on a rest, its page on a press
+				name_spots.push_back(NameSpot{ "name:" + t.quantity.what, Rect{ under.x + 8.0f, under.y, name_w, under.h }, 0 });
+			}
+		}
 		// (Stage 1799) a goal of the person points at what it is about: the gear's icons it asks worn, or the four bars; a thin line in its colour
 		if (g.item.empty() && g.slot <= 0) {
 			float tx0 = 0.0f, ty0 = 0.0f, tx1 = 0.0f, ty1 = 0.0f;
@@ -788,7 +863,7 @@ void Ui::Impl::goal_lost_draw() {
 		return;
 	}
 	const std::size_t rows = std::min<std::size_t>(goal_chips.size(), GOAL_CHIPS_A_COLUMN);
-	const float top = goal_strip_shown_y + static_cast<float>(rows) * (GOAL_CHIP_H + GOAL_ROW_GAP) + 6.0f;
+	const float top = goal_strip_shown_y + goal_rows_h(0, rows) + 6.0f;
 	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
 	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
 	const Rect r{ goal_strip_shown_x, top, std::max(GOAL_CHIP_W, goal_chip_w()), h };
