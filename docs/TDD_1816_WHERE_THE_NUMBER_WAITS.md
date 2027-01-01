@@ -27,3 +27,10 @@ stays out of, meet neither. The solution in `puzzle_solutions.json` is the same 
 Main's lines that change, all of the old bench: its case in `test_puzzles.cpp` (the cup boiled empty, the tube frozen), its solution, and its
 row in `test_puzzle_solutions.cpp`'s `EXACT` list (the bench has no goal of grams any more). `test_bath_held.cpp` reads the bench still; its
 count of held vessels asks for 6 or more.
+
+## "Where a crystal starts" forgives five minutes and ten
+
+With it, as the Judge asked (2027-01-01): Stage 1806 had lengthened the shortest way, 5 minutes cold and 10 stirred, to 15, because it gives 1.94 g
+for a goal of 2 g. The goals are lowered instead: 1.4 g of solid in the level (it was 2 g) and 1.2 g on the paper (it was 1.4 g). 1.2 and not 1:
+the spoonful on the bench is 1 g, and tipped straight on the paper it would meet a goal of 1 g. Nothing else of the puzzle changes; a cup with
+no seed, or with the table salt, still gives under 0.01 g in 15 minutes (`test_level_goal_1783.cpp`).
