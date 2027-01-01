@@ -1,0 +1,58 @@
+diff --git a/native/game/src/ui.cpp b/native/game/src/ui.cpp
+index 756fa53177..f820d22a4e 100644
+--- a/native/game/src/ui.cpp
++++ b/native/game/src/ui.cpp
+@@ -1447,7 +1447,7 @@ void Ui::frame(double seconds) {
+ 			}
+ 			const double before = m.tilt;
+ 			m.hand_frame(seconds / rounds);
+-			const bool planned = !m.legacy_pour && ((m.hand == Impl::Hand::Waits && m.wait_flow >= 0.0) || (m.hand == Impl::Hand::Pours && (m.turn_flow > 0.0 || m.plan_t0 >= 0.0))); // (its end is told too: flow 0 with the line) // (Stage 1754: the flow the plan means, which the lab moves over the lip)
++			const bool planned = !m.legacy_pour && ((m.hand == Impl::Hand::Waits && m.wait_flow >= 0.0) || (m.hand == Impl::Hand::Pours && (m.turn_flow > 0.0 || m.plan_t0 >= 0.0)) || m.ret_told >= 0.0); // (its end is told too: flow 0 with the line) // (Stage 1754: the flow the plan means, which the lab moves over the lip)
+ 			if (m.tilt != before || planned) {
+ 				json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
+ 				if (planned) {
+diff --git a/native/game/src/ui_controls.cpp b/native/game/src/ui_controls.cpp
+index 5cff1309f0..0fe802d884 100644
+--- a/native/game/src/ui_controls.cpp
++++ b/native/game/src/ui_controls.cpp
+@@ -2103,6 +2103,11 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
+ 		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
+ 		// its bar gone with the hand's hold
+ 		pour_since = -1.0;
++		// (Stage 1835; the Judge: place and speed at the joint) a planned pour's flow at the let-go goes on, dying with the tilt as the law gives it: by the
++		// plan's ratio to the law at the last step, fading over LETGO_GAIN_S (0.12 s: the press again pours within 45 frames, ui.81), not the law's flow alone (220 mL/s the frame before, 137 the frame after)
++		const double law_now = v != nullptr ? seen().pour_plan_ran(v->id).law_ml_s : 0.0;
++		ret_gain = !legacy_pour && liquid && hand == Hand::Pours && (plan_t0 >= 0.0 || turn_flow > 0.0) && law_now > 0.0 ? std::max(1.0, runs_ml_s / law_now) : 1.0;
++		ret_gain_s = 0.0;
+ 		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
+ 		legacy_pour = false;
+ 		bar_on = false;
+@@ -2298,7 +2303,14 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
+ 	if (hand != Hand::Waits) {
+ 		wait_flow = -1.0;
+ 	}
+-	turn_flow = hand == Hand::Pours && liquid ? pour_flow_now : hand == Hand::Waits && wait_flow >= 0.0 ? wait_flow : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
++	ret_told = -1.0;
++	if (hand == Hand::Return && ret_gain > 1.0 && liquid && tilt > 0.0 && v != nullptr) {
++		ret_gain_s += lab_seconds;
++		ret_told = seen().pour_plan_ran(v->id).law_ml_s * (1.0 + (ret_gain - 1.0) * chem::portable::exp(-ret_gain_s / LETGO_GAIN_S));
++	} else if (hand != Hand::Return) {
++		ret_gain = 1.0;
++	}
++	turn_flow = ret_told >= 0.0 ? ret_told : hand == Hand::Pours && liquid ? pour_flow_now : hand == Hand::Waits && wait_flow >= 0.0 ? wait_flow : runs_ml_s; // (Stage 1673: what this turn means to pour, carried to the next)
+ 	turn_lab_s = lab_seconds;
+ 	tilt = std::min(1.0, std::max(0.0, tilt));
+ 	eased = std::min(1.0, std::max(0.0, eased));
+diff --git a/native/game/src/ui_impl.hpp b/native/game/src/ui_impl.hpp
+index f40eca9ad9..b3f845c387 100644
+--- a/native/game/src/ui_impl.hpp
++++ b/native/game/src/ui_impl.hpp
+@@ -2373,6 +2373,8 @@ struct Ui::Impl {
+ 	static constexpr double LETGO_HAND_ACCEL = 24.0;
+ 	static constexpr double HOLD_BELOW = 5.0e-4; // (Stage 1754: the share of full tilt, under where the lip first lets anything go, at which a stopped pour is held: 0.07 of a degree)
+ 	static constexpr double POUR_AGAIN_SECONDS = 0.66; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
++	static constexpr double LETGO_GAIN_S = 0.12; // (Stage 1835) the seconds over which a let-go's flow, told above the law's, falls to the law's
++	double ret_gain = 1.0, ret_gain_s = 0.0, ret_told = -1.0; // (Stage 1835) the plan's flow over the law's at the let-go, the lab seconds since, the flow told this turn (below 0: none)
+ 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
+ 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
+ 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
