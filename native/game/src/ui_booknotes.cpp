@@ -1116,6 +1116,13 @@ auto Ui::Impl::paint_focus_card() -> void {
 	focus_cards_to = list.commands.size();
 }
 
+namespace {
+// (Stage 1798) whether two rectangles meet
+bool rects_meet(const Rect &a, const Rect &b) {
+	return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+} // namespace
+
 auto Ui::Impl::paint_item_card(int i) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(i)];
 	const Rect e = on_screen(drawn(i));
@@ -1294,7 +1301,9 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					const float cy = bar.foot - (static_cast<float>(s) + 0.5f) * slot_h, tw = std::min(TITLES_MOST, title_width(t, 15.0f) + 20.0f);
 					// (the user, 2026-12-31: "each title should have its own tags") its volume and temperature above it
 					const bool hides_c = view.limits.withholds("celsius");
-					std::string tag = ml_hidden ? std::string() : text_of("%.0f mL", (solid_slot ? bed_here : liquid_slot ? std::max(total_here - bed_here, 0.0) : total_here) * bar.scale);
+					const double tag_ml = (solid_slot ? bed_here : liquid_slot ? std::max(total_here - bed_here, 0.0) : total_here) * bar.scale;
+					// (Stage 1798) the resting tags' digits: a layer that is drawn never reads nought
+					std::string tag = ml_hidden ? std::string() : text_of(tag_ml >= 10.0 ? "%.0f mL" : tag_ml >= 0.1 || tag_ml <= 0.0 ? "%.1f mL" : "%.2f mL", tag_ml);
 					if (!hides_c && !view.instruments) {
 						const double tc = lv != nullptr ? lv->celsius : v.celsius;
 						tag += (tag.empty() ? "" : "  ") + text_of("%.0f \xC2\xB0" "C", std::fabs(tc) < 0.5 ? 0.0 : tc);
@@ -1303,13 +1312,19 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 						const float gw = static_cast<float>(lab::typeset::width(tag, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
 						reach = std::max(reach, gw);
 						const float gx = bar.titles_left ? bar.left - TITLES_GAP - gw : bar.left + bar.full() + TITLES_GAP;
-						inset_box(Rect{ gx, cy - 34.0f, gw, 20.0f });
-						bold(gx + 6.0f, cy - 19.0f, tag, INK, 12);
+						const Rect gb{ gx, cy - 34.0f, gw, 20.0f };
+						if (!slot_card.open || slot_card.at.w <= 0.0f || !rects_meet(slot_card.at, gb)) { // (Stage 1798: what the open second card covers in part goes wholly)
+							inset_box(gb);
+							bold(gx + 6.0f, cy - 19.0f, tag, INK, 12);
+						}
 					}
 					reach = std::max(reach, tw);
 					const float tx = bar.titles_left ? bar.left - TITLES_GAP - tw : bar.left + bar.full() + TITLES_GAP;
-					floating_card(Rect{ tx, cy - 10.0f, tw, 26.0f });
-					paint_title(tx + 10.0f, cy + 8.5f, t, INK, 15.0f);
+					const Rect tb{ tx, cy - 10.0f, tw, 26.0f };
+					if (!slot_card.open || slot_card.at.w <= 0.0f || !rects_meet(slot_card.at, tb)) {
+						floating_card(tb);
+						paint_title(tx + 10.0f, cy + 8.5f, t, INK, 15.0f);
+					}
 				}
 			}
 			hud_bars.emplace_back(i, bar).second.titles_w = reach;

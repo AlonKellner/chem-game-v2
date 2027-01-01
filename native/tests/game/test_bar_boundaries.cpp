@@ -2310,6 +2310,86 @@ TEST_CASE("secret benches: no compound of a vessel that hides its contents is dr
 	CHECK_MESSAGE(vessels > 0, "no secret vessel was reached: the test checked nothing");
 }
 
+// (Stage 1798, the Judge 01-01, point 3) an open second card leaves no word of a tag or a title standing under its edge: what it covers in part is gone wholly
+TEST_CASE("an open second card leaves no word partly under it, over every puzzle's vessels (Stage 1798)") {
+	size_t cards = 0, words = 0;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		std::ifstream in(f.path());
+		std::stringstream text;
+		text << in.rdbuf();
+		std::string why;
+		auto ui = lab::Ui::open(text.str(), why);
+		auto lab_ = lab::Lab::open(text.str(), why);
+		if (ui == nullptr || lab_ == nullptr) {
+			continue;
+		}
+		ui->set_card_facts(false);
+		ui->whole_view();
+		const lab::LabView lv = lab_->view();
+		for (const lab::ItemView &iv : lv.items) {
+			float vx = 0.0f, vy = 0.0f;
+			if (iv.kind != "vessel" || iv.place != "bench" || !ui->locate("item:" + iv.id, vx, vy)) {
+				continue;
+			}
+			float hx = 5.0f, hy = 5.0f;
+			const auto rest = [&](float x, float y, int n) {
+				const float fx = hx, fy = hy;
+				for (int k = 1; k <= 30; ++k) {
+					hx = fx + (x - fx) * static_cast<float>(k) / 30.0f;
+					hy = fy + (y - fy) * static_cast<float>(k) / 30.0f;
+					ui->pointer(hx, hy, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+				for (int k = 0; k < n; ++k) {
+					ui->pointer(x, y, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+			};
+			rest(vx, vy, 40);
+			float bx = 0.0f, foot = 0.0f, top = 0.0f;
+			if (!ui->locate("card-bar:" + iv.id + "@0", bx, foot) || !ui->locate("card-bar:" + iv.id + "@1", bx, top)) {
+				continue;
+			}
+			rest(bx + HOVER_LAYERS_DX, foot - 0.5f * (foot - top), 60);
+			float cx = 0.0f, cy = 0.0f;
+			if (!ui->locate("slot-card:card", cx, cy)) {
+				continue;
+			}
+			const lab::DrawList &d = ui->draw();
+			int card = -1;
+			for (int c = 0; c < static_cast<int>(d.commands.size()); ++c) {
+				const lab::DrawCommand &k = d.commands[static_cast<size_t>(c)];
+				if (k.type == lab::DrawCommand::Outline && k.w < 600.0f && k.x <= cx && cx <= k.x + k.w && k.y <= cy && cy <= k.y + k.h && (card < 0 || k.w * k.h > d.commands[static_cast<size_t>(card)].w * d.commands[static_cast<size_t>(card)].h)) {
+					card = c;
+				}
+			}
+			if (card < 0) {
+				continue;
+			}
+			++cards;
+			const lab::DrawCommand &box = d.commands[static_cast<size_t>(card)];
+			for (int c = 0; c < card; ++c) { // (what was painted before the card, under it)
+				const lab::DrawCommand &k = d.commands[static_cast<size_t>(c)];
+				if (k.type != lab::DrawCommand::Text || (k.color & 0xffu) < 16u) {
+					continue;
+				}
+				const std::string w(&d.text[static_cast<size_t>(k.first)]);
+				if (w.size() < 2) {
+					continue;
+				}
+				const double tw = lab::typeset::width(w.c_str(), k.h, lab::typeset::Face::Regular);
+				const bool meets = k.x < box.x + box.w && box.x < k.x + tw && k.y - k.h < box.y + box.h && box.y < k.y;
+				++words;
+				CHECK_MESSAGE(!meets, f.path().filename().string() << ": " << iv.id << ": \"" << w << "\" lies under the open second card (" << k.x << "," << k.y << ")");
+			}
+		}
+	}
+	CHECK_MESSAGE(cards > 0, "no second card was reached");
+	CHECK_MESSAGE(words > 0, "no word was measured");
+}
+
 // (Stage 1773, Judge's look 3) the second card's words sit inside it with the same margin at the right as at the left: over every puzzle's
 // opening bench, every vessel hovered and its slots rested on, each line of the card's text, measured by the real font's advances
 // (lab/text_metrics.hpp), lies between the card's left edge + CARD_PAD and its right edge - CARD_PAD
@@ -2515,6 +2595,11 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 					own.push_back((jv.held_ml() - jv.bed_ml()) * ps);
 					if (told.size() >= 2 && jv.bed_ml() > 0.0 && jv.bed_ml() * ps >= 1.5 && jv.held_ml() - jv.bed_ml() >= 1.5) { // (a bed under its liquid: the bed's own extent is told as well)
 						CHECK_MESSAGE(std::any_of(told.begin(), told.end(), [&](double t) { return std::fabs(t - jv.bed_ml() * ps) <= 1.01; }), where << ": the bed (" << jv.bed_ml() * ps << " mL) is told by no layer's tag");
+					}
+				}
+				for (const double t : told) { // (the Judge 01-01, point 1) a layer that is drawn never reads nought
+					if (t < 0.005) {
+						CHECK_MESSAGE(std::any_of(own.begin(), own.end(), [](double o) { return o < 0.005; }), where << ": a layer's tag reads 0 mL where no layer of it holds none");
 					}
 				}
 				if (!told.empty()) {

@@ -76,7 +76,9 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		if (slot_card.open && slot_card.at.w > 0.0f) { // (the second card open: nothing of a tag or a title is painted over it)
 			const Rect here = on_screen(drawn(i));
 			const Rect c = slot_card.at;
-			under_bar = here.x - 120.0f < c.x + c.w && c.x < here.x + here.w + 120.0f && std::max(here.y - 110.0f, 0.0f) < c.y + c.h && c.y < here.y + here.h;
+			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (only where its tags and title stand: about its middle)
+			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
+			under_bar = zone.x < c.x + c.w && c.x < zone.x + zone.w && zone.y < c.y + c.h && c.y < zone.y + zone.h;
 		}
 		if (!under_bar && !hud_bars_last.empty()) {
 			const Rect here = on_screen(drawn(i));
