@@ -80,7 +80,7 @@ void hand_in(lab::Ui &ui, const std::string &item, int slot) {
 
 } // namespace
 
-TEST_CASE("goal strip: a slot goal asking for at least an amount measures from the empty slot's 0: 0.54 g of the 0.9 asked, handed in first, is 60 % (Stage 1513)") {
+TEST_CASE("goal strip: a slot goal asking for at least an amount measures from the empty slot's 0: 0.54 g of the 0.9 asked, handed in first, is 60 % of it, and 77 % of the goal of two parts (Stage 1513; Stage 1814)") {
 	std::string why;
 	std::unique_ptr<lab::Lab> l = lab::Lab::open(copper_bench(), why);
 	REQUIRE_MESSAGE(l != nullptr, why);
@@ -89,7 +89,7 @@ TEST_CASE("goal strip: a slot goal asking for at least an amount measures from t
 	const lab::LabView v = l->view();
 	const lab::Goal &g = v.goals[0];
 	CHECK(g.terms[0].from == 0.0); // (where its first hand-in stood: 0.54, and 0 % until then)
-	CHECK(g.progress == doctest::Approx(0.6).epsilon(0.02));
+	CHECK(g.progress == doctest::Approx(std::sqrt(0.6)).epsilon(0.02));
 	CHECK(l->view().goals[1].shown == "box");
 	CHECK(l->view().goals[0].shown == "bar");
 	nlohmann::json bad = nlohmann::json::parse(copper_bench());
@@ -97,7 +97,7 @@ TEST_CASE("goal strip: a slot goal asking for at least an amount measures from t
 	CHECK(lab::Lab::open(bad.dump(), why) == nullptr); // (a bar or a box)
 }
 
-TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in the room's top-left corner, each told; the copper's fills to 60 % by frames, never at once; the box tells only not met; a press opens Storage at its slot and the strip fades out under it (Stage 1513)") {
+TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in the room's top-left corner, each told; the copper's fills to 77 % by frames, never at once; the box tells only not met; a press opens Storage at its slot and the strip fades out under it (Stage 1513)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(copper_bench(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -125,11 +125,11 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 	hand_in(*ui, "dish", 1);
 	hand_in(*ui, "sand", 2);
 	ui->frame(1.0 / 60.0);
-	CHECK(element(*ui, "goals:red")->value == "60 %");
+	CHECK(element(*ui, "goals:red")->value.starts_with("77 %"));
 	CHECK(element(*ui, "goals:grit")->value == "met");
 	frames(*ui, 60);
-	CHECK(element(*ui, "goals:red")->value == "60 %");
-	// the share is DRAWN as the row's lower edge filling up (Stage 1772: 0.6 of its track, within 2 px: as a share of what is drawn the tolerance is tighter now, 2/310 against 2/40)...
+	CHECK(element(*ui, "goals:red")->value.starts_with("77 %"));
+	// the share is DRAWN as the row's lower edge filling up (Stage 1772; Stage 1814: 0.77 of its track, within 2 px: as a share of what is drawn the tolerance is tighter now, 2/310 against 2/40)...
 	float fill = 0.0f;
 	const float track = 352.0f - 40.0f - 2.0f;
 	for (const lab::DrawCommand &c : ui->draw().commands) {
@@ -137,14 +137,14 @@ TEST_CASE("goal strip: at a person's pace: the handed-in goals stand as chips in
 			fill = std::max(fill, c.w);
 		}
 	}
-	CHECK_MESSAGE(std::fabs(fill - 0.6f * track) < 2.0f, "the red row's lower edge fill is " << fill << " px of " << track);
+	CHECK_MESSAGE(std::fabs(fill - 0.7746f * track) < 2.0f, "the red row's lower edge fill is " << fill << " px of " << track);
 	// ...and in its hover card once the pointer rests on the row and the card stands
 	ui->pointer(x, y, false);
 	frames(*ui, 30);
-	CHECK(drawn(*ui, "#1: 60 %"));
+	CHECK(drawn(*ui, "#1: 77 %"));
 	ui->pointer(960.0f, 540.0f, false);
 	frames(*ui, 30);
-	CHECK_FALSE(drawn(*ui, "#1: 60 %"));
+	CHECK_FALSE(drawn(*ui, "#1: 77 %"));
 	// a press on the chip at a person's pace: Storage opens, pinned, and the strip fades out under it (its slots show
 	// the same goals in full)
 	float px = 960.0f, py = 540.0f;

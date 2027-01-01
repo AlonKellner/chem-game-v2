@@ -97,11 +97,11 @@ struct Lay {
 			y += size + 6.0f;
 		}
 	}
-	// (Stage 1814) what it is in plain words, under its names
-	void plain(const std::string &species, uint32_t color, float size) {
+	// (Stage 1814) what it is in plain words, under its names; a card's its first sentence alone (no card grows: Stage 1699)
+	void plain(const std::string &species, uint32_t color, float size, bool first_only) {
 		if (const SubstanceName *n = name_of(species); n != nullptr && !n->plain.empty()) {
 			y += 2.0f;
-			words(n->plain, color, size, static_cast<size_t>(W / (0.56f * size)));
+			words(first_only ? n->plain.substr(0, n->plain.find(". ") == std::string::npos ? std::string::npos : n->plain.find(". ") + 1) : n->plain, color, size, static_cast<size_t>(W / (0.56f * size)));
 			y += 6.0f;
 		}
 	}
@@ -135,7 +135,9 @@ struct Lay {
 				add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, fit(sub.scientific, 15.0f, typeset::Face::Regular, W));
 				y += 1.5f * 15.0f;
 			}
-			plain(sub.species, ink, 13.0f);
+			if (!unmet) { // (one not met yet: its names and its formula alone)
+				plain(sub.species, ink, 13.0f, true);
+			}
 			add(PagePart::Formula, "", Rect{ x0, y, W, 27.0f }, sub.formula, 0, ink, CARD_FORMULA_PX);
 			y += 1.5f * CARD_FORMULA_PX + 7.0f;
 			return;
@@ -146,7 +148,9 @@ struct Lay {
 			add(PagePart::Words, "", Rect{ x0, y, W, 22.0f }, sub.scientific, 0, ink, fit(sub.scientific, 15.0f, typeset::Face::Regular, W));
 			y += 24.0f;
 		}
-		plain(sub.species, ink, 15.0f);
+		if (!unmet) {
+			plain(sub.species, ink, 15.0f, false);
+		}
 		add(PagePart::Formula, "", Rect{ x0, y, W, 28.0f }, sub.formula, 0, ink, 20.0f);
 		y += 34.0f;
 		if (!chips) { // (Stage 1699: a hover's head is names and diagram; its phase, state and labels are the page's)
