@@ -83,6 +83,9 @@ auto Ui::Impl::follow_signs() -> void {
 		for (const SignMore &m : sign_more) {
 			pointed = pointed || (m.vessel == v.id && m.box.has(screen_px, screen_py));
 		}
+		for (const Tags::Zone &z : tags.zones) { // (its title and its open readings are it too)
+			pointed = pointed || (z.id == v.id && i != drag && screen_px >= z.x && screen_px < z.x + z.w && screen_py >= z.y && screen_py < z.y + z.h);
+		}
 		// its top-right corner on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
 		const Rect r = on_screen(seen_now(i));
 		std::vector<const ReactionSign *> order; // (those running first: a stopped one never takes a running one's badge)

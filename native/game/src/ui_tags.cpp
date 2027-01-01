@@ -61,6 +61,8 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	}
 	const int hovered = hovered_item();
 	title_rects.clear();
+	std::vector<Tags::Zone> before; // (Stage 1838) last frame's title and open-readings places: a pointer on one is on its vessel
+	before.swap(tags.zones);
 	std::vector<std::function<void()>> open_rows; // (Stage 1838) the readings of a vessel pointed at are painted last: over the neighbours' titles
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const int i = static_cast<int>(k);
@@ -100,6 +102,9 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		bool pointed = hovered == i || drag == i || v.pours_into >= 0;
 		for (const ItemView &o : view.items) {
 			pointed = pointed || o.pours_into == i;
+		}
+		for (const Tags::Zone &z : before) {
+			pointed = pointed || (z.id == v.id && drag < 0 && screen_px >= z.x && screen_px < z.x + z.w && screen_py >= z.y && screen_py < z.y + z.h);
 		}
 		t.open += ((pointed ? 1.0f : 0.0f) - t.open) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
 		if (!pointed && t.open < 0.01f) {
@@ -206,6 +211,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		if (tw > 0.0f) {
 			placed.push_back(pill);
+			tags.zones.push_back(Tags::Zone{ v.id, pill.x, pill.y, pill.w, pill.h });
 			if (share > 0.5f) {
 				title_rects.emplace_back(i, pill);
 			}
@@ -214,6 +220,13 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		if (with_tags) {
 			const Rect row = row_rect(pill);
+			if (t.open > 0.3f) {
+				float total = 0.0f;
+				for (const Tag &g : tags_of) {
+					total += tag_w(g) + L::TAG_GAP;
+				}
+				tags.zones.push_back(Tags::Zone{ v.id, row.x, row.y, total, L::TAG_H + L::TAG_GAP });
+			}
 			open_rows.push_back([this, tags_of, row, row_share, tag_w]() {
 			float x = row.x;
 			for (const Tag &g : tags_of) {

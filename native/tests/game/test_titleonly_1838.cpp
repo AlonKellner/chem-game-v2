@@ -20,6 +20,18 @@ bool says(lab::Ui &ui, const std::string &what) {
 	}
 	return false;
 }
+// where a text command says exactly `what`: its x, baseline y (false if none)
+bool where(lab::Ui &ui, const std::string &what, float &x, float &y) {
+	const lab::DrawList &d = ui.draw();
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && what == std::string(d.text.c_str() + c.first)) {
+			x = c.x;
+			y = c.y;
+			return true;
+		}
+	}
+	return false;
+}
 void frames(lab::Ui &ui, int n) {
 	for (int k = 0; k < n; ++k) {
 		ui.frame(1.0 / 60.0);
@@ -63,6 +75,40 @@ TEST_CASE("titleonly: a vessel picked up keeps its readings, wherever the pointe
 	}
 	frames(*ui, 40);
 	CHECK_MESSAGE(says(*ui, "mL"), "in the hand: the readings did not stay");
+}
+
+TEST_CASE("titleonly: a hand that goes from a vessel up over its title to its readings keeps them open, none blinking; away, they close (Stage 1838)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->pointer(5.0f, 5.0f, false);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:jar", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 60);
+	float mx = 0.0f, my = 0.0f;
+	REQUIRE(where(*ui, "mL", mx, my));
+	REQUIRE(my < y);
+	// up at a person's pace (3 px a frame) to the readings' own height; a blink is a frame without them after they stood
+	bool seen = true;
+	int blinks = 0;
+	float py = y;
+	for (int k = 0; k < 400 && py > my - 8.0f; ++k) {
+		py -= 3.0f;
+		ui->pointer(mx + 4.0f, py, false);
+		frames(*ui, 1);
+		const bool now = says(*ui, "mL");
+		blinks += seen && !now ? 1 : 0;
+		seen = now;
+	}
+	CHECK(blinks == 0);
+	ui->pointer(mx + 4.0f, my - 8.0f, false);
+	frames(*ui, 60);
+	CHECK_MESSAGE(says(*ui, "mL"), "on the readings themselves: they closed");
+	ui->pointer(5.0f, 5.0f, false);
+	frames(*ui, 120);
+	CHECK_MESSAGE(!says(*ui, "mL"), "away: the readings stayed");
 }
 
 #include <filesystem>

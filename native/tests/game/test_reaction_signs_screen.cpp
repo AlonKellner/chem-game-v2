@@ -263,9 +263,10 @@ TEST_CASE("reaction signs: a panel says the equation, what it takes and makes as
 TEST_CASE("reaction signs: a sign fades in over 2 s beside its vessel's top-right corner, with no frame's jump, outside its glass (Stage 1367)") {
 	Hand hand;
 	std::vector<float> shares;
-	int frames_fading = 0;
+	int frames_fading = 0, to_full = 0; // (to_full: the frames from the bench's load to the first with the sign wholly shown)
 	for (int k = 0; k < 600; ++k) {
 		hand.frame();
+		to_full = k + 2; // (the hand's constructor ran one frame)
 		const lab::Ui::SignView *s = hand.chalk();
 		shares.push_back(s == nullptr ? 0.0f : s->share);
 		frames_fading += s != nullptr && s->share > 0.0f && s->share < 1.0f ? 1 : 0;
@@ -278,8 +279,9 @@ TEST_CASE("reaction signs: a sign fades in over 2 s beside its vessel's top-righ
 	const std::string rs2 = lab::signs::check_RS2(shares, 1.0 / 60.0);
 	CHECK_MESSAGE(rs2.empty(), rs2);
 	// over its 2 s: some 120 frames between none and all
-	// (Stage 1838: the sign's 2 s lit fade runs from the bench's load, the pointer's arrival opens it; the span seen is a little under 2 s)
-	CHECK(frames_fading >= 85);
+	// (Stage 1838: the sign's 2 s fade runs from the bench's load, but is seen only once the pointer has rested on its vessel: counted from the load)
+	CHECK_MESSAGE(to_full >= 115, "from the bench's load to the sign wholly shown: " << to_full << " frames");
+	CHECK(to_full <= 125);
 	CHECK(frames_fading <= 125);
 	for (size_t k = 1; k < shares.size(); ++k) {
 		CHECK(shares[k] >= shares[k - 1]);
