@@ -1386,6 +1386,7 @@ struct Ui::Impl {
 		std::string name;
 		Rect box;
 		int level = 0;
+		Rect clear{}; // (Stage 1814) what its card leaves readable and opens under, where it has a width: a goal's row and its line
 	};
 	std::vector<NameSpot> name_spots; // painted this frame (level 0; the cards' own are laid from them)
 	struct NameCard {

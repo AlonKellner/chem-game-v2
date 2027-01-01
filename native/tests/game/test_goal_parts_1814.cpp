@@ -166,6 +166,12 @@ TEST_CASE("goal parts: at a person's pace: the part furthest from met comes in u
 	};
 	CHECK(says());
 	CHECK(ui->compendium_page().empty());
+	{ // the card stands under the line: the row, the name and its figures stay readable
+		const auto cards = ui->name_cards();
+		REQUIRE(cards.size() == 1);
+		CHECK(cards.front().y > name->y);
+		CHECK(cards.front().y < name->y + 40.0f);
+	}
 	ui->pointer(name->x + 20.0f, name->y - 4.0f, true);
 	ui->frame(1.0 / 60.0);
 	ui->pointer(name->x + 20.0f, name->y - 4.0f, false);

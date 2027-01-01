@@ -334,8 +334,10 @@ TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read 
 		read(last, falls, "first portion");
 	}
 	const int after_first = last, falls_first = falls;
+	int at_tip = -1, falls_tip = 0; // (the first reading after the second tip)
 	must(*ui, R"({"do": "tip", "from": "salt", "to": "cup", "species": "sodium_chloride", "g": 5})");
 	bool met = false;
+	int before_met = 0;
 	for (int k = 0; k < 4000 && !met; ++k) {
 		if (k == 100) { // 20 g of water holds about 7 g of the salt: the player pours the second cup in
 			must(*ui, R"({"do": "pour", "from": "more", "to": "cup", "ml": 20})");
@@ -343,12 +345,21 @@ TEST_CASE("goal share: salt in two portions: 5 g dissolved, then 5 g more, read 
 		must(*ui, k < 400 ? R"({"do": "wait", "seconds": 0.05})" : R"({"do": "wait", "seconds": 0.5})");
 		frames(*ui, 1);
 		met = read(last, falls, "second portion");
+		if (k == 0) {
+			at_tip = last;
+			falls_tip = falls - falls_first;
+		}
+		before_met = met ? before_met : last;
 	}
 	MESSAGE("after the first portion " << after_first << " %");
 	CHECK(after_first > 0);
 	CHECK(met);
 	CHECK(falls_first == 0);
-	CHECK_MESSAGE(falls <= 1, "the percent fell " << falls << " times"); // (Stage 1814: at the tip alone)
+	// (Stage 1814, the Judge) it falls at the tip alone, once; from the next frame on never while the portion dissolves; and ends above where it stood
+	CHECK(falls_tip == 1);
+	CHECK(at_tip < after_first);
+	CHECK_MESSAGE(falls - falls_first - falls_tip == 0, "the percent fell " << falls << " times");
+	CHECK_MESSAGE(before_met > after_first, before_met << " % just before it was met");
 }
 
 TEST_CASE("goal share: a saved lab with a salt dissolving saves again as the same text once loaded (Stage 1758, review)") {
@@ -379,8 +390,16 @@ TEST_CASE("goal share: a solid alone unmet is not nearly there, and a broken lim
 	REQUIRE_MESSAGE(chalk > 0.025, "the chalk lying in the salt cup: " << chalk << " g (the limit 0.025)");
 	const std::string row = element(*ui, "goals:salt_in")->value;
 	CHECK_MESSAGE(std::atoi(row.c_str()) < 50, row);
+	CHECK(row != "met");
 	CHECK_MESSAGE(row.find("furthest from met: chalk") != std::string::npos, row); // the ions are enough, the chalk lies there: not nearly there
 	CHECK_FALSE(any_text(*ui, "too much"));
+	// (Stage 1814) half of the chalk taken out again: nearer, not met yet
+	must(*ui, R"({"do": "tip", "from": "water", "to": "sand", "species": "calcium_carbonate", "g": 0.5})");
+	must(*ui, R"({"do": "wait", "seconds": 1})");
+	frames(*ui, 60);
+	const std::string after = element(*ui, "goals:salt_in")->value;
+	CHECK_MESSAGE(after != "met", after);
+	CHECK_MESSAGE(std::atoi(after.c_str()) > std::atoi(row.c_str()), row << ", then " << after);
 }
 
 TEST_CASE("goal share: every other broken limit holds the percent down: oil poured in the acid cup of pour_apart, under half, and the oil is named (Stage 1758, the Judge's rule; Stage 1814)") {
@@ -397,9 +416,17 @@ TEST_CASE("goal share: every other broken limit holds the percent down: oil pour
 	const std::string row = element(*ui, "goals:acid_in_a")->value;
 	CHECK_MESSAGE(std::atoi(row.c_str()) < 50, row);
 	CHECK_MESSAGE(row.find("furthest from met: oil") != std::string::npos, row);
+	CHECK(row != "met");
 	hover(*ui, "acid_in_a");
 	CHECK(any_text(*ui, ("#1: " + row.substr(0, row.find(';'))).c_str())); // the card tells it too
 	CHECK_FALSE(any_text(*ui, "too much"));
+	// (Stage 1814) some of the oil taken out again, it pours first: nearer, not met yet
+	must(*ui, R"({"do": "pour", "from": "cup_a", "to": "cup_c", "ml": 4})");
+	must(*ui, R"({"do": "wait", "seconds": 3})");
+	frames(*ui, 60);
+	const std::string after = element(*ui, "goals:acid_in_a")->value;
+	CHECK_MESSAGE(after != "met", after);
+	CHECK_MESSAGE(std::atoi(after.c_str()) > std::atoi(row.c_str()), row << ", then " << after);
 }
 
 TEST_CASE("goal share: the card's whole line: the term, its limit, its figure now, the unit once (Stage 1758, review)") {

@@ -235,6 +235,13 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 		name_cards.push_back(std::move(card));
 		return;
 	}
+	if (word.clear.w > 0.0f) { // (Stage 1814) the goal's row and its line stay readable: under them, or past their end where the screen has no room there
+		const float under = word.clear.y + word.clear.h + CARD_GAP;
+		const bool room = under + h <= 1076.0f;
+		card.at = Rect{ std::clamp(room ? word.box.x : word.clear.x + word.clear.w + CARD_GAP, 4.0f, 1916.0f - w), room ? under : 1076.0f - h, w, h };
+		name_cards.push_back(std::move(card));
+		return;
+	}
 	const bool to_left = away.cx() >= 960.0f;
 	float x = to_left ? away.x - CARD_GAP - w : away.x + away.w + CARD_GAP;
 	if (x < 4.0f || x + w > 1916.0f) {

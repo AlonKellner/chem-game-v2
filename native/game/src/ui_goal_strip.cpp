@@ -744,7 +744,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 			text(under.x + 8.0f, base, name, faded(page ? LOOK_BLUE : LOOK_INK, pa), PART_TEXT_SIZE);
 			text(under.x + 8.0f + name_w, base, rest, faded(LOOK_INK, pa), PART_TEXT_SIZE);
 			if (page && c.part_a > 0.5f && goal_strip_on()) { // a name as any other: its card on a rest, its page on a press
-				name_spots.push_back(NameSpot{ "name:" + t.quantity.what, Rect{ under.x + 8.0f, under.y, name_w, under.h }, 0 });
+				name_spots.push_back(NameSpot{ "name:" + t.quantity.what, Rect{ under.x + 8.0f, under.y, name_w, under.h }, 0, Rect{ r.x, r.y, r.w, r.h + under.h } });
 			}
 		}
 		// (Stage 1799) a goal of the person points at what it is about: the gear's icons it asks worn, or the four bars; a thin line in its colour

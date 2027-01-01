@@ -29,6 +29,7 @@ Main's lines that change, all of a goal of several parts, none of when a goal is
 | `test_goal_share.cpp`, salt in two portions | never falls | falls once, 59 to 42 %, as the second portion is tipped in |
 | `test_goal_share.cpp`, the warmth at nothing | "0 %" | "0 %" and the part named |
 
-## Known and left
+The Judge took all five on 2027-01-01 (the 1758 rules they replace were the Judge's own): held as never met, the wrong thing taken out
+raising the figure, the fall at the tip alone and the end above it; one portion of 10 g or 12 g still never falls.
 
-- A card opened from the line covers the rest of the line, as every name's card covers what is round it.
+The card opened from the line stands under it (`NameSpot::clear`), so the row and its figures stay readable.

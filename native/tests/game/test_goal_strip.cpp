@@ -89,7 +89,19 @@ TEST_CASE("goal strip: a slot goal asking for at least an amount measures from t
 	const lab::LabView v = l->view();
 	const lab::Goal &g = v.goals[0];
 	CHECK(g.terms[0].from == 0.0); // (where its first hand-in stood: 0.54, and 0 % until then)
-	CHECK(g.progress == doctest::Approx(std::sqrt(0.6)).epsilon(0.02));
+	// (Stage 1814) both parts worked out from what is asked and what is there, and the goal's their geometric mean
+	REQUIRE(g.terms.size() == 2);
+	std::vector<double> parts;
+	for (const lab::GoalTerm &t : g.terms) {
+		double now = 0.0;
+		for (const lab::ItemView &i : v.items) {
+			now += i.id == "dish" ? lab::grams(i, t.quantity.what) : 0.0;
+		}
+		const double least = std::min(now, t.comparison.a), most = std::max(now, t.comparison.a); // (at least an amount: there over asked; at most: asked over there; 1 once within)
+		parts.push_back(t.comparison.op == lab::Comparison::AtLeast ? least / t.comparison.a : t.comparison.a / most);
+	}
+	CHECK(parts[0] == doctest::Approx(0.54 / 0.9).epsilon(0.02));
+	CHECK(g.progress == doctest::Approx(std::sqrt(parts[0] * parts[1])).epsilon(1e-6));
 	CHECK(l->view().goals[1].shown == "box");
 	CHECK(l->view().goals[0].shown == "bar");
 	nlohmann::json bad = nlohmann::json::parse(copper_bench());
