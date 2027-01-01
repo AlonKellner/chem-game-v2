@@ -1353,6 +1353,61 @@
 			}
 		},
 		{
+			"id": "momentive2027quartz",
+			"type": "webpage",
+			"title": "Mechanical properties of fused quartz",
+			"publisher": "Momentive Technologies",
+			"issued": {
+				"date-parts": [
+					[
+						2027
+					]
+				]
+			},
+			"URL": "https://www.momentivetech.com/materials/fused-quartz-materials/quartz-properties/mechanical-properties",
+			"accessed": {
+				"date-parts": [
+					[
+						2027,
+						1,
+						1
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "tosoh2011silica",
+			"type": "webpage",
+			"title": "Optical silica glass, ES and ED-H series",
+			"publisher": "Tosoh",
+			"issued": {
+				"date-parts": [
+					[
+						2011,
+						11
+					]
+				]
+			},
+			"URL": "https://cdn.shopify.com/s/files/1/1090/0622/files/Tosoh-ES-ED-H-Series-Fused-Silica.pdf",
+			"accessed": {
+				"date-parts": [
+					[
+						2027,
+						1,
+						1
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "un2023ghs10",
 			"type": "report",
 			"title": "Globally Harmonized System of Classification and Labelling of Chemicals (GHS), Tenth revised edition (ST/SG/AC.10/30/Rev.10)",
@@ -3376,6 +3431,39 @@
 			"volume": "60",
 			"page": "295-299",
 			"issue": "2"
+		},
+		{
+			"id": "he2014hertz",
+			"type": "article-journal",
+			"title": "Hertz beyond belief",
+			"author": [
+				{
+					"family": "He",
+					"given": "Andong"
+				},
+				{
+					"family": "Wettlaufer",
+					"given": "John S."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2014
+					]
+				]
+			},
+			"container-title": "Soft Matter",
+			"volume": "10",
+			"issue": "13",
+			"page": "2264-2269",
+			"DOI": "10.1039/C3SM53063A",
+			"URL": "https://arxiv.org/abs/1306.4952",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts",
+				"checked": "Crossref"
+			}
 		},
 		{
 			"id": "hefter1989water",

@@ -264,6 +264,8 @@ struct Air {
 	// `streams_m3_s` while it streams; with what a drop of it is, and at what rate it becomes a stream, kept for the
 	// liquid they were worked out for (`drop_for`).
 	double owed_m3 = 0.0;
+	double plan_room_m3 = 0.0; // (Stage 1754) with plan_over: what stands over the plan's line, m^3
+	bool plan_over = false; // (Stage 1754) a hand's plan has ended (its command: flow 0 with a line): what is owed to a drop leaves now, not drawn back (not saved)
 	// (Stage 264, the user 2026-12-08) at a lip, the clock as the drop gathering there began (-1: none, or a tip's): a
 	// lip's drop leaves once whole or RIM_DROP_S after it began, whatever it is then
 	int64_t owed_began = -1;
@@ -558,7 +560,10 @@ struct Item : Air {
 	EdgeId coat_lands{};
 	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
-	bool stirred = false;
+	// (Stage 1754, GAME_SPEC §13 A pour's plan) a hand's pour whose flow is the plan's: the mL a second the frame's command gave (below 0:
+	// the lip's own law); what ran over what the law gave at the tilt it was at, and what ran in all, while it was (m^3; not saved)
+	bool plan_ended = false; // (a command told the plan's end, flow 0, or a flowless one after a planned: what is owed to a drop leaves at once)
+	double plan_ml_s = -1.0, plan_keep_m3 = -1.0, forced_m3 = 0.0, planned_m3 = 0.0, law_last_ml_s = 0.0;	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
 	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
 	// for (worked out again when the vessel holds something else; saved with the rest, so a lab loaded goes on
@@ -1641,7 +1646,7 @@ struct Lab::Impl {
 	// first, then the bed. m^3/s: of the liquid's own volume, and of the solids' own. `solid_head_cm`: how far the
 	// sediment's flat section stands over the lip while it runs (`runs`: the head of what runs, either's).
 	struct ByHand {
-		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0, law_ml_s = 0.0, over_ml_s = 0.0; // (Stage 1754: `over_ml_s` what stands over the lip, per second; `law_ml_s` what the lip's law gave, `runs_ml_s` what the plan made of it)
 		std::vector<double> carried_of = {}; // (Stage 485: each solid's own, where some rest off its floor)
 		std::vector<chem::SizeShare> carried_sizes = {}; // (Stage 513: and of which of its sizes)
 		double solid_head_cm = 0.0;

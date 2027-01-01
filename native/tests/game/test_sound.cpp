@@ -7,12 +7,17 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 
+#include "loudness_iso532.hpp"
+#include "part.hpp"
+
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <array>
 #include <functional>
 #include <cmath>
 #include <fstream>
+#include <map>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -819,6 +824,199 @@ TEST_CASE("sound: a beaker set down is heard on the physical scale: its own stop
 	// swing is the knock's)
 	CHECK(ring_db > -23.0);
 	CHECK(ring_db < -7.0);
+}
+
+// (Stage 1810) what the louder ear hears (Pa: at so low a volume no limiter works) from a vessel `v` carried at a person's pace and
+// set down by hand: on the bench, in the beaker `big` (by the menu's "stand it in"), or on the burner `burner`'s stand, where it stood
+// before. Nothing where it will not go there
+enum class On { bench, glass, stand };
+static std::vector<double> placed_heard(const std::string &items, On on) {
+	constexpr double VOLUME = 0.05;
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + items + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->set_settings(R"({"format": "chem-settings/1", "volume": )" + std::to_string(VOLUME) + "}", why), why);
+	ui->whole_view();
+	std::vector<float> out(2 * 800);
+	std::array<std::vector<double>, 2> ears;
+	const auto frames = [&](int count, bool keep) {
+		for (int k = 0; k < count; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->sound(out.data(), 800, RATE);
+			for (size_t n = 0; keep && n < out.size(); ++n) {
+				ears[n % 2].push_back(std::atanh(static_cast<double>(out[n])) * data().full_scale_pa / (VOLUME * VOLUME));
+			}
+		}
+	};
+	const auto click = [&](float x, float y, int mods) {
+		ui->pointer(x, y, true, mods);
+		ui->pointer(x, y, false, mods);
+	};
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	const auto carry = [&]() {
+		for (int k = 1; k <= 20; ++k) {
+			ui->pointer(x0 + (x1 - x0) * static_cast<float>(k) / 20.0f, y0 + (y1 - y0) * static_cast<float>(k) / 20.0f, false);
+			frames(1, false);
+		}
+	};
+	frames(5, false);
+	if (on == On::stand) {
+		REQUIRE(ui->locate("item:burner", x0, y0));
+		REQUIRE(ui->locate("item:v", x1, y1));
+		click(x0, y0, 0);
+		carry();
+		click(x1, y1, 0);
+		frames(40, false);
+	}
+	REQUIRE(ui->locate("item:v", x0, y0));
+	REQUIRE(ui->locate(on == On::bench ? "square:34,15" : on == On::glass ? "item:big" : "item:burner", x1, y1));
+	click(x0, y0, 0);
+	carry();
+	click(x1, y1, on == On::glass ? lab::Ui::ModRight : 0);
+	if (on == On::glass) {
+		frames(5, false);
+		if (!ui->locate("panel:stand", x1, y1)) {
+			return {};
+		}
+		click(x1, y1, 0);
+	}
+	frames(60, true);
+	int under = -1;
+	std::string in;
+	const lab::LabView seen = ui->lab().view();
+	for (const lab::ItemView &v : seen.items) {
+		in = v.id == "v" ? v.stands_in : in;
+		under = v.id == "burner" ? v.under : under;
+	}
+	if ((in == "big") != (on == On::glass) || (under >= 0) != (on == On::stand)) {
+		return {};
+	}
+	const auto most = [](const std::vector<double> &x) { return std::abs(*std::max_element(x.begin(), x.end(), [](double l, double r) { return std::abs(l) < std::abs(r); })); };
+	return most(ears[0]) >= most(ears[1]) ? ears[0] : ears[1];
+}
+
+static size_t loudest(const std::vector<double> &x) {
+	size_t at = 0;
+	for (size_t n = 0; n < x.size(); ++n) {
+		at = std::abs(x[n]) > std::abs(x[at]) ? n : at;
+	}
+	return at;
+}
+
+TEST_CASE("sound: what is set down weighs its glass once: a 100 g beaker 100 g and its air, with 50 g of sand and 60 g of water 210 g (Stage 1810)") {
+	const auto weighs = [](const char *contents) {
+		std::string why;
+		auto l = lab::Lab::open(std::string(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7], "contents": )") + contents + "}]}", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		const lab::LabView seen = l->view();
+		for (const lab::ItemView &v : seen.items) {
+			if (v.id == "v") {
+				// (the trap: its glass stands among its contents' rows too)
+				CHECK(std::any_of(v.contents.begin(), v.contents.end(), [](const lab::SubstanceView &s) { return s.wall && s.g > 99.0; }));
+				return lab::set_down_g(v);
+			}
+		}
+		return 0.0;
+	};
+	CHECK(weighs("{}") == doctest::Approx(100.3).epsilon(0.002)); // (250 mL of air: 0.3 g)
+	CHECK(weighs(R"({"quartz": {"g": 50, "particles": 50000}, "water": {"g": 60}})") == doctest::Approx(210.2).epsilon(0.002));
+}
+
+TEST_CASE("sound: a beaker standing still is not knocked as if set down: what is set into it alone stops (Stage 1810)") {
+	// (a beaker of 1 g of glass: its blow, and both rings with it, next to nothing; what is heard is the knocks, which go by size)
+	const char *light = R"({"id": "v", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 1, "at": [8, 7], "contents": {}})";
+	const auto peak = [](const std::vector<double> &x) { return x.empty() ? 0.0 : std::abs(x[loudest(x)]); };
+	const double alone = peak(placed_heard(light, On::bench));
+	const double into = peak(placed_heard(std::string(light) + R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [34, 15], "contents": {}})", On::glass));
+	REQUIRE(alone > 0.0);
+	double s = 0.0;
+	const double wood = knock_pa(50e-6, data().hand_m_s, touch_s(1e-3, data().hand_m_s, Ground::wood), &s), touch = touch_s(1e-3, data().hand_m_s, Ground::glass);
+	const double own = knock_pa(50e-6, data().hand_m_s, touch, &s) / wood, still = knock_pa(1000e-6, data().hand_m_s, touch, &s) / wood;
+	MESSAGE("a light 50 mL beaker set into a 1000 mL one, its peak over its peak on the bench: " << into / alone << " (its own knock on glass over on wood: " << own << "; the still one's, were it set down: " << still << ")");
+	CHECK(into / alone > 0.6 * own);
+	CHECK(into / alone < 1.7 * own);
+}
+
+TEST_CASE("sound: glass touches glass as long as Hertz's law has it: longer the heavier, shorter the faster and on steel; a hand's set-down is slower than the fall a grain is measured by (Stage 1810)") {
+	// (He and Wettlaufer, Soft Matter 10, 2264, 2014, eq. 1a: 100 g on a 2 mm foot, E* of borosilicate on itself 32.8 GPa, at 0.1 m/s)
+	const double e = 63e9 / (2.0 * (1.0 - 0.04));
+	CHECK(touch_s(0.1, 0.1, Ground::glass) == doctest::Approx(2.8683 * std::pow(0.01 / (2e-3 * e * e * 0.1), 0.2)).epsilon(1e-3));
+	CHECK(touch_s(0.2, 0.1, Ground::glass) / touch_s(0.1, 0.1, Ground::glass) == doctest::Approx(std::pow(2.0, 0.4)));
+	CHECK(touch_s(0.1, 0.2, Ground::glass) / touch_s(0.1, 0.1, Ground::glass) == doctest::Approx(std::pow(2.0, -0.2)));
+	CHECK(touch_s(0.1, 0.1, Ground::steel) < touch_s(0.1, 0.1, Ground::glass));
+	CHECK(touch_s(data().set_down_g * 1e-3, data().hand_m_s, Ground::wood) == doctest::Approx(data().contact_wood_s)); // (as the user heard it)
+	CHECK(touch_s(0.2, 0.1, Ground::wood) / touch_s(0.1, 0.1, Ground::wood) == doctest::Approx(std::pow(2.0, 0.4)));
+	CHECK(data().hand_m_s < std::sqrt(2.0 * 9.80665 * data().set_down_cm * 1e-2));
+}
+
+// ctest: parts 6
+TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), nor reaches the limiter at the volume the game starts with: every vessel of the palette, empty and full of water, on the bench, in a beaker, on a burner's stand (Stage 1810)") {
+	constexpr double MOST_SONE = 16.0; // (set 2027-01-01 before any figure was seen)
+	std::ifstream file(std::string(CHEM_REPO_ROOT) + "/data/palette.json");
+	std::vector<std::string> vessels;
+	const std::function<void(const nlohmann::json &)> walk = [&](const nlohmann::json &j) {
+		if (j.is_object() && j.value("kind", nlohmann::json()) == "vessel" && j.contains("glassware") && j.contains("wall_g")) {
+			nlohmann::json v = { { "id", "v" }, { "kind", "vessel" }, { "at", { 10, 7 } } };
+			for (const char *k : { "glassware", "volume_ml", "wall", "wall_g" }) {
+				v[k] = j.at(k);
+			}
+			for (const double share : { 0.0, 0.8 }) {
+				v.erase("contents"); // (empty: none told, as the palette's)
+				if (share > 0.0) {
+					if (v.at("glassware") == "gas_syringe" || v.at("glassware") == "thermometer") {
+						continue; // (its plunger pushed in: it holds no water; a thermometer comes filled)
+					}
+					v["contents"]["water"] = { { "g", share * v.at("volume_ml").get<double>() } };
+				}
+				if (std::find(vessels.begin(), vessels.end(), v.dump()) == vessels.end()) {
+					vessels.push_back(v.dump());
+				}
+			}
+		} else if (j.is_structured()) {
+			for (const nlohmann::json &k : j) {
+				walk(k);
+			}
+		}
+	};
+	walk(nlohmann::json::parse(file));
+	CHECK(vessels.size() >= 60);
+	const double gain = std::pow(0.5, 2), limit = std::pow(10.0, data().limit_dbfs / 20.0) * data().full_scale_pa / gain; // (volume 0.5: a new player's)
+	struct Place {
+		On on;
+		std::string name, with;
+	};
+	const Place places[] = { { On::bench, "bench", "" },
+		{ On::glass, "glass", R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 580, "at": [34, 15], "contents": {}})" },
+		{ On::stand, "stand", R"(, {"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [34, 15]})" } };
+	std::map<std::string, std::vector<std::pair<double, std::string>>> heard; // (each place's, its loudness and its peak)
+	int mine = 0;
+	for (size_t n = 0; n < vessels.size(); ++n) {
+		if (!part().mine(n)) {
+			continue;
+		}
+		++mine;
+		for (const Place &p : places) {
+			std::vector<double> x = placed_heard(vessels[n] + p.with, p.on);
+			if (x.empty()) {
+				continue; // (it does not go there: counted below)
+			}
+			x.insert(x.begin(), static_cast<size_t>(RATE) / 10, 0.0);
+			const std::vector<double> loud = iso532::loudness(x);
+			const double sone = *std::max_element(loud.begin(), loud.end()), peak = std::abs(x[loudest(x)]);
+			heard[p.name].push_back({ sone, std::to_string(peak) + " Pa, " + vessels[n] });
+			CHECK_MESSAGE(peak > 0.0, vessels[n]);
+			CHECK_MESSAGE(sone <= MOST_SONE, p.name << ": " << vessels[n]);
+			CHECK_MESSAGE(peak < limit, p.name << ": " << vessels[n]);
+		}
+	}
+	for (auto &[place, all] : heard) {
+		std::sort(all.rbegin(), all.rend());
+		MESSAGE("PLACED on the " << place << ": " << all.size() << " of " << mine << ", the loudest " << all.front().first << " sone, " << all.front().second);
+	}
+	CHECK(static_cast<int>(heard["bench"].size()) == mine);
+	CHECK(heard["glass"].size() > 0);
+	CHECK(heard["stand"].size() > 0);
 }
 
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
