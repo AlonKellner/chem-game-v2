@@ -2910,6 +2910,7 @@ bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 		if (by_view && !Impl::in_view(x, y)) {
 			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
 		}
+		if (what.rfind("panel:tip", 0) == 0) { std::fprintf(stderr, "DBG tip at %.0f,%.0f under_panel=%d right=%d card=%d badge=%d nameat=%s\n", x, y, impl_->under_panel(x, y, false) ? 1 : 0, impl_->right_holds(x, y) ? 1 : 0, impl_->card_covers(x, y) ? 1 : 0, impl_->badge_covers(x, y) ? 1 : 0, impl_->name_at(x, y, {}).c_str()); }
 		if (impl_->under_panel(x, y, false)) {
 			return false; // (Stage 679) under an open panel, or a booknote: not on the screen (Stage 1028: not the right button's details)
 		}
