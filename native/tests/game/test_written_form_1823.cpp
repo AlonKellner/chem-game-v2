@@ -92,7 +92,9 @@ TEST_CASE("puzzles: the written benches: 74 has one acid, of 1 M; 76 no burner; 
 		CHECK(c.at("hydrochloric_acid_aq").at("mol").get<double>() / (c.at("water").at("g").get<double>() / 1000.0) == doctest::Approx(1.0));
 	}
 	CHECK(acids == 1);
-	for (const auto &i : file_of("three_metals").at("items")) {
+	const nlohmann::json metals = file_of("three_metals"), not_that = file_of("not_that_one"); // (named: a loop over a temporary's part reads what is gone)
+	REQUIRE(metals.at("items").size() > 3);
+	for (const auto &i : metals.at("items")) {
 		CHECK(i.at("kind") != "burner");
 	}
 	for (const char *id : { "base_leaves", "ammonia_keeps_copper" }) {
@@ -108,7 +110,7 @@ TEST_CASE("puzzles: the written benches: 74 has one acid, of 1 M; 76 no burner; 
 		CHECK(std::count_if(items.begin(), items.end(), [](const lab::ItemView &i) { return i.glassware == "pipette"; }) == 1);
 	}
 	int told = 0;
-	for (const auto &i : file_of("not_that_one").at("items")) {
+	for (const auto &i : not_that.at("items")) {
 		told += i.dump().find("magnesium: like iron in acid") != std::string::npos ? 1 : 0;
 	}
 	CHECK(told == 2);
