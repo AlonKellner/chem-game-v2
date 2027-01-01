@@ -1353,8 +1353,10 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	// (Stage 1803) what is raised over its squares, on a tripod or a pan, is on its own place where it is seen there again:
 	// by the square under the pointer a beaker clicked up and down went two squares up, and off its burner
 	if (lift_of(index) > STAND) {
-		for (const ItemView &stand : view.items) { // (and let go over what it still stands on, a balance's body, it is back on it)
-			if (stand.under == index && rect(static_cast<int>(&stand - view.items.data())).has(x, y)) {
+		// (and let go over what bears it, a balance's body, it is back on it; not over its burner: a cup held to a flame is a gesture
+		// of its own, a flame test or "it is not lit", Stage 1374)
+		for (const ItemView &stand : view.items) {
+			if (stand.under == index && stand.kind != "burner" && rect(static_cast<int>(&stand - view.items.data())).has(x, y)) {
 				return true;
 			}
 		}

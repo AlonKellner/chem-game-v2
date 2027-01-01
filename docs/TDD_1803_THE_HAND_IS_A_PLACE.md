@@ -144,6 +144,15 @@ air holds down, and the case holds that `place` refuses them in the same words.
 - **The burner's place, taken.** Another vessel goes over the lamp while this one is held. Letting go puts it down and
   says the same sentence it says of a bath, so the stage adds one new text and not two.
 
+## Three the lessons found (the runners, 2027-01-01)
+- A dish dragged up and let go over the balance it still stands on was refused ("take it off first"): over the body of what
+  bears it, it is back on it (`own_place`).
+- Not so over its burner: a cup held to a flame is a gesture of its own (a flame test, or "it is not lit", Stage 1374), and the
+  first form of the rule above swallowed it (`puzzle_help`).
+- A step that waits for a vessel out of its bath (the demo's "The wash water out of its ice", alum's, ammine's) was met at the
+  lift, the tutorial went on with the vessel still in the hand, and putting it down was "Not now". A step's `place` and
+  `stands_in` read the place a held vessel was lifted out of (`ItemView::lifted_from`) until it is put down, as before this stage.
+
 ## What the Judge sent back (2179), and what each answer cost
 
 1. **The screen never asked.** Still 5 showed no pour, and the reason was the stage's own hole: `ui_controls.cpp` asked

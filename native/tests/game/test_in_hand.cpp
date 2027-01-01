@@ -5,6 +5,7 @@
 // And 2026-12-29T18:42:50Z: a vessel in the hand is cut off from the burner and from all it was rigged to.
 //
 // These cases are written BEFORE the mend, and each says what the lab does today, so a reader can see what changed.
+#include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -1133,4 +1134,32 @@ TEST_CASE("in hand: a dish taken off a balance and let go over its body, or wher
 		CHECK(weighed() == "dish_a");
 		CHECK_FALSE(h.item("dish_a").in_hand);
 	}
+}
+
+// (the demo's step "The wash water out of its ice": met at the lift, the tutorial went on with the cup still in the hand and
+// refused to have it put down: "Not now"; verify_golden.demo.person)
+TEST_CASE("in hand: a step that waits for a vessel out of its bath is met as it is put down, not as it is lifted (Stage 1803)") {
+	std::unique_ptr<lab::Lab> lab = bench(cold_back());
+	command(*lab, R"({"do": "stand", "item": "cup", "in": "bath"})");
+	lab::Cond in, in_it, on_bench;
+	in.item = in_it.item = on_bench.item = "cup";
+	in.place = "in";
+	in_it.stands_in = "bath";
+	on_bench.place = "bench";
+	const auto met = [&](const lab::Cond &c) { return lab::holds(c, lab::CondContext{ lab->view(), 1.0, false, "", nullptr }); };
+	CHECK((met(in) && met(in_it) && !met(on_bench)));
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	REQUIRE(thing(lab->view(), "cup")->in_hand);
+	CHECK((met(in) && met(in_it) && !met(on_bench)));
+	command(*lab, R"({"do": "set_down", "item": "cup"})"); // (let go where it was lifted: back in its bath)
+	CHECK((met(in) && met(in_it) && !met(on_bench)));
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	command(*lab, R"({"do": "stand", "item": "cup", "in": "flask"})");
+	CHECK((met(in) && !met(in_it)));
+	command(*lab, R"({"do": "set_down", "item": "cup"})");
+	command(*lab, R"({"do": "lift", "item": "cup"})");
+	const lab::ItemView held = *thing(lab->view(), "cup");
+	command(*lab, "{\"do\": \"place\", \"item\": \"cup\", \"at\": [" + std::to_string(held.col + 12) + ", " + std::to_string(held.row) + "]}");
+	command(*lab, R"({"do": "set_down", "item": "cup"})");
+	CHECK((!met(in) && !met(in_it) && met(on_bench)));
 }
