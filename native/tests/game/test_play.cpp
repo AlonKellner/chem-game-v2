@@ -88,7 +88,7 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 	// three and a half seconds these frames hold it); what ran is in the flask, with the powder tipped in before
 	CHECK(most_turn > 1.5);
 	CHECK(most_pour > 20.0);
-	CHECK(most_pour < 105.0); // (Stage 174: toward what empties it in five seconds)
+	CHECK_MESSAGE(most_pour < 330.0, "most_pour " << most_pour); // (Stage 1754: the user's 1.5 s pour: the bell's peak, about twice the mean of what the bottle holds over 1.5 s, 296 mL/s here; Stage 174's five seconds (105) is superseded)
 	CHECK(flask.liquid_ml > 30.0);
 	CHECK(acid.liquid_ml < 215.0);
 	CHECK(flask.place == "bench");
