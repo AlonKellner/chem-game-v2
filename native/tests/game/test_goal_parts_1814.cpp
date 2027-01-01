@@ -146,7 +146,7 @@ TEST_CASE("goal parts: at a person's pace: the part furthest from met comes in u
 	CHECK_MESSAGE(most_step < 3.0f, "the row under it moved " << most_step << " px in a frame");
 	CHECK_MESSAGE(most_a < 90, "its words' strength jumped " << most_a << " of 255 in a frame");
 	CHECK(told(*ui, "clean").find("furthest from met: chloride ion: ") != std::string::npos);
-	CHECK(told(*ui, "clean").find("at most 0.100 g") != std::string::npos);
+	CHECK(told(*ui, "clean").find("at most 0.1 g") != std::string::npos);
 	const auto name = drawn(*ui, "chloride ion");
 	REQUIRE(name);
 	// the pointer rests on the name: its card, with the plain words; a press: its page, with them too

@@ -97,7 +97,7 @@ TEST_CASE("puzzle Where a crystal starts: seeded after 5, 10 or 20 minutes of co
 			run(*l, wait_s(stirred));
 			run(*l, { { "do", "stir" }, { "vessel", "cup" }, { "on", false } });
 			const double came = solid(*l, "cup");
-			CHECK(came > 1.2 * 2.0);
+			CHECK(came > 1.2 * 2.0); // (2.0 and 1.4 g were the goals; 1.4 and 1.2 since Stage 1816)
 			CHECK(met(*l, "grown"));
 			run(*l, { { "do", "place" }, { "item", "cup" }, { "at", { 5, 22 } } });
 			run(*l, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
