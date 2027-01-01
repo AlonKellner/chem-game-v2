@@ -2,6 +2,8 @@
 
 ## Unreleased (2027-01-01, Stage 1815; vessel labels name what matters in everyday words, no figures the tags show)
 
+- `docs/TDD_1815_LABELWORDS.md`. Look stage (`SHOW_FIRST.md`), rough. Vessel labels say what the player must see in everyday words, with no figure the tags show and no formula; the dyes keep both colours. NOT mended: plates are still cut by ui_labels' crowding (at the opening view ten, among them the dyes of "Two questions, one answer", whose plates still read "dye" and "second..."; at the room's whole view 59 puzzles); both sets are ceilings in a test, and the layout is a stage of Screen's (row labellayout).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

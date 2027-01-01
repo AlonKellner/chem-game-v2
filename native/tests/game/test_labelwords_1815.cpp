@@ -85,8 +85,9 @@ TEST_CASE("puzzle hints call a vessel by the label's words, not the ones taken o
 // (the Judge, request 2202: "forty characters is not fits uncut") the drawn text of every puzzle at its opening view and at the whole view:
 // no plate of a vessel's label is cut to "..." by the crowding rule
 TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the whole view (Stage 1815)") {
-	// the room's whole view draws every vessel small and near, and the plates keep their size: these puzzles' plates are cut there (the
-	// opening view, the one a player starts from, has none cut); a puzzle that no longer needs it is taken off the list (the test says so)
+	// the room's whole view draws every vessel small and near, and the plates keep their size: these puzzles' plates are cut there. The list is a
+	// CEILING (the Judge, request 2211): a puzzle cut and not on it fails; one on it no longer cut is only printed, to be taken off.
+	// (The opening view, the one a player starts from, has ten plates cut: cut_at_open below.)
 	const std::set<std::string> crowded = {
 		"acid_or_water", "acid_water_base", "ammonia_keeps_copper", "base_leaves", "bead_hangs", "blue_from_red",
 		"blue_into_brown", "blue_no_acid", "blue_no_base", "blue_out", "blue_yellow_blue", "both_alone",
@@ -152,13 +153,28 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 		}
 	}
 	CHECK(plates > 300);
-	std::string got_whole, got_open;
+	// a ceiling: what is cut and not listed fails; what is listed and no longer cut is only told (take it off the list)
+	std::string new_whole, new_open;
 	for (const std::string &g : cut_at_whole) {
-		got_whole += "\"" + g + "\", ";
+		if (!crowded.count(g)) {
+			new_whole += "\"" + g + "\", ";
+		}
 	}
 	for (const std::string &g : cut_at_open_now) {
-		got_open += "\"" + g + "\", ";
+		if (!cut_at_open.count(g)) {
+			new_open += "\"" + g + "\", ";
+		}
 	}
-	CHECK_MESSAGE(cut_at_whole == crowded, got_whole);
-	CHECK_MESSAGE(cut_at_open_now == cut_at_open, got_open);
+	for (const std::string &g : crowded) {
+		if (!cut_at_whole.count(g)) {
+			MESSAGE("no longer cut at the whole view, take off the list: ", g);
+		}
+	}
+	for (const std::string &g : cut_at_open) {
+		if (!cut_at_open_now.count(g)) {
+			MESSAGE("no longer cut at the opening view, take off the list: ", g);
+		}
+	}
+	CHECK_MESSAGE(new_whole.empty(), "cut at the whole view, not on the list: ", new_whole);
+	CHECK_MESSAGE(new_open.empty(), "cut at the opening view, not on the list: ", new_open);
 }
