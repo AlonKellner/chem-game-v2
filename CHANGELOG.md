@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1804; a plate's arrow ends at its panel)
+
+- The arrow of a goal plate under the bars' panel ends within the panel it points at (#5 no longer at the clock); a test holds that a rectangle's dashes go back to blue when the vessel is lifted off.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

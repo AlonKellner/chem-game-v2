@@ -599,6 +599,30 @@ TEST_CASE("goal strip: a card tells a yes/no term as yes or no, never \"at least
 	CHECK(mark);
 }
 
+// (Stage 1804, the Judge 01-01) a plate under the bars' panel points at what its goal is about: the tip of each arrow lies within the
+// bars' panel (or over the gear), never beside it, where #5's arrow once pointed at the clock
+TEST_CASE("goal look: each plate's arrow ends within the panel it points at (Stage 1804)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("native/tests/data/carry_safely_main_1799.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	frames(*ui, 90);
+	float lo = 1e9f, hi = -1e9f;
+	for (const char *b : { "safety:lungs", "safety:eyes", "safety:body", "safety:hands" }) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate(b, x, y));
+		lo = std::min(lo, x);
+		hi = std::max(hi, x);
+	}
+	int tips = 0;
+	for (const lab::DrawCommand &c : ui->draw().commands) { // the arrow head's two strokes: 4 across, 6 down, meeting at the tip
+		if (c.type == lab::DrawCommand::Line && std::fabs(c.width - 1.5f) < 0.01f && std::fabs(std::fabs(c.w - c.x) - 4.0f) < 0.01f && std::fabs(c.h - c.y - 6.0f) < 0.01f) {
+			++tips;
+			CHECK_MESSAGE((c.x >= lo - 40.0f && c.x <= hi + 40.0f), "an arrow's tip at " << c.x << " beside the bars' panel (" << lo << ".." << hi << ")");
+		}
+	}
+	CHECK(tips >= 2); // the self-test: there are arrows to hold
+}
+
 // (Stage 1772, the user's pick "C") the checklist's row and the bench's label of one goal are ONE drawing: a blue tab (the
 // row's 40 px, the label's 50) with the target sign and #n, a white field, and the lower edge a track that fills up
 TEST_CASE("goal look: the row of the checklist and the label on the bench are one drawing: a blue tab with its #n, a white field, a lower edge that fills up (Stage 1772)") {

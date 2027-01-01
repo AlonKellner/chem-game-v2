@@ -655,9 +655,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				l.arrow = true;
 				paint_goal_look(l);
 				const uint32_t col = faded(goal_colour(g), a);
-				line(l.r.x + l.r.w / 2.0f, l.r.y, l.r.x + l.r.w / 2.0f, under + 2.0f, col, 1.5f);
-				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f - 4.0f, under + 8.0f, col, 1.5f);
-				line(l.r.x + l.r.w / 2.0f, under + 2.0f, l.r.x + l.r.w / 2.0f + 4.0f, under + 8.0f, col, 1.5f);
+				const float plate_mid = l.r.x + l.r.w / 2.0f;
+				const float ax = std::clamp(plate_mid, tx0 + 6.0f, std::max(tx0 + 6.0f, tx1 - 6.0f)); // (Stage 1804) the tip ends at what it is about: within its panel
+				line(plate_mid, l.r.y, ax, under + 2.0f, col, 1.5f);
+				line(ax, under + 2.0f, ax - 4.0f, under + 8.0f, col, 1.5f);
+				line(ax, under + 2.0f, ax + 4.0f, under + 8.0f, col, 1.5f);
 				++side;
 			}
 		}
