@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-01, Stage 1847; two puzzles' words say what happens)
+
+- `docs/TDD_1847_PUZZLE_WORDS.md`. "Where a crystal starts" says how long the water waits without a seed: some three quarters of an hour, not for ever. The
+  first hint of "Salt from two that bite" says how much to boil: a few drops, no more than 2 mL.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
