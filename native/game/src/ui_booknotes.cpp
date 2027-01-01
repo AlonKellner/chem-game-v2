@@ -1303,7 +1303,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					const bool hides_c = view.limits.withholds("celsius");
 					const double tag_ml = (solid_slot ? bed_here : liquid_slot ? std::max(total_here - bed_here, 0.0) : total_here) * bar.scale;
 					// (Stage 1798) the resting tags' digits: a layer that is drawn never reads nought
-					std::string tag = ml_hidden ? std::string() : text_of(tag_ml >= 10.0 ? "%.0f mL" : tag_ml >= 0.1 || tag_ml <= 0.0 ? "%.1f mL" : "%.2f mL", tag_ml);
+					std::string tag = ml_hidden ? std::string() : tag_ml > 0.0 && tag_ml < 0.001 ? std::string("<0.001 mL") : text_of(tag_ml >= 10.0 ? "%.0f mL" : tag_ml >= 0.1 || tag_ml <= 0.0 ? "%.1f mL" : tag_ml >= 0.01 ? "%.2f mL" : "%.3f mL", tag_ml);
 					if (!hides_c && !view.instruments) {
 						const double tc = lv != nullptr ? lv->celsius : v.celsius;
 						tag += (tag.empty() ? "" : "  ") + text_of("%.0f \xC2\xB0" "C", std::fabs(tc) < 0.5 ? 0.0 : tc);
