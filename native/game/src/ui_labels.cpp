@@ -557,9 +557,29 @@ auto Ui::Impl::follow_labels() -> void {
 	if (stage == 0) {
 		stage = 1; // the goals short first
 	} else { // then the plates of the vessels that failed, and those beside them, are cut
-		for (const size_t k : failed) {
-			for (size_t j = k > 0 ? k - 1 : 0; j <= std::min(k + 1, vessels.size() - 1); ++j) {
-				++vessels[j].cut;
+		// (Stage 1799) the widest plate among the failed is cut alone first: a neighbour's cut comes only when no failed plate is left to shorten,
+		// so a plate that fits once the widest is cut is not cut for it ("second dye" stays whole beside "dye: yellow below pH 6, ...")
+		const auto plate_w = [&](size_t k) {
+			float w = 0.0f;
+			for (const HudLabel &l : vessels[k].labels) {
+				if (l.plate && width_of(labels::TYPES[static_cast<size_t>(l.type)], l.shown) > 0.0f) {
+					w = std::max(w, width_of(labels::TYPES[static_cast<size_t>(l.type)], l.shown));
+				}
+			}
+			return w;
+		};
+		size_t widest = failed.front();
+		for (const size_t k : failed) { // (the widest of those not yet cut three times)
+			const bool open_k = vessels[k].cut < 3, open_w = vessels[widest].cut < 3;
+			widest = (open_k && !open_w) || (open_k == open_w && plate_w(k) > plate_w(widest)) ? k : widest;
+		}
+		if (plate_w(widest) > 0.0f && vessels[widest].cut < 3) {
+			++vessels[widest].cut;
+		} else {
+			for (const size_t k : failed) {
+				for (size_t j = k > 0 ? k - 1 : 0; j <= std::min(k + 1, vessels.size() - 1); ++j) {
+					++vessels[j].cut;
+				}
 			}
 		}
 	}

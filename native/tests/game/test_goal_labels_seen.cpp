@@ -29,6 +29,83 @@ bool meets(const Box &a, const Box &b) {
 	return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
+// (Stage 1799) a goal on a rectangle (a sized mark): its label stands at the rectangle, not at the vessel
+bool on_rectangle(const nlohmann::json &bench, const nlohmann::json &g) {
+	for (const nlohmann::json &t : g.value("terms", nlohmann::json::array())) {
+		if (t["quantity"].value("what", "") != "on_mark") {
+			continue;
+		}
+		for (const nlohmann::json &i : bench["items"]) {
+			if (i.value("id", "") == t["quantity"].value("measure", "") && i.contains("size") && (i["size"][0].get<int>() > 1 || i["size"][1].get<int>() > 1)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+// (Stage 1799) the labels of goals on rectangles: each touches its own rectangle or stands within 45 px of its edge, lies on no vessel and on no
+// other rectangle, and under no checklist row or help tab (the cabinet: the callers' own rule)
+std::vector<std::string> rectangle_label_faults(const nlohmann::json &bench, const std::vector<lab::a11y::Element> &tree) {
+	std::vector<std::string> out;
+	const auto box_of = [&](const std::string &name) {
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name == name) {
+				return Box{ e.x, e.y, e.w, e.h };
+			}
+		}
+		return Box{ 0, 0, 0, 0 };
+	};
+	for (const nlohmann::json &g : bench["goals"]) {
+		if (!on_rectangle(bench, g)) {
+			continue;
+		}
+		std::string mark;
+		for (const nlohmann::json &t : g["terms"]) {
+			mark = t["quantity"].value("what", "") == "on_mark" ? t["quantity"]["measure"].get<std::string>() : mark;
+		}
+		const std::string id = g["id"].get<std::string>();
+		const Box r = box_of("item:" + mark);
+		bool told = false;
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name.rfind("label:" + mark + ":goal", 0) != 0 || e.label.empty()) {
+				continue;
+			}
+			told = true;
+			const Box b{ e.x, e.y, e.w, e.h };
+			// (its stack: the rectangle's own name "A" stands on the first line, the goal's label under it)
+			float top = b.y;
+			for (const lab::a11y::Element &n : tree) {
+				if (n.name.rfind("label:" + mark + ":", 0) == 0 && !n.label.empty()) {
+					top = std::min(top, n.y);
+				}
+			}
+			if (!meets(Box{ b.x, top, b.w, b.y + b.h - top }, Box{ r.x - 45.0f, r.y - 45.0f, r.w + 90.0f, r.h + 90.0f })) {
+				out.push_back(id + ": its label " + e.name + " is not at its rectangle " + mark);
+			}
+			for (const nlohmann::json &i : bench["items"]) {
+				const std::string kind = i.value("kind", ""), oid = i["id"].get<std::string>();
+				const bool other_rect = kind == "mark" && oid != mark && i.contains("size") && (i["size"][0].get<int>() > 1 || i["size"][1].get<int>() > 1);
+				if (kind == "vessel" || kind == "balloon" || other_rect) {
+					const Box o = box_of("item:" + oid);
+					if (o.w > 0 && meets(b, o)) {
+						out.push_back(id + ": its label " + e.name + " lies on " + oid);
+					}
+				}
+			}
+			for (const lab::a11y::Element &o : tree) {
+				if ((o.name.rfind("goals:", 0) == 0 || o.name == "booknote:help") && meets(b, Box{ o.x, o.y, o.w, o.h })) {
+					out.push_back(id + ": its label " + e.name + " lies under the checklist or the help tab");
+				}
+			}
+		}
+		if (!told) {
+			out.push_back(id + ": no goal label of " + mark + " is told");
+		}
+	}
+	return out;
+}
+
 // GL1: what is wrong with the goal labels of a bench as the screen shows it. `tree` is the UI's element list.
 std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const std::vector<lab::a11y::Element> &tree) {
 	std::vector<std::string> out;
@@ -40,7 +117,7 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 	}
 	std::map<std::string, int> wanted; // (a vessel with several goals wears a label for each)
 	for (const nlohmann::json &g : bench["goals"]) {
-		if (g.contains("item")) {
+		if (g.contains("item") && !on_rectangle(bench, g)) {
 			++wanted[g["item"].get<std::string>()];
 		}
 	}
@@ -55,7 +132,7 @@ std::vector<std::string> goal_label_faults(const nlohmann::json &bench, const st
 	}
 	for (const nlohmann::json &g : bench["goals"]) {
 		const std::string id = g["id"].get<std::string>();
-		if (!g.contains("item")) {
+		if (!g.contains("item") || on_rectangle(bench, g)) {
 			continue; // (owed: a goal handed in to a slot, or checked anywhere on the bench: the next parts of Stage 1781)
 		}
 		const std::string item = g["item"].get<std::string>();
@@ -230,6 +307,9 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		for (const std::string &f : goal_label_faults(bench, ui->elements())) {
 			FAIL_CHECK(p["id"].get<std::string>() << ": " << f);
 		}
+		for (const std::string &f : rectangle_label_faults(bench, ui->elements())) {
+			FAIL_CHECK(p["id"].get<std::string>() << ": " << f);
+		}
 		for (const std::string &f : label_place_faults(bench, ui->elements())) {
 			FAIL_CHECK(p["id"].get<std::string>() << ": " << f);
 		}
@@ -238,7 +318,7 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		}
 		goals += static_cast<int>(bench["goals"].size());
 	}
-	CHECK(goals == 136); // (Stage 1783 gave "Where a crystal starts" a second goal)
+	CHECK(goals == 137); // (Stage 1783 gave "Where a crystal starts" a second goal; Stage 1799 gave "Carry it safely" its last goal, and was 136)
 }
 
 TEST_CASE("goal labels: the check fires on a label taken away, and on one set under the checklist (Stage 1781, GL1 self-test)") {
@@ -340,6 +420,9 @@ TEST_CASE("goal labels: with the Supplies cabinet open every goal label is still
 		for (const std::string &f : goal_label_faults(bench, tree)) {
 			CHECK_MESSAGE(false, pz << ": " << f);
 		}
+		for (const std::string &f : rectangle_label_faults(bench, tree)) {
+			CHECK_MESSAGE(false, pz << " (cabinet open): " << f);
+		}
 		for (const std::string &f : label_place_faults(bench, tree, &cabinet)) { // (Stage 1790) the place rules hold with the cabinet open too
 			CHECK_MESSAGE(false, pzs << " (cabinet open): " << f);
 		}
@@ -420,4 +503,23 @@ TEST_CASE("goal labels: a name plate that has given way shows its whole line whi
 		}
 		CHECK_MESSAGE(drawn, name << ": the whole line \"" << whole << "\" is drawn with the pointer on the plate");
 	}
+}
+
+TEST_CASE("goal labels: the rectangle rule fires on a label moved to the neighbour's rectangle (Stage 1799, self-test)") {
+	const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/carry_safely.json"));
+	const std::unique_ptr<lab::Ui> ui = opened("carry_safely");
+	std::vector<lab::a11y::Element> tree = ui->elements();
+	CHECK(rectangle_label_faults(bench, tree).empty());
+	float a_x = 0.0f, c_x = 0.0f;
+	for (const lab::a11y::Element &e : tree) {
+		a_x = e.name == "item:spot_a" ? e.x : a_x;
+		c_x = e.name == "item:spot_c" ? e.x : c_x;
+	}
+	REQUIRE(c_x > a_x);
+	for (lab::a11y::Element &e : tree) {
+		if (e.name.rfind("label:spot_a:goal", 0) == 0) {
+			e.x += c_x - a_x; // (set over the third rectangle)
+		}
+	}
+	CHECK(!rectangle_label_faults(bench, tree).empty());
 }
