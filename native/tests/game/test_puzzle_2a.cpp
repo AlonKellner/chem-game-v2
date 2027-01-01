@@ -1214,7 +1214,9 @@ TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the pe
 	REQUIRE(gear != std::string::npos);
 	REQUIRE(beaker != std::string::npos);
 	CHECK_MESSAGE(gear < beaker, "the gear goal is not the bar's first: " << all.substr(0, 300));
-	CHECK_MESSAGE(all.find("gloves, coat, goggles on", gear + 1) == std::string::npos, "the gear goal is drawn twice: a row besides the old bar");
+	// (Stage 1799: the look is MEANT to change: the gear goal's plate stands under the bars' panel, pointing at them, besides its row: twice, not three times)
+	const size_t again = all.find("gloves, coat, goggles on", gear + 1);
+	CHECK_MESSAGE((again == std::string::npos || all.find("gloves, coat, goggles on", again + 1) == std::string::npos), "the gear goal is drawn three times: a row and the plate under the panel, no more");
 	REQUIRE(element(*ui, "goals:gear_on"));
 	CHECK(element(*ui, "goals:gear_on")->value != "0 %"); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
 	CHECK(all.find("gloves, coat and goggles on") == std::string::npos); // (the old pill's full name is not drawn)

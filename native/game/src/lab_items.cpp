@@ -878,6 +878,33 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 			}
 		}
 		goal_progress(g); // (Stage 1227)
+		// (Stage 1799) WHY IT STANDS OPEN: the thing is where the goal wants it, only the gear it was carried in is short; said while it stands so
+		g.open_says.clear();
+		if (!g.met && !g.lost && !g.item.empty()) {
+			const int at = find(g.item);
+			bool rest = at >= 0, short_gear = false;
+			std::string pieces;
+			for (const GoalTerm &t : g.terms) {
+				const std::optional<double> v = rest ? reading(Quantity{ g.item, t.quantity.what, t.quantity.measure }) : std::nullopt;
+				if (!v) {
+					rest = false;
+				} else if (t.quantity.what == "worn_throughout") {
+					if (!meets(t.comparison, *v, std::nullopt) && items[static_cast<size_t>(at)].unguarded.count(t.quantity.measure) > 0) {
+						std::string piece = t.quantity.measure;
+						std::replace(piece.begin(), piece.end(), '_', ' ');
+						pieces += (pieces.empty() ? "" : " and ") + piece;
+						short_gear = true;
+					}
+				} else if (!meets(t.comparison, *v, std::nullopt)) {
+					rest = false;
+				}
+			}
+			if (rest && short_gear && !items[static_cast<size_t>(at)].in_hand) {
+				std::string noun = g.item;
+				std::replace(noun.begin(), noun.end(), '_', ' ');
+				g.open_says = "The " + noun + " was carried without " + pieces + ". Put " + (pieces == "lab coat" ? "it" : "them") + " on and carry it again.";
+			}
+		}
 	}
 	// (Stage 1644, found in review) the latch: once every game goal has been met at one detection, the bench stays
 	// SOLVED for the rest of the run, whatever a later loss unmeets. It is read where the loss is worded, and nothing

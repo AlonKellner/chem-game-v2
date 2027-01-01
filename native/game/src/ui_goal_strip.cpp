@@ -645,7 +645,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				}
 			}
 			if (any) { // a plate under the panel, its arrow up, as every goal's label: side by side, #1 at the gear, #5 at the bars
-				float base = gear_rect(0).x, under = ty1;
+				float base = gear_rect(0).x, under = 0.0f;
 				for (int j = 0; j < 4; ++j) {
 					base = std::min(base, gear_rect(j).x);
 					under = std::max(under, person_bar(j).y + person_bar(j).h);
@@ -748,6 +748,15 @@ auto Ui::Impl::goal_lost_words() const -> std::string {
 	return std::string();
 }
 
+auto Ui::Impl::goal_open_words() const -> std::string { // (Stage 1799) the reason a goal stands open, while the lost one's is none
+	for (const Goal &g : view.goals) {
+		if (g.game && !g.lost && !g.met && !g.open_says.empty()) {
+			return g.open_says;
+		}
+	}
+	return std::string();
+}
+
 auto Ui::Impl::goal_lost_line() const -> std::string {
 	if (!lost_shown()) { // (what the lab was last told the hand holds: tell_hand's own reckoning, not the cursor's)
 		return std::string();
@@ -756,7 +765,10 @@ auto Ui::Impl::goal_lost_line() const -> std::string {
 	// goal is drawn on its label, so its strip is empty. The reason still belongs at the strip's corner, which is the
 	// place the game keeps for goal news whether or not a chip is standing there (measured: without this the words
 	// never reach the screen in the one puzzle they were asked for).
-	return goal_lost_words(); // (found in review: the same loop stood twice, and goal_lost_words was called by nothing)
+	if (const std::string lost = goal_lost_words(); !lost.empty()) {
+		return lost;
+	}
+	return goal_open_words(); // (Stage 1799: none lost: why one stands open) (found in review: the same loop stood twice, and goal_lost_words was called by nothing)
 }
 
 void Ui::Impl::goal_lost_draw() {
@@ -779,7 +791,7 @@ void Ui::Impl::goal_lost_draw() {
 	// is an inset box. The words stay Text commands drawn inside its rect, which is what the person-paced test reads
 	floating_card(r, a);
 	for (std::size_t k = 0; k < lines.size(); ++k) {
-		text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(k) * 17.0f, lines[k], faded(INK, a), 13);
+		text(r.x + 10.0f, r.y + 20.0f + static_cast<float>(k) * 17.0f, lines[k], faded(goal_lost_words().empty() ? mix(INK, LOOK_BLUE, 0.6f) : INK, a), 13); // (Stage 1799) an open reason in the open colour
 	}
 }
 

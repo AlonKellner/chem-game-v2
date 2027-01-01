@@ -4453,6 +4453,7 @@ struct Ui::Impl {
 
 	bool act(const json &command);
 	void tell_hand(); // (Stage 1559)
+	void paint_rectangles(); // (Stage 1799) the dashed outlines of the marks that are rectangles, painted under all
 	void paint_marks(); // (Stage 1559) a mark's letter
 	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
 	static constexpr float MARK_CHIP_H = 24.0f;
@@ -4725,6 +4726,7 @@ struct Ui::Impl {
 	float goal_lit(const std::string &id) const;
 	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
 	uint32_t goal_colour(const Goal &g) const; // (Stage 1799) the one table of goals' colours: blue open, green met, red lost
+	std::string goal_open_words() const;
 	bool goal_keeping(const Goal &g) const; // (Stage 1799) a goal on the safety bars alone, met, while another goal is still open: kept so far, not done
 	bool goal_has_row(const Goal &g) const; // (Stage 1772) a chip of the checklist stands for it: its shares are the one look's; with none (author mode) the label's own
 	void paint_goal_strip();

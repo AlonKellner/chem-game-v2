@@ -817,7 +817,7 @@ auto Ui::Impl::paint_labels() -> void {
 		if (l.plate && !l.shown.empty() && r.w + 0.5f < width_of(t, l.text)) { // (Stage 1790) the words cut to the plate's room
 			words = label_text(t, l.shown);
 		}
-		float tx = l.signless ? x + 8.0f : x + SIGN;
+		float tx = l.signless ? x + (w - static_cast<float>(typeset::width(words, TEXT))) / 2.0f : x + SIGN; // (Stage 1799) a place's name: in the middle
 		if (!l.signless) switch (t.sign) {
 		case labels::Sign::Flask:
 			rect_fill(Rect{ x, y, SIGN - 6, h }, edge);

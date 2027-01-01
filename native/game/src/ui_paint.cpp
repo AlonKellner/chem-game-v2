@@ -532,6 +532,7 @@ auto Ui::Impl::paint_under() -> void {
 	for (int r = 0; r <= view.rows; ++r) {
 		ruled(BENCH.x, BENCH.y + static_cast<float>(r) * sq, BENCH.x + static_cast<float>(view.cols) * sq, BENCH.y + static_cast<float>(r) * sq);
 	}
+	paint_rectangles(); // (Stage 1799) over the ruling, under everything else
 	// (Stage 679) the panels over the room, under the pass (what stands in them is the pass's): each its own wall, the
 	// room's ruling not continued over it (laid out in its own space: onto the screen where it is open)
 	room_paint = 0;
@@ -1737,15 +1738,16 @@ auto Ui::Impl::mark_chip(int i) const -> Rect {
 	return Rect{ x - 0.5f * w, y - 0.5f * MARK_CHIP_H, w, MARK_CHIP_H };
 }
 
-auto Ui::Impl::paint_marks() -> void {
+// (Stage 1799) the rectangles of the marks: painted FIRST, under the vessels, their tags, the labels and the cards
+auto Ui::Impl::paint_rectangles() -> void {
 	const int was = room_paint;
 	room_paint = 0;
 	for (size_t i = 0; i < view.items.size(); ++i) {
 		const ItemView &v = view.items[i];
-		if (v.kind != "mark" || v.place != "bench" || v.label.empty()) {
+		if (v.kind != "mark" || v.place != "bench" || v.label.empty() || !(v.w > 1 || v.h > 1)) {
 			continue;
 		}
-		if (v.w > 1 || v.h > 1) { // (Stage 1799) a rectangle: a dashed outline in its goal's colour, its name a label at its foot
+		{ // a dashed outline in its goal's colour, its name a label at its foot
 			uint32_t colour = 0x8a8a8affu;
 			for (const Goal &g : view.goals) {
 				for (const GoalTerm &t : g.terms) {
@@ -1769,6 +1771,21 @@ auto Ui::Impl::paint_marks() -> void {
 			dashed(x1, y0, x1, y1);
 			dashed(x1, y1, x0, y1);
 			dashed(x0, y1, x0, y0);
+			continue;
+		}
+	}
+	room_paint = was;
+}
+
+auto Ui::Impl::paint_marks() -> void {
+	const int was = room_paint;
+	room_paint = 0;
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "mark" || v.place != "bench" || v.label.empty()) {
+			continue;
+		}
+		if (v.w > 1 || v.h > 1) { // (Stage 1799) a rectangle: painted first (paint_rectangles)
 			continue;
 		}
 		const Rect c = mark_chip(static_cast<int>(i));
