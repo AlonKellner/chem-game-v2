@@ -2741,8 +2741,7 @@ TEST_CASE("bar boundaries: the vessel's title stands above a goal's label where 
 	REQUIRE(ui->locate("item:cup", x, y));
 	float px = 5.0f, py = 5.0f;
 	for (int k = 1; k <= 120; ++k) {
-		const float s = static_cast<float>(std::min(k, 30)) / 30.0f;
-		ui->pointer(px + (x - px) * s, py + (y - py) * s, false);
+		ui->pointer(px, py, false); // (Stage 1798: at rest; a hovered vessel's bar eases the label away where it lies)
 		ui->frame(1.0 / 60.0);
 		ui->draw();
 	}

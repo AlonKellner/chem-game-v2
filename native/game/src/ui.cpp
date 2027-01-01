@@ -730,6 +730,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	if (m.press_by_keys() && m.slot_card.open) {
+		m.slot_card.open = false; // (Stage 1798: a press by the keys goes straight to its place: a second card the pointer rested under holds no neighbour from it)
+		m.slot_pend_item = -1;
+	}
 	// (Stage 1559) the lab told what is in the hand as the pointer leaves it, in the pointers' own order (a pointer kept
 	// for later, beside a running command, tells it when it is done), not by the frames between
 	struct TellHand {
