@@ -30,7 +30,13 @@
 				3,
 				11
 			],
-			"label": "beaker"
+			"label": "empty",
+			"labels": [
+				{
+					"type": "given",
+					"text": "empty"
+				}
+			]
 		},
 		{
 			"id": "acid",
@@ -47,11 +53,11 @@
 				8,
 				11
 			],
-			"label": "hydrochloric acid, 1 M",
+			"label": "acid, dangerous",
 			"labels": [
 				{
 					"type": "given",
-					"text": "hydrochloric acid, 1 M"
+					"text": "acid, **dangerous**"
 				}
 			],
 			"contents": {
@@ -78,12 +84,12 @@
 				13,
 				11
 			],
-			"label": "hot water",
+			"label": "very hot water",
 			"celsius": 82,
 			"labels": [
 				{
 					"type": "given",
-					"text": "hot water"
+					"text": "very hot water"
 				}
 			],
 			"contents": {
@@ -96,28 +102,40 @@
 			"id": "spot_a",
 			"kind": "mark",
 			"at": [
-				24,
-				14
+				23,
+				10
 			],
-			"label": "A"
+			"label": "A",
+			"size": [
+				4,
+				6
+			]
 		},
 		{
 			"id": "spot_b",
 			"kind": "mark",
 			"at": [
-				30,
-				14
+				29,
+				10
 			],
-			"label": "B"
+			"label": "B",
+			"size": [
+				4,
+				6
+			]
 		},
 		{
 			"id": "spot_c",
 			"kind": "mark",
 			"at": [
-				36,
-				14
+				35,
+				10
 			],
-			"label": "C"
+			"label": "C",
+			"size": [
+				4,
+				6
+			]
 		}
 	],
 	"goals": [
@@ -155,7 +173,7 @@
 		{
 			"id": "empty_on_a",
 			"name": "the empty beaker on A",
-			"label": "empty beaker on A, bars full",
+			"label": "empty beaker on A",
 			"slot": 1,
 			"item": "empty",
 			"for_s": 2,
@@ -167,41 +185,13 @@
 					},
 					"compare": "at_least",
 					"value": 1
-				},
-				{
-					"quantity": {
-						"what": "hands"
-					},
-					"compare": "at_least",
-					"value": 0.99
-				},
-				{
-					"quantity": {
-						"what": "eyes"
-					},
-					"compare": "at_least",
-					"value": 0.99
-				},
-				{
-					"quantity": {
-						"what": "body"
-					},
-					"compare": "at_least",
-					"value": 0.99
-				},
-				{
-					"quantity": {
-						"what": "lungs"
-					},
-					"compare": "at_least",
-					"value": 0.99
 				}
 			]
 		},
 		{
 			"id": "acid_on_b",
 			"name": "the acid on B",
-			"label": "acid on B, gear on all along",
+			"label": "acid on B",
 			"slot": 2,
 			"item": "acid",
 			"for_s": 2,
@@ -213,34 +203,6 @@
 					},
 					"compare": "at_least",
 					"value": 1
-				},
-				{
-					"quantity": {
-						"what": "hands"
-					},
-					"compare": "at_least",
-					"value": 0.99
-				},
-				{
-					"quantity": {
-						"what": "eyes"
-					},
-					"compare": "at_least",
-					"value": 0.99
-				},
-				{
-					"quantity": {
-						"what": "body"
-					},
-					"compare": "at_least",
-					"value": 0.99
-				},
-				{
-					"quantity": {
-						"what": "lungs"
-					},
-					"compare": "at_least",
-					"value": 0.99
 				},
 				{
 					"quantity": {
@@ -271,7 +233,7 @@
 		{
 			"id": "hot_on_c",
 			"name": "the hot water on C",
-			"label": "hot water on C, bars full",
+			"label": "hot water on C",
 			"slot": 3,
 			"item": "hot",
 			"for_s": 2,
@@ -283,7 +245,14 @@
 					},
 					"compare": "at_least",
 					"value": 1
-				},
+				}
+			]
+		},
+		{
+			"id": "bars_full",
+			"name": "bars kept full",
+			"label": "bars kept full",
+			"terms": [
 				{
 					"quantity": {
 						"what": "hands"

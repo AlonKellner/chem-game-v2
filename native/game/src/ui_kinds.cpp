@@ -794,6 +794,9 @@ constexpr float MARK_W = static_cast<float>(glass::SQUARE_PX), MARK_H = MARK_W;
 
 void body_mark(Ui::Impl &, const KindBody &b) {
 	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	if (v.w > 1 || v.h > 1) { // (Stage 1799) a rectangle of a mark: its dashed outline is the screen's (paint_marks), no tape
+		return;
+	}
 	const float cm = r.w / static_cast<float>(glass::square_cm()), in = 0.2f * cm, band = std::min(1.0f * cm, 0.25f * r.w);
 	const Rect o{ r.x + in, r.y + in, r.w - 2.0f * in, r.h - 2.0f * in };
 	const Rect sides[] = { { o.x, o.y, o.w, band }, { o.x, o.y + o.h - band, o.w, band }, { o.x, o.y + band, band, o.h - 2.0f * band }, { o.x + o.w - band, o.y + band, band, o.h - 2.0f * band } };
@@ -808,7 +811,7 @@ void readout_mark(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	std::string on;
 	for (const ItemView &x : ui.view.items) {
-		if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) {
+		if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && (v.w > 1 || v.h > 1 ? x.col >= v.col && x.row >= v.row && x.col + x.w <= v.col + v.w && x.row + x.h <= v.row + v.h : stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) /* (Stage 1799) a rectangle holds it whole */) {
 			on = x.id;
 		}
 	}

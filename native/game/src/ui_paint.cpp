@@ -425,6 +425,9 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 	} else if (v.place == "bench" && v.inverted && v.pours_into >= 0) {
 		text(r.x + r.w + 6, r.y + 16, label, WALL_INK, 14); // upside down over another: beside it, where it is (Stage 27)
 	} else if (v.place == "bench") {
+		if (!strip_title().empty()) { // (Stage 1799) a puzzle's plates stand at the foot and name it: nothing is written under a label
+			return;
+		}
 		const Rect c = foot(v);
 		text(c.x + 2, c.y + c.h - 10, label, WALL_INK, 14);
 	} else if (v.place == "cabinet") {
@@ -562,6 +565,7 @@ auto Ui::Impl::paint_under() -> void {
 	// ---- the optical pass goes here: what is in the vessels and the balloons
 	list.above = static_cast<int32_t>(list.commands.size());
 	room_paint = 0;
+	paint_rectangles(); // (Stage 1799) the first of what is over the pass: under the vessels' overlays, tags, labels and cards (under the pass its colours were lit grey)
 }
 
 auto Ui::Impl::paint() -> void {
@@ -1734,12 +1738,54 @@ auto Ui::Impl::mark_chip(int i) const -> Rect {
 	return Rect{ x - 0.5f * w, y - 0.5f * MARK_CHIP_H, w, MARK_CHIP_H };
 }
 
+// (Stage 1799) the rectangles of the marks: painted FIRST, under the vessels, their tags, the labels and the cards
+auto Ui::Impl::paint_rectangles() -> void {
+	const int was = room_paint;
+	room_paint = 0;
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "mark" || v.place != "bench" || v.label.empty() || !(v.w > 1 || v.h > 1)) {
+			continue;
+		}
+		{ // a dashed outline in its goal's colour, its name a label at its foot
+			uint32_t colour = 0x8a8a8affu;
+			for (const Goal &g : view.goals) {
+				for (const GoalTerm &t : g.terms) {
+					if (t.quantity.what == "on_mark" && t.quantity.measure == v.id) {
+						colour = goal_colour(g);
+					}
+				}
+			}
+			const Rect d = drawn(static_cast<int>(i));
+			float x0 = d.x, y0 = d.y, x1 = d.x + d.w, y1 = d.y + d.h;
+			to_screen(x0, y0);
+			to_screen(x1, y1);
+			const auto dashed = [&](float ax, float ay, float bx, float by) {
+				const float len = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), dx = (bx - ax) / len, dy = (by - ay) / len;
+				for (float s = 0.0f; s < len; s += 16.0f) {
+					const float e = std::min(s + 9.0f, len);
+					line(ax + dx * s, ay + dy * s, ax + dx * e, ay + dy * e, colour, 3.0f);
+				}
+			};
+			dashed(x0, y0, x1, y0);
+			dashed(x1, y0, x1, y1);
+			dashed(x1, y1, x0, y1);
+			dashed(x0, y1, x0, y0);
+			continue;
+		}
+	}
+	room_paint = was;
+}
+
 auto Ui::Impl::paint_marks() -> void {
 	const int was = room_paint;
 	room_paint = 0;
 	for (size_t i = 0; i < view.items.size(); ++i) {
 		const ItemView &v = view.items[i];
 		if (v.kind != "mark" || v.place != "bench" || v.label.empty()) {
+			continue;
+		}
+		if (v.w > 1 || v.h > 1) { // (Stage 1799) a rectangle: painted first (paint_rectangles)
 			continue;
 		}
 		const Rect c = mark_chip(static_cast<int>(i));

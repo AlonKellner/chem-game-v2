@@ -138,7 +138,8 @@ TEST_CASE("benches and puzzles: no given label says a vessel is empty (Stage 134
 			each_labelled(parsed(file.path()), [&](const json &item) {
 				++labels;
 				const std::string label = item.at("label").get<std::string>();
-				CHECK_MESSAGE(!std::regex_search(label, EMPTY), file.path().filename().string() << " " << item.value("id", std::string()) << ": \"" << label << "\"");
+				const bool carried_only = file.path().filename() == "carry_safely.json" && label == "empty"; // (Stage 1799, the user's words: puzzle 1's beaker is only carried, never filled)
+				CHECK_MESSAGE((carried_only || !std::regex_search(label, EMPTY)), file.path().filename().string() << " " << item.value("id", std::string()) << ": \"" << label << "\"");
 			});
 		}
 	}
