@@ -37,6 +37,8 @@ Found on main, mended here:
 
 1. **Glass cracking**: 5.7 mJ heard, where its crack lets go 1.0 mJ. Its blow was a share of a burst's, by ear. It is now the momentum that
    energy gives the glass it runs through. Its peak falls from the limiter's ceiling (0.89 of full scale) to 0.10.
+   Its loudness is now the strain it lets go: by the law a small crack is softer than a large one, and one in thin glass than in thick (the lab's
+   cracks are all 2 cm). No warning of danger hangs on its loudness: its picture and its message are as they were.
 2. **A screw cap put on** was a rubber stopper's blow, by a cap that weighs next to nothing. It is its own momentum's now, 5 g at 0.2 m/s: peak 0.44 to 0.011.
 
 ## Heard, as a share of what was lost
@@ -58,9 +60,10 @@ Found on main, mended here:
 The highest in the older tests of set-downs was 43 %.
 
 **Not mended: the burst.** It passes, but 47 J of sound out of 136 J is far more than any burst should give, and the limiter hides it. No
-published share was read, so none is set as a limit. It is the next number to source.
+published share was read, so none is set as a limit. The Judge (question 2219): a stage of its own, by 2027-01-12, once a
+published share of a vessel's burst going into sound is read; until then a known, unsourced figure, in the error ledger.
 
-Choices, no source read: a cap's 5 g, a tap's 20 mbar, a match's 10 J. Griffith's formula is the textbook's; the paper was not read.
+Stand-ins, no source read: a cap's 5 g, a tap's 20 mbar, a match's 10 J. Griffith's formula is the textbook's; the paper was not read.
 
 ## Everything else sounds as it did
 
