@@ -38,3 +38,5 @@ puzzles (same_room, same_weight, heavier_for_size).
 `test_sorted_1825.cpp`: passed and kept; failed and kept, through a save; what is counted; benches refused; and by hand at a person's pace, to
 "start again". Main's tests of puzzle 27 (`test_puzzles_1334.cpp`, `test_puzzles_1451.cpp`, `test_mystery_labels.cpp`, both ways in
 `puzzle_solutions.json`) put each cup in its rectangle where they poured it into a jug. In the way by density the dish is emptied back into its cup.
+
+passes on base: goal strip: every shipped puzzle's every goal row shows its label whole, inside its box, none ending in "..." (Stage 1722): main has no sorting goal, so the line this stage changes there (such a row's words are followed by ": 0 of 3") has nothing to read on main; the case holds the same of every other row, as before.
