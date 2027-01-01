@@ -98,41 +98,20 @@ Fit fit_of(const lab::LabView &v, bool visible = false) {
 
 // the puzzles whose things are not yet laid out (the list may only get shorter)
 const std::set<std::string> UNMOVED = {
-	"acid_or_water",
-	"acid_water_base",
 	"base_leaves",
 	"blue_no_acid",
-	"blue_no_base",
-	"blue_yellow_blue",
 	"both_alone",
 	"carry_safely",
 	"chalk_off_rust",
-	"chalk_with_acid",
 	"clean_chalk",
-	"cold_without_ice",
 	"copper_from_blue",
 	"copper_from_dust",
 	"copper_round",
-	"count_the_acid",
 	"first_crystal",
-	"four_salts",
-	"full_or_not",
-	"green",
-	"hold_salt",
-	"hot_without_fire",
-	"lighter",
-	"no_cold_bath",
 	"not_that_one",
-	"one_dye_a_little_base",
 	"red_out_of_black",
 	"rust_clean",
 	"salt_fire",
-	"salt_from_two",
-	"sharp_or_deep",
-	"spend_the_acid",
-	"too_much_salt",
-	"two_dyes",
-	"without_a_bubble",
 };
 
 } // namespace
@@ -199,7 +178,7 @@ bool overlap(const lab::a11y::Element &a, const lab::a11y::Element &e) {
 // LAB_ZOOM_PRINT=1 prints each puzzle's opening zoom; the laid-out puzzles hold a floor, and their HUD labels stand clear of each other and of the
 // other things (LAB_ZOOM_PRINT also names what they overlap).
 TEST_CASE("a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725)") {
-	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.3f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f }, { "bead_hangs", 4.0f }, { "heavier_for_size", 2.1f }, { "heavier_water", 2.2f }, { "one_burner", 4.0f }, { "same_room", 2.6f }, { "same_weight", 2.6f } };
+	const std::map<std::string, float> FLOOR = { { "four_clear_cups", 2.2f }, { "filter_hot", 3.0f }, { "balloon_full", 3.5f }, { "too_little_water", 4.0f }, { "no_room", 4.0f }, { "nothing_takes", 3.3f }, { "one_cup_short", 4.0f }, { "pour_apart", 3.2f }, { "two_in_one", 4.0f }, { "two_small_cups", 4.0f }, { "wait_pour", 4.0f }, { "water_three_ways", 4.0f }, { "wrong_kept", 3.0f }, { "bead_hangs", 4.0f }, { "heavier_for_size", 2.1f }, { "heavier_water", 2.2f }, { "one_burner", 4.0f }, { "same_room", 2.6f }, { "same_weight", 2.6f }, { "chalk_with_acid", 4.0f }, { "salt_from_two", 4.0f }, { "hot_without_fire", 4.0f }, { "too_much_salt", 4.0f }, { "green", 3.8f }, { "hold_salt", 2.3f }, { "blue_yellow_blue", 4.0f }, { "cold_without_ice", 4.0f }, { "spend_the_acid", 4.0f }, { "lighter", 4.0f }, { "no_cold_bath", 4.0f }, { "acid_or_water", 2.7f }, { "two_dyes", 2.6f }, { "acid_water_base", 2.6f }, { "one_dye_a_little_base", 2.9f }, { "full_or_not", 2.9f }, { "four_salts", 2.9f }, { "without_a_bubble", 4.0f }, { "count_the_acid", 4.0f }, { "blue_no_base", 4.0f }, { "sharp_or_deep", 3.3f } };
 	std::unique_ptr<lab::Ui> ui = screen_of_puzzles();
 	const bool print = std::getenv("LAB_ZOOM_PRINT") != nullptr;
 	std::set<std::string> names;

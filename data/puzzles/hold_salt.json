@@ -179,7 +179,7 @@
 			"wall": "fused_silica",
 			"wall_g": 40,
 			"at": [
-				23,
+				22,
 				23
 			],
 			"label": "quartz dish"
@@ -190,7 +190,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				42,
+				29,
 				26
 			]
 		},
@@ -202,8 +202,8 @@
 			"wall": "glass",
 			"wall_g": 1,
 			"at": [
-				38,
-				20
+				26,
+				24
 			],
 			"label": "pipette (a few drops)"
 		},
@@ -211,8 +211,8 @@
 			"id": "place_salt",
 			"kind": "mark",
 			"at": [
-				6,
-				11
+				3,
+				13
 			],
 			"size": [
 				14,
@@ -224,8 +224,8 @@
 			"id": "place_water",
 			"kind": "mark",
 			"at": [
-				28,
-				11
+				18,
+				13
 			],
 			"size": [
 				14,
