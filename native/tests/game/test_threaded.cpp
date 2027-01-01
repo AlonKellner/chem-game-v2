@@ -388,6 +388,10 @@ TEST_CASE("threaded: the pour panel's pour runs beside the frames: the panel awa
 	CHECK(beside->lab().digest() == plain->lab().digest());
 	CHECK(beside->message() == plain->message());
 	CHECK(beside->selection() == plain->selection());
+	for (int k = 0; k < 240; ++k) { // (Stage 1812: a vessel in the hand keeps its tags, which ease with the frames: both screens rest a few seconds first)
+		beside->frame(1.0 / 120.0);
+		plain->frame(1.0 / 120.0);
+	}
 	CHECK(beside->draw().text == plain->draw().text);
 	CHECK_FALSE(beside->lab().failed());
 }

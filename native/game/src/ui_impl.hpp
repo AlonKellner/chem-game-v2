@@ -1376,6 +1376,23 @@ struct Ui::Impl {
 	void slot_card_settle();
 	bool slot_card_press(float x, float y);
 	void paint_slot_card(int i, const Rect &first);
+	std::vector<std::pair<std::string, std::string>> share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const;
+	// (Stage 1812) the parts card: a rest of CARD_REST_S on a vessel's title opens a list of every part of the whole, each with its share, largest first
+	struct PartsCard {
+		int item = -1; // the vessel whose title it is
+		bool open = false;
+		Rect at, way; // the card, and the hull of the title and the card (the pointer's way)
+		std::vector<std::pair<std::string, Rect>> rows;
+		std::vector<std::string> row_words;
+		std::string words;
+	} parts_card;
+	std::vector<std::pair<int, Rect>> title_rects; // the titles painted this frame, by item
+	int parts_pend = -1;
+	double parts_pend_since = 0.0;
+	float parts_rest_x = 0.0f, parts_rest_y = 0.0f;
+	void parts_card_follow();
+	bool parts_card_press(float x, float y);
+	void paint_parts_card();
 	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
@@ -2870,6 +2887,7 @@ struct Ui::Impl {
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
+	Rect seen_now(int index) const; // (Stage 1812) where a vessel is SEEN, whatever holds it: in the hand by its lift, else `seen`; tags, titles, labels and signs ask this one
 	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or

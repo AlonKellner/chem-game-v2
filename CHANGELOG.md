@@ -283,6 +283,19 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1819.2 (2027-01-01, Stage 1812; shares on the second card, tags stay on a held vessel)
+
+- Each row of a layer's second card leads with its share of the layer's mass, largest first ("< 0.1 %" for traces, "? %" where the mass is kept, and then by name). A title rested on 0.5 s opens the list of every part with its share, as many as the screen has room for, then "N more not listed"; a compound pressed on it opens its page. A vessel in the hand keeps its readings and title, held to where it is seen (one function, `seen_now`, for tags, titles, labels and signs), taken by a drag or by a click. Own tests at a person's pace; docs/TDD_1812_PARTS_ON_THE_TITLE.md.
+
+## 0.1819.1 (2027-01-01, Stage 1815; vessel labels name what matters in everyday words, no figures the tags show)
+
+- `docs/TDD_1815_LABELWORDS.md`. Look stage (`SHOW_FIRST.md`), rough. Vessel labels say what the player must see in everyday words, with no figure the tags show and no formula; the dyes keep both colours. NOT mended: plates are still cut by ui_labels' crowding (at the opening view ten, among them the dyes of "Two questions, one answer", whose plates still read "dye" and "second..."; at the room's whole view 59 puzzles); both sets are ceilings in a test, and the layout is a stage of Screen's (row labellayout).
+
+## 0.1819.0 (2027-01-01, Stage 1819; compositions and the names common sense gives them)
+
+- `docs/TDD_1819_NAMES_CASES.md`. 484 compositions with their right titles, from labels, safety sheets, recipes, the benches and plain
+  reasoning, a quarter of them kept aside: what the vessels' titles will be measured by. Nothing in the game changes.
+
 ## 0.1816.0 (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
 
 - `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice

@@ -230,6 +230,12 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 			add("slot-card:" + std::to_string(k));
 		}
 	}
+	if (parts_card.open && !parts_card.words.empty()) { // (Stage 1812) the parts card and a row for each of its parts
+		add("parts-card:card");
+		for (size_t k = 0; k < parts_card.rows.size(); ++k) {
+			add("parts-card:" + std::to_string(k));
+		}
+	}
 	if (next_told()) {
 		add("puzzle:next_solved"); // (Stage 1670) a solved puzzle's "next puzzle"
 	}
@@ -759,6 +765,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		} else if (name == "slot-card:card") {
 			e.label = "the layer's card";
 			e.value = slot_card.words;
+		} else if (name == "parts-card:card") {
+			e.label = "every part of the vessel's contents";
+			e.value = parts_card.words;
+		} else if (starts(name, "parts-card:")) {
+			const size_t k = static_cast<size_t>(std::atoi(std::string(name.substr(11)).c_str()));
+			e.label = k < parts_card.row_words.size() ? parts_card.row_words[k] : std::string(name);
+			e.value = "opens its page";
 		} else if (starts(name, "slot-card:")) {
 			const size_t k = static_cast<size_t>(std::atoi(std::string(name.substr(10)).c_str()));
 			e.label = k < slot_card.row_words.size() ? slot_card.row_words[k] : std::string(name);

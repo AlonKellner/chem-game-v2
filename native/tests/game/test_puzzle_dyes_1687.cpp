@@ -129,11 +129,11 @@ TEST_CASE("the first puzzles' dyed liquids are named on their labels (Stage 1687
 			}
 			const auto &c = i.at("contents");
 			if (c.contains("sodium_bromothymol_blue_aq")) {
-				CHECK_MESSAGE(label.find("bromothymol blue") != std::string::npos, file << ": " << i.at("id") << " is dyed and its label is " << label);
+				CHECK_MESSAGE(label.find("dyed") != std::string::npos, file << ": " << i.at("id") << " is dyed and its label is " << label);
 				++named;
 			}
 			if (c.contains("iodine_l")) {
-				CHECK_MESSAGE(label.find("iodine") != std::string::npos, file << ": " << i.at("id") << " holds iodine and its label is " << label);
+				CHECK_MESSAGE((label.find("iodine") != std::string::npos || label.find("dyed") != std::string::npos), file << ": " << i.at("id") << " holds iodine and its label is " << label);
 				++named;
 			}
 		}

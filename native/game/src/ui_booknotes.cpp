@@ -964,6 +964,40 @@ auto Ui::Impl::layer_title_of(const ItemView &v, int layer, int phases) const ->
 	return !named.empty() ? named : Title{ std::string(), one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(layer + 1)), std::string(), std::string() };
 }
 
+// (Stage 1812) the rows of a list of parts: each "share  everyday name  formula", largest first (`in` is sorted so), at most `most`;
+// a trace is "< 0.1 %", a mass the bench hides "? %"; the shares are of the whole of `in`
+auto Ui::Impl::share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const -> std::vector<std::pair<std::string, std::string>> {
+	double total_g = 0.0;
+	for (const SubstanceView &c : in) {
+		total_g += c.g;
+	}
+	std::vector<std::pair<std::string, std::string>> rows;
+	std::vector<SubstanceView> ordered = in; // (Stage 1812) where the mass is hidden, the order would tell it: by name then
+	if (mass_hidden) {
+		std::stable_sort(ordered.begin(), ordered.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.species < b.species; });
+	}
+	for (const SubstanceView &c : ordered) {
+		if (rows.size() == most) {
+			break;
+		}
+		std::string share;
+		const double pct = total_g > 0.0 ? 100.0 * c.g / total_g : 0.0;
+		if (mass_hidden) {
+			share = "? %";
+		} else if (pct < 0.1) {
+			share = "< 0.1 %";
+		} else {
+			char buf[32];
+			std::snprintf(buf, sizeof buf, pct < 10.0 ? "%.1f %%" : "%.0f %%", std::min(pct, 100.0));
+			share = buf;
+		}
+		cards::Content of;
+		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
+		rows.emplace_back(c.species, share + "  " + (known ? of.label : c.species) + "  " + c.formula);
+	}
+	return rows;
+}
+
 auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	slot_card.rows.clear();
 	slot_card.row_words.clear();
@@ -1003,14 +1037,8 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	constexpr size_t MOST_ROWS = 8;
 	constexpr float ROW_H = 24.0f, PAD = 14.0f, SUB_H = 20.0f;
 	std::vector<std::pair<std::string, std::string>> rows; // species, words
-	for (const SubstanceView &c : in) {
-		if (rows.size() == MOST_ROWS) {
-			break;
-		}
-		cards::Content of;
-		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
-		rows.emplace_back(c.species, (known ? of.label : c.species) + "  " + c.formula);
-	}
+	// (Stage 1812) each row leads with its share of the layer's mass, largest first: the whole decomposition the title only names the top of
+	rows = share_rows(in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS);
 	// (the words' real widths, as the screen sets them: the same margin at the right as at the left, Judge's look 3)
 	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
 	float widest = title_width(title, 15.0f);

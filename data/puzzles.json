@@ -836,7 +836,7 @@
 				"The dye is blue above pH 7.6 and yellow below 6. One of your liquids pushes the pH up, the other pulls it down, and each can undo the other.",
 				"Pour in caustic soda until blue, then acid, more than a drop, until yellow, then soda until blue again."
 			],
-			"explain": "First: the cup is yellow already, at about pH 5.5, from the carbon dioxide of the air. The label says blue is above 7.6. Then: which liquid goes that way? Solved: caustic soda, and it turns blue. Acid, more than a drop, and it is yellow. Soda again, and it is blue. The colour follows the number, as often as you like. A dye shows the pH by its colour."
+			"explain": "First: the cup is yellow already, at about pH 5.5, from the carbon dioxide of the air. The label says blue in base, yellow in acid. Then: which liquid goes that way? Solved: caustic soda, and it turns blue. Acid, more than a drop, and it is yellow. Soda again, and it is blue. The colour follows the number, as often as you like. A dye shows the pH by its colour."
 		},
 		{
 			"id": "two_dyes",
