@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## Unreleased (2027-01-02, Stage 1839; a flame heats the wall it washes)
+
+- `docs/TDD_1839_FLAME_UP_THE_WALL.md`. A flame's heat goes into the wall it climbs as well as the floor, cooling as it gives. A
+  test tube of water no longer cracks when its flame goes off, and empty glass is warned of and stands until something cold meets
+  it. A tube heats about twice as fast; a beaker takes 4 to 17 % longer, a flask 9 to 23 %.
+
 ## 0.1832.1 (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
 
 - `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before

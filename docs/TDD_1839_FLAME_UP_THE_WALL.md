@@ -10,8 +10,13 @@ it through the floor's edge (`heats`). A tube's floor is a few cm2 under a flame
 the same flame gives a beaker's.
 
 ## The law
-Each ring takes the share of `reached_m2` its own outside is worth, by the same sum (one law, every vessel, no case for tubes).
-The crack law is not touched.
+Each ring takes its part of what the flame gives, by `taken_share`'s own law along the way the gas goes: it has cooled by what it
+gave below, so a length takes `e^-n(to its foot) - e^-n(to its top)`, `n = h m2 / C`. One law for every vessel, gas and spirit
+burners alike, no case for tubes.
+
+The crack law is touched in one place, which this note said at first it would not be: the strain of a heat *through* the glass
+was read as if its profile had settled at once. It comes in over the slab's own time now (`t2 / pi2 a`, 1.7 s for 3.2 mm),
+the time the law already let a sudden contact fade by.
 
 ## Limits, set before the numbers
 - no crack at flame-off, at any valve, for every tube and beaker of the palette with water in it;
@@ -28,20 +33,28 @@ The crack law is not touched.
 | 24 rows, beakers and a flask with water | all whole | all whole |
 | 7 rows, dry, 2 min in the flame | 3 tubes, the 250 mL beaker and the flask crack in it (2.8 to 48.5 s) | all whole in it |
 | the same 7, cold water then poured in | crack | all crack ("a sudden cold on its hot glass") |
+| a spirit lamp under 100 g of water: its heat's share into the water (the Open University's 0.557; the case's floor 0.336) | 0.425 | 0.407 |
 
-- Times to 60 and 90 C: a tube about half what it was; a 50 mL beaker 18 to 23 % more, a 250 mL one 15 to 19 %, a flask 24 to 33 %.
-- A fault of this stage's own on the way: the floor's ring has its glass's edge too (walls::rings_of, 0 to the floor's
-  thickness), and the first cut gave that edge's flame to the ring over it, 1 mm tall in a dry vessel: 2.9e5 W/m2 where 1.1e5
-  is, and every dry one cracked at 0.1 s.
-- NOT shown by these: a ring is read at its mean flux. A wet wall is one ring (about 7 cm of a tube), its foot takes about three
-  times its mean (1.1e5 W/m2 against 3.4e4), and read there, with water inside taking it (q t / 2k), a 1.8 mm wall would stand
-  over the limit (about 85 K of 52). The model has three wall cells, so what the glass and a film spread at the foot is not in it.
-  Dry, the worst is the 25 g tube, at 97 % of what cracks it.
+- Times to 60 and 90 C, against before: a 250 mL beaker 4 to 11 % more, a 50 mL one 10 to 17 %, a flask 9 to 23 %, a tube about half.
+- Warned in the flame: the tubes at 1.7 to 2.4 s, the 250 mL beaker and the flask at 11 to 12 s. The two dry 50 mL beakers never
+  pass half of what cracks them, so nothing is said of them until the pour.
+
+## Two wrong cuts on the way
+- The floor's ring has its glass's edge too (`walls::rings_of`, 0 to the floor's thickness). The first cut gave that edge's flame to
+  the ring over it, 1 mm tall in a dry vessel, and every dry one cracked at 0.1 s.
+- The parts were first cut by area alone, as if the gas came to the top of the wall as hot as to the floor. The dry glass over the
+  water took too much: the spirit lamp's share fell to 0.335, under its measured case's floor, and Stage 714's copper lump no
+  longer cracked. Cut by the gas's own cooling both pass, unedited.
+
+## Not shown by these
+- A ring is read at its mean flux. A wet wall is one ring (about 7 cm of a tube); its foot takes more than its mean, and the model's
+  three wall cells do not hold what the glass and a film spread there. For finer wall cells, later.
+- No source was read for how long an empty beaker lasts on a Bunsen.
+- The share into the water is a little further from the Open University's than it was (0.407 of 0.557; 0.425 before).
 
 ## One limit is not met: a case of Stage 714's is changed
 The limit above says TDD 714's own cases pass unedited. One does not: "a dry beaker heated on a full flame is warned of, then
-cracks". It cracked at 48 s because all the flame went into its floor, no measured time. Now it is warned of at 0.5 s (50 %) and is
-whole after ten minutes. The inbox ruled (2274, 2027-01-01, on the user's "too eager to break when I use a flame on it"): empty
+cracks". It cracked at 48 s because all the flame went into its floor, no measured time. Now it is warned of at 7 s and is
+whole at 180 s. The inbox ruled (2274, 2027-01-01, on the user's "too eager to break when I use a flame on it"): empty
 glass on a flame is warned of, and cracks when something cold meets it. The case holds that now; every other case of
-`test_shock.cpp` is as it was. What may be claimed: glass no longer cracks for the wrong reason; not that it is proven whole. No
-source was read for how long an empty beaker lasts on a Bunsen.
+`test_shock.cpp` is as it was. What may be claimed: glass no longer cracks for the wrong reason; not that it is proven whole.

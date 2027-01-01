@@ -166,10 +166,17 @@ auto Lab::Impl::strain_walls() -> void {
 				continue;
 			}
 			const double q_out = out_w / a_out, q_in = in_w / a_in;
-			const double through = shock::through(shock::slab(q_out, q_in, t, p.conductivity), q_out, q_in, t, p.conductivity, k == 0);
+			const double settled = shock::through(shock::slab(q_out, q_in, t, p.conductivity), q_out, q_in, t, p.conductivity, k == 0);
 			const double fade = chem::portable::exp(-dt / std::max(shock::relax_s(t, p.conductivity, p.rho_c()), 1e-9));
 			double onset = 0.0;
-			x.onset.resize(30, 0.0);
+			// (Stage 1839) the profile of a heat through it comes in over the slab's own time, as an onset's goes: a flame's first
+			// moment has bent nothing yet. (A save from before the stage: as settled as it was read then)
+			if (x.onset.size() == 30) {
+				x.onset.insert(x.onset.end(), 3, -1.0);
+			}
+			x.onset.resize(33, 0.0);
+			double &through = x.onset[30 + k];
+			through = through < 0.0 ? settled : settled + (through - settled) * fade;
 			for (size_t f = 0; f < 2; ++f) {
 				// (a contact's arrival alone, a liquid's or a solid's: the glass warming under one that stays is the heat
 				// through it, (a); and only as much of it as came: what melts or crystallises where it lies, its matter
