@@ -1064,7 +1064,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const auto fit = [&](const std::string &t, float size, lab::typeset::Face f) { // (cut to the card's width, by the real widths)
 		std::string r = t;
 		while (r.size() > 1 && wide(r, size, f) > w - 2.0f * PAD) {
-			r.pop_back();
+			typeset::drop_last(r);
 		}
 		return r.size() < t.size() ? r + "." : r;
 	};
@@ -1182,7 +1182,7 @@ bool rects_meet(const Rect &a, const Rect &b) {
 
 auto Ui::Impl::paint_item_card(int i) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(i)];
-	const Rect e = on_screen(drawn(i));
+	const Rect e = on_screen(seen_now(i)); // (Stage 1832, owed from 1812: the bar stands at the vessel SEEN, on its way back too)
 	std::vector<Told> told;
 	if (told_of(i, told) && !told.empty()) {
 		// the card, as the mockup's: its name; the first reading large (the temperature, as told), the rest of that line under
@@ -1333,12 +1333,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			// outlined is the one the second card tells while it is open (the hand may have gone to its rows)
 			const bool ml_hidden = lab_view.secret && lab_view.limits.hides(v.id, "volume");
 			const bool kept_here = lab_view.secret && lab_view.limits.hides(v.id, "contents"); // (a kept vessel's slot outlines no layer: which it is stays hidden)
+			BarOpts hover_opts;
+			hover_opts.hides_mL = ml_hidden;
+			hover_opts.tagged = bar_only;
 			const int lit = kept_here ? -1 : slot_card.open && slot_card.item == i ? slot_card.layer : hud_layer_of == i ? hud_layer : -1;
-			bar_hides_mL = ml_hidden;
-			bar_tagged = bar_only;
-			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
-			bar_hides_mL = false;
-			bar_tagged = false;
+			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit, false, nullptr, hover_opts);
 			float reach = 0.0f;
 			if (bar_only) { // (Stage 1798) each layer's title right of its slot, the slots evenly spaced as the bar draws them
 				const std::vector<int> &held_by = slot_layers[i];
@@ -1389,7 +1388,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			hud_bars.emplace_back(i, bar).second.titles_w = reach;
 			paint_slot_card(i, Rect{ x, y, w, h });
 		}
-		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
+		const auto fit = [](const std::string &t, size_t most) { return most > 0 && t.size() > most ? typeset::start_of(t, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>(std::max(0.0f, (w - left - 20.0f) / 7.4f)); // (Stage 1798: a bar alone is narrower than its margins: never a negative to size_t)
 		if (!bar_only) {
 			text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);

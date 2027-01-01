@@ -281,6 +281,30 @@ In a puzzle the right button with an empty hand stirs a vessel, lights or snuffs
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1832.0 (2027-01-01, Stage 1832; onebars A: what a call asks of the bar is a value of the call)
+
+- `docs/TDD_1832_ONEBARS_A.md`. `paint_bar` takes a `BarOpts` (hides the mL, tagged, faint) in place of three member flags; the bar's two frame colours stand together; the hover bar stands at the vessel seen, on its way back too; the carry test holds that the vessel moved. Nothing else moves: no record changes.
+
+## 0.1831.5 (2027-01-01, Stage 1830; a press on the pair of bars still drawn as it goes)
+
+- `docs/TDD_1830_THE_GOING_PAIR_TAKES_A_PRESS.md`. A press on the last pair of pour bars while it is still drawn as it goes (about 20 frames after a let-go) pours to the height pressed, never the whole vessel (Fl-3). With no pair drawn it is a first press.
+
+## 0.1831.4 (2027-01-01, Stage 1828; two tests green again)
+
+- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the ice bath, so the acid jug's labels stay at
+  the jug with the Supplies open. The reaction log's test holds a puzzle that keeps only what forms.
+
+## 0.1831.3 (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
+
+- `docs/TDD_1825_SORTED.md`. The six cups themselves are put in two dashed rectangles, "salt water" and "water"; the jugs are gone. A rectangle
+  says how many stand in it, and judges them once, at the third: all right, it passes for good; else it has failed until the puzzle is begun
+  again, each cup shows a tick or a cross, and "start again" stands there.
+
+## 0.1831.2 (2027-01-01, Stage 1827; no text cut inside a character)
+
+- `docs/TDD_1827_WHOLE_CHARACTERS.md`. The newest notice at the foot of the clock's menu, and every other text cut to its
+  room, is cut at a character: "°" is never halved, and the game's log no longer fills with parsing errors. TX2.
+
 ## 0.1831.1 (2027-01-01, Stage 1826; a plate too wide for its place is set in lines before it is cut)
 
 - A vessel's plate that has no place at its own width is set in two to four lines (whole words) before any of its words are cut; each cut of a crowded plate takes its quarter off the plate's own width, not the room's. Of the ten plates cut at a puzzle's opening view, eight now read whole ("dye: yellow in acid, blue in base" of three puzzles, "caustic soda", "strong caustic soda", "strong hydrochloric acid", "quartz dish", "brown water with iron"); "second dye: red in acid, yellow in base" and water_three_ways' ice still are cut. At the room's whole view four puzzles' plates are no longer cut (filter_hot, first_crystal, pink_washed, salt_from_two). Nothing else moves.

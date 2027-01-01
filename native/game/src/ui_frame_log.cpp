@@ -47,7 +47,7 @@ bool Ui::write_frame_log(std::string &path, std::string &why, bool only_if_used)
 // the last write's words, a long path cut to its tail (its file's name stays whole)
 auto Ui::Impl::said_line() const -> std::string {
 	const std::string &w = frame_log_said;
-	return w.size() > 56 ? w.substr(0, w.find(": ") + 2) + "..." + w.substr(w.size() - 46) : w;
+	return w.size() > 56 ? w.substr(0, w.find(": ") + 2) + "..." + typeset::end_of(w, 46) : w;
 }
 
 auto Ui::Impl::paint_frame_log() -> void {

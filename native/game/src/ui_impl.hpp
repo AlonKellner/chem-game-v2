@@ -619,6 +619,12 @@ struct ReasonWords : std::string {
 	}
 };
 
+struct BarOpts { // (Stage 1832, onebars) what a caller asks of the one bar, a value of the call, not a member flag the callers set and reset
+	bool hides_mL = false; // (Stage 1776) no mL of what is in the vessel: a secret bench keeps its volume; a caller may add its own reason (the pour's target)
+	bool tagged = false; // (Stage 1798) the hover bar: every note, the volume held too, is a tag over the liquid
+	bool faint = false; // all of it through FAINT_ALPHA x faint_level
+};
+
 struct Ui::Impl {
 	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
 	// lab's species table is its set's, and this is made before the lab and gone after it
@@ -2472,6 +2478,7 @@ struct Ui::Impl {
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_WIDE = 24, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
+	static constexpr uint32_t BAR_FRAME_HOVER = 0x464c54ebu, BAR_FRAME_POUR = 0xe6e8ebffu; // (Stage 1832: the bar's outline in one place; stage B makes it one colour, the dark, by the user's words of 2027-01-01)
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
 	static constexpr double STILL_S = 0.5; // (a person's stillness, the screen's clock: as at twice the pace it was 1 / 2)
 	// within this of its target what is in it is at it (mL): a segment begins only for more
@@ -2554,6 +2561,9 @@ struct Ui::Impl {
 	double bars_gone_at = 0.0;
 	View bars_gone_view; // (the kept pair's view and vessels: another view or other vessels, and it is dropped at once)
 	std::string bars_gone_from, bars_gone_into;
+	Rect bars_gone_rect{ 0, 0, 0, 0 }; // (Stage 1830, Fl-3) the kept pair's rectangle as the faint pair's is, and the height of its foot: a press in it in the hand's way back is at that height
+	float bars_gone_foot = 0.0f;
+	bool bars_gone_takes(float x, float y) const; // the kept pair stands (drawn as it goes) and the point is in its rectangle above its foot
 	int64_t bars_gone_step = 0; // (the lab's step it was kept at: the lab put back before it, an undo or a load, and it is dropped)
 	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
 	void bars_gone_follow(size_t from);
@@ -2586,9 +2596,6 @@ struct Ui::Impl {
 	Rect pair_zone() const;
 	bool zone_has(float x, float y) const;
 	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
-	bool bar_tagged = false; // (Stage 1798) the hover bar: every note, the volume held too, is a tag over the liquid
-	bool bar_hides_mL = false; // (Stage 1776: paint_bar writes no mL of what is in the vessel: a secret bench keeps its volume)
-	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
@@ -2757,7 +2764,7 @@ struct Ui::Impl {
 	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr, const BarOpts &opts = {}); // (Stage 1832: what a call asks of the one bar is a value of the call, `opts`; `outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
@@ -3395,6 +3402,7 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		bool judged = false; // (Stage 1825) on a vessel a rectangle has judged: what it held alone, no tick or cross of its own beside the rectangle's
 		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
 		// word on its second line, and the lab's own sentence heard with it in the tree
 		bool lost = false;
@@ -4568,6 +4576,11 @@ struct Ui::Impl {
 	void tell_hand(); // (Stage 1559)
 	void paint_rectangles(); // (Stage 1799) the dashed outlines of the marks that are rectangles, painted under all
 	void paint_marks(); // (Stage 1559) a mark's letter
+	void paint_sorted(); // (Stage 1825) a sorting goal's ticks and crosses, and its "start again"
+	Rect sort_again_rect(const Goal &g) const;
+	const Goal *sort_again_shown() const; // the failed sorting goal whose "start again" stands on the screen
+	static constexpr const char *SORT_LOW = "too little left"; // said of a vessel that stands in the rectangle and is not counted
+	std::map<std::string, float> sort_low_eased; // such vessels, each's words' share (SM1)
 	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
 	static constexpr float MARK_CHIP_H = 24.0f;
 

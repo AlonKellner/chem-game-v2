@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 27 (Stage 1334; PUZZLE_WALKTHROUGHS.md, iteration 3): which ones hold salt? Six clear cups filled to different heights, three of 1 M table salt (20, 30 and 40 g of water) and three of water (25, 35 and 15 g); a small dish; two jugs; a burner: a few drops boiled dry tell a cup, and the cup itself is kept. (Stage 1451) A pipette (a few drops): the 0.2 mL one, a tool to take a little of a cup with nothing wasted.",
+	"note": "Puzzle 27 (Stage 1334; PUZZLE_WALKTHROUGHS.md, iteration 3): which ones hold salt? Six clear cups filled to different heights, three of 1 M table salt (20, 30 and 40 g of water) and three of water (25, 35 and 15 g); a small dish; a burner; two rectangles of the bench: a few drops boiled dry tell a cup, and the cup itself is kept. (Stage 1451) A pipette (a few drops): the 0.2 mL one, a tool to take a little of a cup with nothing wasted. (Stage 1825) The cups themselves are put in the two rectangles, \"salt water\" and \"water\", and each is judged once, at the third cup.",
 	"grid": [
 		56,
 		30
@@ -185,32 +185,6 @@
 			"label": "quartz dish"
 		},
 		{
-			"id": "jug_salt",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
-			"at": [
-				28,
-				22
-			],
-			"label": "salt water"
-		},
-		{
-			"id": "jug_water",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
-			"at": [
-				33,
-				22
-			],
-			"label": "water"
-		},
-		{
 			"id": "burner",
 			"kind": "burner",
 			"celsius": 1927,
@@ -232,56 +206,78 @@
 				20
 			],
 			"label": "pipette (a few drops)"
+		},
+		{
+			"id": "place_salt",
+			"kind": "mark",
+			"at": [
+				6,
+				11
+			],
+			"size": [
+				14,
+				7
+			],
+			"label": "salt water"
+		},
+		{
+			"id": "place_water",
+			"kind": "mark",
+			"at": [
+				28,
+				11
+			],
+			"size": [
+				14,
+				7
+			],
+			"label": "water"
 		}
 	],
 	"goals": [
 		{
 			"id": "salt",
-			"name": "the salt water in its jug",
-			"slot": 1,
-			"item": "jug_salt",
-			"terms": [
-				{
-					"quantity": {
-						"what": "water",
-						"measure": "g"
-					},
-					"compare": "at_least",
-					"value": 75
-				},
-				{
-					"quantity": {
-						"what": "chloride_ion",
-						"measure": "mol"
-					},
-					"compare": "at_least",
-					"value": 0.08
-				}
-			]
+			"name": "the three cups of salt water in their rectangle",
+			"label": "cups of salt water",
+			"sort": {
+				"place": "place_salt",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4",
+					"cup_5",
+					"cup_6"
+				],
+				"right": [
+					"cup_1",
+					"cup_3",
+					"cup_5"
+				],
+				"left": 0.75
+			}
 		},
 		{
 			"id": "water",
-			"name": "the water in its jug",
-			"slot": 2,
-			"item": "jug_water",
-			"terms": [
-				{
-					"quantity": {
-						"what": "water",
-						"measure": "g"
-					},
-					"compare": "at_least",
-					"value": 62
-				},
-				{
-					"quantity": {
-						"what": "chloride_ion",
-						"measure": "mol"
-					},
-					"compare": "at_most",
-					"value": 1e-06
-				}
-			]
+			"name": "the three cups of water in their rectangle",
+			"label": "cups of water",
+			"sort": {
+				"place": "place_water",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4",
+					"cup_5",
+					"cup_6"
+				],
+				"right": [
+					"cup_2",
+					"cup_4",
+					"cup_6"
+				],
+				"left": 0.75
+			}
 		}
 	]
 }

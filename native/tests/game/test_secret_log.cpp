@@ -299,6 +299,32 @@ void tab_keeps_secret(lab::Ui &ui, const std::vector<std::string> &equations, co
 	CHECK_MESSAGE(secret, "no row says \"" << SECRET << "\" and its heat");
 }
 
+// (Stage 1828) a bench that keeps only what forms (products_hidden, not secret): a row of EQUATION says what it takes, "?" for
+// what it makes and its heat; nothing of what it makes is said or drawn, by formula or by one of NAMES
+void tab_keeps_products(lab::Ui &ui, const std::string &equation, const std::vector<std::string> &names) {
+	const chem::SpeciesTable &table = lab::table_of(ui.lab().view().table);
+	const std::set<std::string> made = formula_pieces(equation, true, table);
+	REQUIRE(!made.empty());
+	const std::string kept = equation.substr(0, equation.find(" -> ")) + " -> ?";
+	bool found = false;
+	for (const lab::a11y::Element &row : rows_of(ui)) {
+		CAPTURE(row.value);
+		CHECK(row.value.find(equation) == std::string::npos);
+		const std::vector<std::string> drawn = drawn_in(ui, row);
+		for (const std::string &n : names) {
+			CHECK_MESSAGE(!word_in(row.value, n), "the tree names " << n);
+		}
+		for (const std::string &t : drawn) {
+			CHECK_MESSAGE(made.count(t) == 0, "drawn: " << t);
+			for (const std::string &n : names) {
+				CHECK_MESSAGE(!word_in(t, n), "drawn: " << t);
+			}
+		}
+		found = found || (row.value.rfind(kept + "; heat ", 0) == 0 && joined(drawn).find("?") != std::string::npos);
+	}
+	CHECK_MESSAGE(found, "no row says \"" << kept << "\" and its heat");
+}
+
 // the tab's row of EQUATION, said whole and drawn in its formula runs
 void tab_shows(lab::Ui &ui, const std::string &equation) {
 	const chem::SpeciesTable &table = lab::table_of(ui.lab().view().table);
@@ -395,9 +421,10 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		std::string why;
 		REQUIRE_MESSAGE(ui->choose(id, why), why);
 		frames(*ui, 2);
-		REQUIRE(ui->lab().view().secret);
+		const bool whole = ui->lab().view().secret; // (Stage 1828) else what forms alone is kept: 58, four_salts, the first of its kind
+		REQUIRE((whole || ui->lab().view().products_hidden));
 		// a row of this puzzle's in progress, as an earlier visit logged it
-		set_progress(*ui, progress_of(nlohmann::json::array({ { { "equation", CHALK }, { "heat_kj_mol", -17.8 }, { "vessel", "cup" }, { "bench", id }, { "ticks", 60000000 }, { "hidden", "all" } } }), {}));
+		set_progress(*ui, progress_of(nlohmann::json::array({ { { "equation", CHALK }, { "heat_kj_mol", -17.8 }, { "vessel", "cup" }, { "bench", id }, { "ticks", 60000000 }, { "hidden", whole ? "all" : "products" } } }), {}));
 		Hand hand{ *ui };
 		hand.open_tab();
 		// one row, the seeded chalk one; 41's bench (Stage 1528) stands an ice bath that logs its own two rows besides
@@ -444,7 +471,11 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 			CHECK(freezing == 0);
 			CHECK((id == "four_clear_cups" || bath == 0));
 		}
-		tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
+		if (whole) {
+			tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
+		} else {
+			tab_keeps_products(*ui, CHALK, names_of({ "carbon_dioxide", "calcium_chloride_aq", "calcium_ion" }));
+		}
 		for (const lab::a11y::Element &row : rows_of(*ui)) {
 			CHECK(row.value.find("kJ/mol") != std::string::npos); // (its heat told)
 		}
@@ -452,7 +483,7 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		set_progress(*ui, progress_of(logged(*ui), { id }));
 		frames(*ui, 30);
 		tab_shows(*ui, CHALK);
-		CHECK(logged(*ui).at(0).at("hidden") == "all"); // (kept as it was seen: only what it shows has changed)
+		CHECK(logged(*ui).at(0).at("hidden") == (whole ? "all" : "products")); // (kept as it was seen: only what it shows has changed)
 	}
 }
 
