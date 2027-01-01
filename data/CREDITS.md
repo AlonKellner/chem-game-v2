@@ -835,6 +835,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [haugen2023sands] Haugen; et al. (2023). Physical variability in meter-scale laboratory CO2 injections in faulted geometries. https://doi.org/10.48550/arXiv.2301.07347
 - [hayat2025sulfates] Hayat (2025). Study of sulfates thermal decomposition under the presence of in-situ generated reducing agents. PUC-Rio. https://www.maxwell.vrac.puc-rio.br/74376/74376.PDF
 - [hayduk1982diffusion] Hayduk; Minhas (1982). Correlations for prediction of molecular diffusivities in liquids. The Canadian Journal of Chemical Engineering 60(2), 295-299. https://doi.org/10.1002/cjce.5450600213
+- [he2014hertz] He, A.; Wettlaufer, J. S. (2014). Hertz beyond belief. Soft Matter 10(13), 2264-2269. https://doi.org/10.1039/C3SM53063A
 - [hefter1989water] Hefter (1989). IUPAC Solubility Data Series, volume 37 (hydrocarbons with water). Pergamon.
 - [helt1977effects] Helt; Larson (1977). Effects of temperature on the crystallization of potassium nitrate by direct measurement of supersaturation. AIChE Journal 23, 822-830. https://doi.org/10.1002/aic.690230608
 - [henriques1947studies] Henriques (1947). Studies of thermal injury: the predictability and the significance of thermally induced rate processes leading to irreversible epidermal injury. Archives of Pathology 43(5), 489-502.
