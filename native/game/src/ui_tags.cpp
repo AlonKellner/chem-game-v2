@@ -74,14 +74,14 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		// (Stage 1798, SM1) while a hover bar stands over this vessel's tags, they ease away (as labels under chips do): never two writings over each other
 		bool under_bar = false;
 		if (slot_card.open && slot_card.at.w > 0.0f) { // (the second card open: nothing of a tag or a title is painted over it)
-			const Rect here = on_screen(drawn(i));
+			const Rect here = on_screen(i == drag ? taken(drawn(i)) : drawn(i));
 			const Rect c = slot_card.at;
 			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (only where its tags and title stand: about its middle)
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
 			under_bar = zone.x < c.x + c.w && c.x < zone.x + zone.w && zone.y < c.y + c.h && c.y < zone.y + zone.h;
 		}
 		if (!under_bar && !card_facts && !hud_bars_last.empty()) { // (the older card's rows: no bar alone, the tags stand as on main)
-			const Rect here = on_screen(drawn(i));
+			const Rect here = on_screen(i == drag ? taken(drawn(i)) : drawn(i));
 			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (what its tags and title may span, about its middle)
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
 			for (const auto &[bk, b] : hud_bars_last) {
@@ -89,7 +89,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				under_bar = under_bar || (bar_zone.x < zone.x + zone.w && zone.x < bar_zone.x + bar_zone.w && bar_zone.y < zone.y + zone.h && zone.y < bar_zone.y + bar_zone.h);
 			}
 		}
-		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9) && drag != i && !under_bar; // (Stage 1798: a vessel in the hand eases its tags out, they go with it)
+		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9) && !under_bar; // (Stage 1812: a vessel in the hand keeps its tags and title, they travel with it)
 		const float goal = wanted ? 1.0f : 0.0f;
 		const double dt = std::clamp(a11y_clock - t.seen, 0.0, 0.1);
 		t.seen = a11y_clock;
@@ -129,7 +129,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir });
 			}
 		}
-		const Rect e = on_screen(drawn(i));
+		const Rect e = on_screen(i == drag ? taken(drawn(i)) : drawn(i));
 		const auto tag_w = [&](const Tag &g) {
 			const float vw = static_cast<float>(lab::typeset::width(g.value, L::VALUE_SIZE, lab::typeset::Face::Bold));
 			const float uw = static_cast<float>(lab::typeset::width(g.unit, L::UNIT_SIZE, lab::typeset::Face::Regular));

@@ -1003,13 +1003,31 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	constexpr size_t MOST_ROWS = 8;
 	constexpr float ROW_H = 24.0f, PAD = 14.0f, SUB_H = 20.0f;
 	std::vector<std::pair<std::string, std::string>> rows; // species, words
+	// (Stage 1812) each row leads with its share of the layer's mass, largest first: the whole decomposition the title only names the top of
+	double total_g = 0.0;
+	for (const SubstanceView &c : in) {
+		total_g += c.g;
+	}
+	const bool mass_hidden = view.secret && view.limits.hides(v.id, "mass");
+	const auto row_share = [&](double g) {
+		if (mass_hidden) {
+			return std::string("? %");
+		}
+		const double pct = total_g > 0.0 ? 100.0 * g / total_g : 0.0;
+		char buf[32];
+		if (pct < 0.1) {
+			return std::string("< 0.1 %");
+		}
+		std::snprintf(buf, sizeof buf, pct < 10.0 ? "%.1f %%" : "%.0f %%", std::min(pct, 100.0));
+		return std::string(buf);
+	};
 	for (const SubstanceView &c : in) {
 		if (rows.size() == MOST_ROWS) {
 			break;
 		}
 		cards::Content of;
 		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
-		rows.emplace_back(c.species, (known ? of.label : c.species) + "  " + c.formula);
+		rows.emplace_back(c.species, row_share(c.g) + "  " + (known ? of.label : c.species) + "  " + c.formula);
 	}
 	// (the words' real widths, as the screen sets them: the same margin at the right as at the left, Judge's look 3)
 	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
