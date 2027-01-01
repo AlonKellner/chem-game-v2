@@ -112,13 +112,14 @@ TEST_CASE("puzzles: 35, fill the balloon, keep it full: hot air swells it and le
 
 TEST_CASE("puzzles: 74, red out of black: plenty of iron leaves grey iron among the copper; warm acid eats the spare iron and leaves the copper (Stage 1327)") {
 	const auto blue = [](lab::Lab &l) {
-		must(l, stir("acid", true));
-		must(l, tip("black", "acid", "copper_oxide"));
+		// (Stage 1823: one acid of 1 M, as written: half of it on the black, the rest kept for the spare iron)
+		must(l, nlohmann::json{ { "do", "pour" }, { "from", "acid" }, { "to", "black" }, { "ml", 30 } });
+		must(l, stir("black", true));
 		for (int k = 0; k < 8; ++k) { // kept hot a while
-			heat_to(l, "acid", 92, 0.15);
+			heat_to(l, "black", 92, 0.15);
 			must(l, wait_s(100));
 		}
-		filter(l, "acid", "flask", { "copper_oxide" });
+		filter(l, "black", "flask", { "copper_oxide" });
 		must(l, nlohmann::json{ { "do", "detach" }, { "item", "funnel" } });
 		must(l, wait_s(30)); // a pour just after a detach: see 1316's puzzle 68 (Stage 1319 mends it)
 		MESSAGE("blue: " << grams_in(l, "funnel", "copper_oxide") << " g of black on the paper, " << grams_in(l, "flask", "copper_ion") / 63.546 << " mol of copper in the flask");
@@ -135,7 +136,7 @@ TEST_CASE("puzzles: 74, red out of black: plenty of iron leaves grey iron among 
 	CHECK_FALSE(all_met(*grey));
 	auto l = bench_of("data/puzzles/red_out_of_black.json");
 	blue(*l);
-	must(*l, pour("acid_2", "flask"));
+	must(*l, pour("acid", "flask"));
 	heat_to(*l, "flask", 85, 0.15);
 	must(*l, wait_s(1200));
 	MESSAGE("warm acid: " << grams_in(*l, "flask", "copper") << " g of copper, " << grams_in(*l, "flask", "iron") << " g of iron left");

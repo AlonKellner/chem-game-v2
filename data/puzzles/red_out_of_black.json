@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 74 (Stage 1327; PUZZLE_WALKTHROUGHS.md, iteration 3): red out of black. 0.6 g of black copper oxide (7.5 mmol, a million grains); 10 mmol of sulfuric acid in 60 g of water; 0.6 g of fine iron dust (30 um, 5.4 million grains: more than the copper takes); 50 mmol of hydrochloric acid in 40 g of water; a funnel with paper over a flask, a second flask; a burner: the copper comes down on the iron with grey iron among it; warm acid eats the spare iron and leaves the copper (R12 a14 ran it with magnesium: 0.454 g, pure). Its goal is handed in.",
+	"note": "Puzzle 74 (Stage 1327; PUZZLE_WALKTHROUGHS.md, iteration 3): red out of black. 0.6 g of black copper oxide (7.5 mmol, a million grains); one acid, 60 mmol of hydrochloric acid in 60 g of water (1 M, as written; Stage 1823); 0.6 g of fine iron dust (30 um, 5.4 million grains: more than the copper takes); a funnel with paper over a flask, a second flask; a burner: the copper comes down on the iron with grey iron among it; the rest of the acid, warm, eats the spare iron and leaves the copper (R12 a14 ran it with magnesium: 0.454 g, pure). Its goal is handed in.",
 	"grid": [
 		56,
 		30
@@ -25,8 +25,8 @@
 				"water": {
 					"g": 60
 				},
-				"sulfuric_acid_aq": {
-					"mol": 0.01
+				"hydrochloric_acid_aq": {
+					"mol": 0.06
 				}
 			}
 		},
@@ -65,27 +65,6 @@
 				"iron": {
 					"g": 0.6,
 					"particles": 5400000
-				}
-			}
-		},
-		{
-			"id": "acid_2",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 50,
-			"wall": "glass",
-			"wall_g": 40,
-			"at": [
-				15,
-				23
-			],
-			"label": "hydrochloric acid",
-			"contents": {
-				"water": {
-					"g": 40
-				},
-				"hydrochloric_acid_aq": {
-					"mol": 0.05
 				}
 			}
 		},

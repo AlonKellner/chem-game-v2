@@ -283,6 +283,11 @@
   says how many stand in it, and judges them once, at the third: all right, it passes for good; else it has failed until the puzzle is begun
   again, each cup shows a tick or a cross, and "start again" stands there.
 
+## 0.1824.1 (2027-01-01, Stage 1823; the puzzles brought to their written form)
+
+- `docs/TDD_1823_WRITTEN_FORM.md`. "Red out of black" has one acid of 1 M, "Three, and nothing lost" no
+  burner. Gear is offered in the two ammonia puzzles, a pipette in 38 and 41. "Halves of a salt" no longer names what forms.
+
 ## 0.1824.0 (2027-01-01, Stage 1824; the user's notes of 2027-01-01 from play)
 
 - `docs/TDD_1824_PLAY_NOTES.md`. "What nothing takes" is won by pouring the chalk mix into the acid, the salt mix into the water and both
