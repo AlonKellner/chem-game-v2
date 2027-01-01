@@ -367,6 +367,19 @@
 				22
 			],
 			"label": "caustic soda"
+		},
+		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 0.2,
+			"wall": "glass",
+			"wall_g": 1,
+			"at": [
+				32,
+				20
+			],
+			"label": "pipette (a few drops)"
 		}
 	],
 	"goals": [

@@ -8,6 +8,7 @@
 	"room": {
 		"celsius": 20
 	},
+	"products_hidden": true,
 	"items": [
 		{
 			"id": "hcl",

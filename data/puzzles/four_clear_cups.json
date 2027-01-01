@@ -340,6 +340,19 @@
 			"label": "water"
 		},
 		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 0.2,
+			"wall": "glass",
+			"wall_g": 1,
+			"at": [
+				32,
+				11
+			],
+			"label": "pipette (a few drops)"
+		},
+		{
 			"id": "burner",
 			"kind": "burner",
 			"celsius": 1927,

@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1824.1 (2027-01-01, Stage 1823; the puzzles brought to their written form)
+
+- `docs/TDD_1823_WRITTEN_FORM.md`. "Red out of black" has one acid of 1 M, "Three, and nothing lost" no
+  burner. Gear is offered in the two ammonia puzzles, a pipette in 38 and 41. "Halves of a salt" no longer names what forms.
+
 ## 0.1824.0 (2027-01-01, Stage 1824; the user's notes of 2027-01-01 from play)
 
 - `docs/TDD_1824_PLAY_NOTES.md`. "What nothing takes" is won by pouring the chalk mix into the acid, the salt mix into the water and both
