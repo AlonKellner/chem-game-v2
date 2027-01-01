@@ -1106,6 +1106,7 @@ auto Ui::Impl::paint_focus_card() -> void {
 	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
 	slot_card_settle();
 	hud_cards.clear();
+	hud_bars_last = std::move(hud_bars);
 	hud_bars.clear();
 	focus_cards_from = list.commands.size();
 	paint_vessel_tags(); // (Stage 1792) the title and readings stand over every vessel, hovered or not
@@ -1225,8 +1226,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			}
 		}
 		(void)write_room;
-		(void)titles_w;
-		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = BAR_WRITE;
+		const float bar_pad = bar_only ? CARD_PAD : 22.0f, bar_write = bar_only ? 0.0f : BAR_WRITE; // (Stage 1798: no words left of the hover bar: it stands right beside its vessel's icons)
 		const float w = bar_only ? bar_pad + bar_write + BAR_FULL + (bar_only ? 2.0f * BAR_WIDE : 0.0f) + bar_pad : // (Stage 1798: the card's place is the bar's; the titles stand beyond it, as the chips' ring must stay clear of the hover)
 			 g != nullptr ? left + 350.0f : std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
 		const float h_old = g != nullptr ? 118.0f + 22.0f * static_cast<float>(CARD_LINES) + 10.0f : std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
@@ -1235,7 +1235,8 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 		// or the room's right (the tables' panel's, open), whichever hides the less of the thing: the card is always whole
 		constexpr float CARD_LEAST_X = 48.0f; // (clear of the handles on the left edge)
 		const float room = card_room(1880.0f), icons = 48.0f, to_right = e.x + e.w + icons, to_left = e.x - icons - w; // (Stage 1773, Judge's look 2: a vessel's control icons stand out to 80 px of it (the card begins 48 px past it, the icons' reach), on either side)
-		const bool right_fits = to_right + w <= room, left_fits = to_left >= CARD_LEAST_X;
+		const float titles_room = bar_only ? TITLES_GAP + titles_w : 0.0f; // (Stage 1798: the bar and its titles whole on the screen: else all of it opens on the vessel's left, mirrored in place)
+		const bool right_fits = to_right + w + titles_room <= room, left_fits = to_left >= CARD_LEAST_X + titles_room;
 		const bool right = right_fits || (!left_fits && e.x + e.w - (room - w) < CARD_LEAST_X + w - e.x);
 		const Rect at = card_slid(i, e, Rect{ right ? std::min(to_right, room - w) : std::clamp(to_left, CARD_LEAST_X, room - w), std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h), w, h });
 		const float x = at.x, y = at.y;
@@ -1257,6 +1258,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
 			bar.out = 1;
 			bar.wide = bar_only ? BAR_WIDE : 0.0f;
+			bar.titles_left = bar_only && !on_right;
 			bar.left = x + bar_pad + bar_write;
 			bar.px = h - 2.0f * (bar_only ? CARD_PAD : 20.0f);
 			bar.foot = y + h - (bar_only ? CARD_PAD : 20.0f);
@@ -1292,11 +1294,13 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					}
 					if (!tag.empty()) {
 						const float gw = static_cast<float>(lab::typeset::width(tag, 12.0f, lab::typeset::Face::Bold)) + 12.0f;
-						inset_box(Rect{ bar.left + bar.full() + TITLES_GAP, cy - 34.0f, gw, 20.0f });
-						bold(bar.left + bar.full() + TITLES_GAP + 6.0f, cy - 19.0f, tag, INK, 12);
+						const float gx = bar.titles_left ? bar.left - TITLES_GAP - gw : bar.left + bar.full() + TITLES_GAP;
+						inset_box(Rect{ gx, cy - 34.0f, gw, 20.0f });
+						bold(gx + 6.0f, cy - 19.0f, tag, INK, 12);
 					}
-					floating_card(Rect{ bar.left + bar.full() + TITLES_GAP, cy - 10.0f, tw, 26.0f });
-					paint_title(bar.left + bar.full() + TITLES_GAP + 10.0f, cy + 8.5f, t, INK, 15.0f);
+					const float tx = bar.titles_left ? bar.left - TITLES_GAP - tw : bar.left + bar.full() + TITLES_GAP;
+					floating_card(Rect{ tx, cy - 10.0f, tw, 26.0f });
+					paint_title(tx + 10.0f, cy + 8.5f, t, INK, 15.0f);
 				}
 			}
 			hud_bars.emplace_back(i, bar);

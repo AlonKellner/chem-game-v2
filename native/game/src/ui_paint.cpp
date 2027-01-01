@@ -1009,6 +1009,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// rest of the mockup") its outline the mockup's soft white, two pixels, its corners rounded as the cards' are; see-through
 	// where it is empty, as the user asked of it (2026-12-09)
 	const uint32_t frame_colour = bar_tagged ? rgba(70, 76, 84, 235) : frame == GUIDE ? rgba(230, 232, 235) : frame; // (Stage 1798: no card behind the hover bar: its outline dark)
+	if (bar_tagged) { // (Stage 1798: no card behind the hover bar, but its columns are backed inside, so a neighbour's glass does not shine through as a layer)
+		rect_fill(Rect{ left + 2.0f, top + 2.0f, bw - 4.0f, bar.px - 4.0f }, rgba(238, 241, 245, 225));
+		rect_fill(Rect{ rx + 2.0f, top + 2.0f, bw - 4.0f, bar.px - 4.0f }, rgba(238, 241, 245, 225));
+	}
 	rounded_outline(Rect{ left, top, bw, bar.px }, frame_colour, 6.0f, 2.0f); // (first: what follows is the bar's own)
 	rounded_outline(Rect{ rx, top, bw, bar.px }, frame_colour, 6.0f, 2.0f);
 	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it; (Stage 475, GAME_SPEC §13
@@ -1366,7 +1370,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	note(ty, says, line == BAD ? BAD : BAR_WRITING); // (its line says whether it waits)
 	// (the user, 2026-12-09) its capacity as it is printed on it (250 on a 250 mL beaker), where its print has it
 	if (g->nominal_ml > 0.0) {
-		note(bar.y_of(g->nominal_ml / bar.scale), bar_tagged ? text_of("%g", g->nominal_ml) : text_of("max %g mL", g->nominal_ml), DIM); // (Stage 1798: at the brim the figure alone)
+		note(bar.y_of(g->nominal_ml / bar.scale), bar_tagged ? text_of("%g", g->nominal_ml) : text_of("max %g mL", g->nominal_ml), BAR_WRITING); // (Stage 1798: at the brim the figure alone)
 	}
 	for (auto it = bounds.rbegin(); it != bounds.rend() && !bar_hides_mL; ++it) {
 		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
@@ -1385,10 +1389,13 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			edged_line(left - 4, n.y, 4, BAR_WRITING); // (a stub out of the mL column, on its left: never over its numbers; Stage 1798: the pour bars keep their words, the hover bar's are tags)
 		}
 		if (bar_tagged) { // (the target line's own words too: a tag, none out on the left)
-			const float tw = std::min(bw - 4.0f, static_cast<float>(lab::typeset::width(n.says, 12.0f, lab::typeset::Face::Bold)) + 8.0f);
+			const float fit = bw - 12.0f; // (a tag wider than the column's room is set smaller, never out of its box)
+			const float at12 = static_cast<float>(lab::typeset::width(n.says, 12.0f, lab::typeset::Face::Bold));
+			const int size = at12 > fit ? 10 : 12;
+			const float tw = std::min(bw - 4.0f, (size == 12 ? at12 : at12 * 10.0f / 12.0f) + 8.0f);
 			const Rect box{ left + 2.0f, n.y - 10.0f, tw, 20.0f }; // (in the mL column, over the liquid: as wide as its widest tag)
 			inset_box(box);
-			bold(box.x + 4.0f, n.y + 5.0f, n.says, INK, 12);
+			bold(box.x + 4.0f, n.y + 5.0f, n.says, INK, static_cast<float>(size));
 			continue;
 		}
 		float wx = out_x(BAR_LABELS, n.says, 13), wy = n.y;
@@ -1412,7 +1419,10 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 			if (m.rank == 0 && px_apart < 2.0f) {
 				continue; // (lines closer than two pixels: the longer ones alone)
 			}
-			edged_line(left, y, long_px, ink);
+			const bool under_tag = bar_tagged && std::any_of(notes.begin(), notes.end(), [&](const Note &n) { return std::fabs(n.y - y) < 11.0f; }); // (Stage 1798: no tick where a tag lies)
+			if (!under_tag) {
+				edged_line(left, y, long_px, ink);
+			}
 			if (m.label >= 0.0 && !bar_tagged) { // (Stage 1798: the hover bar has no figures beside it)
 				const std::string number = text_of("%g", m.label);
 				edged_text(out_x(5, number, 12), y + 4, number, BAR_WRITING, 12);

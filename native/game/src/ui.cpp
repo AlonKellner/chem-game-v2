@@ -3606,7 +3606,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest.substr(0, at));
 		for (const auto &[k, bar] : m.hud_bars) {
 			if (k == i && i >= 0 && at != std::string_view::npos) {
-				x = bar.left + 0.5f * Impl::BAR_W;
+				x = bar.left + 0.5f * bar.w();
 				y = bar.foot - bar.px * static_cast<float>(std::clamp(std::atof(std::string(rest.substr(at + 1)).c_str()), 0.0, 1.0));
 				covers(bar.box());
 				return true;
@@ -3646,7 +3646,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			} else if (want > 0) {
 				return false;
 			}
-			x = bar.left + 0.5f * Impl::BAR_W;
+			x = bar.left + 0.5f * bar.w();
 			y = bar.y_of(0.5 * (lo + hi));
 			covers(bar.box());
 			return true;

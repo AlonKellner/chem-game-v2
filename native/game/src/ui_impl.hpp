@@ -2424,6 +2424,7 @@ struct Ui::Impl {
 		int item = -1; // the vessel it is a view of
 		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
 		const glass::Vessel *g = nullptr;
+		bool titles_left = false; // (Stage 1798: the hover bar opened on its vessel's left: its titles stand on its outer side)
 		float wide = 0; // (Stage 1798) the hover bar's columns are wider by this, for a tag each
 		float w() const { return BAR_W + wide; }
 		float full() const { return 2.0f * w() + BAR_SIDE_GAP; }
@@ -2438,6 +2439,7 @@ struct Ui::Impl {
 	};
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
+	std::vector<std::pair<int, Bar>> hud_bars_last; // (Stage 1798: the last frame's, for the tags painted before the cards: they ease away under a bar)
 	size_t focus_cards_from = 0, focus_cards_to = 0; // (Stage 1773) the draw commands of the hover cards, drawn once, the guide's commands rotated after them (a frame round a panel stays on top)
 	bool bar_armed = false;
 	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it

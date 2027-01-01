@@ -71,7 +71,17 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		for (const SubstanceView &sv : v.contents) {
 			stuff += sv.wall || sv.phase == 'g' ? 0.0 : sv.g;
 		}
-		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9) && drag != i; // (Stage 1798: a vessel in the hand eases its tags out, they go with it)
+		// (Stage 1798, SM1) while a hover bar stands over this vessel's tags, they ease away (as labels under chips do): never two writings over each other
+		bool under_bar = false;
+		{
+			const Rect here = on_screen(drawn(i));
+			const Rect zone{ here.x - 6.0f, std::max(here.y - 110.0f, 0.0f), here.w + 12.0f, 110.0f + 0.35f * here.h };
+			for (const auto &[bk, b] : hud_bars_last) {
+				const Rect bar_zone{ b.titles_left ? b.left - 270.0f : b.left - 20.0f, b.foot - b.px - 8.0f, b.full() + 290.0f, b.px + 16.0f };
+				under_bar = under_bar || (bk != i && bar_zone.x < zone.x + zone.w && zone.x < bar_zone.x + bar_zone.w && bar_zone.y < zone.y + zone.h && zone.y < bar_zone.y + bar_zone.h);
+			}
+		}
+		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9) && drag != i && !under_bar; // (Stage 1798: a vessel in the hand eases its tags out, they go with it)
 		const float goal = wanted ? 1.0f : 0.0f;
 		const double dt = std::clamp(a11y_clock - t.seen, 0.0, 0.1);
 		t.seen = a11y_clock;

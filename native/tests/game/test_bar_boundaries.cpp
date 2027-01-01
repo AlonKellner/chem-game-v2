@@ -115,6 +115,9 @@ Marks marks_of(lab::Ui &ui, int side = 0) {
 
 } // namespace
 
+// (Stage 1798) the hover bar's layers' column: its middle, right of the wide mL column's middle (was 36 px on the narrow bar)
+constexpr float HOVER_LAYERS_DX = 60.0f;
+
 TEST_CASE("bar boundaries: at a person's pace, a hovered vessel's bar has a contrasting line between every two layers, and the layer the pointer is on outlined (Stage 1658)") {
 	Person p("layers");
 	float vx = 0.0f, vy = 0.0f;
@@ -286,7 +289,7 @@ TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column
 	p.reach(vx, vy, 0.7, 0.8); // (the card and its bar shown)
 	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
 	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
-	const float px = foot - top, col = bx + 36.0f; // (the layers' column: 36 px right of the mL column's middle)
+	const float px = foot - top, col = bx + HOVER_LAYERS_DX; // (the layers' column: 60 px right of the wide mL column's middle)
 	// the beaker's two layers and the air over them: three slots, the lowest slot the bottom layer's, the next the top layer's
 	p.reach(col, foot - px / 6.0f, 0.8, 0.6);
 	const Marks low = marks_of(*p.ui, 1);
@@ -2181,7 +2184,7 @@ TEST_CASE("bar boundaries: at a person's pace, a slot rested on opens its compou
 	p.reach(vx, vy, 0.7, 0.8);
 	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
 	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
-	const float px = foot - top, col = bx + 36.0f;
+	const float px = foot - top, col = bx + HOVER_LAYERS_DX;
 	p.reach(col, foot - px / 6.0f, 0.5, 0.1);
 	float cx = 0.0f, cy = 0.0f;
 	CHECK_FALSE_MESSAGE(p.ui->locate("slot-card:card", cx, cy), "not yet: 0.2 s of rest first");
@@ -2208,7 +2211,7 @@ TEST_CASE("bar boundaries: a right press on a compound of the second card opens 
 	p.reach(vx, vy, 0.7, 0.8);
 	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
 	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
-	const float px = foot - top, col = bx + 36.0f;
+	const float px = foot - top, col = bx + HOVER_LAYERS_DX;
 	p.reach(col, foot - px / 6.0f, 0.5, 0.4);
 	float rx = 0.0f, ry = 0.0f;
 	REQUIRE(p.ui->locate("slot-card:0", rx, ry));
@@ -2292,7 +2295,7 @@ TEST_CASE("secret benches: no compound of a vessel that hides its contents is dr
 			float bx = 0.0f, foot = 0.0f, top = 0.0f;
 			if (ui->locate("card-bar:" + iv.id + "@0", bx, foot) && ui->locate("card-bar:" + iv.id + "@1", bx, top)) {
 				for (const float at : { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f }) {
-					rest(bx + 36.0f, foot - at * (foot - top), 40);
+					rest(bx + HOVER_LAYERS_DX, foot - at * (foot - top), 40);
 				}
 			}
 			rest(5.0f, 5.0f, 10);
@@ -2358,7 +2361,7 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 			}
 			++barred;
 			for (const float at : { 0.15f, 0.5f, 0.85f }) {
-				rest(bx + 36.0f, foot - at * (foot - top), 30);
+				rest(bx + HOVER_LAYERS_DX, foot - at * (foot - top), 30);
 				float cx = 0.0f, cy = 0.0f;
 				if (!ui->locate("slot-card:card", cx, cy)) {
 					continue;
@@ -2379,7 +2382,7 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 				++cards;
 				for (size_t c = static_cast<size_t>(card) + 1; c < d.commands.size(); ++c) {
 					const lab::DrawCommand &k = d.commands[c];
-					if (k.type != lab::DrawCommand::Text || k.x < box.x || k.x > box.x + box.w || k.y < box.y || k.y > box.y + box.h) {
+					if (k.type != lab::DrawCommand::Text || k.x < box.x || k.x > box.x + box.w || k.y < box.y || k.y > box.y + box.h || k.x >= box.x + box.w - PAD) { // (Stage 1798: a line starting in the card's right pad is the layers' titles' and tags', beside the card)
 						continue;
 					}
 					const double w = lab::typeset::width(d.text.c_str() + k.first, k.h, (k.width == 2.0f || k.width == 4.0f) ? lab::typeset::Face::Bold : lab::typeset::Face::Regular);
@@ -2425,7 +2428,7 @@ TEST_CASE("a secret bench: its vessel's cards name no compound while unsolved, a
 		float bx = 0.0f, foot = 0.0f, top = 0.0f;
 		REQUIRE_MESSAGE(ui->locate("card-bar:cup@0", bx, foot), "the cup's card stands");
 		REQUIRE(ui->locate("card-bar:cup@1", bx, top));
-		step(bx + 36.0f, foot - (foot - top) / 6.0f, 30, 40); // (a slot of the layers' column, rested on)
+		step(bx + HOVER_LAYERS_DX, foot - (foot - top) / 6.0f, 30, 40); // (a slot of the layers' column, rested on)
 		float sx = 0.0f, sy = 0.0f;
 		said += ui->locate("slot-card:card", sx, sy) ? "[second card]|" : "[no second card]|";
 		const lab::DrawList &d = ui->draw();
@@ -2532,9 +2535,9 @@ TEST_CASE("a secret bench: a kept vessel's slot opens by the slots as drawn, wha
 	REQUIRE(ui->locate("card-bar:cup@1", bx, top));
 	// (a column's slots: the bed's and the air's, of one height: the lower half is water's, the upper the air's)
 	float sx = 0.0f, sy = 0.0f;
-	walk(bx + 36.0f, foot - (foot - top) * 0.2f);
+	walk(bx + HOVER_LAYERS_DX, foot - (foot - top) * 0.2f);
 	CHECK_MESSAGE(ui->locate("slot-card:card", sx, sy), "no second card over the water's slot");
-	walk(bx + 36.0f, foot - (foot - top) * 0.9f);
+	walk(bx + HOVER_LAYERS_DX, foot - (foot - top) * 0.9f);
 	CHECK_MESSAGE(!ui->locate("slot-card:card", sx, sy), "a second card over the air's slot");
 }
 
@@ -2562,7 +2565,7 @@ TEST_CASE("bar boundaries: a beaker of sulfuric acid in water is titled by what 
 	REQUIRE(ui->locate("card-bar:v@0", bx, foot));
 	REQUIRE(ui->locate("card-bar:v@1", bx, top));
 	REQUIRE(ui->locate("item:v", px, py));
-	const float tx = bx + 36.0f, ty = foot - (foot - top) / 6.0f;
+	const float tx = bx + HOVER_LAYERS_DX, ty = foot - (foot - top) / 6.0f;
 	for (int k = 1; k <= 70; ++k) {
 		const float s = static_cast<float>(std::min(k, 30)) / 30.0f;
 		ui->pointer(px + (tx - px) * s, py + (ty - py) * s, false);
