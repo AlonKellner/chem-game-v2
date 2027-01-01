@@ -1386,17 +1386,17 @@
 			"id": "copper_round",
 			"title": "Copper, there and back",
 			"number": 77,
-			"summary": "Take 1 g of copper dust all the way round and back, and hand in at least 0.9 g of red copper.",
+			"summary": "One dish of copper dust: make 1 g of copper oxide of it, then 1 g of blue flakes, then 1 g of red copper.",
 			"kind": "S",
 			"section": "gases",
 			"bench": "puzzles/copper_round.json",
 			"tutorial": null,
 			"hints": [
-				"Put together all you know of copper: burning, acid, base, and iron. Plan the whole round before you start.",
-				"Copper goes burnt black, into blue water, out as blue flakes, back into blue, and then needs a metal to bring it home. Whatever you add too much of must be got rid of.",
-				"Burn the dust, dissolve it in hot sulfuric acid, add all the soda, filter, dissolve the flakes in the first hydrochloric acid, add the iron, filter, warm the metal in the second acid, filter."
+				"Put together all you know of copper: burning, acid, base, and iron. Each goal is made from what the one before it gave you, and stays done once it is met.",
+				"The oxide must go into the acid before the soda can bring flakes out of it. The iron comes last: once it has taken the copper out of the blue water, no flakes come from it, and you must begin again. Whatever you add too much of must be got rid of.",
+				"Burn the dust, dissolve it in hot sulfuric acid, add all the soda, filter, dissolve the flakes in the first hydrochloric acid, add the iron, warm the metal in the second acid, and filter it on the second funnel."
 			],
-			"explain": "First: burn the dust black over the full flame for 15 minutes, and dissolve it in sulfuric acid heated to about 90 °C. Then: add all the caustic soda, filter off the blue flakes, and put them into the first hydrochloric acid: blue again. Solved: stir in all the iron for an hour and filter. Warm that metal in the second acid near 85 °C for 20 minutes to eat the spare iron, and filter: 1.00 g of red copper. The copper went through five forms and came home."
+			"explain": "First: burn the dust black over the full flame for 15 minutes: 1.5 g of copper oxide. Dissolve it in sulfuric acid heated to about 90 °C. Then: add all the caustic soda, and 1.8 g of blue flakes come down. Filter them off, and put them into the first hydrochloric acid: blue again. Solved: stir in all the iron for an hour, add the second acid and keep it near 85 °C for 20 minutes to eat the spare iron, and filter on the second funnel: 1.2 g of red copper. The copper went through five forms and none of it was lost."
 		}
 	]
 }

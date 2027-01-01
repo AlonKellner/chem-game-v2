@@ -703,7 +703,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 						limit += " and " + shown(t.quantity, c.b);
 					}
 					std::string now; // (the review) none where the bench hides live values (`card_values: false`)
-					if (const std::optional<double> v = (held.empty() && !goal_of_level(g)) || !view.limits.card_values ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
+					if (const std::optional<double> v = (held.empty() && !goal_of_level(g)) || !view.limits.card_values || (g.kept && g.met) /* (Stage 1802: done; what is there now no longer tells) */ ? std::nullopt : measure(view, Quantity{ held, t.quantity.what, t.quantity.measure })) {
 						now = "now " + (yes_no(t.quantity) ? std::string(*v >= 0.5 ? "yes" : "no") : shown(t.quantity, *v));
 					}
 					std::vector<std::string> own = wrapped(term_plain(t) + ": " + limit, 44);

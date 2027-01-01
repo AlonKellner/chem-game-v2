@@ -1602,21 +1602,23 @@ No burner: boiling after step 4 turns the blue black (as in 72). The hood and ge
 white together, no blue yet. All three handed in: met.
 
 ### 77. Copper, there and back (S)
-**Asked:** five goals, one after the other, each handed in before the next opens. *Bench: 1 g of copper dust, sulfuric acid, caustic soda,
-iron dust, hydrochloric acid, a burner, a dish, funnels, flasks.*
-1. at least 1.2 g of black copper powder (burnt);
-2. a blue water with at least 15 mmol of copper;
-3. at least 1.4 g of blue flakes;
-4. a blue water again, from the flakes;
-5. at least 0.9 g of red copper, with no iron in it.
-**Solved:** burn it black (63). Into acid: blue (63). Caustic soda: blue flakes (65). Filter, flakes into acid: blue again. Iron dust: red
-copper (64). Acid for the spare iron (74). Filter: 1.00 g.
+**Asked:** three goals, a stage each, of one dish of copper dust; the first two stay done once met. *Bench: 1.2 g of copper dust, sulfuric acid,
+caustic soda, iron dust, two cups of hydrochloric acid, a burner, a dish, two funnels, three flasks.*
+1. at least 1 g of copper oxide, wherever it is made;
+2. at least 1 g of blue flakes, wherever they are made;
+3. at least 1 g of red copper on the second funnel, with no other solid in it.
+**First:** put the dust on the funnel as it is: the third goal is met, the first two are not. Or put the iron in before the soda: clean red copper,
+and no flakes; burnt again it gives the flakes, but then no iron or acid is left to bring it home. Begin again (hint 2 says so).
+**Solved:** burn it black (63). Into hot acid: blue (63). Caustic soda: blue flakes (65). Filter, flakes into acid: blue again. Iron dust: red
+copper (64). Acid for the spare iron (74). Filter: 1.20 g.
 *Uses 63 to 74. The copper went through five forms and came home.*
 
-**Goals** (round 3): it was "take it all the way round and back", which could not be checked as worded. Each form is now its own goal, with a
-weight or an amount (from Flow's run; the amounts are set again when it is built).
+**Goals** (the user, 2026-12-25, on iteration 3: "The goals could be intermediate, things like "1g of copper oxide", then "1g of blue flakes", then
+"1g of red copper", each at a distinct stage. The general goal should not be "all the way round and back""): built so by Stage 1802. Iteration 3
+had five, two of them for the blue water.
 
-**Run:** only written. Built and run (Flow's Stage 1337, 2026-12-25): 1 g of dust burns fully black in 15 minutes at full (1.25 g of copper
+**Run** (Stage 1802): 1.2 g of dust gives 1.50 g of copper oxide, 1.84 g of flakes and 1.20 g of copper with no iron in it.
+With 1 g, as first built (Flow's Stage 1337, 2026-12-25), the dust burns fully black in 15 minutes at full (1.25 g of copper
 oxide); the black dissolves in 20 mmol of sulfuric acid only hot (near 92 °C, as in 74); 45 mmol of soda brings down 1.53 g of flakes;
 40 mmol of hydrochloric acid takes them back to blue; 1.2 g of iron dust in an hour, 1.00 g of copper with 0.30 g of iron; 40 mmol of
 hydrochloric acid at 85 °C for 20 minutes eats the iron: 1.00 g of copper.
