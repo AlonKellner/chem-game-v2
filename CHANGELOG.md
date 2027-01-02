@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1897; what falls stays before the glass it falls into)
+
+- `docs/TDD_1897_FALLS_NEAR.md`. A jar set down while its powder still falls no longer puts that powder behind the beaker's
+  marks at once (SM1: hydrate 61.6, heating_curve 10.5 on the eye).
+
 ## Unreleased (2027-01-02, Stage 1892; a syringe's plunger is seen to move)
 
 - `docs/TDD_1892_PLUNGER_SEEN_TO_MOVE.md`. A plunger flung out by its gas is drawn going through each of the lab's steps, not

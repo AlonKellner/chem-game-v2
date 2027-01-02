@@ -148,3 +148,17 @@ TEST_CASE("henry: a syringe's plunger goes out on its gas through each of the la
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
+
+TEST_CASE("hydrate, heating_curve: what still falls as its vessel is set down stays before the glass it falls into (Stage 1897)") {
+	// main's walk (run 53114484005): hydrate's step 4 by 61.6 (the blue salt's stream, behind the beaker's marks at once as its jar
+	// stood) and heating_curve's step 4 by 10.5 (an ice cube behind the foam cup's wall)
+	for (const char *id : { "hydrate", "heating_curve" }) {
+		CAPTURE(id);
+		const std::string file = std::string(id) + ".json";
+		const sm1::Walked w = sm1::walked("data/benches/" + file, "data/tutorials/" + file, 4, 0.0, 4, 1.0e9, 0.02, false);
+		CHECK(w.report.shown > 0);
+		CHECK(w.report.unresolved == 0);
+		CHECK(w.failure.empty());
+		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+	}
+}
