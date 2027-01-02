@@ -610,6 +610,9 @@
         "bar_hands": {
           "type": "string"
         },
+        "bar_caution": {
+          "type": "string"
+        },
         "eyes_said": {
           "type": "integer"
         },
