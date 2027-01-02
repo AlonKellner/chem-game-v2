@@ -1,0 +1,32 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 31 (Stage 1851; PUZZLE_WALKTHROUGHS.md, iteration 3): salt from the beach. 50 g of water with 5 g of table salt in it (a pool the sun has half dried: 9 %, the sea has 3.5 %), 10 g of sand at its foot, 16 g of oil (cyclohexane, a little iodine for its colour) on top; an oil can; a funnel with paper over a flask; a quartz dish, which may be boiled dry; a burner. All three things are asked for: for the salt alone the beach water could be boiled as it is, its sand left behind and its oil gone into the air.",
+	"grid": [56, 30],
+	"room": {"celsius": 20},
+	"spoils": [
+		{"id": "oil_gone", "name": "the oil went into the air", "hint": "Less oil is left than the can must hold, and the air does not give it back. The oil boils sooner than the water: where should it have been before the burner was lit?", "terms": [{"quantity": {"what": "cyclohexane", "measure": "g"}, "compare": "below", "value": 12}], "for_s": 30}
+	],
+	"items": [
+		{"id": "pool", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [12, 22], "label": "beach water", "labels": [{"type": "given", "text": "beach water"}], "contents": {"water": {"g": 50}, "sodium_chloride_aq": {"mol": 0.0856}, "quartz": {"g": 10, "particles": 1000000}, "cyclohexane": {"g": 16}, "iodine_l": {"mol": 1.7e-05}}},
+		{"id": "waste", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [17, 22], "label": "oil can"},
+		{"id": "funnel", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [22, 15], "label": "funnel with paper"},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [22, 22], "label": "flask"},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "fused_silica", "wall_g": 40, "at": [27, 23], "label": "quartz dish"},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [32, 26]}
+	],
+	"goals": [
+		{"id": "salt", "name": "the salt, clean and dry", "label": "3 g salt, dry", "slot": 1, "item": "dish", "terms": [
+			{"quantity": {"what": "sodium_chloride", "measure": "g"}, "compare": "at_least", "value": 3},
+			{"quantity": {"what": "water", "measure": "g"}, "compare": "at_most", "value": 0.1},
+			{"quantity": {"what": "quartz", "measure": "g"}, "compare": "at_most", "value": 0.02},
+			{"quantity": {"what": "cyclohexane", "measure": "g"}, "compare": "at_most", "value": 0.05}
+		]},
+		{"id": "oil", "name": "the oil, in its can", "label": "12 g oil, no water", "slot": 2, "item": "waste", "terms": [
+			{"quantity": {"what": "cyclohexane", "measure": "g"}, "compare": "at_least", "value": 12},
+			{"quantity": {"what": "water", "measure": "g"}, "compare": "at_most", "value": 2}
+		]},
+		{"id": "sand", "name": "the sand, on the paper", "label": "9 g sand", "slot": 3, "item": "funnel", "terms": [
+			{"quantity": {"what": "quartz", "measure": "g"}, "compare": "at_least", "value": 9}
+		]}
+	]
+}
