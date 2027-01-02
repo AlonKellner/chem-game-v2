@@ -740,6 +740,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += (e.value.empty() ? "" : "; ") + st->second.words;
 				}
 			}
+			if (const auto ht = tags.of.find(v.id); ht != tags.of.end() && ht->second.hot > 0.5f) {
+				e.value += (e.value.empty() ? "" : "; ") + std::string(HOT_WORDS); // (Stage 1888)
+			}
 			if (const auto bt = bar_told.find(i); bt != bar_told.end() && !bt->second.empty()) {
 				e.value += (e.value.empty() ? "" : "; ") + bt->second; // (Stage 1798) what its hover bar writes beside its layers
 			}
@@ -789,6 +792,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->label.empty() || strip_goal->label == strip_goal->name ? strip_goal->name : strip_goal->name + ": " + strip_goal->label; // (Stage 1722: the row's own words too) (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
+			if (const std::string words = goal_row_words(*strip_goal), own = goal_words(*strip_goal); words.size() > own.size()) { // (Stage 1854) "met; so far 67 mL"
+				e.value += "; so far" + words.substr(own.size() + 1);
+			}
 			if (const int part = goal_part(*strip_goal); part >= 0) { // (Stage 1814) and the part furthest from met, as its under line says it
 				const GoalTerm &t = strip_goal->terms[static_cast<std::size_t>(part)];
 				e.value += "; furthest from met: " + part_name(t) + part_words(*strip_goal, t);
@@ -1018,16 +1024,17 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
-			const bool whose_room = name == "safety:room";
+			const bool whose_room = name == "safety:room", caution = name == "safety:caution";
 			int k = 3;
 			for (int g = 0; g < 4; ++g) {
 				k = name == std::string("safety:") + GEAR[g].part ? g : k;
 			}
-			const double left = whose_room ? view.room_air : part_left(k); // (Stage 1570: the person's four)
-			e.label = whose_room ? "the room's air" : GEAR[k].said;
+			const double left = whose_room ? view.room_air : caution ? view.caution : part_left(k); // (Stage 1570: the person's four)
+			e.label = whose_room ? "the room's air" : caution ? "your caution" : GEAR[k].said;
 			char at[96];
 			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
 					left <= 0.0                                ? ", gone"
+							: caution ? ""
 							: left < lab::breath::law().danger_share ? ", in danger"
 							: left < lab::breath::law().warn_share   ? ", warned"
 																	 : "");
