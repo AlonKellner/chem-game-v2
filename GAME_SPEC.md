@@ -6776,6 +6776,18 @@ the frame's time.
   Neither state nor saved: what the last frame placed. The smell there (`lab/smell.hpp`, the mixture's rule, term for
   term `tools/smell/smell/mixture.py`): each compound's intensity from its odour activity value, the strongest
   overshadowing the character, an odourless gas no term at all (`SM-N1`, `SM-M1` to `SM-M3`).
+- **The smell at the pointer** (Stage 1992, T-SMELL-7, `docs/TDD_1992_SMELL_AT_THE_POINTER.md`; `lab/smell_look.hpp`,
+  `ui_smell.cpp`; `docs/roadmap/SMELL.md` §9). Where the pointer has rested half a second on the bench and the air about it
+  (a disc of a 22nd of the screen's diagonal, growing with the view) smells, a card beside it says how: the smell's **bands**
+  in a disc, drawn by the host from the look's sixteen numbers, as opaque as the smell is strong over a standard room's level
+  (0.33) or over the strongest in view; its **words** beside it, at most four, its parts' by how much of the smell each is;
+  then its strength, its pleasantness and whether it stings, in words. Every three seconds the disc takes the pleasantness'
+  tint for a second, its face at the top. The card stands clear of the vessels, labels, bars and cards, and keeps its place
+  while that is clear and near; open, it follows what the pointer sniffs, each number eased (SM1). With the keys the smell is
+  that at the mouth of the thing they are on. It names no compound: a smell is told by what it is like. A stoppered vessel's
+  air is not smelled, nor through a worn mask the gases it stops. A setting: shown, still (no band, tint or face moves), off.
+  By the host's seconds, so the lab's clock neither hurries nor stops it; neither state nor saved. Its table is a file beside
+  the game (`data/smell/`): without it nothing smells.
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)

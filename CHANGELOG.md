@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1992; the smell at the pointer)
+
+- `docs/TDD_1992_SMELL_AT_THE_POINTER.md` (T-SMELL-7). Rest the pointer near an open vessel and a small card shows what the air there smells of: a disc of
+  moving bands, a look for each smell, and beside it the smell in words, how strong it is, and whether it is pleasant. Settings: shown, still or off.
+
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
