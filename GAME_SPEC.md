@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1950.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1969.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7957,7 +7957,7 @@ input to them, and a session script is a list of them.
   before what stands on the bench, as it was in the hand, and down from there over 0.1 s. It comes to the hand's distance
   from the eye over 0.15 s as it is taken up, and goes back over as long. What stands on, in or over a vessel goes with it.
   (Stage 1897, `SM1`) What was poured or tipped out of it and is still falling as it stands stays before what it falls into
-  until it lands.
+  until it lands. (Stage 1946) The vessel waits over its place, in the hand's layer, until that has landed, and comes down then: what falls is on the layer of the glass it left at every frame (Stage 1354).
   (Stage 557, the user) Taken up, it rises first on the bench's layer, in its place, by as far as the hand has moved, until
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others as soon as the pointer moves it at all). Then it is the hand's, and goes to the pointer over
