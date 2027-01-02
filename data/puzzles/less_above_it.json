@@ -1,0 +1,83 @@
+{
+	"format": "chem-bench/2",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"goals": [
+		{
+			"id": "cold",
+			"name": "the water below 8 °C, 26 g of it or more",
+			"label": "26 g water below 8 °C",
+			"item": "cup",
+			"terms": [
+				{
+					"quantity": {
+						"what": "celsius"
+					},
+					"compare": "below",
+					"value": 8
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 26
+				}
+			],
+			"slot": 1
+		}
+	],
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				12,
+				22
+			],
+			"label": "warm water",
+			"celsius": 45,
+			"contents": {
+				"water": {
+					"g": 30
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "warm water"
+				}
+			]
+		},
+		{
+			"id": "jar",
+			"kind": "vessel",
+			"glassware": "bell_jar",
+			"volume_ml": 3000,
+			"wall": "glass",
+			"wall_g": 900,
+			"at": [
+				17,
+				20
+			],
+			"label": "bell jar",
+			"contents": {},
+			"labels": [
+				{
+					"type": "given",
+					"text": "bell jar"
+				}
+			]
+		}
+	]
+}

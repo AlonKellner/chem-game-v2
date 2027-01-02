@@ -407,6 +407,15 @@ by them, in 16, will not work.
 **Run:** iteration 3's form (`a22`: a cup empty after 415 s at 100.2 °C; a tube 10 g of ice at −21 °C). Only written: the sealed tubes, their
 pressure, and the waits at this size.
 
+### 15a. Less above it (R) (new, the user's ideas of 2027-01-02, 14)
+**Asked:** this warm water below 8 °C, with at least 26 g of it left. *Bench: 30 g of water at 45 °C, a bell jar with its pump. No ice, no burner.*
+**First:** left alone it comes down to 20 °C, the room, and stays. In the jar with its stopcock open it does no better.
+**Then:** in 15 the boiling took the heat of the fire. The air above holds the water back from boiling; less air, and it boils cooler.
+**Solved:** the cup in the jar, the stopcock shut, the pump on. It boils with no fire, and its own heat leaves with the steam: below 8 °C in some five minutes.
+*What keeps water from boiling is the air on it. Boiling makes cold.*
+
+**Run** (Stage 1976): won with 28 g left. Pumped with the stopcock open, or left four hours, it is not.
+
 ### 16. Hold it for an hour (R) (the user's 15)
 **Asked:** hold one tube at 0 °C and the other at 100 °C, both for an hour. *Bench: 15's two small sealed tubes; two large beakers; a water
 tap; the cold bath; a burner.*

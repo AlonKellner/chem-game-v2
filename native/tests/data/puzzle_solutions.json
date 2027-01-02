@@ -1487,6 +1487,33 @@
 				"seconds": 120
 			}
 		],
+		"less_above_it": [
+			{
+				"do": "stand",
+				"item": "cup",
+				"in": "jar"
+			},
+			{
+				"do": "cap",
+				"item": "jar",
+				"to": 0
+			},
+			{
+				"do": "pump",
+				"item": "jar",
+				"on": true
+			},
+			{
+				"do": "wait_until",
+				"item": "cup",
+				"below_c": 7.5,
+				"timeout": 1200
+			},
+			{
+				"do": "wait",
+				"seconds": 2
+			}
+		],
 		"cold_back": [
 			{
 				"do": "stand",

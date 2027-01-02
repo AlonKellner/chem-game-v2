@@ -403,6 +403,22 @@
 			"explain": "First: the burner under the water. The thermometer climbs to 100 °C and stops there: the water boils, and however long it is heated the number does not move while there is water left. Then: the ice into the cool water. It falls to 0 °C and stops there too, and stays while there is ice left. Solved: leave both alone for five minutes. While water is turning to steam, or ice to water, the heat goes into the change and not into the number. An open cup with plenty in it holds its own temperature."
 		},
 		{
+			"id": "less_above_it",
+			"title": "Less above it",
+			"number": "15a",
+			"summary": "Warm water to be made cold, with no ice and nothing cold near it.",
+			"kind": "R",
+			"section": "ice",
+			"bench": "puzzles/less_above_it.json",
+			"tutorial": null,
+			"hints": [
+				"Left standing, the water only comes down to the room, 20 °C. Something has to take heat out of it. What did boiling do with the heat of the fire?",
+				"Water boils when its steam can push back the air above it. Under open air that takes 100 °C. What if there were much less air above it?",
+				"Stand the cup under the bell jar, shut the jar's stopcock, and start its pump. In a minute the water boils with no fire, and it cools as it boils."
+			],
+			"explain": "First: the cup left alone, or in the jar with its stopcock open, comes no lower than the room. Then: the air presses on the water, and steam has to push it back before the water can boil. With the air pumped away the steam of warm water is strong enough. Solved: the cup in the jar, the stopcock shut, the pump on. The water boils at 40 °C, then at 20, then at 10. Steam takes heat with it, as in a pot over a fire; here there is no fire, so the heat comes from the water itself. Two or three grams gone make all the rest cold."
+		},
+		{
 			"id": "too_little_water",
 			"title": "Too little water",
 			"number": 21,
