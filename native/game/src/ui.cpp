@@ -167,7 +167,7 @@ void Ui::Impl::launch() {
 
 bool Ui::Impl::batch_done() {
 	const std::lock_guard<std::mutex> lock(gate);
-	return batch_finished;
+	return batch_finished && !steps_held;
 }
 
 bool Ui::Impl::at_rest() const {
@@ -604,6 +604,10 @@ void Ui::set_threaded(bool on, double most_ms) {
 
 void Ui::set_unwaited(bool on) {
 	impl_->unwaited = on;
+}
+
+void Ui::hold_steps(bool on) {
+	impl_->steps_held = on;
 }
 
 int64_t Ui::frames_kept() const {
@@ -3275,7 +3279,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
-		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
+		return m.menu && centre(Impl::author_new_button());
 	}
 	if (after("menu:author:", rest)) {
 		for (int j = 0; m.menu && !m.menu_replays && j < static_cast<int>(m.menu_shown.size()); ++j) {
@@ -3355,7 +3359,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return m.menu && m.menu_puzzles && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::order_button());
 	}
 	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
-		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::puzzles_button());
+		return m.menu && !m.puzzles.empty() && centre(Impl::puzzles_button());
+	}
+	if (what == "menu:list") { // (Stage 1865) the experiments' tab
+		return m.menu && !m.catalogue.empty() && centre(Impl::list_button());
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;
