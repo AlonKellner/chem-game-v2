@@ -365,13 +365,12 @@ template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
 		const Beam b = kept_beam(p.beam);
 		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
 		if (p.stride > 0.0 && !parts_blind) {
-			correction_span = vec2(1.0e30, -1.0e30);
+			correction_span = span_none();
 			flew_none();
 			light = light + p.stride * beam_correction(b, p.q, p.place, p.nm0, p.nm1, p.nm, p.g_lo, p.g_hi);
-			// (Stage 248) its ray's rows taken into its beam's record, as the GPU's finishing pass takes them
-			if (correction_span.y >= correction_span.x) {
-				const vec4 passed = kept_vec(p.beam + 22);
-				kept_put(p.beam + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
+			// (Stage 248) its ray's rows taken into its beam's record, as the GPU's finishing pass takes them (Stage 1818: packed)
+			if (correction_span.y >= correction_span.x || correction_span.w >= correction_span.z) {
+				kept_put(p.beam + 22, span_into(kept_vec(p.beam + 22), correction_span));
 			}
 			flew_kept(p.beam, vec2(p.q.x, p.q.y)); // (Stage 518: and where it flew)
 		}
@@ -1167,14 +1166,12 @@ struct Frames final : OpticsFramesCore {
 		// its next read traces it (a pixel whose turn it is not yet waits so, record_waits). One whose record should have
 		// been carried through the change, and was not, is held to it as ever
 		if (kept[(1 + 22) * 4 + 2] != q.content.x) {
-			real lo = 1.0e30, hi = -1.0e30;
+			vec4 span = span_none();
 			for (int b = 0; b < KEPT_MOST && b < static_cast<int>(to_double(kept[3])); ++b) {
 				const size_t rows = static_cast<size_t>(1 + b * KEPT_BEAM + 22) * 4;
-				lo = min(lo, kept[rows]);
-				hi = max(hi, kept[rows + 1]);
+				span = span_union(span, span_of(vec4(kept[rows], kept[rows + 1], 0.0, 0.0)));
 			}
-			const real beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-			if (kept[(1 + 22) * 4 + 2] != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+			if (kept[(1 + 22) * 4 + 2] != q.content.y || !span_apart(span, q.zone, q.zone_b)) { // (Stage 1818: each range by its zone)
 				return true;
 			}
 		}
@@ -1202,9 +1199,10 @@ struct Frames final : OpticsFramesCore {
 				}
 			}
 			// (Stage 248) the rows kept are at least the rows its rays pass now: its corrections' rays' rows are taken in
-			// as they are traced (an empty span, lo over hi, holds anything)
-			const real lo = fresh[at + 22 * 4], hi = fresh[at + 22 * 4 + 1];
-			if (lo <= hi && (kept[at + 22 * 4] > lo || kept[at + 22 * 4 + 1] < hi)) {
+			// as they are traced (an empty span, lo over hi, holds anything; Stage 1818: each of its two ranges)
+			const vec4 rows_now = span_of(vec4(fresh[at + 22 * 4], fresh[at + 22 * 4 + 1], 0.0, 0.0));
+			const vec4 rows_said = span_of(vec4(kept[at + 22 * 4], kept[at + 22 * 4 + 1], 0.0, 0.0));
+			if ((rows_now.x <= rows_now.y && (rows_said.x > rows_now.x || rows_said.y < rows_now.y)) || (rows_now.z <= rows_now.w && (rows_said.z > rows_now.z || rows_said.w < rows_now.w))) {
 				return false;
 			}
 			// (Stage 518) and so where they flew: the box's reach to each side, and the cells they cross
@@ -1305,10 +1303,20 @@ struct Frames final : OpticsFramesCore {
 		}
 		const size_t head = static_cast<size_t>(1 + KEPT_GEOMETRY) * 4;
 		if (how == 2) {
-			// (Stage 248) the rows its rays passed said to be none of theirs: a row past the last
+			// (Stage 248) the rows its rays passed said to be none of theirs: a row past the last (Stage 1818: of each range)
 			const size_t rows = static_cast<size_t>(1 + 22) * 4;
-			st->kept[rows] = st->kept[rows + 1] + real(3.0);
-			st->kept[rows + 1] = st->kept[rows];
+			const vec4 was = span_of(vec4(st->kept[rows], st->kept[rows + 1], 0.0, 0.0));
+			st->kept[rows] = span_pack(vec2(was.y + real(3.0), was.y + real(3.0)));
+			st->kept[rows + 1] = span_pack(vec2(was.w + real(3.0), was.w + real(3.0)));
+			return;
+		}
+		if (how == 4) {
+			// (Stage 1818) where its rays crossed a wide body and a narrow one, the rows they crossed in the narrow one said none
+			const size_t rows = static_cast<size_t>(1 + 22) * 4;
+			const vec4 was = span_of(vec4(st->kept[rows], st->kept[rows + 1], 0.0, 0.0));
+			if (was.x <= was.y && was.z <= was.w) {
+				st->kept[rows + 1] = real(-1.0);
+			}
 			return;
 		}
 		if (how == 3) {

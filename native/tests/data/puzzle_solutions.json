@@ -2655,6 +2655,76 @@
 				]
 			}
 		},
+		"salt_from_beach": [
+			{
+				"do": "pour",
+				"from": "pool",
+				"to": "waste",
+				"ml": 20.5
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "pool",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "pool",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel"
+			},
+			{
+				"do": "pour",
+				"from": "flask",
+				"to": "dish",
+				"all": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "dish"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			},
+			{
+				"do": "wait_until",
+				"item": "dish",
+				"species": "water",
+				"below_g": 0.02,
+				"timeout": 3000
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			}
+		],
 		"both_alone": {
 			"ways": {
 				"the ice bath": [
@@ -7823,6 +7893,80 @@
 			{
 				"do": "wait",
 				"seconds": 300
+			}
+		],
+		"sooner_or_later": [
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_1",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_2",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_3",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 20
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					-9,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					12,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					15,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
 			}
 		],
 		"weak_base": [

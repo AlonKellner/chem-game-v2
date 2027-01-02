@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1938.14 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1950.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5258,6 +5258,13 @@ of every ray through its area, and its colour is their average (a box filter).
     lies there changed on those; held, it is taken as traced (its history starts again), so the
     picture is as it was. `O12`. Where the change is on no row at all (Stage 542: a bed seen through, which
     moves no ray) it is one of colour, and the pixel's history follows its colour.
+    The rows are kept in two ranges (Stage 1818, `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`): those its rays
+    crossed in wide bodies (4 cm across and more: a bath, a beaker) and those in narrow ones (a tube),
+    each held against the changes of its own kind. A ray seen through a bath crosses the water from its
+    surface to its floor, and in one range with a tube's every tube's change traced it again. Which
+    range a body is in is its own shape's, so a shared corner and the pixels beside it say the same.
+    What is no vessel (a print or a dew on a tube's glass) is in both: no ray's crossing is kept under
+    its name, so its change is held against every row a ray crossed.
   - **A kept beam stands while nothing moved where its rays flew** (Stage 518,
     `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`). A beam was kept under the places of every body its rays
     *could* reach: through a vessel's glass a reflection may go anywhere, so a bottle carried along
@@ -5773,8 +5780,13 @@ of every ray through its area, and its colour is their average (a box filter).
       drawn (Stage 720's tip) is the fall's own. (Stage 837) A solid that came with a pour and is too little to raise the
       level is eased in too where what formed of it shades 3 cm of its liquid by 4 % of the light (its grains' shadows).
       (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`) So are, where liquid is poured off at once, what it held up of its
-      solids and its vortex: in the lab its grains lie on the floor and its surface is flat by the pour's end; they are
+      solids: in the lab its grains lie on the floor by the pour's end; they are
       drawn going down with its level, by its clock, no more held up than the liquid still drawn held.
+      (Stage 1906) A vortex and what is held up are drawn following the lab's, whatever changed them (a stirrer on or off, a
+      fill, a pour off), so that no step of the lab, half a second long at 60 times the clock, is a jump: the cube root of what
+      is left of the way goes at one pace, the whole of it in 0.3 s (a pile's height goes as that root). So does the last of a
+      heap that dissolves. A colour that a step turns by 1 to 4 % of the light, and what is held up by height, follow too, by the same share of
+      what is left in each moment. A heap tipped out goes as it lay, beside whatever comes out of the vessel's last film meanwhile.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -9258,7 +9270,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those whose middle is inside, out of the hand (Stage
   1837: not whole inside, as another goal's `on_mark` asks; of two rectangles that touch, a middle is in one), whatever they still hold: as many as belong are always
   judged. One holding under the share `"left"` of what it first held, by mass (Stage 1864: before it, of its first liquid alone), says "too little left" over it from the start, and is wrong as it is judged. Until as many stand there as belong it says how
-  many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
+  many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong (Stage 1893: under the strip with the goal's words before it, each lost goal a line);
   each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle (Stage 1882: where an open panel lies over it, a press is the panel's). The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
 - **A goal in its turn** (Stage 1829, `docs/TDD_1829_IN_TURN.md`). A game goal may say `"after"`: the id of a kept goal listed before it. Until that
@@ -10131,8 +10143,12 @@ student collected leaves the game as files another program reads, so the data is
     (`seek_by_saves`: exact since D2 holds mid-reaction, Stage 202).
   - **Kept with the player's approval** (the user's choice, 2026-12-05): as the window closes, the screen asks "Keep
     this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
-    renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
+    renames the `.part` to `.jsonl`, discard sets it aside (below), then the game closes. A run in which no command was given is
     not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **The last ten games'** (Stage 1942; the user, 2027-01-02, of "The game keeps the journals of the last ten games on this Mac without asking,
+    and deletes the older ones": "Recommendations approved"). A journal not kept goes to `recent/` in the journals' folder, where the newest ten
+    stay, so that a fault noticed late can be played again. They are in no list of the game's and leave the computer by nothing it does. The kept
+    ones are neither counted nor touched, nor is a file the game did not name. A player whose setting is "never kept" has none.
   - **A report** (Stage 1870; the user, 2027-01-01: "How do I export a situation for you to inspect"). F5, or the clock's menu's "save the
     situation for a report", writes one folder, `user://reports/<date>_<time>/`: the lab and the screen's work (`lab.json`, a resume
     point), the last frame drawn (`screen.png`), the journal so far (`journal.jsonl`) and the build (`about.txt`), and the screen's corner says
@@ -11234,7 +11250,8 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   energy conservation to sounds"): each sound is charged to the body that lost the energy for it, by the lab's own account of what
   moved or was given off: what fell, by the mass its vessel gained; a thing set down, by its own motion; a stopper or a cap put on, by
   its; bubbles, by their surfaces and their rise; a flame and its gas; a gas let out; a crack, by the strain it lets go (Griffith's
-  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock. The clock's cue (above) is no event of the lab's: none pays.
+  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock, nor
+  does one taken up again before it was down (Stage 1893). The clock's cue (above) is no event of the lab's: none pays.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).

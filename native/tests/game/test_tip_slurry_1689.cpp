@@ -247,6 +247,7 @@ TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurrie
 		"puzzles/one_burner.json:saltpetre",
 		"puzzles/own_helper.json:water",
 		"puzzles/pure_water.json:baryta",
+		"puzzles/salt_from_beach.json:pool", // (Stage 1851: sand in beach water)
 		"puzzles/swap.json:chalk_in_water",
 		"puzzles/swap.json:salt_in_acid",
 		"puzzles/three_metals.json:water",
