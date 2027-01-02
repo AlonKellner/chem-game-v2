@@ -27,4 +27,9 @@ division wins, and teaches the same. How long it is shaken (5, 20 or 60 s) chang
 
 ## Not covered
 
-The numbers above are of scripted commands.
+The table's numbers are of scripted commands. The puzzle was also played by hand, by the text player (`tools/play.py --hand`), and solved on the fourth try: 9.7 mL of oil, stirred 40 s, the water let out at the
+tap by what the layers' card says, then the same with the rest; both goals met, 48 mL of water in the jug.
+
+- The three tries before it failed by the player's own slips, and the goal told them apart: 14 mL of the water that never met the second oil left 5.8 µmol, and a second half that was not stirred left 6.1.
+- With the details pinned open, the funnel over the oil jar stands under their panel, so a click meant to stir it moves the tap's slider. The panel is closed, or the funnel carried back to the middle, first.
+- Whether the colour alone shows a player the difference between two halves and all at once is not seen here: the text player tells no colours. The stills show it.
