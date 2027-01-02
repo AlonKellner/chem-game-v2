@@ -9470,6 +9470,9 @@ stand on.
   (not the experiments' green "done"). A puzzle is solved when every goal of its bench is met at once, and that is
   kept as an experiment's done is (chem-progress/1). The host reads `puzzles.json` beside the experiments' catalogue
   (`cg_ui_puzzles`).
+  (Stage 1860, `docs/TDD_1860_PUZZLE_SEARCH.md`) Their list is searched by title, summary and section, and by what stands on
+  each bench: labels, equipment, substances by every name and formula. What a bench keeps secret, its goals and its hints
+  are not searched.
   (Stage 1855, `docs/TDD_1855_LIST_LINES.md`) No text of the list lies on another or on a button: each is measured as the
   font draws it and ends, with "…" where anything is left out, before what stands beside it.
   **Their help** (Stage 1171, `docs/TDD_1171_PUZZLE_HELP.md`; the inbox's q1088). While a puzzle's bench is open a card

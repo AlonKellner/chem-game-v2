@@ -3064,6 +3064,7 @@ struct Ui::Impl {
 		std::string bench_path, tutorial_path; // (Stage 223) as the catalogue names them ("" inlined or none) // bench and tutorial as JSON ("" for no tutorial)
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
+		std::vector<std::string> holds; // (Stage 1860) a puzzle's: what stands on its bench (search::bench_words), matched too
 		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
 		std::string sha256; // (Stage 236, §13.12) its identity: its bench as played and its tutorial (lab/level.hpp)
 		std::string from_id, from_sha256; // (Stage 236) a copy's: the level it was made from
