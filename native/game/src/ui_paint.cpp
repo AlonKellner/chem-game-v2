@@ -329,14 +329,17 @@ auto Ui::Impl::paint_slots() -> void {
 		}
 		for (const GoalTerm &t : g->terms) {
 			y += 4;
-			for (const std::string &line : wrapped(term_name(t), 17)) {
-				text(r.x + 6, y, line, DIM, 10);
-				y += 12;
-			}
+			// (Stage 1968) the goal list's own plain names and figures, in lines no wider than the slot: the unit once, no needless zeros
+			const auto within = [&](const std::string &words, uint32_t colour) {
+				for (const std::string &line : lines_within(words, r.w - 12.0f, 10)) {
+					text(r.x + 6, y, line, colour, 10);
+					y += 12;
+				}
+			};
+			within(term_plain(t), DIM);
 			// (Stage 1223) a colour by name, in plain words: "is blue", "is not blue"
-			std::string says = t.quantity.what == "colour" || t.quantity.what == "labelled" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
-			text(r.x + 6, y, says, DIM, 10);
-			y += 12;
+			std::string says = t.quantity.what == "colour" || t.quantity.what == "labelled" ? "is " + shown(t.quantity, meets(t.comparison, 1.0, std::nullopt) ? 1.0 : 0.0) : std::string(op_name(t.comparison.op)) + " " + plain_zeros(shown(t.quantity, t.comparison.a));
+			within(says, DIM);
 			// (Stage 1517) nor a value a secret bench keeps of what was handed in: 52's slot told its calcium
 			const std::string kept = secret_class(t.quantity);
 			const bool keeps = view.secret && !kept.empty() && view.limits.hides(held, kept);
@@ -351,8 +354,7 @@ auto Ui::Impl::paint_slots() -> void {
 								   : in->second_label.empty()	   ? std::string("unlabelled")
 																   : "\"" + in->second_label + "\"";
 				// never green on a lost goal: the reading may be right again while the goal cannot be (Stage 1644)
-				text(r.x + 6, y, "now " + is, mix(ok ? look_b::GOOD_INK : look_b::NEXT_INK, look_b::BAD_INK, lost_share), 10);
-				y += 12;
+				within("now " + is, mix(ok ? look_b::GOOD_INK : look_b::NEXT_INK, look_b::BAD_INK, lost_share));
 			}
 		}
 	}

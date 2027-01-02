@@ -284,9 +284,8 @@ auto Ui::Impl::part_name(const GoalTerm &t) const -> std::string {
 	return term_plain(t) + ", " + STATE[p == chem::Phase::Solid ? 0 : p == chem::Phase::Liquid ? 1 : p == chem::Phase::Gas ? 2 : 3];
 }
 
-namespace {
 // (Stage 1816) a figure as a goal writes it, without the zeros that say nothing: "2.100 g" is "2.1 g", "40.0 C" is "40 C"
-std::string plain_zeros(std::string s) {
+auto Ui::Impl::plain_zeros(std::string s) -> std::string {
 	const std::size_t dot = s.find('.');
 	if (dot == std::string::npos) {
 		return s;
@@ -302,7 +301,26 @@ std::string plain_zeros(std::string s) {
 	s.erase(keep == dot + 1 ? dot : keep, end - (keep == dot + 1 ? dot : keep));
 	return s;
 }
-} // namespace
+
+// (Stage 1968) words in lines no wider than `w` as they are drawn, a figure kept with its unit
+auto Ui::Impl::lines_within(const std::string &words, float w, float size) -> std::vector<std::string> {
+	std::vector<std::string> out;
+	size_t at = 0;
+	while (at < words.size()) {
+		size_t end = words.find(' ', at);
+		if (end != std::string::npos && words[at] >= '0' && words[at] <= '9' && words.find(' ', end + 1) == std::string::npos) {
+			end = std::string::npos; // "0.039 mol"
+		}
+		const std::string word = words.substr(at, end == std::string::npos ? end : end - at);
+		at = end == std::string::npos ? words.size() : end + 1;
+		if (!out.empty() && typeset::width(out.back() + " " + word, size) <= static_cast<double>(w)) {
+			out.back() += " " + word;
+		} else {
+			out.push_back(word);
+		}
+	}
+	return out;
+}
 
 auto Ui::Impl::part_words(const Goal &g, const GoalTerm &t) const -> std::string {
 	const Comparison &c = t.comparison;

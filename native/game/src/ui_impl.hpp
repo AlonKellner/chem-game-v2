@@ -4991,6 +4991,8 @@ struct Ui::Impl {
 	float goal_rows_h(std::size_t first, std::size_t end) const; // the height of these rows, their under lines with them
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
 	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
+	static std::string plain_zeros(std::string s); // (Stage 1816) "2.100 g" is "2.1 g"
+	static std::vector<std::string> lines_within(const std::string &words, float w, float size); // (Stage 1968)
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
 	std::array<float, 4> gear_hint{};
