@@ -152,6 +152,10 @@ struct ReactionSign {
 	};
 	std::vector<Change> changes; // by species
 	std::vector<std::string> reactions; // the kernel's reactions it is made of, by id, in the simulation's order
+	// (Stage 1867, §13.24 "Its name") the reaction of the tables that names it (lab/reaction_names.hpp) and whether it runs
+	// backward: the one that says most of this sign's equation, of these or of the equilibria among the same species
+	std::string main;
+	bool backward = false;
 	std::string equation, ionic, molecular;
 	bool whole = true;
 	double rate_mol_s = 0.0;
@@ -809,7 +813,7 @@ struct GoalTerm {
 struct GoalSort {
 	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
 	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
-	double left = 0.0; // a vessel holding under this share of its first liquid does not belong, whatever it was (Stage 1837: it counts, and is wrong)
+	double left = 0.0; // a vessel holding under this share, by mass, of what it first held does not belong, whatever it was (Stage 1837: it counts, and is wrong)
 	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
 	bool judged = false; // for good, until the bench is begun again
 	std::vector<std::string> in{}; // the vessels it was judged by

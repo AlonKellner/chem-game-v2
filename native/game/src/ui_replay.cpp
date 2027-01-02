@@ -219,14 +219,6 @@ auto Ui::Impl::keep_press(float x, float y, bool pressed) -> bool {
 }
 
 auto Ui::Impl::replays_press(float x, float y) -> bool {
-	if (!catalogue.empty() && replays_button().has(x, y)) {
-		menu_replays = !menu_replays;
-		menu_settings = false; // (Stage 238)
-		menu_packs = false; // (Stage 245)
-		menu_models = false; // (Stage 1207)
-		library_typing = false;
-		return true;
-	}
 	if (!menu_replays) {
 		return false;
 	}
@@ -312,9 +304,9 @@ auto Ui::Impl::paint_replay() -> void {
 	const LevelView level = level_view();
 	const std::string of = level.standing == LevelStanding::Free ? std::string() : " - " + level.title + ": " + level.said();
 	if (b.difference.empty() && !b.next.empty()) {
-		text(replay_control("next").x, s.y - 10, "next: " + b.next.substr(0, 40), DIM, 13);
+		text(replay_control("next").x, s.y - 10, "next: " + typeset::start_of(b.next, 40), DIM, 13);
 	}
-	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title + of : "the replay stopped: it differs from its record (" + b.difference.substr(0, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
+	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title + of : "the replay stopped: it differs from its record (" + typeset::start_of(b.difference, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
 }
 
 // ---------------------------------------------------------------- the visual replay (lab/screen_replay.hpp)
