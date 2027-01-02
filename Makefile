@@ -446,11 +446,12 @@ land-check:
 conflicts:
 	@python3 -I tools/land.py conflicts '$(B)' '$(ONTO)'
 # (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh);
-# (Stage 1097) and data/CREDITS.md on its data
+# (Stage 1097) and data/CREDITS.md on its data; (Stage 1919) and docs/roadmap/PUZZLE_PLACES.md
 .PHONY: budgets
 budgets:
 	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && \
-		python3 -I tools/credits.py --write && python3 -I tools/simplifications.py --write && tools/merge_budget.sh --clear
+		python3 -I tools/credits.py --write && python3 -I tools/simplifications.py --write && \
+		python3 -I tools/puzzle_places.py --write && tools/merge_budget.sh --clear
 # (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
 # records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
 .PHONY: remake

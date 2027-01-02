@@ -4087,6 +4087,127 @@ TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: 
 	CHECK_FALSE(s.p.ui->lab().failed());
 }
 
+// (Stage 1849 A) liquid over a bed, poured by hand to a line over the bed's top: the plan's, as any liquid's: a half second to wait, about a second
+// of pouring at the lab's own clock, the line kept as the bar counts it (the bed's grains in it), and not a gram of the bed over
+TEST_CASE("ui: at a person's pace, water over a bed of oxide poured by hand to a mark over its bed leaves in the plan's second and a half at the lab's own clock, the bed staying (Stage 1849)") {
+	SolidPour s("muddy");
+	float x = 0, y = 0;
+	REQUIRE(reach::locate(*s.p.ui, "pourbar:mark@50.000000", x, y));
+	s.frames(30, s.fx, y);
+	int first = -1, last = -1;
+	int64_t t_first = 0, t_last = 0;
+	for (int k = 0; k < 480; ++k) {
+		s.frames(1, s.fx, y);
+		const lab::ItemView m = s.p.item("muddy");
+		if (m.pours_ml_s > 0.0 || m.pours_solid_ml_s > 0.0) {
+			if (first < 0) {
+				first = k;
+				t_first = s.p.ui->lab().ticks();
+			}
+			last = k;
+			t_last = s.p.ui->lab().ticks();
+		}
+	}
+	REQUIRE(first >= 0);
+	CHECK_MESSAGE((last - first) / 60.0 < 1.6, "it ran from frame ", first, " to ", last);
+	CHECK_MESSAGE(last / 60.0 < 2.0, "over by ", last / 60.0, " s");
+	CHECK_MESSAGE(std::fabs(static_cast<double>(t_last - t_first) / 6.0e7 - (last - first) / 60.0) < 0.05, "the lab's clock kept step with the screen's while it poured: ", static_cast<double>(t_last - t_first) / 6.0e7, " s of the lab's in ", (last - first) / 60.0);
+	CHECK(s.grams("empty", "copper_oxide") <= 0.02);
+	const lab::ItemView after = s.p.item("muddy");
+	CHECK_MESSAGE(std::fabs(after.held_ml() * after.print_scale - 50.0) < 0.3, "the line kept as the bar counts it: ", after.held_ml() * after.print_scale, " mL by its marks");
+}
+
+// (Stage 1849 A, Judge) beds of other solids under 120 g of water, each poured to a line over the bed (half way up its water) and to one just over its top, at 60 a second, and
+// one of them at 30, 45 and 120: time, the line, the grams over. Fine grains are where the flow lifts the bed
+namespace {
+struct BedRun {
+	double seconds = 0.0, held = 0.0, line = 0.0, over_g = 0.0;
+	int first = -1, last = -1;
+};
+BedRun pour_bed_to(const std::string &solid, double g, double particles, bool just_over, double fps) {
+	BedRun r;
+	std::string why;
+	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "bed", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
+			"contents": {"water": {"g": 120}, ")") + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
+		{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})";
+	Player p;
+	p.ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	const double dt = 1.0 / fps;
+	p.ui->whole_view();
+	p.ui->frame(dt);
+	float ax = 0, ay = 0, fx = 0, fy = 0;
+	p.at("item:bed", ax, ay);
+	p.at("item:empty", fx, fy);
+	p.ui->pointer(ax, ay, true);
+	p.ui->pointer(ax, ay, false);
+	const int carry = static_cast<int>(std::lround(fps / 3.0));
+	for (int k = 1; k <= carry; ++k) {
+		p.ui->pointer(ax + (fx - ax) * k / carry, ay + (fy - ay) * k / carry, false);
+		p.ui->frame(dt);
+	}
+	p.ui->pointer(fx, fy, true);
+	p.ui->frame(dt);
+	float bx = 0, by = 0;
+	REQUIRE(p.ui->locate("pourbar", bx, by));
+	const float foot = by + 150.0f;
+	const lab::ItemView v0 = p.item("bed");
+	const double cap = lab::glass::find("beaker", 250)->capacity();
+	const double bed = v0.bed_ml();
+	r.line = just_over ? bed + 1.0 : bed + 0.5 * (v0.held_ml() - bed);
+	const float y = foot - static_cast<float>(r.line / cap * 300.0);
+	const int64_t t0 = p.ui->lab().ticks();
+	int64_t t_first = 0, t_last = 0;
+	const int frames = static_cast<int>(std::lround(fps * 10.0));
+	for (int k = 0; k < frames; ++k) {
+		p.ui->pointer(fx, k < static_cast<int>(fps / 2) ? foot : y, true);
+		p.ui->frame(dt);
+		const lab::ItemView m = p.item("bed");
+		if (m.pours_ml_s > 0.0 || m.pours_solid_ml_s > 0.0) {
+			if (r.first < 0) {
+				r.first = k;
+				t_first = p.ui->lab().ticks();
+			}
+			r.last = k;
+			t_last = p.ui->lab().ticks();
+		}
+	}
+	(void)t0;
+	r.seconds = static_cast<double>(t_last - t_first) / 6.0e7;
+	const lab::ItemView after = p.item("bed");
+	r.held = after.held_ml();
+	for (const lab::SubstanceView &sv : p.item("empty").contents) {
+		r.over_g += sv.species == solid ? sv.g : 0.0;
+	}
+	return r;
+}
+} // namespace
+
+TEST_CASE("ui: at a person's pace, beds of chalk, sand and iron(III) hydroxide under water, poured by hand to a line over the bed and to one just over its top, leave in the plan's time and keep the line (Stage 1849)") {
+	struct Bed {
+		const char *species;
+		double g, particles, limit_s;
+	};
+	// (measured 2027-01-02: chalk 3.0 s both lines, quartz and the hydroxide 1.4 s; the line kept within 0.5 mL, nothing over)
+	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 3.3 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
+		for (const bool just_over : { false, true }) {
+			const BedRun r = pour_bed_to(b.species, b.g, b.particles, just_over, 60.0);
+			const std::string at = std::string(b.species) + (just_over ? " just over its top" : " half way up its water");
+			CHECK_MESSAGE(r.first >= 0, at, ": it poured");
+			CHECK_MESSAGE(r.seconds < b.limit_s, at, ": ", r.seconds, " s of the lab's");
+			CHECK_MESSAGE(std::fabs(r.held - r.line) < 0.5, at, ": held ", r.held, " mL, the line ", r.line);
+			CHECK_MESSAGE(r.over_g <= 0.02, at, ": ", r.over_g, " g of the bed over");
+		}
+	}
+	for (const double fps : { 30.0, 45.0, 120.0 }) {
+		const BedRun r = pour_bed_to("quartz", 60.0, 6.0e6, false, fps);
+		CHECK_MESSAGE(r.seconds < 1.7, "quartz at ", fps, " a second: ", r.seconds, " s of the lab's");
+		CHECK_MESSAGE(std::fabs(r.held - r.line) < 0.5, "quartz at ", fps, " a second: held ", r.held, " mL, the line ", r.line);
+		CHECK_MESSAGE(r.over_g <= 0.02, "quartz at ", fps, " a second: ", r.over_g, " g over");
+	}
+}
+
 // [1754 B: new, Judge 2026-12-31] a vessel with a solid under its liquid, poured by hand to its line and held 10 s more: nothing leaves after the stop,
 // neither liquid nor solid (the line is kept after the pour as in it: neverover's half that was missing)
 TEST_CASE("ui: a bed of oxide under water, poured by hand to its mark and held ten seconds after the stop: nothing more leaves it, liquid or solid (Stage 1754)") {
