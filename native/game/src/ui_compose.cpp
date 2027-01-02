@@ -633,7 +633,10 @@ auto Ui::Impl::note_flows() -> void {
 			// (Stage 1753, SM1; the review) or a damp bed's drop, too little to move the level, that wetted a share of it seen (a
 			// 128th): half a damp heap tipped out takes all of it
 			const bool dried = f.last.solid_ml > 0.0 && !f.last.block && optics_wet_share(f.last, f.ml, false) >= 1.0 / 128.0; // (the eighth review: as it is, not rounded)
-			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && (seen_ml(-f.ml) || dried) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml) &&
+			// (Stage 1982, SM1) from as much as was drawn of it: what drips fast is drawn a little behind the lab, and the lab's last drop
+			// gone, a pipette's level fell by that lag at once
+			const double drawn_last_ml = f.held.drawn_ml > 0.0 ? f.held.drawn_ml : f.ml;
+			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && (seen_ml(-drawn_last_ml) || dried) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml) &&
 				-total_g >= 0.5 * liquid_g;
 			// (falls are Stage 720's, the inbox's split: a tip's solids, both the giver's and the taker's, are drawn by its
 			// fall where it draws one; it leaves the rest here)
@@ -668,7 +671,7 @@ auto Ui::Impl::note_flows() -> void {
 			// (Stage 1162: what a drop makes comes as it is blended in, note_cloud's, not in this ease)
 			const bool solids = came != 0.0 && !(f.cloud_theta > 0.0) && (seen_ml(came) || (came > 0.0 && clouds()));
 			if (solids || liquid_gone) {
-				f.changes.push_back({ eased_now(), solids ? came : 0.0, liquid_gone ? f.ml : 0.0, f.last });
+				f.changes.push_back({ eased_now(), solids ? came : 0.0, liquid_gone ? drawn_last_ml : 0.0, f.last });
 			}
 			// (Stage 1752, SM1) and what a liquid froze to between two pictures, of its own: a supercooled one's ice comes within a
 			// second (all of it in a frame at the clock's 60 times), and whitens what it is in. None of it came in, so its ease is
@@ -1851,8 +1854,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 		if (c.liquid_ml > 0.0 && left > 0.0 && !(at.liquid_ml > 0.0) && c.from.liquid_ml > 0.0) {
-			const double under = at.condensed_ml + at.displaced_ml, liquid = solution_of(c.from); // (Stage 1746: down by its height)
-			take_liquid(at, c.from, (stands_at(glass_of(at), under, under + liquid, left) - under) / liquid);
+			const double under = at.condensed_ml + at.displaced_ml, liquid = solution_of(c.from), drawn_from = liquid * c.liquid_ml / c.from.liquid_ml; // (Stage 1746: down by its height; Stage 1982: from as much as was drawn)
+			take_liquid(at, c.from, (stands_at(glass_of(at), under, under + drawn_from, left) - under) / liquid);
 			// (Stage 1753, SM1) and its bed dries as smoothly, from as wet as it was (its pores' liquid went with the rest)
 			at.wet = at.solid_ml > 0.0 && !at.block ? optics_wet_share(at, c.from.liquid_ml, false) * left : at.wet;
 		}

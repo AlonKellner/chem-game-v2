@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1982; the last of a draining pipette runs down its stem, not gone from it at once)
+
+- `docs/TDD_1982_THE_LAST_FROM_WHERE_IT_WAS_DRAWN.md`. What drips fast is drawn a little behind the lab. As the lab's last drop left,
+  the half millilitre still drawn in the stem went in one frame. It now goes from where it was drawn.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
