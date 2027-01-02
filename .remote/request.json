@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1946",
+ "kind": "check",
+ "made": 1798885665,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^pass_limits$",
+ "version": 1,
+ "what": "check regex=^pass_limits$",
+ "worktree": "stage-stream9"
+}
