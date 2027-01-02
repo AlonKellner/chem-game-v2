@@ -5,7 +5,6 @@
 // The picture fades with its card (SM1). Played at a person's pace: the pointer goes where a hand goes, a frame at a
 // time, and finds a thing only where the screen shows it.
 #include "chem/species.hpp"
-#include "lab/look_b.hpp"
 #include "lab/a11y.hpp"
 #include "lab/name_cards.hpp"
 #include "lab/structures.hpp"
@@ -135,7 +134,7 @@ struct Bonds {
 	uint32_t alpha = 0;
 	float longest = 0.0f;
 };
-Bonds bonds_in(const lab::DrawList &d, const Box &in, float card_x = -1.0f, float card_y = -1.0f, uint32_t ink_rgb = BOND_RGB) {
+Bonds bonds_in(const lab::DrawList &d, const Box &in, float card_x = -1.0f, float card_y = -1.0f) {
 	Bonds out;
 	size_t from = 0;
 	if (card_x >= 0.0f) {
@@ -149,7 +148,7 @@ Bonds bonds_in(const lab::DrawList &d, const Box &in, float card_x = -1.0f, floa
 	}
 	for (size_t i = from; i < d.commands.size(); ++i) {
 		const lab::DrawCommand &c = d.commands[i];
-		if (c.type == lab::DrawCommand::Line && (c.color >> 8) == ink_rgb && in.has(c.x, c.y) && in.has(c.w, c.h)) {
+		if (c.type == lab::DrawCommand::Line && (c.color >> 8) == BOND_RGB && in.has(c.x, c.y) && in.has(c.w, c.h)) {
 			++out.lines;
 			out.alpha = std::max(out.alpha, c.color & 0xffu);
 			out.longest = std::max(out.longest, std::hypot(c.w - c.x, c.h - c.y));
@@ -258,7 +257,7 @@ TEST_CASE("structure cards: at a person's pace, a substance's page shows its pic
 		CHECK(e->label.rfind("structure of ", 0) == 0);
 		hand.glide(300.0f, 900.0f, 0.5); // (the pointer gone: the card with it)
 		hand.pause(0.5);
-		const Bonds b = bonds_in(hand.ui->draw(), box_of(*e), -1.0f, -1.0f, lab::look_b::INK >> 8); // (Stage 1875: the page is white, its ink dark)
+		const Bonds b = bonds_in(hand.ui->draw(), box_of(*e));
 		CHECK(b.lines >= 4);
 		CHECK(b.alpha == 0xffu);
 		const lab::structures::Picture *p = lab::structures::picture_of(species);
