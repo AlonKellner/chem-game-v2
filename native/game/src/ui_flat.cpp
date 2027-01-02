@@ -153,6 +153,123 @@ auto Ui::Impl::ink_colour(const std::string &ink) -> uint32_t {
 	return surface_colour(ink.c_str());
 }
 
+namespace {
+
+// (Stage 1967) a polygon's part on one side of a line across (`axis` 0) or up (1): what lies under `at`, or over it
+std::vector<float> part_beside(const std::vector<float> &xy, size_t axis, float at, bool under) {
+	std::vector<float> out;
+	const size_t n = xy.size() / 2;
+	const auto in = [&](size_t k) { return under ? xy[2 * k + axis] <= at : xy[2 * k + axis] >= at; };
+	for (size_t k = 0; k < n; ++k) {
+		const size_t m = (k + 1) % n;
+		if (in(k)) {
+			out.insert(out.end(), { xy[2 * k], xy[2 * k + 1] });
+		}
+		if (in(k) != in(m)) {
+			const float u = (at - xy[2 * k + axis]) / (xy[2 * m + axis] - xy[2 * k + axis]);
+			float q[2] = { xy[2 * k] + (xy[2 * m] - xy[2 * k]) * u, xy[2 * k + 1] + (xy[2 * m + 1] - xy[2 * k + 1]) * u };
+			q[axis] = at;
+			out.insert(out.end(), { q[0], q[1] });
+		}
+	}
+	return out;
+}
+
+// its area (pixels), its turns' sign dropped
+double area_of(const std::vector<float> &xy) {
+	double sum = 0.0;
+	for (size_t k = 0, n = xy.size() / 2; k < n; ++k) {
+		const size_t m = (k + 1) % n;
+		sum += 0.5 * (static_cast<double>(xy[2 * k]) * xy[2 * m + 1] - static_cast<double>(xy[2 * m]) * xy[2 * k + 1]);
+	}
+	return std::fabs(sum);
+}
+
+} // namespace
+
+// (Stage 1967) the commands from `since` on, less what of each lies within `gap`: a rectangle in up to four, a
+// line in up to two, a polygon in the parts at its left, its right, over it and under it; a picture has no part of it
+// drawn alone, so what of it is left is its screen's dark glass
+auto Ui::Impl::flat_cut(DrawList &drawn, size_t since, const Rect &gap) const -> void {
+	const float l = gap.x, t = gap.y, r = gap.x + gap.w, foot_y = gap.y + gap.h;
+	std::vector<DrawCommand> was(drawn.commands.begin() + static_cast<std::ptrdiff_t>(since), drawn.commands.end());
+	drawn.commands.resize(since);
+	const auto rest_of = [&](const DrawCommand &c, uint32_t color) {
+		const float x0 = c.x, y0 = c.y, x1 = c.x + c.w, y1 = c.y + c.h, top = std::max(y0, t), foot = std::min(y1, foot_y);
+		const auto part = [&](float ax, float ay, float bx, float by) {
+			if (bx > ax && by > ay) {
+				drawn.commands.push_back(DrawCommand{ DrawCommand::Rect, color, 1, 0, 0, ax, ay, bx - ax, by - ay });
+			}
+		};
+		part(x0, y0, x1, top);
+		part(x0, foot, x1, y1);
+		part(x0, top, std::min(x1, l), foot);
+		part(std::max(x0, r), top, x1, foot);
+	};
+	for (const DrawCommand &c : was) {
+		if (c.type == DrawCommand::Rect || c.type == DrawCommand::Image) {
+			if (c.x >= r || c.x + c.w <= l || c.y >= foot_y || c.y + c.h <= t) {
+				drawn.commands.push_back(c);
+			} else {
+				rest_of(c, c.type == DrawCommand::Image ? 0x101418ff : c.color);
+			}
+		} else if (c.type == DrawCommand::Line) {
+			// (where it goes in and where it comes out, as shares of its length, its own half width clear of the edge)
+			const float half = c.width / 2.0f, dx = c.w - c.x, dy = c.h - c.y;
+			float in = 0.0f, out = 1.0f;
+			const auto between = [&](float at, float d, float lo, float hi) {
+				if (d == 0.0f) {
+					if (at <= lo || at >= hi) {
+						out = -1.0f;
+					}
+					return;
+				}
+				const float a = (lo - at) / d, b = (hi - at) / d;
+				in = std::max(in, std::min(a, b));
+				out = std::min(out, std::max(a, b));
+			};
+			between(c.x, dx, l - half, r + half);
+			between(c.y, dy, t - half, foot_y + half);
+			if (out <= in) {
+				drawn.commands.push_back(c);
+				continue;
+			}
+			DrawCommand part = c;
+			if (in > 0.0f) {
+				part.w = c.x + dx * in;
+				part.h = c.y + dy * in;
+				drawn.commands.push_back(part);
+			}
+			if (out < 1.0f) {
+				part = c;
+				part.x = c.x + dx * out;
+				part.y = c.y + dy * out;
+				drawn.commands.push_back(part);
+			}
+		} else if (c.type == DrawCommand::Polygon) {
+			const size_t base = list.points.size() / 2; // (`drawn`'s points stand after the list's)
+			const auto first = drawn.points.begin() + static_cast<std::ptrdiff_t>((static_cast<size_t>(c.first) - base) * 2);
+			const std::vector<float> xy(first, first + static_cast<std::ptrdiff_t>(c.count) * 2);
+			const std::vector<float> middle = part_beside(part_beside(xy, 0, l, false), 0, r, true);
+			if (area_of(part_beside(part_beside(middle, 1, t, false), 1, foot_y, true)) <= 0.1) {
+				drawn.commands.push_back(c);
+				continue;
+			}
+			for (const std::vector<float> &part : { part_beside(xy, 0, l, true), part_beside(xy, 0, r, false), part_beside(middle, 1, t, true), part_beside(middle, 1, foot_y, false) }) {
+				if (part.size() >= 6 && area_of(part) > 0.1) {
+					DrawCommand cut = c;
+					cut.first = static_cast<int32_t>(base + drawn.points.size() / 2);
+					cut.count = static_cast<int32_t>(part.size() / 2);
+					drawn.points.insert(drawn.points.end(), part.begin(), part.end());
+					drawn.commands.push_back(cut);
+				}
+			}
+		} else {
+			drawn.commands.push_back(c);
+		}
+	}
+}
+
 auto Ui::Impl::paint_flat(bool only_rays) -> void {
 	using namespace optics_layout;
 	// what is drawn flat goes where the pass's picture would be: after what is under it, before what is over it
@@ -492,6 +609,14 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			break;
 		}
 		flat_painted[b] = static_cast<int32_t>(drawn.commands.size() - commands_before); // (Stage 349)
+		// (Stage 1967) an open panel stands over the room, as in the passes: only its own and what is in hand lie over it
+		if (body.layer != 1 && (static_cast<uint32_t>(body.hidden) & PANEL_BIT) == 0) {
+			for (const Drawer d : { Drawer::Supplies, Drawer::Storage }) {
+				if (const Rect open = drawn_open(d); open.w > 0.0f && open.h > 0.0f) {
+					flat_cut(drawn, commands_before, open);
+				}
+			}
+		}
 	}
 	// spliced in at `above`: the flat picture is under what is painted over the pass; (Stage 349) the rectangles' bodies,
 	// their passes not ready, the first of what is painted over it (the pass's picture is there, plain under them)

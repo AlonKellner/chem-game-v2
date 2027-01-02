@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1967; an open panel stands whole over the flat room)
+
+- `docs/TDD_1967_THE_FLAT_ROOM_UNDER_A_PANEL.md`. While the graphics get ready after a start, or where they cannot run, the bench's front no longer
+  covers an open Supplies or Storage.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

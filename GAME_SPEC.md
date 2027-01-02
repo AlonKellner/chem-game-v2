@@ -6816,6 +6816,8 @@ instruments read on the CPU as everywhere else.
 - Once the passes are ready, none is painted flat.
 - The host says which passes are ready (`cg_ui_set_passes_ready`); the screen decides it by the scene's own
   rectangles, as the host's pass does. O38 holds it.
+- **Under an open panel (Stage 1967).** What the room's bodies paint is cut at an open Supplies or Storage, as the passes leave it to the
+  screen; only what stands in the panel and what is in hand lie over it.
 - (Stage 352) A rectangle's passes are ready once its parts' passes (the corrections', and the one that finishes
   them) are compiled as well: the full passes trace no correction of their own.
 
