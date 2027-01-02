@@ -879,7 +879,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
-		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y)) { // (Stage 1825)
+		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y) && !m.label_covered(Rect{ x, y, 1.0f, 1.0f })) { // (Stage 1825; Stage 1882: where a panel lies over it, the press is the panel's)
 			m.spoil_release = true; // (the release that follows is this press's, not the fresh bench's)
 			m.reset_bench();
 			m.down = down;
@@ -3244,6 +3244,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(bar->box());
 		return centre(bar->box());
 	}
+	if (what == "puzzle:name") { // (Stage 1859)
+		return m.goal_strip_told() && !m.strip_title().empty() && centre(m.title_rect(m.title_grown()));
+	}
 	if (what == "puzzle:next_solved") { // (Stage 1670: before the card's own "puzzle:" names)
 		return m.next_told() && centre(m.next_rect());
 	}
@@ -3314,7 +3317,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "sorted:again") { // (Stage 1825)
 		const Goal *again = m.sort_again_shown();
-		return again != nullptr && centre(m.sort_again_rect(*again));
+		if (again == nullptr) {
+			return false;
+		}
+		const Rect r = m.sort_again_rect(*again);
+		return !m.label_covered(Rect{ r.cx(), r.cy(), 1.0f, 1.0f }) && centre(r); // (Stage 1882) not where a panel lies over it
 	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
