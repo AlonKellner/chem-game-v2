@@ -2525,8 +2525,8 @@ auto Ui::Impl::compose() -> void {
 			field_body("vapour", flame_field::MANTLE, held.cloud.absorb_most).field_absorb = &held.cloud.absorb;
 		}
 	};
-	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
-	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
+	// a signal part's bodies (Stage 22; 1905): its case, its strip of its kind's colour, its display where it has a figure, its sign,
+	// its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
 	// cabinet's boxes alike
 	// (Stage 1905, GAME_SPEC §13.3) a signal part's bodies, in the supplies, the hand and on the bench alike (part_look.hpp)
 	const auto part_bodies = [&](const std::string &who, const std::string &kind, const Rect &r, float ks, bool ringing, bool lit, const std::string &figure, const Rect *port, const Rect *sense,
@@ -3303,8 +3303,8 @@ auto Ui::Impl::compose() -> void {
 		add(i, at, false);
 		on_the_way(first, off);
 	}
-	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
-	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's
+	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, its
+	// display dashes) at the bench's size (as small as fits its box), standing on its box's floor, a panel's
 	// own; as a supply's box, drawn by the pass only until its picture is captured (alone in the first box), then that
 	std::vector<std::pair<int, Rect>> boxed; // (each a DRAWN kind's index, DRAWN_KINDS the tubing's; its box)
 	if (const int capturing_part = part_of_entry(capture_only); capturing_part >= 0) {

@@ -5579,8 +5579,8 @@ of every ray through its area, and its colour is their average (a box filter).
 
     | Thing | Its body |
     |---|---|
-    | A signal part, a circuit | A slab: an opaque rounded rectangle with its face's reflectance, each kind its own colour (a timer blue, a monitor green, an alarm red, a notice ochre, a writer purple, a circuit dark blue). Nothing is written on it |
-    | A timer's time left | A strip of light along its foot, as long as the share of its time that is left |
+    | A signal part, a circuit | A slab: an opaque rounded rectangle, a grey case for every kind (Stage 1905; each its own colour until then), with a strip of its kind's colour along its foot (a timer blue, a monitor green, an alarm red, a notice ochre, a writer purple, a circuit dark blue) and its kind's sign; some have a display |
+    | A timer's time left | Figures on its display, minutes and seconds (Stage 1905; a strip of light along its foot until then) |
     | A part's state | A lamp on its face: a small slab that glows while the part signals (green), or while an alarm rings (amber), and is dark glass otherwise |
     | A wire, a rig | A bar: an opaque line of a width between two places, with its insulation's reflectance |
     | A burner | A slab, of its metal's reflectance |

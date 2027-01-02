@@ -365,8 +365,8 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	CHECK(vessels == 1); // the flask (Stage 779, the mockup: the cabinet's vessels, its box of the flask's too, tiles the screen paints, no bodies)
 	CHECK(cones == 1); // (Stage 648: one body, its soot and inner cone its parts)
 	CHECK(parts == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone; (Stage 535) and its soot, still some there as solved (its brightest two thirds of its mantle's under a flask)
-	CHECK(slabs == 1 + 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
-	CHECK(prints == 1); // (Stage 345) the graduated vessels' prints: the flask's (Stage 779: the cabinet's are tiles)
+	CHECK(slabs == 1 + 1 + 2 * 3 + 1 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces, two lamps and (Stage 1905) two strips of their kinds' colours, and the monitor's display; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
+	CHECK(prints == 1 + 2); // (Stage 1905: each part's sign) (Stage 345) the graduated vessels' prints: the flask's (Stage 779: the cabinet's are tiles)
 	CHECK(bars == 3 + 2 + 6 + 6); // the wire and the rig; (Stage 779: the condenser's outlet, in the cabinet, a tile now); the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue
 	MESSAGE("bodies: " << vessels << " vessel, " << slabs << " slabs, " << bars << " bars, " << cones << " cone");
@@ -469,44 +469,42 @@ TEST_CASE("ui: nothing of the lab is drawn over the optical pass: on the bench o
 	CHECK(named);
 	namespace L = lab::optics_layout;
 	const lab::OpticsScene &scene = p.ui->optics();
-	std::vector<float> faces; // the sets of the faces of a monitor and an alarm
+	std::vector<float> faces, strips; // the sets of the cases of a monitor and an alarm, and of the strips along their feet
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
-		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 3.0f && rect[2] > 10.0f && rect[2] < 20.0f && rect[3] > 10.0f && rect[3] < 20.0f) { // (a part's square: 14 px at the bench's scale, Stage 134)
-			faces.push_back(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
+		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 3.0f && rect[2] > 30.0f && rect[2] < 40.0f && (rect[3] < 6.0f || rect[3] > 30.0f) && rect[3] < 40.0f) { // (a part's two squares: 34 px at the bench's scale, Stage 1905; 14 until then)
+			(rect[3] < 6.0f ? strips : faces).push_back(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
 		}
 	}
 	REQUIRE(faces.size() == 2);
-	CHECK(faces[0] != faces[1]);
+	CHECK(faces[0] == faces[1]); // (Stage 1905: one grey case; each kind's colour is its strip's)
+	REQUIRE(strips.size() == 2);
+	CHECK(strips[0] != strips[1]);
 }
 
-TEST_CASE("ui: a timer's time left is a strip of light on it that shrinks as it counts down (Stage 22)") {
-	namespace L = lab::optics_layout;
+TEST_CASE("ui: a timer's time left stands on its display, and falls as it counts down (Stage 22; Stage 1905: in figures, a strip of light until then)") {
 	Player p;
 	std::string why;
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [15, 16]})", R"({"do": "set", "part": "timer1", "seconds": 10})" }) {
-		REQUIRE_MESSAGE(p.ui->lab().command(c, why), why);
-	}
-	const auto lit = [&] {
+	const auto run = [&](const char *c) { REQUIRE_MESSAGE(p.ui->lab().command(c, why), why); };
+	const auto shown = [&] { // (the light of every display on the screen: the timer's is the only one that changes)
 		p.ui->frame(1.0 / 60.0);
-		const lab::OpticsScene &scene = p.ui->optics();
-		float widest = 0.0f;
-		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
-			const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
-			const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
-			const float glow = scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::GLOW_ROW) * L::ROW + 150)]; // 530 nm
-			if (rect[3] == 2.0f && glow > 0.5f) { // (Stage 134: 4 px at the old scale)
-				widest = std::max(widest, rect[2]);
-			}
-		}
-		return widest;
+		return p.ui->optics().image_weights;
 	};
-	const float full = lit();
-	CHECK(full > 8.0f); // (the part's width less its margins: 9 px at the bench's scale)
-	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "wait", "seconds": 5})", why), why);
-	CHECK(lit() == doctest::Approx(full / 2.0f).epsilon(0.05));
-	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "wait", "seconds": 6})", why), why);
-	CHECK(lit() == 0.0f);
+	run(R"({"do": "part", "kind": "timer", "at": [15, 16]})");
+	run(R"({"do": "set", "part": "timer1", "seconds": 10})");
+	p.click("pause"); // (the lab's clock goes by the waits alone)
+	const std::vector<float> full = shown();
+	REQUIRE(!full.empty());
+	CHECK(shown() == full);
+	run(R"({"do": "wait", "seconds": 5})");
+	const std::vector<float> half = shown();
+	CHECK(half != full);
+	run(R"({"do": "wait", "seconds": 6})");
+	const std::vector<float> none = shown();
+	CHECK(none != half);
+	CHECK(none != full);
+	run(R"({"do": "set", "part": "timer1", "seconds": 5})"); // whole again at five seconds: what stood there with five of ten left
+	CHECK(shown() == half);
 }
 
 TEST_CASE("ui: an item's controls are in the column on the right, for the item chosen; a person opens the valve and stirs at their pace (Stage 22)") {
@@ -1146,7 +1144,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	p.drag("item:alarm1", "item:jar");
 	CHECK(p.ui->message().find("free square") != std::string::npos);
 	p.drag("item:alarm1", "square:21,16");
-	CHECK(p.item("alarm1").col == 21);
+	CHECK(p.item("alarm1").col == 20); // (Stage 1905: two squares by two about the pointer; one, at 21, until then)
 	p.drag("item:timer1", "cabinet");
 	CHECK(kinds() == V{ "monitor1", "alarm1" });
 	CHECK(p.ui->lab().view().rigs.size() == 1); // its reset rig went with it
