@@ -2481,6 +2481,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1842, `docs/TDD_1842_LOOK_B_CONSTANTS.md`) `lab/look_b.hpp`: look B's numbers in one place (the 2 px corner, the icons' square, section and colours, the reactions' colours); every look-B painter reads it.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
 - (Stage 1909, `docs/TDD_1909_TWO_AT_ONE_FOOT.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: of two stacks at one foot (`paired`) the second stands under the first (`straight`: first of all, in a rectangle) or `beside` it, and is not a failed one. Test: `test_label_pairs_1909.cpp`
+- (Stage 1921, `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: a plate's room is
+  bounded by the vessels of its own row alone, feet within `ROW` in height, and a neighbour is cut for it only there and within both widths.
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
 - (Stage 1907, `docs/TDD_1907_SUPPLY_GROWS.md`, GAME_SPEC §13) no header: the size a fresh copy begins from, in `Ui::Impl::drawn` (`ui_controls.cpp`). Test: `test_supply_grows_1907.cpp`
 - (Stage 1863, `docs/TDD_1863_OVEN_STAYS.md`, GAME_SPEC §13) no header: `heat` takes `onto` (`lab_commands.cpp`: the vessel to the burner); `sm1_walk.hpp` walks from a step's first frame whatever the hand does. Test: `test_oven_stays.cpp`
