@@ -1369,6 +1369,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME written_puzzles_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/written_puzzles.py --self-test)
     set_property(TEST written_puzzles APPEND PROPERTY LABELS "reads:tools/written_puzzles.py" "reads:docs/roadmap/PUZZLE_WALKTHROUGHS.md" "reads:docs/roadmap/puzzles_written.json" "reads:data/puzzles.json" "reads:data/puzzles")
     set_property(TEST written_puzzles_self_test APPEND PROPERTY LABELS "reads:tools/written_puzzles.py")
+    # (Stage 1937) every puzzle and its goals, by name, as the data has them; what a stage takes away of main's is named in its document
+    add_test(NAME puzzle_goals COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/puzzle_goals.py)
+    add_test(NAME puzzle_goals_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/puzzle_goals.py --self-test)
+    set_property(TEST puzzle_goals APPEND PROPERTY LABELS "reads:tools/puzzle_goals.py" "reads:native/tests/data/puzzle_goals.txt" "reads:data/puzzles.json" "reads:data/puzzles" "reads:docs")
+    set_property(TEST puzzle_goals_self_test APPEND PROPERTY LABELS "reads:tools/puzzle_goals.py")
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
     add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)
@@ -1509,6 +1514,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
     add_test(NAME merge_changelog_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_changelog.py --self-test)
     add_test(NAME merge_records_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_records.py --self-test)
+    add_test(NAME merge_sections_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_sections.py --self-test)
     add_test(NAME merge_added_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_added.py --self-test)
     add_test(NAME records_fan_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/records_fan.py --self-test)
     add_test(NAME records_scope_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/records_scope.py --self-test)
