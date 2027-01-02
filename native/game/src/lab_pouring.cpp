@@ -4098,7 +4098,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	// (Stage 554: a block stays where it grew)
 	// (Stage 1912) a hand's plan does not wait on a trickle: once the liquid over the bed's pores is less than a step of the plan's flow, what runs over the lip is the
 	// last of it and the bed leaves by the plan (the lab's order stays: the liquid first, the bed when no more than its own pores' is left)
-	const bool liquid_done = x.plan_ml_s > 0.0 && sediment > 0.0 && std::max(wet - bed_keeps_m3(x) * 1e6, 0.0) <= x.plan_ml_s * sim->step_seconds();
+	const bool at_line = x.plan_keep_m3 < 0.0 || liquid_m3(x) <= std::max(x.plan_keep_m3 - solid_m3(x), 0.0) + x.owed_m3 + 1e-12; // (its liquid is down to its line: a line above the bed leaves the bed where it lies)
+	const bool liquid_done = x.plan_ml_s > 0.0 && sediment > 0.0 && at_line && std::max(wet - bed_keeps_m3(x) * 1e6, 0.0) <= x.plan_ml_s * sim->step_seconds();
 	if (l.solid && (l.solid_head > 0.0 || x.plan_ml_s > 0.0) && !block(x) && (liquid_done || !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s)))) { // (Stage 1912: a hand's plan moves a bed that lies under the lip's level too)
 		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
