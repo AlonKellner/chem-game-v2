@@ -1,13 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
-
-- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
-  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
-  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
-- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
-- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -289,6 +281,14 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1938.2 (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
+
+- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
+  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
+  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
+- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
+- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
 
 ## 0.1938.1 (2027-01-02, Stage 1861; the clipboard pastes into every text field)
 
