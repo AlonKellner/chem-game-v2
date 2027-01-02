@@ -1244,6 +1244,7 @@ struct Lab::Impl {
 	// (named *_bar: `hands` is already the hand's count of amounts, Stage 340)
 	double eyes_bar = 1.0, body_bar = 1.0, hands_bar = 1.0;
 	int eyes_said = 0, body_said = 0, hands_said = 0;
+	double caution_bar = 1.0; // (Stage 1874) how carefully dangerous things are held: no injury (src/lab_safety.cpp)
 	std::set<std::string> worn; // goggles, lab_coat, gloves, gas_mask
 	std::set<std::string> gear; // what this bench offers to wear
 	void breathe(double seconds);
@@ -1252,8 +1253,11 @@ struct Lab::Impl {
 	double breathed_air(double &harm, double *lungs_share = nullptr) const;
 	double grip_wall(const Item &i, const shock::Material *&m) const; // (Stage 1708) the hottest gripped ring, -273.15 with none
 	double item_burn(const Item &i) const; // (Stage 1708) one item's burn on a bare hand a second (held_burn's, gloves aside)
-	std::set<std::string> hold_asks(const Item &i) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
-	void track_hold(Item &i, bool lifting); // (Stage 1708) the item's hazardous hold, a step of it
+	bool carry_burns_bare(const Item &i) const; // (Stage 1888) bare hands, and a short carry would take a hundredth of their bar
+	bool burns_to_hold(const Item &i) const; // (Stage 1883) its gripped wall past the one-minute burn threshold, gear or none
+	double held_caution() const; // (Stage 1874) what is held without the gear it asks takes from the caution bar, a share a second
+	std::set<std::string> hold_asks(const Item &i, bool *corrosive = nullptr) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
+	void track_hold(Item &i, bool lifting, bool led = false); // (Stage 1883: led, a lesson told the lift) (Stage 1708) the item's hazardous hold, a step of it
 	double held_burn() const; // (Stage 1551) what the hands are holding takes from their bar, a share a second
 	bool unsafe() const {
 		double harm = 0.0;
@@ -2077,6 +2081,7 @@ struct Lab::Impl {
 	CellId lowest_cell(const Item &v) const;
 	// a drain from a vessel's column (its own cell or a layer) into a cell, if there is one
 	EdgeId drain_from(const Item &v, CellId into) const;
+	void leak_only_onto(const Item &x, CellId onto); // (Stage 1902) a cracked vessel's drains to where it stood before, closed (lab_strain.cpp)
 	// a drain moved to start from another cell, its rate kept
 	EdgeId redrain(EdgeId edge, CellId from);
 	// What lies under a layered vessel follows its lowest layer, at a step boundary: a burner heats it (Stage 47);

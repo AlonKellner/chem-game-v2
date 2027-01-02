@@ -596,6 +596,7 @@ const Object &command() {
 		.keys = {
 			K("burner", STRING).req().d("a burner, spirit burner or oven"),
 			K("vessel", STRING).req().d("the vessel over it"),
+			K("onto", BOOL).d("(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)"),
 		} };
 	static const Object unheat{ .name = "unheat", .keys = { K("burner", STRING).req().d("the burner taken away") } };
 	static const Object weigh{ .name = "weigh",
@@ -798,7 +799,8 @@ const Object &command() {
 	static const Object wear{ .name = "wear",
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece put on") } };
 	// (Stage 1559, GAME_SPEC §13.24) the person's hand: what the screen carries, lifted, and set down where it goes
-	static const Object lift{ .name = "lift", .keys = { K("item", STRING).req().d("(Stage 1559) the thing on the bench taken into the hand (the screen's carry)") } };
+	static const Object lift{ .name = "lift", .keys = { K("item", STRING).req().d("(Stage 1559) the thing on the bench taken into the hand (the screen's carry)"),
+		K("led", BOOL).d("(Stage 1883) a lesson leads as it is lifted: a hot wall's word is not said, the hand burns all the same") } };
 	static const Object set_down{ .name = "set_down", .keys = { K("item", STRING).req().d("(Stage 1559) the thing in the hand set down, where it now stands") } };
 	static const Object take_off{ .name = "take_off",
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece taken off") } };
@@ -1156,7 +1158,7 @@ const Object &condition() {
 		self = Object{ .name = "a condition",
 		.keys = {
 			K("item", STRING).d("the item its keys test"),
-			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held" }).d("where the item is (Stage 468: held, in a centrifuge)"),
+			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held", "trash" }).d("where the item is (Stage 468: held, in a centrifuge; Stage 1913: trash, thrown out)"),
 			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
 			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
 			K("probe_in_flame", STRING).d("(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth"),

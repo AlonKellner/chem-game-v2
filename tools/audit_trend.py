@@ -186,7 +186,7 @@ def trend_table(now, usage, lands, runs, asks, week, days, mended):
     if not usage:
         return ""
     out = ["BY UTC DAY (a day's first and last may be cut; usage is read in whole per cents: a figure of few of them is rough)",
-           "\t".join(("from", "hours", "usage %", "non-fix game", "of them mended by a later fix", "fix", "tooling", "non-fix game per 1 %", "all per 1 %", "hours first ask to land (median)", "asks a landing",
+           "\t".join(("from", "hours", "usage %", "non-fix game", "of them mended by a later fix", "of them words alone (Stage 1938)", "non-fix game by the rule until 2027-01-02", "fix", "tooling", "non-fix game per 1 %", "all per 1 %", "hours first ask to land (median)", "asks a landing",
                       "sessions $", "of them in sessions that landed nothing that day $", "reviews $", *(f"{n} $" for n in dict.fromkeys(HOUSE.values())), "the three $",
                       "a non-fix game landing: sessions $", "reviews $", "the three $", "all $ in 1 % of usage"))]
     a = usage[0][0]
@@ -194,7 +194,7 @@ def trend_table(now, usage, lands, runs, asks, week, days, mended):
         b = min((a // DAY + 1) * DAY, now)
         f, s = figures(a, b, curve, lands, runs, asks), days.get(a, {})  # (a day cut short has no dollars of its own)
         usd = sum(r.get("cost_usd") or 0 for r in runs if a <= r["at"] < b)
-        out.append("\t".join((utc(a), told((b - a) / 3600, 1), told(f["pct"], 1), str(f["game"]), str(sum(x["n"] in mended for x in lands if a <= x["at"] < b and x["kind"] == "game")), str(f["fix"]), str(f["tooling"]), told(f[FIGURES[0]]), told(f[FIGURES[1]]),
+        out.append("\t".join((utc(a), told((b - a) / 3600, 1), told(f["pct"], 1), str(f["game"]), str(sum(x["n"] in mended for x in lands if a <= x["at"] < b and x["kind"] == "game")), str(sum(bool(x.get("words")) for x in lands if a <= x["at"] < b)), str(sum(x.get("kind_before", x["kind"]) == "game" for x in lands if a <= x["at"] < b)), str(f["fix"]), str(f["tooling"]), told(f[FIGURES[0]]), told(f[FIGURES[1]]),
                               told(f[FIGURES[6]], 1), told(f[FIGURES[7]], 1), *(told(s.get(k), 0) for k in ("writing_usd", "idle_usd")), told(usd, 0), *(told(s.get("house", {}).get(n), 0) for n in dict.fromkeys(HOUSE.values())), told(s.get("house_usd"), 0),
                               *(told(x / f["game"], 1) if s and f["game"] else "" for x in (s.get("writing_usd", 0), usd, s.get("house_usd", 0))),
                               told((s["writing_usd"] + usd + s["house_usd"]) / f["pct"], 1) if s and f["pct"] and f["pct"] >= LEAST_PCT else "")))

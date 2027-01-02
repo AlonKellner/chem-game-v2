@@ -369,7 +369,7 @@ within two hours, leaving 1.4 mg of hematite specks; whole for two hours in full
 funnel, a flask.*
 **First:** the acid, for the chalk. It takes all three.
 **Solved:** stir white salt into the acid until some is left over, and filter. The powder in: the full acid takes the chalk and the saltpetre and
-refuses the salt. Filter: 5.6 of 6 g.
+refuses the salt. Filter: 6.1 of 6.5 g.
 *Uses 4, 7 and 13.*
 
 **Run:** both, with plain salt (iteration 2's B). Only written: the last filtering.
@@ -579,6 +579,16 @@ and 9.5 g on the paper with the sand; heated to 71 °C, all dissolved, and filte
 
 **Name** (round 3): it was "Filter it hot", which is the whole solution.
 
+### 23a. White, and white (T) (new, the user's round 3)
+**Asked:** the sand out of a cloudy liquid, alone on the paper, 1.5 g or more. *Bench: a cup of cloudy water; 12 mL of acid; an empty cup; a burner; a funnel with
+paper over a flask; no clean water. Nothing on the bench tells what else is in the cup.*
+**First:** filter it as it is. White lies on the paper with the sand.
+**Then:** try what took a white solid before. Warmed, part of the white goes and part stays. With acid, part fizzes and goes, and part stays. So the white was two.
+**Solved:** the acid in, warm until no white is left (by about 60 °C), and filter at once. Or warm first, and the acid over the paper.
+*Uses 5, 7 and 23. What looks like one thing may be two: whatever takes only a part of it tells you so.*
+
+**Run** (Stage 1900): 2 g of sand alone, in either order. Warmth alone leaves 1 g of chalk, acid alone 5.3 g of saltpetre.
+
 **Section summary:** warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.
 
 ## Cold gives back, fire gives back
@@ -658,7 +668,7 @@ grains it started with; boiled down to 10 g of water, 9.06 g of salt.
 ### 27. A little tells all (R)
 **Asked:** the three cups of salt water in the rectangle "salt water", the three of water in the rectangle "water". *Bench: six clear
 cups, filled to different heights, each wearing the tag "salt water?"; a pipette; a dish; a burner. This bench keeps the cups' weights:
-weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away no longer counts.
+weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away counts as wrong (Stage 1837): too little is left of it.
 (Stage 1825, the user, 2027-01-01) A rectangle says only how many cups stand in it until the third. Then it is judged, once: all three right, it passes
 and stays passed; else it has failed until the puzzle is begun again, and each of the three wears a tick or a cross.
 **First:** boil a cup: a white crust. Salt water, but the cup is gone, and the goal needs it.
@@ -702,7 +712,7 @@ cups' tags tick, the others' cross with what they held.
 1. Heat until all of it is dissolved (65 °C). Cool, put in the grain and stir. Filter: 9.5 g of saltpetre, no salt in it.
 2. Boil the water that came through until only about 7 mL are left. Hot water still has room for all of the saltpetre, but not for the salt:
    the salt falls out while the cup boils.
-3. Filter it hot (23): 6.9 g of salt, no saltpetre in it.
+3. Filter it hot (23): about 5 g of salt, no saltpetre in it.
 
 *Uses 21 to 26: the saltpetre leaves in the cold, the salt in the heat.*
 
@@ -710,14 +720,15 @@ cups' tags tick, the others' cross with what they held.
 12.6 g in 150 s and 14.5 g in 15 minutes, with no salt in it. Flow's Stage 1353 (2026-12-25, on 1294): dissolved at 67 °C,
 cooled in ice, seeded and stirred 15 minutes, 14.5 g of saltpetre with no salt. Boiled to 10 g of water only 4.0 g of salt came out (the
 flask boils at 128 °C with 7.5 g of saltpetre still in it, and that keeps more salt dissolved); boiled to 7 g (120 °C), 7.35 g of salt and
-no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
+no saltpetre, filtered hot 7.39 g: hence "about 7 mL". Since Stage 1785 its written solution gives 5.05 g of salt at 7 g of water, 3.86 g at 8 g.
+
+**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
+what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
 crystal starts far sooner on a first crystal of its own kind. A few drops tell about a whole cup.
 
 ## Cold from salt
-**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
-what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 ### 29. Ice that melts to freeze (R)
 **Asked:** freeze the water in the tube. *Bench: a tube of 10 mL of water, a bowl of crushed ice with a little meltwater, a jar of table salt.*
@@ -809,7 +820,7 @@ thing: the acid is what must be shared, not the water.
 Built (Flow's Stage 1471): the four cups clamped; 7 mL from the big acid cup into the small one, then each into its pile, still solves it.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
-**Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
+**Asked:** a balloon that is still full when everything is back at room temperature, and not of air alone. *Bench: a flask, a balloon, acid, chalk, a burner.*
 **First:** hot air, as in 20. The balloon swells, and when the flask cools, it hangs empty.
 **Then:** hot air shrinks again. They need a gas that is a gas at room temperature. Every time acid ate chalk, it fizzed. The sign said CO₂.
 Where did it go?
@@ -819,6 +830,7 @@ Where did it go?
 
 **Run:** with baking soda in chalk's place (iteration 2's 26). Built and run (Flow's Stage 1327, 2026-12-25), with chalk: hot air holds
 68 mL at 90 °C and 0.1 mL once cool; chalk in first and then the balloon, 0 mL; balloon on, then the chalk, 235 mL at 20 °C, and it stays.
+(Stage 1929) Taken off the flask at 180 °C, a balloon of hot air keeps 124 mL too: the gas in it is at the room's temperature already. So not of air alone.
 
 ### 36. Lighter, with nothing poured away (R) (the user's 41, its opposite)
 **Asked:** make what is on the scales 2 g lighter. Nothing may be poured off the scales or spilled. *Bench, on the scales: a cup of 50 mL of
@@ -932,14 +944,19 @@ beaker cracks in the ice), then stirred in the bath twenty minutes: 0.285 g of s
 Six tubes (the same five serve the first two steps), two pans, a 2000 mL bath.
 
 ### 42. Clean up the spill (S)
-**Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of
-chalk, a water tap, a funnel, a flask, a burner.*
-**Solved:** rinse the sand on the paper, little and often (9). Chalk into the rinsings, too much, until it stops fizzing (33). Filter off the
-spare chalk. Boil dry (26): white calcium chloride, the acid's salt.
+**Asked:** the sand with no acid left in it, and the spilled acid made into a dry salt you can hand in. *Bench: 20 g of sand that acid was spilled on; 60 mL of water; a
+jar of powder (magnesium carbonate); two funnels with paper; a flask; a dish of quartz glass; a burner.*
+**First:** all the water over the sand at once. The sand still holds acid, and the water is gone.
+**Solved:** rinse the sand on the paper, little and often (9). Powder into the rinsings, too much, until it stops fizzing (33). Filter off the spare. Boil dry (26): a
+white salt.
 *Uses 9, 26 and 33. A spill used to be a disaster; now it is a salt.*
 
-**Run:** only written. Calcium chloride boiled down does not yet dry to a true white salt on the engine (Chem's Stage 1200 waits for a
-source); until then this show-off ends at a dry, not a white, salt.
+**Run** (Stage 1903): three rinses of 20 mL leave 0.042 g of the acid in the sand, two of 30 mL 0.077 g, one of 60 mL 0.19 g. The rinsings give 2.65 g of magnesium
+sulfate monohydrate, dry.
+
+**Why it differs from what was written** (the Judge, request 2330): it was hydrochloric acid and chalk, whose salt, calcium chloride, does not boil to a dry white salt in the
+game. This acid with chalk would make gypsum, which hardly dissolves, so the powder is magnesium carbonate. The sand is asked clean, not dry: on the paper it keeps 9 mL of water,
+and drying it would only repeat the boiling. The water is a cupful, for a tap left running rinses by itself (9). If calcium chloride dries one day, this stays as built.
 
 **Section summary:** a little of a cup tells about all of it. Chalk finds acid; acid and chalk together find base. Acid and base make a salt
 and water. Their heat can be used.
@@ -1181,7 +1198,7 @@ dissolved in water; a burner; the cold bath; a funnel, a flask, an empty beaker.
 no chalk.
 **Then:** it is not in there as chalk any more: part of it left as gas (35). Something has to bring that part back. Nobody has yet poured one
 clear water into another and expected a solid.
-**Solved:** pour in the soda water. The cup goes white at once: 0.92 g. Filter: 1.03 g of chalk, no sand.
+**Solved:** pour in the soda water. The cup goes white at once: 1.02 g. Filter: 1.03 g of chalk, no sand.
 *What an acid has changed does not come back by itself. Two clear waters can make a solid.*
 
 **Run:** both (`a24`, barium sulfate in sand's place; Flow's Stage 1309, 2026-12-25, with real quartz for the sand, one funnel).
@@ -1680,13 +1697,14 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
-| 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
 | 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
-| 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
+
+"Isolate from the liquid" after 23 is built as 23a (Stage 1900). It stood twice more, and both are dropped (the Judge, request 2318): the salt from a sea water with two
+unknowns (after 31) is 28 with saltpetre as an unknown, 13 with a dye, and 31 with oil and sand; the copper from a water of three metals (after 72) is 76, which parts
+three and asks for all of them. The sharp gas after 72 waits for the hood, as 70 does. The forms are the user's, who may ask any of them back.
 
 Each is only written; the forms are the user's, the benches mine.
 
