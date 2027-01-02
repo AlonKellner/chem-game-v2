@@ -15,14 +15,13 @@ void frames(lab::Ui &ui, int n) {
 		ui.draw();
 	}
 }
-bool says_part(lab::Ui &ui, const std::string &part) {
+int says_part(lab::Ui &ui, const std::string &part) { // how many texts hold `part`
 	const lab::DrawList &d = ui.draw();
+	int n = 0;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(part) != std::string::npos) {
-			return true;
-		}
+		n += c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first).find(part) != std::string::npos ? 1 : 0;
 	}
-	return false;
+	return n;
 }
 } // namespace
 
@@ -40,5 +39,5 @@ TEST_CASE("parts card: read with the pointer on it, it stays open; no row says 1
 	ui->pointer(x, y, false);
 	frames(*ui, 120); // (two seconds of reading it)
 	CHECK_MESSAGE(reach::locate(*ui, "parts-card:0", x, y), "the card shut while the pointer read it (F41)");
-	CHECK_MESSAGE(!says_part(*ui, "100 %  "), "a row of the list says 100 % beside others (F39)");
+	CHECK_MESSAGE(says_part(*ui, "100 %  ") == 0 || says_part(*ui, " %  ") == 1, "a row of the list says 100 % beside others (F39)");
 }
