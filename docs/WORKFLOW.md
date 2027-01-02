@@ -205,6 +205,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 - (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
   `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
   `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
+- (Stage 1919) **The puzzles' places** (`docs/roadmap/PUZZLE_PLACES.md`, written from `data/puzzles.json` by
+  `tools/puzzle_places.py --write`) the same way; `test_puzzle_numbers.cpp` holds the result.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in

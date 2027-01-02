@@ -664,6 +664,7 @@ struct Ui::Impl {
 				of->landings.clear();
 				of->instruments_at.clear();
 				of->nearness.clear();
+				of->falls_near.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -741,7 +742,15 @@ struct Ui::Impl {
 	// (Stage 1180, GAME_SPEC §13.7 Puzzles) the list shows the puzzles, in the journey's order, not the experiments; its
 	// button where the list's title was, with any puzzles
 	bool menu_puzzles = false;
-	static Rect puzzles_button() { return Rect{ menu_rect().x + 16, menu_rect().y + 14, 136, 34 }; }
+	// (Stage 1865) the list's tabs, one row along the panel's top, each MENU_TAB_H tall
+	static constexpr float MENU_TAB_H = 44;
+	static Rect menu_tab(float x, float w) { return Rect{ menu_rect().x + x, menu_rect().y, w, MENU_TAB_H }; }
+	static Rect puzzles_button() { return menu_tab(0, 126); }
+	static Rect list_button() { return menu_tab(127, 132); } // the experiments' own
+	bool menu_list_on() const { return !menu_replays && !menu_settings && !menu_packs && !menu_models; } // one of the two lists, not a panel
+	void menu_to_list(bool puzzles_too);
+	void paint_menu_tabs();
+	void look_b_from(size_t at); // what is painted from the command `at` on, its dark look's colours turned to look B's
 	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
 	// (Stage 1435, §13.7 "In sequence") the puzzles in order: one opens once the one before it is solved (or the player was
 	// let in so far: `reached`, chem_tool play's start); next and previous on the puzzle's card. Kept in chem-progress/1
@@ -750,7 +759,7 @@ struct Ui::Impl {
 	int puzzle_beside(int k, int step) const; // the puzzle before (-1) or after (+1) k in the journey's order; -1 for none
 	std::string puzzle_lock(int k) const; // "" where k is open, else "locked: solve <the one before> first"
 	bool open_in_order(int k, std::string &why); // k opened, where it is open; else why not
-	static Rect order_button() { return Rect{ menu_rect().x + menu_rect().w - 200, menu_rect().y + 38, 180, 30 }; }
+	static Rect order_button() { return Rect{ menu_rect().x + menu_rect().w - 126, menu_rect().y + 66, 110, 38 }; }
 	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
@@ -935,7 +944,7 @@ struct Ui::Impl {
 	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
 	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
-	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
+	static Rect settings_button() { return menu_tab(menu_rect().w - 110, 110); }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
 	void set_rule(const std::string &key);
@@ -995,7 +1004,7 @@ struct Ui::Impl {
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
 	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
-	static Rect replays_button() { return Rect{ menu_rect().x + menu_rect().w - 230, menu_rect().y + 14, 210, 34 }; }
+	static Rect replays_button() { return menu_tab(371, 136); }
 	static Rect replay_strip() { return Rect{ 0, 1080 - 60, 1920, 60 }; }
 	static Rect replay_control(const char *what);
 	bool keep_press(float x, float y, bool down);
@@ -1496,6 +1505,7 @@ struct Ui::Impl {
 		std::string name, vessel, key; // name "sign:<vessel>:<slot>"; key signs::key_of
 		int slot = 0;
 		ReactionSign sign; // as last made (a sign stopped keeps its last words while it fades)
+		signs::Named named; // (Stage 1867) what it is called now
 		bool lit = false; // running now
 		bool up = false; // its vessel on the bench, not carried, in the view, its badge under no panel
 		float lit_share = 0.0f, hand_share = 0.0f;
@@ -2100,6 +2110,10 @@ struct Ui::Impl {
 		// poured in one step has its drops in the air), drawn swelling to its size over ARRIVE_S; first seen so: whole
 		bool drips = false;
 		Eased drip;
+		// (Stage 1892, SM1) a syringe's plunger: the lab moves it by its whole step at once (flung out by its gas, a thirtieth of
+		// the screen's height in 25 ms); drawn going from where it was seen to there, over PLUNGER_S of the screen's clock
+		struct Plunger { double from_ml = 0.0, to_ml = 0.0, since = -1.0e9; };
+		std::optional<Plunger> plunger;
 		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; double melt_ml = 0.0; }; // (Stage 1752: melt_ml: the liquid that froze to it)
 		std::vector<Change> changes;
 		// (Stage 1752, SM1) what floats in it as the lab packs it anew within a step (its last grains come to rest, a stirring
@@ -2162,6 +2176,8 @@ struct Ui::Impl {
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double PLUNGER_S = 0.05; // (Stage 1892) a design number: two of the lab's steps, so a hand's pull is seen at once
+	double plunger_shown(const ItemView &v) const; // where its plunger is drawn, mL
 	static constexpr double SPAN_PX = 2.0; // (Stage 1752) a raft's edge moved by this much within a step went at once (a design number)
 	static constexpr double DRIP_JUMP_S = 0.05; // (Stage 1743) more of the lab's time than this between two looks: three frames of 60 Hz
 	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
@@ -2454,7 +2470,7 @@ struct Ui::Impl {
 	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
 	double hold_tilt = -1.0; // (Stage 1754, Judge 2026-12-31: once a plan has run its length, the tilt below which nothing leaves, liquid or solid: the hand holds there, eased to it from the stop's tilt)
 	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
-	// (Judge, 2026-12-31) a vessel with any undissolved solid in it is poured as Stage 1673 poured, whole: its bell over 4 s of the screen at twice the lab's clock, two turns of the hand a frame, no command told its flow or line; the 1.5 s plan is for liquids alone. Decided at the press and kept to the let-go: a last grain gone does not change the plan
+	// (Stage 1849 A) Stage 1673's old pour, whole: 4 s of the screen at twice the lab's clock, no plan. Kept, until part B, for a heap with no liquid over it, a line under the bed's top, or all of it. Decided at the press
 	bool legacy_pour = false;
 	double lab_kept = 1.0; // (Stage 1754) the share of the last frame's asked ticks the lab ran: the plan counts the lab's own time, 1.5 s of it, the line always reached (the user, 2026-12-30: time and line strict, 1x at most; Judge 2026-12-31)
 	double plan_flow(double left_ml, double dt) {
@@ -2878,7 +2894,6 @@ struct Ui::Impl {
 		Rect held, under; // that, as drawn; and what it stands by (a burner, the vessel under)
 		Rect foot; // where what it holds stands on the bench: one put elsewhere is not on it
 		float hangs = 0.0f; // (Stage 1752) how far its clamp reaches down to the rim of what it holds in a bath
-		bool bath = false; // (Stage 1752) it holds a vessel in a bath: behind the vessels
 		float ground = 0.0f, grip = 0.0f, stands = 0.0f; // the bench; a clamp's height; a tripod's gauze, unfolded
 		double since = -1.0e9; // the clock as it was last wanted, or no longer
 		double from = 0.0; // how much of it stood then (0 to 1)
@@ -2928,6 +2943,7 @@ struct Ui::Impl {
 		bool up = false;
 		double share(double now) const;
 	};
+	std::set<std::string> falls_near; // (Stage 1897, SM1) what was the hand's, and what left it then still falling: that stays on the hand's layer until it lands
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
@@ -3155,7 +3171,7 @@ struct Ui::Impl {
 	std::set<std::string> pack_ticked; // the player's levels ticked to go in, by id
 	std::string pack_typed;
 	std::vector<exports::File> packs_made;
-	static Rect packs_button() { return Rect{ menu_rect().x + 160, menu_rect().y + 14, 130, 34 }; }
+	static Rect packs_button() { return menu_tab(260, 110); }
 	bool pack_list(std::string_view name, std::string_view bytes, std::string &why);
 	bool packs_rect(std::string_view what, Rect &r) const;
 	bool packs_press(float x, float y);
@@ -3216,8 +3232,8 @@ struct Ui::Impl {
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
-	static Rect author_new_button() { return Rect{ menu_rect().x + menu_rect().w - 470, menu_rect().y + 14, 230, 34 }; }
-	static Rect author_row_button(Rect row) { return Rect{ row.x + row.w - 170, row.y + 8, 92, 30 }; }
+	static Rect author_new_button() { return menu_tab(601, 122); }
+	static Rect author_row_button(Rect row) { return puzzle_row(row) ? Rect{ row.x + row.w - 202, row.y + 6, 86, 24 } : Rect{ row.x + row.w - 170, row.y + 8, 92, 30 }; }
 	static Rect author_name_rect() { return Rect{ 270, 14, 424, 36 }; }
 	static Rect author_keep_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect author_leave_rect() { return Rect{ 916, 14, 80, 36 }; }
@@ -3332,7 +3348,7 @@ struct Ui::Impl {
 	double model_said_at = -1.0e9;
 	// the catalogue's reader, kept to read a model's files when it is chosen (Ui::experiments)
 	std::function<std::optional<std::string>(const std::string &path)> models_read;
-	static Rect models_button() { return Rect{ menu_rect().x + 466, menu_rect().y + 14, 60, 34 }; }
+	static Rect models_button() { return menu_tab(508, 92); }
 	void read_models(const nlohmann::json &doc, const std::function<std::optional<std::string>(const std::string &path)> &read);
 	std::vector<InspectWidget> models_layout() const;
 	bool models_rect(std::string_view what, Rect &r) const;
@@ -3564,7 +3580,7 @@ struct Ui::Impl {
 	trust::Data trust_data;
 	mutable std::shared_ptr<const chemdata::Sources> sources_read; // (Stage 510) trust_data.sources read, the first time a supply's readout wants it
 	std::map<std::string, int> experiment_minutes; // (Stage 229) each experiment's time at a person's pace (data/times.json) // (Stage 223) what an experiment's trust page reads beside it, by the catalogue's reader
-	static Rect trust_button(const Rect &row) { return Rect{ row.x + row.w - 470, row.y + 8, 180, 30 }; } // (left of "yours" and "author")
+	static Rect trust_button(const Rect &row) { return puzzle_row(row) ? Rect{ row.x + row.w - 346, row.y + 6, 138, 24 } : Rect{ row.x + row.w - 470, row.y + 8, 180, 30 }; } // (left of "yours" and "author")
 	bool trust_asked(int k); // its page queued for the host to save, in the export panel's document formats
 	int shown_k = -1; // (the experiment shown)
 	bool menu = false;
@@ -4006,11 +4022,17 @@ struct Ui::Impl {
 	// a row the search leaves, or out of sight, is not drawn and takes no press
 	static constexpr float MENU_ROW = 84, MENU_TOP = 120; // (the rows' first, under the panel's top)
 	static constexpr int MENU_ROWS = 10; // on the screen at once
+	// (Stage 1865) the puzzles' rows are of one line of summary, under their sections' headings: as many as fit
+	static constexpr float PUZZLE_ROW = 56, SECTION_H = 28;
+	static bool puzzle_row(const Rect &row) { return row.h <= PUZZLE_ROW; }
+	float menu_row_h() const { return menu_puzzles ? PUZZLE_ROW : MENU_ROW; }
+	bool menu_headed() const { return menu_puzzles && menu_query.empty(); } // (a search's rows are by nearness, not by section)
+	bool menu_heads(int j) const; // whether a heading stands over the j-th row when it is not the first in sight
 	static Rect menu_rect() { return Rect{ 460, 64, 1000, MENU_TOP + MENU_ROW * MENU_ROWS + 8 }; }
-	static Rect menu_field() { return Rect{ menu_rect().x + 16, menu_rect().y + 72, menu_rect().w - 32, 36 }; }
+	static Rect menu_field() { return Rect{ menu_rect().x + 16, menu_rect().y + 66, 420, 38 }; }
 	// the entries the query leaves, in the catalogue's order; the first shown again
 	void menu_filter();
-	int menu_most_from() const { return std::max(static_cast<int>(menu_shown.size()) - MENU_ROWS, 0); }
+	int menu_most_from() const; // (Stage 1865) the first row shown when the last stands at the panel's foot
 	void menu_scroll(int rows) { menu_from = std::clamp(menu_from + rows, 0, menu_most_from()); }
 	// opened, the list is the whole catalogue with what is shown in sight; closed, its query is let go
 	void set_menu(bool open);
@@ -4276,7 +4298,7 @@ struct Ui::Impl {
 	double plunger_ml_at(int index, float y) const;
 	bool plunger_grab(int index, float x, float y) const {
 		Rect h;
-		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
+		return plunger_handle(index, plunger_shown(view.items[static_cast<size_t>(index)]), h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
 	}
 	void plunge(float y);
 	bool frame_grab(int index, float x, float y) const;
