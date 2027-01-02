@@ -4187,17 +4187,24 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 TEST_CASE("ui: at a person's pace, beds of chalk, sand and iron(III) hydroxide under water, poured by hand to a line over the bed and to one just over its top, leave in the plan's time and keep the line (Stage 1849)") {
 	struct Bed {
 		const char *species;
-		double g, particles;
+		double g, particles, limit_s;
 	};
-	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10 }, Bed{ "quartz", 60.0, 6.0e6 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10 } }) {
+	// (measured 2027-01-02: chalk 3.0 s both lines, quartz and the hydroxide 1.4 s; the line kept within 0.5 mL, nothing over)
+	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 3.3 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
 		for (const bool just_over : { false, true }) {
 			const BedRun r = pour_bed_to(b.species, b.g, b.particles, just_over, 60.0);
-			MESSAGE(b.species << (just_over ? " just over its top" : " half way up its water") << ": line " << r.line << " mL, held " << r.held << ", ran " << r.first << " to " << r.last << " (" << r.seconds << " s of the lab's), " << r.over_g << " g over");
+			const std::string at = std::string(b.species) + (just_over ? " just over its top" : " half way up its water");
+			CHECK_MESSAGE(r.first >= 0, at, ": it poured");
+			CHECK_MESSAGE(r.seconds < b.limit_s, at, ": ", r.seconds, " s of the lab's");
+			CHECK_MESSAGE(std::fabs(r.held - r.line) < 0.5, at, ": held ", r.held, " mL, the line ", r.line);
+			CHECK_MESSAGE(r.over_g <= 0.02, at, ": ", r.over_g, " g of the bed over");
 		}
 	}
 	for (const double fps : { 30.0, 45.0, 120.0 }) {
 		const BedRun r = pour_bed_to("quartz", 60.0, 6.0e6, false, fps);
-		MESSAGE("quartz at " << fps << " a second: line " << r.line << " mL, held " << r.held << ", " << r.seconds << " s of the lab's, " << r.over_g << " g over");
+		CHECK_MESSAGE(r.seconds < 1.7, "quartz at ", fps, " a second: ", r.seconds, " s of the lab's");
+		CHECK_MESSAGE(std::fabs(r.held - r.line) < 0.5, "quartz at ", fps, " a second: held ", r.held, " mL, the line ", r.line);
+		CHECK_MESSAGE(r.over_g <= 0.02, "quartz at ", fps, " a second: ", r.over_g, " g over");
 	}
 }
 
