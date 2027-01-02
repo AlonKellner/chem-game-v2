@@ -1,6 +1,7 @@
 // What a reaction sign does to its vessel a second (GAME_SPEC §13.24, docs/TDD_1923_WHAT_A_SIGN_DOES.md; Stage 1923): its
 // volume, mass and temperature, each of its own changes alone; RS4, what it uses up is what it makes.
 #include "lab/lab.hpp"
+#include "lab/reaction_names.hpp"
 #include "lab/tables.hpp"
 
 #include <doctest/doctest.h>
@@ -98,4 +99,14 @@ TEST_CASE("sign effects: RS4 fires on a sign that makes more than it uses up (St
 	REQUIRE(lab::check_RS4(flask).empty());
 	flask.reactions[0].made_g_s *= 1.001;
 	CHECK(lab::check_RS4(flask).rfind("RS4", 0) == 0);
+}
+
+TEST_CASE("sign effects: a bench that hides its products calls copper turning black no burning, and iodine passing into oil no gas (Stage 1923)") {
+	const lab::ReactionName *copper = lab::reaction_name_of("copper_oxidation"), *iodine = lab::reaction_name_of("iodine_into_oil");
+	REQUIRE(copper != nullptr);
+	REQUIRE(iodine != nullptr);
+	CHECK(copper->kind(false).name == "Electrons change hands");
+	CHECK(iodine->kind(false).name == "Something changes liquid");
+	CHECK(iodine->kind(true).name == "Something changes back");
+	CHECK(iodine->kind(false).step); // (a mere step still: it names a sign only where nothing else in it does)
 }
