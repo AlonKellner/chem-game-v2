@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace lab {
 
@@ -38,9 +39,15 @@ struct Tags {
 		Reading ml, c, ph, g;
 		float lift = 0.0f, row = 1.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
+		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
 	};
+	struct Zone { // (Stage 1838) a place that counts as pointing at its vessel: its title, its readings while open (as last drawn)
+		std::string id;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+	};
+	std::vector<Zone> zones;
 	std::map<std::string, One> of; // by the vessel's id
 	size_t from = 0, to = 0; // the draw commands of this frame's tags (the names read from drawn text skip them)
 	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)

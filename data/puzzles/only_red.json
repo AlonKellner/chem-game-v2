@@ -152,5 +152,23 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "red_burnt",
+			"name": "the flame turned the red copper black",
+			"hint": "Less than 0.8 g of red copper is left: what takes the black away without a flame?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.8
+				}
+			],
+			"for_s": 30
+		}
 	]
 }

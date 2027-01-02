@@ -18,7 +18,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				3,
+				4,
 				23
 			],
 			"label": "HCl",
@@ -60,7 +60,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				11,
+				10,
 				23
 			],
 			"label": "NaOH",
@@ -81,7 +81,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				15,
+				13,
 				23
 			],
 			"label": "KOH",
@@ -102,7 +102,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				22,
+				17,
 				22
 			],
 			"label": "NaCl"
@@ -115,7 +115,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				27,
+				21,
 				22
 			],
 			"label": "KCl"
@@ -128,7 +128,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				32,
+				25,
 				22
 			],
 			"label": "NaNO3"
@@ -141,7 +141,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				37,
+				29,
 				22
 			],
 			"label": "KNO3"
@@ -365,6 +365,104 @@
 					},
 					"compare": "at_most",
 					"value": 12
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "sodium_lost",
+			"name": "sodium and potassium met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "potassium_lost",
+			"name": "potassium and sodium met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "chloride_lost",
+			"name": "chloride and nitrate met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "nitrate_lost",
+			"name": "nitrate and chloride met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
 				}
 			]
 		}

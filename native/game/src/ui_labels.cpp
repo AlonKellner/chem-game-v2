@@ -347,6 +347,8 @@ auto Ui::Impl::follow_labels() -> void {
 			continue;
 		}
 		std::reverse(w.labels.begin(), w.labels.end()); // (Stage 1790) the plate (the player's own, the puzzle's) nearest the foot, the goal's under it
+		const auto first_goal = std::find_if(w.labels.begin(), w.labels.end(), [](const HudLabel &l) { return !l.goal.empty(); });
+		std::reverse(first_goal, std::find_if(first_goal, w.labels.end(), [](const HudLabel &l) { return l.goal.empty(); })); // (Stage 1841) several goals of one vessel read down as the list does
 		// its mouth on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
 		const Rect r = on_screen(seen_now(i));
 		w.ax = r.cx();
@@ -1028,6 +1030,9 @@ auto Ui::Impl::ring_value(const HudLabel &l, const std::string &action) const ->
 			}
 			if (g.kept) { // (Stage 1802)
 				out += "; once is enough";
+			}
+			if (const std::string first = goal_waits_for(g); !first.empty()) { // (Stage 1829)
+				out += "; after: " + first;
 			}
 			return out;
 		}

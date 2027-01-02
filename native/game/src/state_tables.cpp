@@ -1677,7 +1677,7 @@ Record<GoalTerm> make_term_record() {
 	using T = GoalTerm;
 	const auto two = [](const T &t) { return t.comparison.op == Comparison::Between || t.comparison.op == Comparison::Outside; };
 	return unread<T>("goal's term",
-		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)) }).always().req(),
+		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)), text<T>("item", IN(quantity.item)).when([](const T &t) { return !t.quantity.item.empty(); }).since(1840) }).always().req(),
 			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
 			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two),
 			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),
@@ -1698,8 +1698,9 @@ Record<Goal> make_goal_record() {
 		truth<Goal>("spoilt", &Goal::spoilt, "spoilt").when([](const Goal &g) { return g.spoilt; }).since(1209),
 		truth<Goal>("kept", &Goal::kept, "kept").when([](const Goal &g) { return g.kept; }).since(1802),
 		truth<Goal>("reached", &Goal::reached, "reached").when([](const Goal &g) { return g.reached; }).since(1802),
+		text<Goal>("after", &Goal::after, "after").when([](const Goal &g) { return !g.after.empty(); }).since(1829),
 		object<Goal>("sort", { text<Goal>("place", IN(sort.place)), plain<Goal>("of", IN(sort.of), schema::ARRAY), plain<Goal>("right", IN(sort.right), schema::ARRAY), num<Goal>("left", IN(sort.left)),
-			nums<Goal>("first", IN(sort.first)), truth<Goal>("judged", IN(sort.judged)), plain<Goal>("in", IN(sort.in), schema::ARRAY) }).when([](const Goal &g) { return !g.sort.place.empty(); }).since(1825),
+			nums<Goal>("first", IN(sort.first)), truth<Goal>("judged", IN(sort.judged)), plain<Goal>("in", IN(sort.in), schema::ARRAY), plain<Goal>("few", IN(sort.few), schema::ARRAY).when([](const Goal &g) { return !g.sort.few.empty(); }).since(1837) }).when([](const Goal &g) { return !g.sort.place.empty(); }).since(1825),
 		text<Goal>("shown", &Goal::shown, "shown").when([](const Goal &g) { return g.shown != "bar"; }).since(1513),
 		derived<Goal>({ "progress", "shares" }, "(Stage 1227) how near it is and (Stage 1814) each term's share of it, worked out again from its terms' readings each step and after a load"),
 		// (Stage 1644) lost for good, and the lab's words for why: both made again every step by detect_goals from the

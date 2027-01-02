@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1832.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1845.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7114,6 +7114,11 @@ cabinet, unlimited). Items:
   is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
   its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
   it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
+  (Stage 1844, the user's: "holding over the sink should trigger a pour interaction where the held object is pouring")
+  **Poured into its sink**: a pour's target may be the tap, for its sink: what is poured falls the vessel's own height
+  into the sink and goes down its drain, counted there. With the vessel in the hand, a press over the sink (its rim's
+  width, under what hangs, no vessel there) held a quarter of a second pours, by a pour's own hand and bar; a click puts
+  the vessel down under the spout, as before.
   (Stage 1398, the inbox's q1372: "follow the pour bar's gesture exactly") **Held under it**: `fill {tap, item, to_ml}`
   fills `item`, an open vessel a hand holds under the spout, wherever it stands on the bench, as one standing there is
   filled; it is what the tap runs into until the fill ends or the handle is turned (a hand shutting it), then let go
@@ -9212,11 +9217,17 @@ does not judge the player: it says what is wanted, and whether what is there mee
   has it not met. A game older than this stage refuses a bench or a save that says `kept`, naming the key, as it does any key it has not learnt.
 - **A sorting goal** (Stage 1825, `docs/TDD_1825_SORTED.md`; the user, 2027-01-01). A game goal may give a `"sort"` in place of terms, slot and
   item: vessels are put in a rectangle of the bench (a mark with a `"size"`) by what they are. `"of"` are the vessels it counts, `"right"` those that
-  belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those that stand whole inside, out of the hand; one holding
-  under the share `"left"` of its first liquid is not counted, and "too little left" stands over it. Until as many stand there as belong it says how
+  belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those whose middle is inside, out of the hand (Stage
+  1837: not whole inside, as another goal's `on_mark` asks; of two rectangles that touch, a middle is in one), whatever they still hold: as many as belong are always
+  judged. One holding under the share `"left"` of its first liquid says "too little left" over it from the start, and is wrong as it is judged. Until as many stand there as belong it says how
   many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
   each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle. The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
+- **A goal in its turn** (Stage 1829, `docs/TDD_1829_IN_TURN.md`). A game goal may say `"after"`: the id of a kept goal listed before it. Until that
+  goal has been reached this one is not met and has no progress, whatever its terms read; where its terms begin is read when its turn comes. So
+  goals can ask an order: blue, then yellow, then blue again. Nothing done too early is a mistake: it only does not count yet. The goal's card and its
+  label's "what counts" say "after:" and the words of the goal that comes first, while that one is open. It is refused as the bench opens if it names
+  no goal, a later one or one that is not kept. Saved with the goal; a bench without it saves no word of it.
 - **No other solid** (Stage 1802). A term may measure a species as `"solid_share"`: its percent, by mass, of the solids in the vessel, whatever the others are (spare
   iron, rust, a salt dried out); the water that wets them is not counted, as `"purity"` counts it. With no solid there it reads 0.
 - **A goal's progress** (Stage 1227, `docs/TDD_1227_GOAL_PROGRESS.md`; puzzle system 2 and R-UI-4's lab half: the
@@ -9292,7 +9303,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   element tree tells the card, its words and its two buttons, and nothing under it. Puzzle 2
   declares its walkthrough's mistake, the acid onto the water. (Stage 1372) A spoil is a state that no further move can
   bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
-  met) and more chloride than the water's goal allows (1 mmol), however little acid it took.
+  met) and more chloride than the water's goal allows (1 mmol), however little acid it took. (Stage 1840) A spoil with no
+  `item` reads a substance's grams in every vessel there is, Storage's too, what is thrown away alone left out; `"item": "any"` is some one vessel of which all the terms hold; a term's
+  quantity may name its own `"item"`. Ten more puzzles declare the mistake that loses them; where a further move still wins, none is declared.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -11309,6 +11322,14 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   its spelling. RS3 holds every term of a sign to the table's spelling by atoms (`lab::spelt_as_table`: a formula the table
   has stands, else the table's ionic species of its atoms): its known limit, a text knowing no ions, is that two ionic
   species of one set of atoms and different ions would be named by the first. The spellings are made once a table, by its serial.
+- **Atoms and where they came from** (Stage 1845, `lab/atom_sources.hpp`; the user's note 42; drawn from the next stage on).
+  Each element's letter of an equation is told with the terms of the other side its atoms came from, or go to, by rule
+  and never by a table made by hand. First the groups that stay whole (acetate, sulfate, phosphate, nitrate, carbonate, sulfite,
+  thiocyanate, ammonium, ammonia, water, hydroxide), each shared among the terms that have it. Then a molecule keeps its
+  own atoms: the two molecules across the arrow that share the most are one and the same, then the next two, only where
+  they share an element other than hydrogen and oxygen, which pass between molecules. Then what is left, by element, in
+  proportion. A letter may have two sources: of the water an acid and a base make, one hydrogen is each one's. Nothing is
+  told of an equation with one term on each side, nor of one whose atoms do not balance. AT1 (§18).
 - **Its heat**: its reactions' heats (ΔH = Σ ν hf at 25 °C, §4.1) times their extents, as the watts it gives now
   (positive while it warms), and per mole of the equation shown. Where a species in them has no formation enthalpy, or
   one the build estimated (`SpeciesDef::hf_estimated`: a salt's from an entropy estimated by its volume, a phase made
@@ -12425,6 +12446,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
 | RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; (Stage 1633) no formula the species table does not spell as written where it has a neutral species made of ions (a retired unit or an acid by its basis) of the same atoms (`HCH3COO`, `NaCH3COO`); the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, a "0.358 HCO3-", and an `HCH3COO` | exact | 1531, 1541, 1542, 1633 |
+| AT1 | Every atom of an equation is told once (Stage 1845; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT1`, `lab/atom_sources.hpp`): each letter's shares are over 0 and sum to 1, and for every element the atoms a term gives a term of the other side are those it is said to take from it; held for every reaction of `data/reactions.json`; the self-test loses a share, names no term, goes over the whole, halves a share and gives the chalk's carbon to the acid | 1e-5 of a letter's atoms | 1845 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | TX2 | A text drawn is whole characters (Stage 1827; `lab::typeset::check_TX2`, `lab/text_metrics.hpp`): valid UTF-8, never cut inside a character, wherever it is shortened to its room (`start_of`, `end_of`, `drop_last`); held over every puzzle's and lesson's bench with its cards and panels open, and with the clock's menu open as the puzzles whose goals' names are not all ASCII are played; the self-test fires on a text cut inside a °, on a stray byte and on a character cut short | exact | 1827 |
