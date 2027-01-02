@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1917; the names in Supplies)
+
+- `docs/TDD_1917_SUPPLY_NAMES.md`. Each tile of Supplies says its everyday name, whole: washing soda, silver nitrate, phenolphthalein. Two of
+  one name tell their strength (caustic soda, 0.1 M and 2 M).
+
 ## Unreleased (2027-01-02, Stage 1878; Supplies and Storage in look B)
 
 - `docs/TDD_1878_SUPPLIES_STORAGE.md`. Supplies and Storage are white cards, their tabs, searches, goals and trash in look B's colours.

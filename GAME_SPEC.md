@@ -8254,6 +8254,10 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
+- **Its name** *(Stage 1917)* stands in the box, whole, in the middle, in two lines where one is too short: the first words of its label by
+  their everyday name (`data/names.json`: "sodium carbonate, anhydrous" is "washing soda"); with no label, what it holds where the bench
+  tells that; else its id in words ("beaker 250 mL"). Two that would say the same each add their label's strength ("caustic soda, 2 M").
+  A stock's count stands at the box's top.
 - As many rows as fit over the trash are shown, scrolled a whole row at a time: by the wheel over Supplies
   (a notch a row; over the bench the wheel zooms: Stage 290, at any view), or by its bar, dragged.
 - What is scrolled out of sight is not on the screen.

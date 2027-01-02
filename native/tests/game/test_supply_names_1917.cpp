@@ -34,7 +34,10 @@ std::map<int, Tile> tiles_read(lab::Ui &ui, std::string &wrong) {
 			continue;
 		}
 		const std::string said = d.text.c_str() + c.first;
-		const double w = lab::typeset::width_of(lab::typeset::Run{ said, lab::typeset::Face::Bold }, c.h);
+		lab::typeset::Run run;
+		run.text = said;
+		run.face = lab::typeset::Face::Bold;
+		const double w = lab::typeset::width_of(run, c.h);
 		const int col = static_cast<int>(std::floor((c.x - LEFT) / PITCH)), row = static_cast<int>(std::floor((c.y - TOP) / PITCH));
 		const double x = LEFT + static_cast<double>(col) * PITCH, y = TOP + static_cast<double>(row) * PITCH;
 		if (c.x < x || c.x + w > x + TILE || c.y - 0.75 * c.h < y || c.y + 0.25 * c.h > y + TILE) {

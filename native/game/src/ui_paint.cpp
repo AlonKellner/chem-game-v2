@@ -2,6 +2,8 @@
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
 #include "lab/look_b.hpp"
+#include "lab/names.hpp"
+#include "lab/text_spans.hpp"
 #include "lab/breath.hpp"
 #include "lab/colour.hpp"
 #include "lab/text_metrics.hpp"
@@ -414,7 +416,9 @@ auto Ui::Impl::name_tiles() -> void {
 
 auto Ui::Impl::paint_tile_name(const Rect &box, const std::string &name) -> void {
 	const float room = box.w - 6.0f;
-	const typeset::Run run{ name, typeset::Face::Bold, WALL_INK };
+	typeset::Run run;
+	run.text = name;
+	run.face = typeset::Face::Bold;
 	float size = 13.0f;
 	std::vector<std::vector<typeset::Run>> lines;
 	for (;; size -= 1.0f) {
