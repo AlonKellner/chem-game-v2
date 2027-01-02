@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1896.7 (2027-01-02, Stage 1894; a tap used again lets out only what it should)
+
+- `docs/TDD_1894_A_TAP_USED_AGAIN.md`. A repair: a tap used a second time right after a powder was tipped let out its whole main, 90 L, in one step, and
+  the lab stopped. It now begins to run one step later.
+
 ## 0.1896.6 (2027-01-02, Stage 1885; main's own checks spaced for two days)
 
 - `docs/TDD_1885_MAIN_SPACED.md`. Tools alone. Until 2027-01-03 11:00Z main's full run begins 2 h after the last at the soonest and its walks
