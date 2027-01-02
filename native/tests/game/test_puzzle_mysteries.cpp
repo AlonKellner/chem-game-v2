@@ -89,6 +89,7 @@ const std::vector<Mystery> &mysteries() {
 		{ "one_dye_a_little_base", { "cup_1", "cup_2", "cup_3", "cup_4" }, acid_base },
 		{ "rust_tells", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak", "acid" } }, // ("strong acid" is the guess all four wear: taken off before it is looked for)
 		{ "who_goes_first", { "black", "grey", "dish" }, { "oxide", "cuo", "fe(s)", "cu(s)" } }, // (their labels name the powders; what is left of them is test_puzzles_1760.cpp's)
+		{ "white_and_white", { "cloudy" }, { "quartz", "sio2", "potassium", "nitrate", "kno3", "saltpet", "calcium", "carbonate", "caco3", "chalk" } }, // (Stage 1900; the goal asks for the sand by name)
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
 	};
 	return all;

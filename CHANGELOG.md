@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1900; puzzle 23a, white and white)
+
+- `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
