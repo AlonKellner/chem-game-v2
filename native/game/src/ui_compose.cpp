@@ -2492,14 +2492,14 @@ auto Ui::Impl::compose() -> void {
 		if (part_look::has_figure(kind)) {
 			Picture &shows = meters["part/" + who];
 			instruments::plot_display(figure, shows, part_look::DISPLAY_PX);
-			std::vector<uint8_t> fine;
-			fine.reserve(shows.rgb.size() * part_look::DISPLAY_FINE);
-			for (size_t px = 0; px + 2 < shows.rgb.size(); px += 3) {
+			std::vector<uint8_t> widened;
+			widened.reserve(shows.rgb.size() * part_look::DISPLAY_FINE);
+			for (size_t from = 0; from + 2 < shows.rgb.size(); from += 3) {
 				for (int n = 0; n < part_look::DISPLAY_FINE; ++n) {
-					fine.insert(fine.end(), { shows.rgb[px], shows.rgb[px + 1], shows.rgb[px + 2] });
+					widened.insert(widened.end(), { shows.rgb[from], shows.rgb[from + 1], shows.rgb[from + 2] });
 				}
 			}
-			shows.rgb = std::move(fine);
+			shows.rgb = std::move(widened);
 			shows.w *= part_look::DISPLAY_FINE;
 			const Rect at{ r.x + part_look::DISPLAY_X * side, r.y + part_look::DISPLAY_Y * side, part_look::DISPLAY_W * side, part_look::DISPLAY_H * side };
 			const size_t k = thing(who, "display", OpticsBody::Screen, at, 1.0f * ks, "lcd_black", nullptr, in_hand);
