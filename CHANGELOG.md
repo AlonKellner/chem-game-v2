@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1918; the top of the screen in look B)
+
+- `docs/TDD_1918_LOOK_B_TOP.md`. The clock and its menu, the bars of the air and the person, a puzzle's help, "fit", "whole" and the spoilt
+  bench's card are white cards in look B's colours; the clock's menu stands clear of the side tabs.
+
 ## Unreleased (2027-01-02, Stage 1917; the names in Supplies)
 
 - `docs/TDD_1917_SUPPLY_NAMES.md`. Each tile of Supplies says its everyday name, whole: washing soda, silver nitrate, phenolphthalein. Two of

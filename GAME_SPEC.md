@@ -8234,7 +8234,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   game goal ticked once met; **the clock's pill** at the top right (running or paused, the time, the speed) is a
   booknote: its **menu**, a card under it, holds the experiments, pause, reset, the notebook, the speed, check every
   step, the lights, debug and the notices. The booknotes are narrow rounded tabs, their names upright. Supplies, Storage
-  and the menu are dark floating cards with soft shadows, a margin from the screen's edges. **Supplies' tiles**: four
+  and the menu are white floating cards (look B: Stages 1878, 1918; the clock, the bars and a puzzle's help too) with soft shadows, clear of the side tabs. **Supplies' tiles**: four
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),

@@ -1740,7 +1740,7 @@ auto Ui::Impl::gear_hint_moving() const -> bool {
 auto Ui::Impl::paint_gear(int k) -> void {
 	const Rect r = gear_rect(k);
 	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
-	const uint32_t ink = worn ? look_b::HEADING_INK : offered ? look_b::INK : look_b::SECTION; // (Stage 1918, look B) greyed: a section's pale blue
+	const uint32_t ink = worn ? look_b::HEADING_INK : offered ? look_b::INK : look_b::icon_colour(look_b::Property::Mass); // (Stage 1918, look B) greyed: 3.1 to 1 on the white
 	const uint32_t hollow = worn ? look_b::HEADING : look_b::CARD;
 	const float cx = r.cx(), cy = r.cy();
 	// a stroke as a filled quad (the HUD's, not a line of the bench's)
