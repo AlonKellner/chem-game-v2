@@ -5,6 +5,7 @@
 #include "lab/a11y.hpp"
 #include "lab/atom_sources.hpp"
 #include "lab/atom_tints.hpp"
+#include "lab/look_b.hpp"
 #include "lab/reaction_log.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
@@ -120,7 +121,7 @@ struct Hand {
 	template <size_t N> bool shows(const std::array<uint32_t, N> &inks) const {
 		return any([&](const Drawn &d) { return std::any_of(inks.begin(), inks.end(), [&](uint32_t c) { return d.rgb == c >> 8; }); });
 	}
-	bool coloured() const { return shows(LEFT_INKS) || shows(RIGHT_INKS); }
+	bool coloured() const { return shows(LEFT_INKS) || shows(RIGHT_INKS) || shows(lab::atoms::LEFT_ON_WHITE) || shows(lab::atoms::RIGHT_ON_WHITE); }
 	bool strips() const { return any([](const Drawn &d) { return d.style >= 20; }); }
 };
 
@@ -348,6 +349,7 @@ TEST_CASE("atom colours: at a person's pace, the log's rows and a page's are pla
 	Hand hand;
 	hand.sign();
 	float px = 0.0f, py = 0.0f;
+	bool white = false; // (Stage 1873: a page stands on a white card, the log does not)
 	SUBCASE("the log") {
 		hand.go("notebook");
 		hand.click();
@@ -358,6 +360,7 @@ TEST_CASE("atom colours: at a person's pace, the log's rows and a page's are pla
 		REQUIRE(hand.ui->locate("notebook:reaction:0", px, py));
 	}
 	SUBCASE("a page") {
+		white = true;
 		hand.ui->show_text(lab::typeset::markup("Some {name:calcium_carbonate} here.", lab::builtin_table()), 600.0f, 300.0f, 18.0f, 400.0f);
 		hand.pause(0.1);
 		hand.go("name:calcium_carbonate");
@@ -385,22 +388,78 @@ TEST_CASE("atom colours: at a person's pace, the log's rows and a page's are pla
 		REQUIRE(found());
 		REQUIRE(hand.ui->locate(row, px, py));
 	}
+	const auto &left = white ? lab::atoms::LEFT_ON_WHITE : LEFT_INKS;
+	const auto &right = white ? lab::atoms::RIGHT_ON_WHITE : RIGHT_INKS;
 	hand.glide(px, 1060.0f, 0.4); // (off every row)
 	hand.pause(0.5);
 	CHECK_FALSE(hand.coloured());
 	hand.glide(px, py, 0.4);
 	hand.pause(0.5);
-	REQUIRE(hand.shows(LEFT_INKS));
+	REQUIRE(hand.shows(left));
 	std::set<long> lines; // the coloured letters' baselines: one row's
 	for (const Drawn &d : hand.drawn) {
-		if (std::any_of(LEFT_INKS.begin(), LEFT_INKS.end(), [&](uint32_t c) { return d.rgb == c >> 8; })) {
+		if (std::any_of(left.begin(), left.end(), [&](uint32_t c) { return d.rgb == c >> 8; })) {
 			lines.insert(std::lround(d.y));
 		}
 	}
 	CHECK(*lines.rbegin() - *lines.begin() <= 60);
 	hand.pause(3.6);
-	CHECK(hand.shows(RIGHT_INKS));
+	CHECK(hand.shows(right));
 	hand.glide(px, 1060.0f, 0.4);
 	hand.pause(0.5);
 	CHECK_FALSE(hand.coloured());
+}
+
+TEST_CASE("atom colours: on a white card each colour's twin is of its hue, read there, and as far from the others as they are; a letter goes to it from the card's own ink with no jump (Stage 1873)") {
+	using lab::atoms::LEFT_ON_WHITE;
+	using lab::atoms::RIGHT_ON_WHITE;
+	const auto luminance = [](uint32_t c) {
+		double y = 0.0;
+		for (int k = 0; k < 3; ++k) {
+			const double v = ((c >> (24 - 8 * k)) & 0xffu) / 255.0;
+			y += std::array<double, 3>{ 0.2126, 0.7152, 0.0722 }[static_cast<size_t>(k)] * (v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4));
+		}
+		return y;
+	};
+	const auto side = [&](const auto &inks, const auto &twins) {
+		for (size_t a = 0; a < twins.size(); ++a) {
+			CAPTURE(a);
+			CHECK(lab::atoms::on_white(inks[a]) == twins[a]);
+			for (const uint32_t ground : { lab::look_b::CARD, lab::look_b::TAB_REST, lab::look_b::ROW_POINTED }) {
+				CHECK((luminance(ground) + 0.05) / (luminance(twins[a]) + 0.05) >= 4.5); // (WCAG 2's least for small words)
+			}
+			const auto was = seen_by(inks[a], 0), is = seen_by(twins[a], 0);
+			CHECK(std::fabs(std::remainder(std::atan2(was[2], was[1]) - std::atan2(is[2], is[1]), 6.283185307179586)) <= 0.05);
+			CHECK(apart(twins[a], lab::look_b::INK, 0) >= 0.08);
+			CHECK(apart(twins[a], lab::look_b::GOOD_INK, 0) >= 0.09);
+			CHECK(apart(twins[a], lab::look_b::BAD_INK, 0) >= 0.09);
+			for (size_t b = a + 1; b < twins.size(); ++b) {
+				for (int eye = 0; eye < 4; ++eye) {
+					CHECK(apart(twins[a], twins[b], eye) >= (b < 2 ? 0.15 : 0.09));
+				}
+			}
+		}
+	};
+	side(LEFT_INKS, LEFT_ON_WHITE);
+	side(RIGHT_INKS, RIGHT_ON_WHITE);
+	for (const uint32_t l : LEFT_ON_WHITE) {
+		for (const uint32_t r : RIGHT_ON_WHITE) {
+			CHECK(apart(l, r, 0) >= 0.065);
+		}
+	}
+	lab::typeset::Run run;
+	run.text = "O";
+	run.color = INK;
+	run.tints.push_back(lab::typeset::Tint{ 0, 1, { LEFT_INKS[0] }, { RIGHT_INKS[1] } });
+	uint32_t before = lab::look_b::INK;
+	for (int k = 1; k <= 200; ++k) { // (the colours come, then turn)
+		const lab::atoms::Glow glow{ std::min(1.0f, static_cast<float>(k) / 100.0f), std::max(0.0, (k - 100) / 100.0), true };
+		const auto drawn = lab::atoms::pieces(run, lab::typeset::Placed{}, glow);
+		REQUIRE(drawn.size() == 1);
+		for (int shift = 8; shift < 32; shift += 8) {
+			CHECK(std::abs(static_cast<int>((drawn[0].color >> shift) & 0xffu) - static_cast<int>((before >> shift) & 0xffu)) <= 4);
+		}
+		before = drawn[0].color;
+	}
+	CHECK(before == RIGHT_ON_WHITE[1]);
 }

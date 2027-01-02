@@ -11371,7 +11371,8 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   on the right has one and the left's letters take it. Each stands 3 s and fades into the other in 1 s, by itself. A letter of
   several sources is drawn in as many equal upright strips, in the order of the terms; a count has its letter's colour where
   the letter has one source. In the reaction log and on a substance's page only the row under the pointer is coloured. The two
-  sides' colours differ, are apart to an eye without one of its cones, and are never the goals' green or red. Nothing is coloured
+  sides' colours differ, are apart to an eye without one of its cones, and are never the goals' green or red. On a white card each is its dark twin, of the
+  same hue, read at 4.5 to 1 or more (Stage 1873). Nothing is coloured
   where anything of the equation is hidden. AT2 (§18).
 - **Its heat**: its reactions' heats (ΔH = Σ ν hf at 25 °C, §4.1) times their extents, as the watts it gives now
   (positive while it warms), and per mole of the equation shown. Where a species in them has no formation enthalpy, or

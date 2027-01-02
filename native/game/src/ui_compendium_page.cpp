@@ -1331,6 +1331,7 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 			const Rect row{ r.x + p.seen.x, r.y + p.seen.y, p.seen.w, p.seen.h };
 			const Rect shown = ref_cur != nullptr ? ref_cur->to_host(row) : row;
 			row_glow = glow_of("page:reaction:" + std::to_string(p.index), a >= 1.0f && shown.has(name_px, name_py) && !card_covers(name_px, name_py));
+			row_glow.white = paint_page_one; // (Stage 1873: the tables' panel is look B's white card)
 		}
 		for (const typeset::Placed &q : typeset::lay(p.runs, r.x, r.y + p.size + 2.0f, p.size)) {
 			const typeset::Run &run = p.runs[q.run];

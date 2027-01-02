@@ -45,6 +45,13 @@ On look B's white card (Stages 1875 and 1878, merged): the last case reads every
 stands on, at least 4.5 to 1. A row that opens a substance's page was a dark slab there still: its
 two colours (`INSET_FILL`, `INSET_EDGE`) are look B's now, on every page with such rows. `ui_aids.cpp` was the one file both changed: two includes, both kept.
 
+**The atoms' colours on a white card.** A reaction seen with a substance stands on the same two colours, so on the lighter row its letters
+(Stage 1846: light inks, for a dark card) were turned to the plain ink with every other light word, and the gate's `atom_tints_1846.6`
+said so. On white those inks read at 1.5 to 3.1 to 1. Each has a twin there (`LEFT_ON_WHITE`, `RIGHT_ON_WHITE`, design): its hue, 4.5 to 1
+or more on the card and its rows, apart by Stage 1846's own measures to an eye of each kind. They were found by a search over those
+rules. The letter is blended from look B's ink to its twin where it is painted (`Glow::white`): turned afterwards, it would jump as
+the blend passed from light to dark. Three uses of the inks in Stage 1846's person-paced test name the twins for the page; the log's stay.
+
 ## Left for later
 
 - "Why it happens" has one text a reaction, told of it as the table has it: the page of crystals dissolving tells mostly how they grow. A text

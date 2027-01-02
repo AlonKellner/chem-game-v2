@@ -3,6 +3,7 @@
 
 #include "chem/species.hpp"
 #include "lab/atom_sources.hpp"
+#include "lab/look_b.hpp"
 #include "lab/name_cards.hpp"
 
 #include <algorithm>
@@ -164,18 +165,40 @@ bool tint(std::vector<typeset::Run> &runs, std::string_view equation, const chem
 	return true;
 }
 
+uint32_t on_white(uint32_t ink) {
+	for (size_t k = 0; k < LEFT_INKS.size(); ++k) {
+		if (ink >> 8 == LEFT_INKS[k] >> 8) {
+			return (LEFT_ON_WHITE[k] & 0xffffff00u) | (ink & 0xffu);
+		}
+	}
+	for (size_t k = 0; k < RIGHT_INKS.size(); ++k) {
+		if (ink >> 8 == RIGHT_INKS[k] >> 8) {
+			return (RIGHT_ON_WHITE[k] & 0xffffff00u) | (ink & 0xffu);
+		}
+	}
+	return ink;
+}
+
 std::vector<Piece> pieces(const typeset::Run &run, const typeset::Placed &at, const Glow &glow) {
 	if (run.tints.empty() || !(glow.share > 0.0f)) {
 		return { Piece{ at.x, run.text, run.color, 0, 1 } };
 	}
+	// (Stage 1873) on white the blend is from look B's ink to the twins: turned after it was blended, a letter would jump
+	const uint32_t plain = glow.white ? (look_b::INK & 0xffffff00u) | (run.color & 0xffu) : run.color;
 	std::vector<Piece> out;
 	for (const typeset::Tint &t : run.tints) {
 		const float x = at.x + static_cast<float>(typeset::width(std::string_view(run.text).substr(0, t.at), at.size, run.face));
 		const size_t parts = std::max({ size_t{ 1 }, t.first.size(), t.second.size() });
-		const auto ink = [&](const std::vector<uint32_t> &of, size_t k) { return of.empty() ? run.color : (of[of.size() == 1 ? 0 : k] & 0xffffff00u) | (run.color & 0xffu); };
+		const auto ink = [&](const std::vector<uint32_t> &of, size_t k) {
+			if (of.empty()) {
+				return plain;
+			}
+			const uint32_t own = (of[of.size() == 1 ? 0 : k] & 0xffffff00u) | (run.color & 0xffu);
+			return glow.white ? on_white(own) : own;
+		};
 		for (size_t k = 0; k < parts; ++k) { // (one of the two colourings is the molecule's own: never two counts of strips)
 			const uint32_t shown = mix(ink(t.first, k), ink(t.second, k), glow.second);
-			out.push_back(Piece{ x, run.text.substr(t.at, t.size), mix(run.color, shown, static_cast<double>(glow.share)), static_cast<int>(k), static_cast<int>(parts) });
+			out.push_back(Piece{ x, run.text.substr(t.at, t.size), mix(plain, shown, static_cast<double>(glow.share)), static_cast<int>(k), static_cast<int>(parts) });
 		}
 	}
 	return out;
