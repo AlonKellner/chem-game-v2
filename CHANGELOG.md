@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1958; a vessel put down while the clock is paused comes down, what it poured still in the air)
-
-- `docs/TDD_1958_PUT_DOWN_IN_A_PAUSE.md`. Since Stage 1946 a vessel waits over its place for what it let go of to land. In a pause a
-  liquid's last hangs where it was, and the vessel hung with it until play. It no longer waits for what stands still.
-
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
@@ -298,6 +293,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1973.4 (2027-01-02, Stage 1958; a vessel put down while the clock is paused comes down, what it poured still in the air)
+
+- `docs/TDD_1958_PUT_DOWN_IN_A_PAUSE.md`. Since Stage 1946 a vessel waits over its place for what it let go of to land. In a pause a
+  liquid's last hangs where it was, and the vessel hung with it until play. It no longer waits for what stands still.
 
 ## 0.1973.3 (2027-01-02, Stage 1949; the rectangles of two puzzles closer)
 
