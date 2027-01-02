@@ -337,7 +337,7 @@ bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reacti
 	out.does.push_back("volume: " + (gas_mol == 0.0 ? way(ml, 0.05, "it grows", "it shrinks", "as it was") :
 			figures(std::fabs(gas_mol) * ROOM_L_MOL) + " L of gas " + (gas_mol > 0.0 ? "made" : "taken up") + " a mole, at 20 \xC2\xB0" "C; " + way(ml, 0.05, "the rest grows", "the rest shrinks", "the rest as it was")));
 	out.does.push_back("mass: " + way(gas_g, 0.0, "it falls as the gas leaves", "it rises by the gas taken up", "as it was"));
-	out.does.push_back("temperature: " + (heat_known ? way(-heat, 1.0, "it rises", "it falls", "as it was") : std::string("not known")));
+	out.does.push_back("temperature: " + (heat_known ? way(-heat, 1.0, "it rises", "it falls", "as it was") + (std::fabs(heat) > 1.0 ? ", " + figures(std::fabs(heat) / 1000.0) + (heat < 0.0 ? " kJ/mol given off" : " kJ/mol taken up") : std::string()) : std::string("not known"))); // (the number here too: below it stands only where each of its parts has a source of its own)
 	out.does.push_back("pH: " + way(-static_cast<double>(out.acid), 0.0, "it rises", "it falls", "no acid or base is made or taken up"));
 	if (heat_known) {
 		keep(fact("heat", "heat", figures(std::fabs(heat) / 1000.0) + " kJ/mol" + way(-heat, 0.0, " given off", " taken up", ""), std::move(heat_paths), sources,

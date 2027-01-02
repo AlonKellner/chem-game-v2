@@ -97,7 +97,8 @@ TEST_CASE("reaction page: what it does to an open vessel, in words (Stage 1873)"
 	const auto does = [&](const char *id) {
 		lab::page::ReactionPage p;
 		REQUIRE(lab::page::reaction_page(lab::builtin_table(), tables.reactions, nullptr, lab::page::Works{}, id, p));
-		return p.does[1] + "; " + p.does[2] + "; " + p.does[3];
+		CHECK(has(p.does[2], " kJ/mol ")); // (its heat always told, whether or not a fact below can cite it)
+		return p.does[1] + "; " + p.does[2].substr(0, p.does[2].find(',')) + "; " + p.does[3];
 	};
 	const auto volume = [&](const char *id) {
 		lab::page::ReactionPage p;
@@ -107,6 +108,7 @@ TEST_CASE("reaction page: what it does to an open vessel, in words (Stage 1873)"
 	CHECK(volume("carbon_dioxide_dissolution") == "volume: 24.1 L of gas taken up a mole, at 20 \xC2\xB0" "C; the rest grows"); // (not "it grows")
 	CHECK(has(volume("zinc_in_acid"), " L of gas made a mole"));
 	CHECK(!has(volume("iron_rusts"), "L of gas"));
+	CHECK(has(does("malachite_dissolution"), "temperature: it rises")); // (one of its heats is cited to no work of the game's list)
 	CHECK(does("zinc_in_acid") == "mass: it falls as the gas leaves; temperature: it rises; pH: it rises");
 	CHECK(does("water_vaporization") == "mass: it falls as the gas leaves; temperature: it falls; pH: no acid or base is made or taken up");
 	CHECK(does("iron_rusts") == "mass: as it was; temperature: it rises; pH: it rises");
