@@ -76,7 +76,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				14,
+				4,
 				23
 			],
 			"celsius": 1,
@@ -104,7 +104,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				16,
+				6,
 				23
 			],
 			"celsius": 1,
@@ -132,7 +132,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				19,
+				12,
 				23
 			],
 			"label": "violet",
@@ -159,7 +159,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				24,
+				14,
 				23
 			],
 			"label": "violet, to try",
@@ -186,7 +186,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				30,
+				17,
 				23
 			],
 			"label": "caustic soda",
@@ -213,7 +213,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				34,
+				19,
 				23
 			],
 			"label": "caustic soda",
@@ -240,7 +240,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				38,
+				21,
 				23
 			],
 			"label": "caustic soda",
@@ -267,7 +267,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				42,
+				23,
 				23
 			],
 			"label": "caustic soda",

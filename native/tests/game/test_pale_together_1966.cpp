@@ -92,7 +92,7 @@ TEST_CASE("pale together: at a fast clock, 15 of the lab's seconds a frame, the 
 
 TEST_CASE("pale together: the cold tube taken out to fade is warm no sooner for it, and the warm one chilled stays cold too long (Stage 1966)") {
 	auto out = bench();
-	must(*out, { { "do", "place" }, { "item", "cold" }, { "at", { 14, 23 } } });
+	must(*out, { { "do", "place" }, { "item", "cold" }, { "at", { 4, 23 } } });
 	pour(*out, "b1", "warm");
 	pour(*out, "b2", "cold");
 	wait(*out, 60);
@@ -105,7 +105,7 @@ TEST_CASE("pale together: the cold tube taken out to fade is warm no sooner for 
 	pour(*chilled, "b1", "warm");
 	pour(*chilled, "b2", "cold");
 	wait(*chilled, 200);
-	must(*chilled, { { "do", "place" }, { "item", "warm" }, { "at", { 19, 23 } } });
+	must(*chilled, { { "do", "place" }, { "item", "warm" }, { "at", { 12, 23 } } });
 	CHECK(celsius(*chilled, "warm") < 10.0);
 	CHECK_FALSE(won(*chilled, 600));
 }
