@@ -131,7 +131,7 @@ TEST_CASE("reference body: the notebook's compendium is what it was: its list, a
 		float px = 0.0f, py = 0.0f;
 		REQUIRE(other.seen("ptable:29", px, py));
 		CHECK(px == doctest::Approx(p.x + 23.0f + static_cast<float>(cu.column - 1) * 27.0f + 12.5f).epsilon(1e-6));
-		CHECK(py == doctest::Approx(p.y + 196.0f + static_cast<float>(cu.row) * 43.0f + 20.0f).epsilon(1e-6));
+		CHECK(py == doctest::Approx(p.y + 304.0f + /* (Stage 1944: under its heads; 196 before) */ static_cast<float>(cu.row) * 43.0f + 20.0f).epsilon(1e-6));
 	}
 	pinned(other, "the table", PIN_TABLE);
 	other.press("ptable:29");

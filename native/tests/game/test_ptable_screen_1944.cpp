@@ -2,6 +2,7 @@
 #include "reference_hand.hpp"
 
 #include "lab/periodic_table.hpp"
+#include "lab/text_metrics.hpp"
 #include "look_b_read.hpp"
 
 #include <cctype>
@@ -177,4 +178,27 @@ TEST_CASE("periodic screen: a press on \"atomic weight\" fills the found tiles a
 	}
 	CHECK(last == 0.0f);
 	CHECK_MESSAGE(most < 0.15f * full, "in one frame " << most << " of " << full);
+}
+
+TEST_CASE("periodic screen: each group's name stands within its own head, the longest too (Stage 1944)") {
+	Hand h;
+	open_table(h, {});
+	const lab::DrawCommand panel = panel_of(h);
+	const lab::DrawList &d = h.ui->draw();
+	const std::vector<lab::a11y::Element> tree = h.ui->elements();
+	int names = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Text || c.width < 3.0f || c.x < panel.x || c.x > panel.x + panel.w || c.y < panel.y || c.y > panel.y + panel.h) {
+			continue; // (the words turned to read upward: the heads' names)
+		}
+		const std::string said = d.text.c_str() + c.first;
+		const float top = c.y - static_cast<float>(lab::typeset::width(said, c.h, lab::typeset::Face::Bold));
+		bool within = false;
+		for (const lab::a11y::Element &e : tree) {
+			within = within || (e.name.rfind("ptable:group:", 0) == 0 && c.x - 0.8f * c.h >= e.x && c.x + 0.25f * c.h <= e.x + e.w && top >= e.y + 1.0f && c.y <= e.y + e.h);
+		}
+		CHECK_MESSAGE(within, said << " stands out of its head: from y " << c.y << " up to " << top);
+		++names;
+	}
+	CHECK(names == 8); // (groups 1, 2 and 13 to 18)
 }

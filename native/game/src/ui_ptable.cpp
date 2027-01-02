@@ -398,7 +398,9 @@ auto Ui::Impl::paint_pt_heads(std::span<const ptable::Slot> all, float most_lit)
 		const float nw = static_cast<float>(typeset::width(n, 12.0f, typeset::Face::Bold));
 		text_in(r.cx() - nw / 2.0f, r.y + r.h - 6.0f, n, ink, 12.0f, typeset::Face::Bold);
 		if (h < 3 || h > 12) {
-			bold(r.cx() + 4.5f, r.y + r.h - reflayout::PT_HEAD_NUMBER - 2.0f, ptable::group_name(h, all), ink, 11.5f, true);
+			const std::string name = ptable::group_name(h, all);
+			const float size = fitted(name, 11.5f, r.h - reflayout::PT_HEAD_NUMBER - 7.0f, typeset::Face::Bold); // (a long name set smaller, to stay in its head)
+			bold(r.cx() + 4.5f, r.y + r.h - reflayout::PT_HEAD_NUMBER - 2.0f, name, ink, size, true);
 		}
 	}
 	// groups 3 to 12: one name over their numbers
