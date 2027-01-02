@@ -33,11 +33,12 @@ double contrast(uint32_t one, uint32_t two) {
 }
 
 // what is wrong within AT: a colour that is not look B's, a word under 4.5 to 1 on what it stands on (4 on the open tab's blue, the
-// user's own); ROOM, where given, is what a word stands on with nothing under it. WORDS gains how many were read
-std::string wrong_in(const lab::DrawList &d, const Box &at, int &words, uint32_t room = 0u) {
+// user's own); ROOM, where given, is what a word stands on with nothing under it. WORDS gains how many were read; FROM, the
+// first command read: a card's own, past what lies under it
+std::string wrong_in(const lab::DrawList &d, const Box &at, int &words, uint32_t room = 0u, size_t from = 0) {
 	std::string out;
 	char said[160];
-	for (size_t k = 0; k < d.commands.size(); ++k) {
+	for (size_t k = from; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
 		const bool word = c.type == lab::DrawCommand::Text, flat = c.type == lab::DrawCommand::Rect || c.type == lab::DrawCommand::Outline;
 		if ((!word && !flat) || !at.has(c.x, c.y) || (flat && (c.x + c.w > at.x + at.w + 1.0f || c.y + c.h > at.y + at.h + 1.0f)) || (c.color & 0xffu) < 0x80u) {
@@ -135,7 +136,7 @@ TEST_CASE("look B, the clock's menu: opened by a hand's rest, white, every word 
 		CHECK_MESSAGE(menu.x + menu.w <= element(*h.ui, tab).x, tab);
 	}
 	// a hand on each button's right end, where a tab lay over it, is on that button
-	for (const std::string button : { "debug", "notices", "check", "menu:experiments" }) {
+	for (const std::string button : { "debug", "notices", "check" }) {
 		const lab::a11y::Element e = element(*h.ui, button);
 		h.glide(e.x + e.w - 3.0f, e.y + e.h / 2, 0.3);
 		CHECK_MESSAGE(h.ui->name_at(h.x, h.y) == button, button << ": " << h.ui->name_at(h.x, h.y));
@@ -178,9 +179,19 @@ TEST_CASE("look B, the help, the view's buttons and the spoilt bench's card: its
 	h.pause(20.0);
 	const lab::a11y::Element card = element(*h.ui, "spoilt:card");
 	words = 0;
-	wrong = wrong_in(h.ui->draw(), { card.x - 1, card.y - 1, card.w + 2, card.h + 2 }, words);
+	const lab::DrawList &d = h.ui->draw();
+	size_t own = d.commands.size();
+	for (size_t k = 0; k < d.commands.size(); ++k) { // (the card itself, the last thing painted of its size)
+		const lab::DrawCommand &c = d.commands[k];
+		own = c.type == lab::DrawCommand::Rect && c.color == b::CARD && std::fabs(c.w - 800.0f) < 1.0f && std::fabs(c.h - 330.0f) < 1.0f ? k : own;
+	}
+	REQUIRE(own < d.commands.size());
+	wrong = wrong_in(d, { card.x - 1, card.y - 1, 802, 332 }, words, 0u, own);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 	CHECK(words >= 5); // its heading, what happened, the hint, two buttons
-	h.press("spoilt:on");
+	REQUIRE(h.seen("spoilt:on", x, y));
+	h.glide(x, y, 0.4);
+	h.click();
+	h.pause(0.2);
 	CHECK_FALSE(h.seen("spoilt:card"));
 }

@@ -13,4 +13,5 @@ look's colours; the pill, the bars and the gear read `look_b.hpp` themselves.
 Left: the vessels' titles, the pour's actions and bars (row style2, Screen's); the details' panel.
 
 Tests: `test_look_b_bars_1918.cpp`: within each of these no colour outside look B's set and every word at 4.5 to 1 on what it stands on (4 on the
-user's own blue), by a hand at a person's pace. `test_help_fold.cpp` finds the help's card by its fill, which is look B's white now.
+user's own blue), by a hand at a person's pace. `test_help_fold.cpp` finds the help's card by its fill, which is look B's white now. `test_booknotes.cpp`'s
+reader of a chosen thing's white outline leaves out the strip of the top's cards, as it leaves out the tabs (Stage 1875).

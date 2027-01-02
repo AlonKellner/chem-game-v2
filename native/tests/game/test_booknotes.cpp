@@ -526,6 +526,7 @@ Whites whites_of(lab::Ui &ui) {
 			bars.push_back({ e.x - 0.5f, e.y - 0.5f, e.w + 1.0f, e.h + 1.0f });
 		}
 	}
+	bars.push_back({ 1060.0f, 0.0f, 850.0f, 66.0f }); // (Stage 1918) and the cards of the air's and the person's bars, over the bench's top
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
 		const bool on_bar = std::any_of(bars.begin(), bars.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
