@@ -24,7 +24,7 @@ std::string figure(double ml, const char *fmt) {
 
 } // namespace
 
-TEST_CASE("secret volume: no hidden figure in the drawn or the spoken words of a pour, in any puzzle that keeps a volume (Stage 1945)") {
+TEST_CASE("secret volume: no hidden figure in the drawn or the spoken words of a pour, in any puzzle that keeps a volume (Stage 1945, at a person's pace)") {
 	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
 	int benches = 0, held = 0;
 	std::vector<std::string> leaks;
