@@ -69,6 +69,8 @@ struct UiKind {
 	std::vector<Jack> (*jacks)(const Rect &r) = nullptr;
 	// its body in the picture (compose)
 	void (*body)(Ui::Impl &ui, const KindBody &b) = nullptr;
+	// (Stage 1901) what of it stands behind everything on the bench (a tap's pillar), given before the vessels; none: nothing
+	void (*behind)(Ui::Impl &ui, const KindBody &b) = nullptr;
 	// its readout's lines (paint_readout)
 	void (*readout)(Ui::Impl &ui, const KindReadout &o) = nullptr;
 	// it dragged onto another item, `onto` (press's drop); none: as any other
