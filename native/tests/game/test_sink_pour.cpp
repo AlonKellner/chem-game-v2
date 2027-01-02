@@ -5,6 +5,7 @@
 
 #include "lab/hand.hpp"
 #include "lab/lab.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 
 #include <nlohmann/json.hpp>
@@ -18,6 +19,9 @@ using nlohmann::json;
 
 namespace {
 
+// (Stage 1930) a second vessel beside the sink, empty, to pour into first
+std::string bench_of_two();
+
 std::string bench(double salt_g = 0.0) {
 	json contents = { { "water", { { "g", 150 } } } };
 	if (salt_g > 0.0) {
@@ -26,6 +30,12 @@ std::string bench(double salt_g = 0.0) {
 	return json{ { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
 		{ "items", { { { "id", "water_tap" }, { "kind", "water_tap" }, { "at", { 20, 12 } }, { "hangs", true } }, { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 40, 16 } }, { "contents", contents } } } } }
 			.dump();
+}
+
+std::string bench_of_two() {
+	json b = json::parse(bench());
+	b["items"].push_back({ { "id", "other" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 29, 16 } }, { "contents", json::object() } });
+	return b.dump();
 }
 
 lab::ItemView item(const lab::Lab &l, const std::string &id) {
@@ -181,4 +191,154 @@ TEST_CASE("sink: a click there stands the beaker under the tap, as it did, and p
 	CHECK(h.of("water_tap").runs_into == "beaker");
 	CHECK(h.of("beaker").liquid_ml == doctest::Approx(was).epsilon(0.001));
 	CHECK(gone_ml(h.ui->lab()) < 0.01);
+}
+
+TEST_CASE("sink: let go over a beaker and pressed again over the sink while the glass is still on its way back, it pours into the sink, never on into the beaker it left (Stage 1930)") {
+	Hand h(bench_of_two());
+	float bx = 0.0f, by = 0.0f, ox = 0.0f, oy = 0.0f, tx = 0.0f, ty = 0.0f, sx = 0.0f, sy = 0.0f;
+	REQUIRE(h.ui->locate("item:beaker", bx, by));
+	REQUIRE(h.ui->locate("item:other", ox, oy));
+	REQUIRE(h.ui->locate("item:water_tap", tx, ty));
+	REQUIRE(h.ui->locate("square:22,20", sx, sy));
+	h.glide(bx, by, false);
+	h.press(3);
+	h.release(3);
+	h.glide(ox, oy, false);
+	h.frames(20);
+	h.press(40);
+	h.glide(h.x, h.y + 60.0f, true);
+	while (h.of("other").liquid_ml < 20.0 && h.of("beaker").liquid_ml > 100.0) {
+		h.press(1);
+	}
+	h.release(1);
+	h.glide(tx, sy, false, 12); // (a fifth of a second: a quick hand, the glass not back yet)
+	REQUIRE(h.ui->lab().view().items.size() > 0);
+	h.press(30);
+	const double other = h.of("other").liquid_ml, sunk = gone_ml(h.ui->lab());
+	h.press(300);
+	const double other_after = h.of("other").liquid_ml, sunk_after = gone_ml(h.ui->lab());
+	h.release(120);
+	MESSAGE("the other beaker " << other << " mL, then " << other_after << "; the sink " << sunk << " mL, then " << sunk_after << "; the most it moved in a frame " << h.most_jump);
+	CHECK(other > 5.0);
+	CHECK(other_after < other + 2.0); // (what was in the air as the press came)
+	CHECK(sunk_after > sunk + 10.0);
+	CHECK(floor_ml(h.ui->lab()) < 0.01);
+	CHECK(h.most_jump < 60.0f);
+}
+
+TEST_CASE("sink: by keys, the menu key over the sink with a beaker in the hand asks for an amount, and that amount goes into it (Stage 1930, GAME_SPEC §13 Stage 278: a key's twin)") {
+	Hand h(bench());
+	h.ui->focus("square:41,18");
+	h.frames(4);
+	REQUIRE(h.ui->focus_means() == "item:beaker");
+	h.ui->key(lab::Ui::KeyEnter);
+	h.frames(10);
+	h.ui->focus("square:22,20");
+	h.frames(10);
+	const double was = h.of("beaker").liquid_ml;
+	h.ui->key(lab::Ui::KeyMenu);
+	h.frames(10);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(h.ui->locate("panel:pour", x, y));
+	CHECK_FALSE(h.ui->locate("panel:invert", x, y));
+	float hx = 0.0f, hy = 0.0f, tx = 0.0f, ty = 0.0f;
+	REQUIRE(h.ui->locate("held:beaker", hx, hy));
+	REQUIRE(h.ui->locate("item:water_tap", tx, ty));
+	CHECK(hy > ty + 40.0f); // (held over the sink, under what hangs of the tap)
+	h.ui->focus("panel:pour");
+	h.frames(4);
+	h.ui->key(lab::Ui::KeyEnter);
+	h.frames(600);
+	MESSAGE(was << " mL, " << h.of("beaker").liquid_ml << " left; " << gone_ml(h.ui->lab()) << " in the sink");
+	CHECK(h.of("beaker").liquid_ml == doctest::Approx(was - 50.0).epsilon(0.03));
+	CHECK(gone_ml(h.ui->lab()) == doctest::Approx(50.0).epsilon(0.05));
+	CHECK(floor_ml(h.ui->lab()) < 0.01);
+	CHECK_FALSE(h.ui->locate("panel:pour", x, y));
+}
+
+TEST_CASE("sink: a tap put down with the clock standing takes a pour at once (Stage 1930)") {
+	std::string why;
+	auto l = lab::Lab::open(bench(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	CHECK_MESSAGE(l->command(R"({"do": "hold", "item": "beaker", "over": "water_tap"})", why), why);
+}
+
+TEST_CASE("sink: the bar's line is kept: dragged up to a quarter of the bar, what is under the line stays in the beaker (Stage 1930)") {
+	Hand h(bench());
+	h.take_to_sink();
+	const double was = h.of("beaker").liquid_ml;
+	const float foot = h.y; // (the bar's foot stands at the press)
+	h.press(25);
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(h.ui->locate("bar:pour", bx, by));
+	REQUIRE(by < foot - 20.0f);
+	h.glide(h.x, foot - 0.5f * (foot - by), true);
+	h.press(600);
+	const double left = h.of("beaker").liquid_ml;
+	h.press(300);
+	MESSAGE(was << " mL, " << left << " left, then " << h.of("beaker").liquid_ml);
+	CHECK(left > 30.0);
+	CHECK(left < was - 30.0);
+	CHECK(h.of("beaker").liquid_ml == doctest::Approx(left).epsilon(0.01)); // (held on, no more goes)
+	h.release(120);
+	CHECK(h.of("beaker").liquid_ml == doctest::Approx(left).epsilon(0.02));
+}
+
+TEST_CASE("sink: an empty beaker held there pours nothing: it is stood under the tap (Stage 1930)") {
+	json b = json::parse(bench());
+	b["items"][1]["contents"] = json::object();
+	Hand h(b.dump());
+	h.take_to_sink();
+	h.press(60);
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(h.ui->locate("bar:pour", x, y));
+	h.release(120);
+	CHECK_FALSE(h.of("beaker").in_hand);
+	CHECK(h.of("water_tap").runs_into == "beaker");
+}
+
+TEST_CASE("sink: a beaker taken straight from Storage is poured into it (Stage 1930)") {
+	Hand h(bench());
+	float bx = 0.0f, by = 0.0f, tx = 0.0f, ty = 0.0f, sx = 0.0f, sy = 0.0f;
+	REQUIRE(h.ui->locate("item:water_tap", tx, ty));
+	REQUIRE(h.ui->locate("square:22,20", sx, sy));
+	must(h.ui->lab(), R"({"do": "stow", "item": "beaker"})");
+	h.frames(30);
+	REQUIRE(h.of("beaker").place == "outbox");
+	REQUIRE(lab::bring_into_sight(*h.ui, "item:beaker"));
+	REQUIRE(h.ui->locate("item:beaker", bx, by));
+	h.x = bx;
+	h.y = by;
+	h.press(3);
+	h.release(3);
+	h.glide(960.0f, sy - 200.0f, false); // (off the panel, which shuts: it stood over this sink)
+	h.frames(60);
+	REQUIRE(h.ui->name_at(tx, sy) != "outbox");
+	h.glide(tx, sy, false);
+	h.frames(40);
+	h.press(25);
+	h.glide(h.x, h.y + 90.0f, true);
+	h.press(300);
+	const double sunk = gone_ml(h.ui->lab());
+	h.release(120);
+	CHECK(sunk > 20.0);
+	CHECK(floor_ml(h.ui->lab()) < 0.01);
+}
+
+TEST_CASE("sink: what the notices say of a pour into it names the sink, not the tap (Stage 1930)") {
+	std::string why;
+	auto l = lab::Lab::open(bench(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	must(*l, R"({"do": "wait", "seconds": 1})");
+	must(*l, R"({"do": "pour", "from": "beaker", "to": "water_tap", "ml": 50})");
+	must(*l, R"({"do": "hold", "item": "beaker", "over": "water_tap"})");
+	must(*l, R"({"do": "pour", "from": "beaker", "rate": 1})");
+	must(*l, R"({"do": "wait", "seconds": 60})");
+	bool named = false;
+	for (const lab::Notice &n : l->view().notices) {
+		MESSAGE(n.says);
+		CHECK_MESSAGE(n.says.find("into water_tap") == std::string::npos, n.says);
+		named = named || n.says.find("into the sink") != std::string::npos;
+	}
+	CHECK(named);
 }

@@ -1,0 +1,39 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_sink_pour.cpp",
+   "name": "sink: let go over a beaker and pressed again over the sink while the glass is still on its way back, it pours into the sink, never on into the beaker it left (Stage 1930)",
+   "key": "c905afbd770b5cda7a72d22848a0fcd6298ed7907f9c4f45ff33ec05733cf614"
+  },
+  {
+   "file": "native/tests/game/test_sink_pour.cpp",
+   "name": "sink: by keys, the menu key over the sink with a beaker in the hand asks for an amount, and that amount goes into it (Stage 1930, GAME_SPEC §13 Stage 278: a key's twin)",
+   "key": "015bcad8f620d0372a2e339af05e3f1a78f1308e9816e6cbf8605864f2b034fa"
+  },
+  {
+   "file": "native/tests/game/test_sink_pour.cpp",
+   "name": "sink: a tap put down with the clock standing takes a pour at once (Stage 1930)",
+   "key": "187e107f654174be553a75cd1c62b7918a2c1e4a128bd5c218a9f72b149e124d"
+  },
+  {
+   "file": "native/tests/game/test_sink_pour.cpp",
+   "name": "sink: the bar's line is kept: dragged up to a quarter of the bar, what is under the line stays in the beaker (Stage 1930)",
+   "key": "8d92f0c2999a3c968745ee0bdb4fa8515a3bc35df2c4f41eeb6ac93ad2cd0c49"
+  },
+  {
+   "file": "native/tests/game/test_sink_pour.cpp",
+   "name": "sink: an empty beaker held there pours nothing: it is stood under the tap (Stage 1930)",
+   "key": "e90ee48d81a56e4b2c51bf404de3bb302cbb83c9e8a316ed90156848f147bbfd"
+  },
+  {
+   "file": "native/tests/game/test_sink_pour.cpp",
+   "name": "sink: a beaker taken straight from Storage is poured into it (Stage 1930)",
+   "key": "9312101e66aadd4f6591ca327d1331e318f57aec4f98ef3d4f09349fcdd89a69"
+  },
+  {
+   "file": "native/tests/game/test_sink_pour.cpp",
+   "name": "sink: what the notices say of a pour into it names the sink, not the tap (Stage 1930)",
+   "key": "2deb238e0b94546c31a59448d054cb4e7686213ba3d44f178f757c5643ae3fec"
+  }
+ ]
+}
