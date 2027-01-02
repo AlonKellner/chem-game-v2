@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1930",
+ "kind": "check",
+ "made": 1798910168,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(lab_tests\\.sink_pour\\..*|lab_tests\\.a11y_twins\\.3|lab_tests\\.bar_boundaries\\.(67|69)|lab_tests\\.faint_bars\\.(16|17|20|21|22|25|8|9)|lab_tests\\.tables_front\\.6|lab_tests\\.tables_round3\\.19)$",
+ "reuse": {
+  "branch": "stage-1930",
+  "gate": "9f3b151c8963fe768c4e4c6814389df6e75a99b6",
+  "main": "3a985b0639acc63cb000850b534872157c279c01",
+  "run": 53324461565
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=^(lab_tests\\.sink_pour\\..*|lab_tests\\.a11y_twins\\.3|lab_tests\\.bar_boundaries\\.(67|69)|lab_tests\\.faint_bars\\.(16|17|20|21|22|25|8|9)|lab_tests\\.tables_front\\.6|lab_tests\\.tables_round3\\.19)$",
+ "worktree": "mishap-sinkkeys"
+}
