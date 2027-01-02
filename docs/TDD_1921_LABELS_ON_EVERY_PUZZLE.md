@@ -36,3 +36,9 @@ plates of most benches are (`crowded` in test_labelwords_1815.cpp, which reads n
 passes on base: puzzle labels: at the opening view what a vessel is given to say is written whole (Stage 1921): a guard: main's benches, which lack the labels this stage adds, keep it; nothing checked it, and the new labels are held to it from now on.
 
 passes on base: puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292): it reads every bench of the catalogue now and not a list; main's benches, those the list left out too, keep the rule.
+
+## The Judge's rulings on the changed tests (request 2475)
+
+Main's check that each vessel wears a label of its own (`unlabelled`) stands letter for letter. The stricter reading is a second check beside it, `goal_alone`: no vessel that
+holds something wears a goal's label alone. It fires on "cloud" with its cloudy cup's labels taken off and its goal asked of that cup. A puzzle opened from the list as a
+player opens it is `tests/support/puzzle_opened.hpp`.
