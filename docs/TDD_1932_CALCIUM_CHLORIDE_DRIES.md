@@ -54,3 +54,29 @@ a film drying, where m has no end and ln gamma rises only as a logarithm. Refitt
 
 Then the three hydrates' entropies follow from their curves, and the drying steps go in.
 What moves with it: every bench with more than 7 mol/kg of calcium chloride, its boiling point and how far it dries in air. Each is looked at.
+
+## The law past the edge: its form (2027-01-02, checked on paper, not in the kernel yet)
+
+With `H(n, p)` a pair's own excess (Pitzer's), `n` the solvent, `p` the salt, `n_edge` the solvent that puts it at its edge and
+`n_eff = (n^8 + n_edge^8)^(1/8)` as `excess_of` has it:
+
+    G_ex / RT = H(n_eff, p) + nu p (phi_edge - 1) ln(n_eff / n)
+
+It is one function of the amounts, of the first degree in them, so Gibbs-Duhem and the second law hold as they do for `held`. Well past
+the edge the osmotic coefficient is `phi_edge` and `ln gamma` rises by `(phi_edge - 1) ln(m / m_edge)`; well under it, it is the model's own. `held` is its
+first term alone, and so ends at an osmotic coefficient of 1.
+
+Calcium chloride at 25 C with the game's own numbers, its edge at 7 mol/kg (ionic strength 21), derivatives by differences:
+
+| mol/kg | phi, the fit | phi, this | water's activity, the fit | this |
+|---|---|---|---|---|
+| 3 | 1.763 | 1.765 | 0.751 | 0.751 |
+| 6 | 2.961 | 2.994 | 0.383 | 0.379 |
+| 7 | 3.367 | 3.249 | 0.280 | 0.293 |
+| 9 | 4.177 | 3.361 | 0.131 | 0.195 |
+| 11.73 | 5.281 | 3.366 | 0.035 | 0.118 |
+| 30 | 12.461 | 3.367 | 0.000 | 0.004 |
+
+This shows the form does what Pitzer and Shi's abstract says, not that 3.37 is right: no measured activity past 7 mol/kg is at hand. Near the edge
+it moves a solution by up to 3.5 % in phi (at 7 mol/kg), which reaches fits made through the game's activities. Open: a mixture's share of
+the second term (by the pair's weight), `phi_edge` with temperature, and `slopes_of`'s second derivatives.
