@@ -54,8 +54,7 @@ the blend passed from light to dark. Three uses of the inks in Stage 1846's pers
 
 ## Left for later
 
-- "Why it happens" has one text a reaction, told of it as the table has it: the page of crystals dissolving tells mostly how they grow. A text
-  for each way is written by hand.
+- (Done, Stage 1990) why it happens, for the way back.
 - Each sign's share of its vessel's volume, mass, temperature and pH a second, with Screen's rows.
 
 **The box under a structure stays dark (after Stage 1875's mend, e708b28ae).** 1875 gives a drawn line of ink its colour by what it stands on, and a structure's

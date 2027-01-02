@@ -22,6 +22,7 @@ struct ReactionWay {
 struct ReactionName {
 	std::string reaction; // data/reactions.json's id
 	ReactionWay forward, back;
+	std::string why_back; // (Stage 1990) why it runs backward: its own, or its kind's; why forward, data/reactions.json's "explain"
 	ReactionWay kind_forward, kind_back; // what sort it is, no substance named: what a bench that hides its products may say
 	const ReactionWay &way(bool backward) const { return backward ? back : forward; }
 	const ReactionWay &kind(bool backward) const { return backward ? kind_back : kind_forward; }

@@ -36,6 +36,7 @@ const Table &table() {
 			n.back = ReactionWay{ row.value("back", std::string()), row.value("term_back", term_back), step && main != "back" };
 			n.kind_forward = ReactionWay{ kind.at("name").get<std::string>(), term, n.forward.step };
 			n.kind_back = ReactionWay{ kind.value("back", kind.at("name").get<std::string>()), term_back, n.back.step };
+			n.why_back = row.value("why_back", kind.at("why_back").get<std::string>()); // (Stage 1990)
 			out.of.emplace(n.reaction, out.names.size());
 			out.names.push_back(std::move(n));
 		}

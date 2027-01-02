@@ -399,8 +399,14 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 				words(d, INK, 13.0f, 76);
 			}
 			L.facts(k.facts, "FOR EACH MOLE AS WRITTEN", k.rx.estimate);
-			if (!k.rx.why.empty()) {
+			// (Stage 1990) run backward, why it goes back first; the table's own text, told of it forward, under it
+			const bool went_back = row->backward && named != nullptr;
+			if (went_back) {
 				heading("WHY IT HAPPENS");
+				words(named->why_back, INK, 13.0f, 76);
+			}
+			if (!k.rx.why.empty()) {
+				heading(went_back ? "WHY THE OTHER WAY HAPPENS" : "WHY IT HAPPENS");
 				words(k.rx.why, INK, 13.0f, 76);
 			}
 		}

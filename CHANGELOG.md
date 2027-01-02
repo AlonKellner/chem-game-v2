@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1990; a reaction's page tells why it goes back)
+
+- `docs/TDD_1990_WHY_IT_GOES_BACK.md`. The page of a reaction that ran backward, such as a salt dissolving, a vapour condensing or ice melting, says first
+  why that way happens; why the other way does stands under it.
+
 ## Unreleased (2027-01-02, Stage 1873; a page for each reaction)
 
 - `docs/TDD_1873_REACTION_PAGE.md`. Press a reaction in the notebook's list and its page opens: its name, its equation, how fast it

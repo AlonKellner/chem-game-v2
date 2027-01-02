@@ -11798,7 +11798,8 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   it takes up a second, the equation's moles a second and its heat in W, from the sign's own rates (nothing is solved again),
   the vessel where most is used up named; **WHAT IT DOES** to the volume, the mass, the temperature and the pH of an open
   vessel, in words, a gas's 24 L a mole apart from what the rest gains; for each mole as written its heat (the sign's number; "estimated" where a part of it has no source), its volume and its gas, each fact sourced (PG1; a nought of convention, H+'s, asks for none); why it happens
-  (`data/reactions.json`'s "explain"); what it takes and makes, each a name with its "›"; its sources. **It hides what the log
+  (`data/reactions.json`'s "explain"; (Stage 1990) of one that ran backward, first why it goes back, `why_back` of `data/reaction_names.json`, its own or its
+  kind's, then that text as "WHY THE OTHER WAY HAPPENS"); what it takes and makes, each a name with its "›"; its sources. **It hides what the log
   hides** (`shown_as`, its row's): on a bench whose products are to be found, its kind's name,
   what it takes, "?", and no heat, reason, product or source; a secret bench's has no page. A row of an older file opens none
   until the reaction is seen again. While it is open "reactions" is the chosen button, where the bench gives that page, and "‹ back"
