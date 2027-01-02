@@ -3,12 +3,17 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <memory>
+#include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -138,5 +143,67 @@ TEST_CASE("ice can tell: each pair in its rectangle solves it, with its ice in i
 		put(*l, "cup_2", "place_sugar", 6);
 		CHECK(!goal(*l, "sugar").met);
 		CHECK(!goal(*l, "salt").met);
+	}
+}
+
+TEST_CASE("ice can tell: with ice in it, a cup's details and its pour menu, each way, by the mouse, name neither salt nor sugar (Stage 1975)") {
+	const auto said = [](lab::Ui &ui) {
+		std::set<std::string> out;
+		std::istringstream painted(ui.draw().text);
+		for (std::string line; std::getline(painted, line);) {
+			out.insert(line);
+		}
+		for (const lab::a11y::Element &e : ui.elements()) {
+			out.insert(e.name + " | " + e.label + " | " + e.value);
+		}
+		return out;
+	};
+	// a glide of half a second and a press, what is said on every frame of it kept
+	const auto press = [&](lab::Ui &ui, const std::string &what, bool right, std::set<std::string> &seen) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(reach::locate(ui, what, x, y), what);
+		const int mods = right ? lab::Ui::ModRight : 0;
+		for (int f = -30; f <= 20; ++f) {
+			ui.pointer(x + 3.0f * static_cast<float>(std::min(f, 0)), y, f == 0, mods);
+			ui.frame(1.0 / 60.0);
+			seen.merge(said(ui));
+		}
+	};
+	for (const std::string cup : { "cup_1", "cup_2", "cup_3", "cup_4" }) {
+		CAPTURE(cup);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read(BENCH), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view();
+		ui->frame(1.0 / 60.0);
+		const std::set<std::string> before = said(*ui); // (the rectangles' names, the goals' words)
+		ice(ui->lab(), cup, 15);
+		wait(ui->lab(), 60);
+		std::set<std::string> seen;
+		press(*ui, "item:" + cup, true, seen); // its details
+		ui->key(lab::Ui::KeyEscape);
+		const std::string other = cup == "cup_4" ? "cup_3" : "cup_4";
+		press(*ui, "item:" + cup, false, seen); // in hand, over another cup: its pour menu
+		press(*ui, "item:" + other, true, seen);
+		bool tip = false, details = false;
+		for (const std::string &line : seen) {
+			tip = tip || line.rfind("panel:tip:solid |", 0) == 0;
+			details = details || line.rfind("readout:rows |", 0) == 0;
+			if (before.count(line) > 0 || line.rfind("supplies", 0) == 0 || line.find("salt bridge") != std::string::npos || line.rfind("panel:bridge", 0) == 0) {
+				continue;
+			}
+			std::string low = line;
+			for (const std::string asked : { "cups of sugar water", "cups of salt water" }) { // (a goal's plate behind a button: what is asked, on the screen from the first)
+				for (size_t at = low.find(asked); at != std::string::npos; at = low.find(asked)) {
+					low.erase(at, asked.size());
+				}
+			}
+			std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			for (const std::string w : { "sodium", "chloride", "nacl", "sucrose", "sugar", "salt" }) {
+				CHECK_MESSAGE(low.find(w) == std::string::npos, "\"" << w << "\" in: " << line);
+			}
+		}
+		CHECK(tip); // (its ice is offered, as "the solid")
+		CHECK(details);
 	}
 }

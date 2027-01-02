@@ -45,6 +45,9 @@ and only if they are of water alone, and are held as secret as the chalk's.
 
 passes on base: secret log: at a person's pace: on each puzzle that hides anything, the reactions tab names nothing of a reaction run there until the puzzle is done, then names it whole (Stage 1514): main has no such bench, so the lines added for it hold nothing there
 
+The four cups have their row in `puzzle_mysteries.txt` (sodium, chloride, nacl, sucrose, sugar, salt): chosen as the bench opens, neither their details nor their actions name what they hold. The same is held in the puzzle's own
+file with 15 g of ice in each cup, by the mouse, on every frame: the details and the pour menu, where the ice is offered as "the solid".
+
 ## Played by hand
 
 Year1, 2027-01-02, `tools/play.py --hand`: 15 g of ice tipped into each cup, two minutes' wait, the cups read: -5.2, -1.0, -5.2 and -1.0 C. The two at -1 carried to the sugar's rectangle, the two at -5 to the salt's:
