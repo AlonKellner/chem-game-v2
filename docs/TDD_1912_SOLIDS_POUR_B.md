@@ -20,5 +20,8 @@ Lines at 0.3, 0.4, 0.6, 0.7, 0.8 of the bed (60 fps): 1.43 to 1.49 s, within 0.1
 
 ## Tests
 `ui: at a person's pace, a line in the bed and a dry heap are poured by hand in the plan's time, at 30, 60 and 120 frames a second, and the line is kept (Stage 1849 B)`.
+`ui: at a person's pace, chalk, quartz and the hydroxide under water are poured by hand to a line in their bed and all of it, in the plan's time (Stage 1849 B)`: lines at 0.5 and 0.8 of the bed and all of it, for quartz, chalk (1e10 grains) and iron(III) hydroxide. Measured 2027-01-02: the bulk (flow over 0.5 mL/s) leaves in 1.3 to 1.5 s and the line is kept within the pointer's pixels (chalk 1.2 and 2.2 mL short of 44.3 and 70.8, the test allows 1 mL and 3.5 %).
+Two faults found by these: the line cap counted a bed at the fixed packing 0.5, while the bar counts a fine grain's bed at its own (`Item::bed_share`, 0.25 for chalk), so the cap saw the bed as already at the line and nothing left; and Stage 1754's clamp (the grain's own volume against the line) took a fine grain's whole bed to be under it, so it is now for a scripted pour only.
+Said openly: the hydroxide's last drops dribble for about 17 s after the bulk is out (held falls to 1e-5 mL); the test tells the bulk and the last drop apart.
 ## Not yet
 small_jug's dish, puzzle 4's cup A chalk, `muddy`, a slurry and a pour of all of it, the slow computer: each a follow-up test (ledger Fl-4).
