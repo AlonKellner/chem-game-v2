@@ -182,7 +182,7 @@ TEST_CASE("list lines: puzzle 1's summary is told whole, and the line that count
 		said += b.what + " ";
 		count = b.what.rfind("Puzzles: ", 0) == 0 ? &b : count;
 	}
-	const std::string summary = nlohmann::json::parse(pupil::read("data/puzzles.json")).at("puzzles").at(0).at("summary");
+	const std::string summary = nlohmann::json::parse(pupil::read("data/puzzles.json")).at("experiments").at(0).at("summary");
 	CHECK_MESSAGE(said.find(summary) != std::string::npos, said);
 	REQUIRE(count != nullptr);
 	for (const lab::a11y::Element &e : ui->elements()) {
