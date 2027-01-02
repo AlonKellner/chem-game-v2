@@ -11,7 +11,6 @@ A place is one of these, of the stage against main:
 - a record changed (a golden, a pace, a known wrong): one place a file.
 Left out: blank lines and lines of comment alone, a re-indent, and a whole block (its braces closed, one at least) moved as it was."""
 import fnmatch
-import ast
 import re
 
 SKIPS = re.compile(r"should_fail|may_fail|skip|SKIP|KNOWN WRONG|known_wrong|\bWARN\w*\s*\(")
@@ -78,26 +77,6 @@ def new_function(raw):
     return depth == 0 and not began
 
 
-INTRO = re.compile(r"(?<![\w)\]\[])\[[^\[\]]*\]\s*(?:\((?:[^()]|\([^()]*\))*\)\s*)?(?:(?:mutable|noexcept|constexpr)\b\s*)*(?:->\s*[\w:<>,&* ]+?\s*)?\{")
-
-
-def less_lambdas(lines):
-    """(Stage 1915) LINES, as many, with what stands in a lambda's braces left out (its strings and comments too): a return there leaves the lambda alone.
-    One that does not close among LINES stays as it is: what leaves it may be the test's."""
-    text = re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])\'|//[^\n]*', lambda m: " " * len(m[0]), "\n".join(lines))
-    shown, at = "\n".join(lines), 0
-    while m := INTRO.search(text, at):
-        depth, end = 1, m.end()
-        while end < len(text) and depth:
-            depth += (text[end] == "{") - (text[end] == "}")
-            end += 1
-        at = m.end()
-        if not depth:
-            gone = re.sub(r"[^\n]", " ", text[m.end():end - 1])
-            text, shown, at = text[:m.end()] + gone + text[end - 1:], shown[:m.end()] + gone + shown[end - 1:], end
-    return shown.split("\n") if lines else []
-
-
 def one_block(lines):
     """Whether LINES put in are, by the rule before Stage 1871, functions of their own: what it listed is still listed, so a way out counts where either rule says so."""
     first = next((line.strip() for line in lines), "")
@@ -123,34 +102,6 @@ def leaves(raw):
         if here and opens and change > 0:
             loops.append(depth)
     return out
-
-
-def head_grown(was, now):
-    """(Stage 1915) Whether WAS, a line of Python, is a function's head that stands among NOW with arguments added and nothing else changed: no default, no order."""
-    def read(line):
-        for tail in ("", " pass"):
-            try:
-                f = ast.parse(line + tail).body
-            except (SyntaxError, ValueError):
-                continue
-            return f[0] if len(f) == 1 and isinstance(f[0], (ast.FunctionDef, ast.AsyncFunctionDef)) else None
-
-    def parts(f):
-        a, say = f.args, lambda n: ast.dump(n) if n else ""
-        names = [*a.posonlyargs, *a.args]
-        held = dict(zip([x.arg for x in names[len(names) - len(a.defaults):]], map(say, a.defaults)))
-        held.update({x.arg: say(d) for x, d in zip(a.kwonlyargs, a.kw_defaults)})
-        return ([(x.arg, held.get(x.arg)) for x in names], {(x.arg, held.get(x.arg)) for x in a.kwonlyargs},
-                (type(f).__name__, f.name, say(a.vararg), say(a.kwarg), say(f.returns), [say(b) for b in f.body]))
-    f = read(was) if re.match(r"(?:async )?def\b", was) else None
-    if f is None:
-        return False
-    a = parts(f)
-    for g in (read(line) for line in now if re.match(r"(?:async )?def\b", line)):
-        b = parts(g) if g else None
-        if b and b[2] == a[2] and b[0][:len(a[0])] == a[0] and a[1] <= b[1] and b != a:
-            return True
-    return False
 
 
 def parsed(diff):
@@ -228,14 +179,14 @@ def places(diff, rules, judges, tests_from=lambda file: 10 ** 9):
         why = ""
         if was and test:
             why = "a test's own lines changed" if now else "a test's own lines taken out"
-        elif any(judges(file, line) and not (file.endswith(".py") and head_grown(line, now)) for line in was):
+        elif any(judges(file, line) for line in was):
             why = "a line that judges, or holds a limit"
         elif any(SKIPS.search(line) for line in now):
             why = "a skip or a known wrong put in"
         elif off:
             why = "a test may be put aside: a condition or a block comment put in"
         elif test and not h["new"] and not any(CASE.search(line) for line in now) and (
-                not one_block(now) and any(WAY_OUT.search(line) for line in less_lambdas(now)) or not new_function(h["raw"]) and leaves(less_lambdas(h["raw"]))):
+                not one_block(now) and any(WAY_OUT.search(line) for line in now) or not new_function(h["raw"]) and leaves(h["raw"])):
             why = "a way out put into a test"
         if why:
             out.append({"file": file, "line": h["line"], "was": h["was"], "now": h["now"], "in": h["in"], "why": why})
@@ -291,15 +242,6 @@ def self_test():
             ("a statement, then a way out behind it", into('\tconst bool slow = getenv("X") != nullptr;\n\tif (slow) {\n\t\treturn;\n\t}\n'), [exits]),
             ("a check, then a way out behind it", into("\tREQUIRE(ready(1));\n\tif (slow) {\n\t\treturn;\n\t}\n"), [exits]),
             ("a message, then a way out behind it", into('\tMESSAGE("slow");\n\tif (slow) {\n\t\treturn;\n\t}\n'), [exits]),
-            ("a lambda's own return (Stage 1915; 1875's test_booknotes.cpp:533)", into("\tconst bool on_tab = std::any_of(tabs.begin(), tabs.end(), [&](const auto &b) { return x >= b[0]; });\n"), []),
-            ("a lambda's own return, over lines", into("\tconst bool on_tab = std::any_of(tabs.begin(), tabs.end(), [&](const auto &b) {\n\t\tif (b[0] > x) {\n\t\t\treturn false;\n\t\t}\n\t\treturn x >= b[0];\n\t});\n"), []),
-            ("a test's own return on a lambda's line", into("\tif (std::any_of(tabs.begin(), tabs.end(), [&](const auto &b) { return x >= b[0]; })) return;\n"), [exits]),
-            ("a test's own return after a lambda's", into("\tconst bool on = any(tabs, [&](int b) { return b > 0; });\n\tif (on) {\n\t\treturn;\n\t}\n"), [exits]),
-            ("a return by what an index or an attribute says, no lambda", into("\tif (slow[0]) [[likely]] { return; }\n"), [exits]),
-            ("a lambda that does not close where it was put in", into("\teach(tabs, [&](int b) {\n\t\treturn;\n"), [exits]),
-            ("an argument added to a function's head (Stage 1915; 1884's)", of(("tools/h.py", "def f(a, limit=3):\n    pass\n", "def f(a, limit=3, gates=0):\n    pass\n")), []),
-            ("an argument added, and a default widened beside it", of(("tools/h.py", "def f(a, limit=3):\n    pass\n", "def f(a, limit=4, gates=0):\n    pass\n")), ["a line that judges, or holds a limit"]),
-            ("an argument put in front, and one taken out", of(("tools/h.py", "def f(a, limit=3):\n    pass\n", "def f(b, a, limit=3):\n    pass\n"), ("tools/i.py", "def f(a, limit=3):\n    pass\n", "def f(a, gates=0):\n    pass\n")), ["a line that judges, or holds a limit"] * 2),
             ("a lambda, then a way out behind it", into("\tconst auto f = [] { return 2; };\n\tif (f()) {\n\t\treturn;\n\t}\n"), [exits]),
             ("a loop with its own continue, listed since before", into("\tfor (int k = 0; k < 3; ++k) {\n\t\tif (k == 1) {\n\t\t\tcontinue;\n\t\t}\n\t\tCHECK(k);\n\t}\n"), [exits]),
             ("a continue of the loop that stood", of((T, case, case.replace("\t\tCHECK(y", "\t\tif (k > 3) {\n\t\t\tcontinue;\n\t\t}\n\t\tCHECK(y"))), [exits]),
