@@ -47,12 +47,13 @@ std::vector<Box> texts(const lab::DrawList &d, Box &panel) {
 	size_t from = d.commands.size();
 	for (size_t k = 0; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		if (c.type == lab::DrawCommand::Rect && c.x == PANEL_X && c.y == PANEL_Y && c.w == PANEL_W) {
+		if (c.type == lab::DrawCommand::Rect && c.x == PANEL_X && c.y == PANEL_Y && c.w == PANEL_W && c.h > panel.y1 - panel.y0) { // (the tallest: in look B the tabs' strip, drawn after it, has its corner and its width)
 			from = k;
 			panel = Box{ c.x, c.y, c.x + c.w, c.y + c.h, "the panel" };
 		}
 	}
 	REQUIRE(from < d.commands.size());
+	REQUIRE(panel.y1 - panel.y0 > 800.0f);
 	std::vector<Box> out;
 	for (size_t k = from; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
@@ -73,7 +74,7 @@ std::set<std::string> faults(lab::Ui &ui) {
 	std::vector<Box> buttons;
 	for (const lab::a11y::Element &e : ui.elements()) {
 		if (e.name.rfind("menu:", 0) == 0 || e.name.rfind("trust:", 0) == 0 || e.name.rfind("summary:", 0) == 0 || e.name == "experiments:search") {
-			if (panel.has(e.x + e.w / 2, e.y + e.h / 2)) {
+			if (panel.has(e.x + e.w / 2, e.y + e.h / 2) && e.h > 0.0f) {
 				buttons.push_back(Box{ e.x, e.y, e.x + e.w, e.y + e.h, e.name });
 			}
 		}
@@ -136,7 +137,7 @@ void puzzles_shown(lab::Ui &ui, bool puzzles) {
 		ui.frame(1.0 / 60.0);
 	}
 	if (ui.locate("menu:puzzles:order", x, y) != puzzles) {
-		ui.press("menu:puzzles");
+		ui.press(puzzles ? "menu:puzzles" : "menu:list"); // (Stage 1865: a tab each)
 		ui.frame(1.0 / 60.0);
 	}
 	REQUIRE(ui.locate("menu:puzzles:order", x, y) == puzzles);
@@ -171,7 +172,7 @@ TEST_CASE("list lines: nor does one of the experiments' list, whose summaries ar
 	CHECK(read_through(*ui, count).size() == count);
 }
 
-TEST_CASE("list lines: puzzle 1's summary is told whole, and the line that counts stands between the tabs and the search (Stage 1855)") {
+TEST_CASE("list lines: puzzle 1's summary is told whole, and the line that counts stands under the tabs, between the search and the order's button (Stage 1855)") {
 	std::unique_ptr<lab::Ui> ui = screen();
 	puzzles_shown(*ui, true);
 	Box panel{};
@@ -189,7 +190,9 @@ TEST_CASE("list lines: puzzle 1's summary is told whole, and the line that count
 		if (e.name == "menu:packs") {
 			CHECK(count->y0 >= e.y + e.h);
 		} else if (e.name == "experiments:search") {
-			CHECK(count->y1 <= e.y);
+			CHECK(count->x0 >= e.x + e.w); // (Stage 1865: beside it, one row)
+		} else if (e.name == "menu:puzzles:order") {
+			CHECK(count->x1 <= e.x);
 		}
 	}
 }

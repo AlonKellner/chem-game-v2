@@ -1,6 +1,8 @@
 // the experiments' menu, guidance (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
 
+#include "lab/look_b.hpp"
+
 namespace lab {
 
 namespace {
@@ -138,17 +140,42 @@ auto Ui::Impl::section_of(const std::string &id) const -> const SectionView * {
 }
 
 auto Ui::Impl::menu_row(int j) const -> std::optional<Rect> {
-	const int row = j - std::clamp(menu_from, 0, menu_most_from());
-	if (j < 0 || j >= static_cast<int>(menu_shown.size()) || row < 0 || row >= MENU_ROWS) {
+	const int top = std::clamp(menu_from, 0, menu_most_from()), row = j - top;
+	if (j < 0 || j >= static_cast<int>(menu_shown.size()) || row < 0 || static_cast<float>(row) * menu_row_h() >= MENU_ROW * MENU_ROWS) {
 		return std::nullopt;
 	}
 	const Rect r = menu_rect();
-	return Rect{ r.x + 16, r.y + MENU_TOP + MENU_ROW * static_cast<float>(row), r.w - 16 - 28, MENU_ROW - 8 };
+	float y = static_cast<float>(row) * menu_row_h() + (menu_headed() ? SECTION_H : 0.0f); // (Stage 1865: the first in sight has its section's heading over it)
+	for (int k = top + 1; k <= j; ++k) {
+		y += menu_heads(k) ? SECTION_H : 0.0f;
+	}
+	if (y + menu_row_h() > MENU_ROW * MENU_ROWS) {
+		return std::nullopt;
+	}
+	return Rect{ r.x, r.y + MENU_TOP + y, r.w - 28, menu_puzzles ? PUZZLE_ROW : MENU_ROW - 1 };
+}
+
+auto Ui::Impl::menu_heads(int j) const -> bool {
+	const auto section = [&](int k) -> const std::string & { return catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(k)])].section; };
+	return menu_headed() && j > 0 && j < static_cast<int>(menu_shown.size()) && section(j) != section(j - 1);
+}
+
+auto Ui::Impl::menu_most_from() const -> int {
+	float h = menu_headed() ? SECTION_H : 0.0f;
+	for (int j = static_cast<int>(menu_shown.size()) - 1; j >= 0; --j) {
+		h += menu_row_h();
+		if (h > MENU_ROW * MENU_ROWS) {
+			return j + 1;
+		}
+		h += menu_heads(j) ? SECTION_H : 0.0f;
+	}
+	return 0;
 }
 
 auto Ui::Impl::menu_thumb() const -> Rect {
 	const Rect t = menu_track();
-	const float share = static_cast<float>(MENU_ROWS) / static_cast<float>(std::max(static_cast<int>(menu_shown.size()), 1));
+	const float all = static_cast<float>(std::max(static_cast<int>(menu_shown.size()), 1));
+	const float share = (all - static_cast<float>(menu_most_from())) / all;
 	const float h = std::fmax(t.h * std::fmin(share, 1.0f), 24.0f);
 	const float at = menu_most_from() > 0 ? static_cast<float>(std::clamp(menu_from, 0, menu_most_from())) / static_cast<float>(menu_most_from()) : 0.0f;
 	return Rect{ t.x, t.y + (t.h - h) * at, t.w, h };
@@ -156,8 +183,8 @@ auto Ui::Impl::menu_thumb() const -> Rect {
 
 auto Ui::Impl::menu_panned(float dy) -> void {
 	menu_pan += dy;
-	const int rows = static_cast<int>(menu_pan / MENU_ROW);
-	menu_pan -= static_cast<float>(rows) * MENU_ROW;
+	const int rows = static_cast<int>(menu_pan / menu_row_h());
+	menu_pan -= static_cast<float>(rows) * menu_row_h();
 	menu_scroll(-rows);
 }
 
@@ -304,6 +331,30 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (!menu) {
 		return false;
 	}
+	for (const bool to_puzzles : { true, false }) { // (Stage 1865) the two lists' tabs, from any panel of it
+		if (to_puzzles ? !puzzles.empty() && puzzles_button().has(x, y) : !catalogue.empty() && list_button().has(x, y)) {
+			menu_to_list(to_puzzles);
+			return true;
+		}
+	}
+	// (Stage 1865) and its panels' tabs, before the open panel, which takes every other press: one opens, the others shut; its own again: the list
+	const std::pair<Rect, bool *> tabs[] = { { packs_button(), &menu_packs }, { models_button(), &menu_models }, { settings_button(), &menu_settings }, { catalogue.empty() ? Rect{} : replays_button(), &menu_replays } };
+	for (const auto &[at, open] : tabs) {
+		if (at.has(x, y)) {
+			const bool opens = !*open;
+			menu_replays = menu_settings = menu_packs = menu_models = false;
+			settings_naming = pack_naming = library_typing = false;
+			*open = opens;
+			return true;
+		}
+	}
+	if (author_new_button().has(x, y)) {
+		std::string why;
+		if (!author_open(empty_bench(), std::string(), why)) {
+			message = why; // (Stage 220) a new bench authored
+		}
+		return true;
+	}
 	if (models_press(x, y)) {
 		return true; // (Stage 1207)
 	}
@@ -318,12 +369,6 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (replays_press(x, y)) {
 		return true; // (Stage 200)
 	}
-	if (!puzzles.empty() && !menu_models && puzzles_button().has(x, y)) { // (Stage 1207: not under the models' panel)
-		menu_puzzles = !menu_puzzles; // (Stage 1180) the puzzles' own list, or the experiments'
-		menu_query.clear();
-		menu_filter();
-		return true;
-	}
 	if (menu_puzzles && !menu_models && !menu_packs && !menu_settings && !menu_replays && order_button().has(x, y)) {
 		puzzles_in_order = !puzzles_in_order; // (Stage 1435) the puzzles in sequence, or all open
 		return true;
@@ -332,13 +377,6 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (menu_most_from() > 0 && Rect{ t.x - 6, t.y, t.w + 12, t.h }.has(x, y)) {
 		menu_scrolling = true; // its bar, held (Stage 78)
 		menu_scroll_to(y);
-		return true;
-	}
-	if (author_new_button().has(x, y)) {
-		std::string why;
-		if (!author_open(empty_bench(), std::string(), why)) {
-			message = why; // (Stage 220) a new bench authored
-		}
 		return true;
 	}
 	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
@@ -408,6 +446,80 @@ auto Ui::Impl::trust_asked(int k) -> bool {
 	return true;
 }
 
+// (Stage 1865) a list shown: the puzzles' or the experiments'; the one that is open already stays as it is
+auto Ui::Impl::menu_to_list(bool puzzles_too) -> void {
+	const bool was = menu_list_on() && menu_puzzles == puzzles_too;
+	menu_replays = menu_settings = menu_packs = menu_models = false;
+	settings_naming = pack_naming = library_typing = false;
+	if (!was) {
+		menu_puzzles = puzzles_too;
+		menu_query.clear();
+		menu_filter();
+	}
+}
+
+auto Ui::Impl::paint_menu_tabs() -> void {
+	rect_fill(menu_tab(0, menu_rect().w), look_b::TAB_REST);
+	const auto tab = [&](const Rect &r, const std::string &label, bool on) {
+		const bool pointed = r.has(pointer_screen_x, pointer_screen_y);
+		rect_fill(r, on ? look_b::HEADING : pointed ? look_b::ROW_POINTED : look_b::TAB_REST);
+		if (!on) {
+			rect_fill(Rect{ r.x + r.w, r.y, 1, r.h }, look_b::CARD);
+		}
+		const float w = static_cast<float>(typeset::width(label, 16, typeset::Face::Bold));
+		bold(r.x + (r.w - w) / 2, r.y + 28, label, on ? look_b::HEADING_INK : look_b::LINK, 16);
+	};
+	const bool listing = menu_list_on();
+	if (!puzzles.empty()) {
+		tab(puzzles_button(), text_of("puzzles (%.0f)", static_cast<double>(puzzles.size())), listing && menu_puzzles);
+	}
+	if (!catalogue.empty()) {
+		tab(list_button(), "experiments", listing && !menu_puzzles);
+	}
+	tab(packs_button(), text_of("packs (%.0f)", static_cast<double>(packed.size())), menu_packs);
+	tab(replays_button(), text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), menu_replays);
+	tab(models_button(), "models", menu_models);
+	tab(author_new_button(), "new bench", false);
+	tab(settings_button(), "settings", menu_settings);
+}
+
+// (Stage 1865) The list's other panels (settings, packs, models, replays) are painted with the dark look's colours; on the white card
+// each is turned to look B's: what fills by its part, what is written by what it stands on. A colour of its own (a picture's) stays.
+auto Ui::Impl::look_b_from(size_t at) -> void {
+	namespace b = look_b;
+	const auto turned = [](uint32_t c, std::initializer_list<std::pair<uint32_t, uint32_t>> pairs) {
+		for (const auto &[was, into] : pairs) {
+			if ((c >> 8) == (was >> 8)) {
+				return (into & 0xffffff00u) | (c & 0xffu);
+			}
+		}
+		return c;
+	};
+	std::vector<std::pair<Rect, bool>> grounds; // what is filled, in its order: whether it is the open tab's blue
+	for (size_t k = at; k < list.commands.size(); ++k) {
+		DrawCommand &c = list.commands[k];
+		if (c.type == DrawCommand::Text) {
+			bool blue = false;
+			for (auto g = grounds.rbegin(); g != grounds.rend(); ++g) {
+				if (g->first.has(c.x, c.y - c.h * 0.3f)) {
+					blue = g->second;
+					break;
+				}
+			}
+			c.color = blue ? turned(c.color, { { INK, b::HEADING_INK }, { DIM, b::HEADING_INK }, { GUIDE, b::HEADING_INK } })
+						   : turned(c.color, { { INK, b::INK }, { DIM, b::INK_QUIET }, { GUIDE, b::NEXT_INK }, { WARN, b::NEXT_INK }, { GOOD, b::GOOD_INK }, { BAD, b::BAD_INK } });
+			continue;
+		}
+		c.color = turned(c.color, { { PANEL_FILL, b::CARD }, { BACKGROUND, b::CARD }, { BUTTON, b::TAB_REST }, { BUTTON_ON, b::HEADING }, { GRID, b::LINE }, { GUIDE, b::HEADING }, { INK, b::LINK }, { DIM, b::INK_QUIET }, { GOOD, b::GOOD_INK } });
+		if (c.type == DrawCommand::Rect) {
+			if (c.width > 0.0f) {
+				c.width = b::corner_of(c.h);
+			}
+			grounds.emplace_back(Rect{ c.x, c.y, c.w, c.h }, (c.color >> 8) == (b::HEADING >> 8));
+		}
+	}
+}
+
 auto Ui::Impl::paint_menu() -> void {
 	if (catalogue.empty() && journals_listed.empty()) {
 		return;
@@ -418,66 +530,66 @@ auto Ui::Impl::paint_menu() -> void {
 	if (!menu) {
 		return;
 	}
+	namespace b = look_b;
 	const Rect r = menu_rect();
-	rect_fill(r, PANEL_FILL);
-	outline(r, GRID, 1);
-	if (!catalogue.empty()) {
-		button(replays_button(), menu_replays ? "experiments" : text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), false, 16); // (Stage 200)
-	}
-	button(settings_button(), menu_settings ? "back to the list" : "settings", menu_settings, 16); // (Stage 238)
-	button(packs_button(), menu_packs ? "the list" : text_of("packs (%.0f)", static_cast<double>(packed.size())), menu_packs, 16); // (Stage 245)
-	button(models_button(), menu_models ? "list" : "models", menu_models, 14); // (Stage 1207)
-	if (menu_models) {
-		paint_models();
+	card(r, b::CARD, b::corner_of(r.h), 6);
+	outline(r, b::LINE, 1);
+	const size_t painted_from = list.commands.size();
+	paint_menu_tabs();
+	if (!menu_list_on()) {
+		if (menu_models) {
+			paint_models();
+		} else if (menu_packs) {
+			paint_packs();
+		} else if (menu_settings) {
+			paint_settings();
+		} else {
+			paint_replays();
+		}
+		look_b_from(painted_from);
 		return;
 	}
-	if (menu_packs) {
-		paint_packs();
-		return;
-	}
-	if (menu_settings) {
-		paint_settings();
-		return;
-	}
-	if (menu_replays) {
-		paint_replays();
-		return;
-	}
-	if (puzzles.empty()) {
-		text(r.x + 20, r.y + 34, "Experiments", INK, 20); // (Stage 220: shorter, for authoring's button; Stage 238: for the settings')
-	} else {
-		// (Stage 1180) where the title was: the puzzles' own list, or back to the experiments'
-		button(puzzles_button(), menu_puzzles ? "experiments" : text_of("puzzles (%.0f)", static_cast<double>(puzzles.size())), menu_puzzles, 16);
-	}
-	button(author_new_button(), "author a new bench", false, 16); // (Stage 220)
 	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
 	int lessons = 0, finished = 0;
 	for (const Experiment &e : catalogue) {
-		const bool lesson = !e.puzzle && !e.tutorial.empty(); // (Stage 1171: the puzzles are counted apart)
+		const bool lesson = menu_puzzles ? e.puzzle : !e.puzzle && !e.tutorial.empty(); // (Stage 1171: the puzzles are counted apart)
 		lessons += lesson ? 1 : 0;
 		finished += lesson && done.count(e.id) != 0 ? 1 : 0;
 	}
 	const int next = menu_puzzles ? next_puzzle() : next_lesson();
-	if (menu_puzzles) { // (Stage 1180) the puzzles solved, and the next
-		const int solved = static_cast<int>(std::count_if(puzzles.begin(), puzzles.end(), [&](const Experiment &e) { return done.count(e.id) != 0; }));
-		text(r.x + 20, r.y + 70,
-			text_of("Puzzles: %.0f of %.0f solved", solved, static_cast<double>(puzzles.size())) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
-		button(order_button(), puzzles_in_order ? "in order: on" : "in order: off", puzzles_in_order, 15); // (Stage 1435)
-	} else {
-		text(r.x + 20, r.y + 70,
-			text_of("%.0f of %.0f with steps done", finished, lessons) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
+	const Rect f = menu_field();
+	const float told_x = f.x + f.w + 16, told_w = (menu_puzzles ? order_button().x - 14 : r.x + r.w - 16) - told_x;
+	text(told_x, r.y + 84,
+			cut_to((menu_puzzles ? text_of("Puzzles: %.0f of %.0f solved", finished, lessons) : text_of("%.0f of %.0f with steps done", finished, lessons)) +
+							(next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()),
+					told_w, 13),
+			b::INK_QUIET, 13);
+	rect_fill(Rect{ told_x, r.y + 94, told_w, 6 }, b::LINE);
+	rect_fill(Rect{ told_x, r.y + 94, told_w * static_cast<float>(finished) / static_cast<float>(std::max(lessons, 1)), 6 }, b::GOOD_INK);
+	if (menu_puzzles) { // (Stage 1435) a box, ticked while they are in order
+		const Rect o = order_button(), box{ o.x + 4, o.y + 10, 18, 18 };
+		rect_fill(o, o.has(pointer_screen_x, pointer_screen_y) ? b::ROW_POINTED : b::CARD);
+		rect_fill(box, puzzles_in_order ? b::HEADING : b::CARD);
+		outline(box, b::HEADING, 1.5f);
+		if (puzzles_in_order) {
+			line(box.x + 4, box.y + 9, box.x + 8, box.y + 13, b::HEADING_INK, 2);
+			line(box.x + 8, box.y + 13, box.x + 14, box.y + 5, b::HEADING_INK, 2);
+		}
+		text(box.x + 26, o.y + 24, "in order", b::INK, 15);
 	}
 	// the search field (Stage 78), typed into while the list is open
-	const Rect f = menu_field();
-	rect_fill(f, BACKGROUND);
-	outline(f, GUIDE, 2);
-	text(f.x + 10, f.y + 22, menu_query.empty() ? (menu_puzzles ? "search: a title, or what is on the bench: a pipette, saltpetre, a balance" : "search: type a title's, a summary's or an id's words") : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
+	rect_fill(f, b::CARD);
+	outline(f, b::HEADING, 2);
 	const auto listed = static_cast<double>(menu_puzzles ? puzzles.size() : catalogue.size() - puzzles.size()); // (Stage 1180: its own list's)
 	const std::string count = text_of("%.0f of %.0f", static_cast<double>(menu_shown.size()), listed);
-	text(f.x + f.w - 90, f.y + 22, count, DIM, 15);
+	const float count_w = static_cast<float>(typeset::width(count, 14));
+	const std::string asks = menu_puzzles ? "search: a title, or what is on the bench" : "search: a title, a summary or an id";
+	text(f.x + 10, f.y + 25, cut_to(menu_query.empty() ? asks : menu_query + "_", f.w - count_w - 34, 16), menu_query.empty() ? b::INK_QUIET : b::INK, 16);
+	text(f.x + f.w - count_w - 10, f.y + 25, count, b::INK_QUIET, 14);
 	if (menu_shown.empty()) {
-		text(r.x + 24, r.y + MENU_TOP + 34, (menu_puzzles ? "no puzzle has \"" : "no experiments match \"") + menu_query + "\" (Escape clears the search)", DIM, 18);
+		text(r.x + 24, r.y + MENU_TOP + 34, (menu_puzzles ? "no puzzle has \"" : "no experiments match \"") + menu_query + "\" (Escape clears the search)", b::INK_QUIET, 18);
 	}
+	bool first = true;
 	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
 		const std::optional<Rect> at = menu_row(j);
 		if (!at) {
@@ -486,67 +598,96 @@ auto Ui::Impl::paint_menu() -> void {
 		const int k = menu_shown[static_cast<size_t>(j)];
 		const Experiment &e = catalogue[static_cast<size_t>(k)];
 		const Rect row = *at;
-		rect_fill(row, k == shown_k ? BUTTON_ON : BUTTON);
-		// (Stage 1855) its title on the first line, left of its buttons; under them the summary's first line, the row wide; on the
-		// second the summary goes on, left of the row's note (its minutes, or its section)
-		text(row.x + 12, row.y + 26, cut_to(e.title, row.w - 470 - 24, 19), INK, 19);
-		const float left = row.x + 12;
-		const std::optional<Rect> more = summary_row_button(j);
-		float right = more ? more->x - 12 : row.x + row.w - 12;
-		const auto noted = [&](const std::string &s) { // (the row's note at its right end; what is left of the line is the summary's)
-			const std::string note = cut_to(s, (right - left) / 2, 13);
-			right -= static_cast<float>(typeset::width(note, 13));
-			text(right, row.y + 69, note, DIM, 13);
-			right -= 24;
+		const SectionView *section = e.puzzle ? section_of(e.section) : nullptr;
+		const std::optional<Rect> summary = summary_row_button(j);
+		if (section != nullptr && menu_headed() && (first || menu_heads(j))) { // its section's heading, over its first row in sight
+			const Rect head{ row.x, row.y - SECTION_H, row.w, SECTION_H };
+			rect_fill(head, b::SECTION);
+			int of = 0, met = 0;
+			for (const Experiment &p : puzzles) {
+				of += p.section == e.section ? 1 : 0;
+				met += p.section == e.section && done.count(p.id) != 0 ? 1 : 0;
+			}
+			bold(head.x + 16, head.y + 20, section->title, b::SECTION_INK, 15);
+			const std::string told = text_of("%.0f of %.0f", met, of);
+			text((summary ? summary->x - 12 : head.x + head.w - 16) - static_cast<float>(typeset::width(told, 13)), head.y + 19, told, b::SECTION_INK, 13);
+		}
+		first = false;
+		// (the row under the pointer, or under the keys: its two links with it)
+		const bool keyed = kb_shown && (kb_focus == "experiment:" + e.id || kb_focus == "trust:" + e.id || kb_focus == "menu:author:" + e.id);
+		const bool pointed = row.has(pointer_screen_x, pointer_screen_y) || keyed;
+		card(row, pointed || k == shown_k ? b::ROW_POINTED : b::CARD, b::corner_of(row.h));
+		rect_fill(Rect{ row.x, row.y + row.h - 1, row.w, 1 }, b::LINE);
+		const bool is_done = done.count(e.id) != 0, locked = e.puzzle && !puzzle_lock(k).empty();
+		if (k == next || k == shown_k) {
+			rect_fill(Rect{ row.x, row.y, 4, row.h }, k == next ? b::ROW_NEXT : b::HEADING);
+		}
+		const auto link = [&](const Rect &at_link, const std::string &words) {
+			const float w = static_cast<float>(typeset::width(words, 13));
+			const float x = at_link.x + (at_link.w - w) / 2, y = at_link.cy() + 4.5f;
+			text(x, y, words, b::LINK, 13);
+			rect_fill(Rect{ x, y + 3, w, 1 }, b::LINK);
 		};
-		const float whole = right;
-		if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) {
-			noted(text_of("about %.0f min at a person's pace", minutes->second)); // (Stage 229: told next after the title)
-		}
-		if (!trust_data.simplifications.empty()) {
-			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
-		}
-		if (e.scene.empty()) {
-			// (Stage 220) its bench authored; (Stage 236, §13.12) a published level's as a copy, another challenge
-			button(author_row_button(row), e.yours ? "edit" : "edit a copy", false, e.yours ? 15 : 13);
-		}
-		if (e.yours) {
-			text(row.x + row.w - 270, row.y + 26, "yours", GUIDE, 16); // (Stage 220) one the player authored
-		} else if (!e.pack.empty()) {
-			text(row.x + row.w - 270, row.y + 26, cut_to("pack: " + e.pack, 92, 14), GUIDE, 14); // (Stage 245)
-		}
-		if (e.puzzle) {
-			// (Stage 1180) its kind, and its section's title (its lesson)
+		const auto right = [&](float y, const std::string &words, uint32_t colour, bool heavy) {
+			const float w = static_cast<float>(typeset::width(words, 13, heavy ? typeset::Face::Bold : typeset::Face::Regular));
+			if (heavy) {
+				bold(row.x + row.w - 16 - w, y, words, colour, 13);
+			} else {
+				text(row.x + row.w - 16 - w, y, words, colour, 13);
+			}
+		};
+		const std::string state = is_done ? (e.puzzle ? "solved" : "done") : locked ? "locked" : k == next ? "next" : "";
+		const uint32_t state_ink = is_done ? b::GOOD_INK : k == next && !locked ? b::NEXT_INK : b::INK_QUIET;
+		const bool trust = !trust_data.simplifications.empty(), edit = e.scene.empty();
+		const float left = row.x + 16;
+		if (e.puzzle) { // (Stage 1180) its kind; what it asks, one line; its links while it is pointed at
 			static const std::map<std::string, std::string> KIND{ { "I", "introduction" }, { "R", "riddle" }, { "T", "test" }, { "S", "show-off" } };
 			const auto kind = KIND.find(e.kind);
-			text(row.x + row.w - 270, row.y + 26, kind == KIND.end() ? e.kind : kind->second, GUIDE, 15); // (where "yours" is)
-			const SectionView *s = section_of(e.section);
-			if (s && experiment_minutes.count(e.id) == 0) { // (where its minutes are)
-				noted(s->title);
+			right(row.y + 22, kind == KIND.end() ? e.kind : kind->second, b::INK_QUIET, false);
+			right(row.y + 43, state, state_ink, true);
+			text(left, row.y + 24, cut_to(e.title, (summary && !menu_headed() ? summary->x : trust_button(row).x) - 12 - left, 18), pointed ? b::LINK : b::INK, 18);
+			text(left, row.y + 44, cut_to(e.summary, row.w - 84 - 12 - 16, 14), b::INK_QUIET, 14);
+			if (pointed && trust) {
+				link(trust_button(row), "how far to trust it"); // (Stage 223)
+			}
+			if (pointed && edit) {
+				link(author_row_button(row), e.yours ? "edit" : "edit a copy"); // (Stages 220, 236)
+			}
+		} else { // (Stage 1855) its title and its links on the first line, its summary on two, its minutes at the second's end
+			const float edge = row.x + row.w - 16;
+			text(left, row.y + 26, cut_to(e.title, trust_button(row).x - 12 - left, 18), pointed ? b::LINK : b::INK, 18);
+			float upto = edge;
+			if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) { // (Stage 229: told next after the title)
+				const std::string note = text_of("about %.0f min at a person's pace", minutes->second);
+				upto -= static_cast<float>(typeset::width(note, 13));
+				text(upto, row.y + 70, note, b::INK_QUIET, 13);
+				upto -= 24;
+			}
+			if (trust) {
+				link(trust_button(row), "how far to trust it");
+			}
+			if (edit) {
+				link(author_row_button(row), e.yours ? "edit" : "edit a copy");
+			}
+			if (e.yours) {
+				text(row.x + row.w - 270, row.y + 26, "yours", b::NEXT_INK, 14);
+			} else if (!e.pack.empty()) {
+				text(row.x + row.w - 270, row.y + 26, cut_to("pack: " + e.pack, 92, 13), b::NEXT_INK, 13); // (Stage 245)
+			}
+			right(row.y + 26, state, state_ink, true);
+			size_t at_word = 0;
+			text(left, row.y + 51, cut_to(line_of(e.summary, at_word, edge - left, 14), edge - left, 14), b::INK_QUIET, 14);
+			if (at_word < e.summary.size()) {
+				text(left, row.y + 70, cut_to(e.summary.substr(at_word), upto - left, 14), b::INK_QUIET, 14);
 			}
 		}
-		if (e.puzzle && done.count(e.id) != 0) {
-			text(row.x + row.w - 72, row.y + 26, "solved", DIM, 15); // (Stage 1180) a quiet mark: open still
-		} else if (e.puzzle && !puzzle_lock(k).empty()) {
-			text(row.x + row.w - 72, row.y + 26, "locked", DIM, 15); // (Stage 1435) in sequence: not yet
-		} else if (done.count(e.id) != 0) {
-			text(row.x + row.w - 64, row.y + 26, "done", GOOD, 16);
-		} else if (k == next) {
-			outline(row, GUIDE, 2);
-			text(row.x + row.w - 64, row.y + 26, "next", GUIDE, 16);
-		}
-		if (more) {
-			button(*more, "summary", false, 14); // (Stage 1171)
-		}
-		size_t at_word = 0;
-		text(left, row.y + 51, cut_to(line_of(e.summary, at_word, whole - left, 14), whole - left, 14), DIM, 14);
-		if (at_word < e.summary.size()) {
-			text(left, row.y + 69, cut_to(e.summary.substr(at_word), right - left, 14), DIM, 14);
+		if (summary) {
+			link(*summary, "summary"); // (Stage 1171)
 		}
 	}
 	if (menu_most_from() > 0) {
-		rect_fill(menu_track(), GRID);
-		rect_fill(menu_thumb(), menu_scrolling ? INK : DIM);
+		rect_fill(menu_track(), b::LINE);
+		rect_fill(menu_thumb(), menu_scrolling ? b::LINK : b::SECTION);
 	}
 }
 
