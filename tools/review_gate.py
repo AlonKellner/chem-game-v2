@@ -969,8 +969,9 @@ def not_ruled(branch, tip, asking=False):
     return "; ".join(out)
 
 
-def ask_changed(branch, tip):
-    """(Stage 1786) At the ask: every changed place of main's tests not asked of yet, put to the Judge in one request: its id, or None."""
+def ask_changed(branch, tip, carried=None):
+    """(Stage 1786) At the ask: every changed place of main's tests not asked of yet, put to the Judge in one request: its id, or None.
+    (Stage 1924) One ruled on already, letter for letter, on another branch takes that ruling: a line of each put into CARRIED, a list."""
     import inbox
     import review_rulings
     if not live():
@@ -982,6 +983,17 @@ def ask_changed(branch, tip):
     if gone := {p["n"] for p in lost(places, tip)}:
         places = review_rulings.lapse(branch, gone)
     new = [p for p in now if not had_of(p, now, places)]
+
+    def there_of(file):
+        try:
+            return {review_rulings.code(line) for line in git("show", f"{tip}:{file}").splitlines()}
+        except Unknown:
+            return set()
+    if ruled := review_rulings.ruled_before(branch, new, there_of):
+        said, had = review_rulings.carry(branch, ruled), {p["hunk"] for p in ruled}
+        new = [p for p in new if p["hunk"] not in had]
+        if carried is not None:
+            carried += said
     return review_rulings.pend(branch, new, lambda put: inbox.ask(
         f"RULING asked: {branch} changes {len(put)} place{'' if len(put) == 1 else 's'} of what main tests, listed by a program that does not say which way. "
         "It does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)), question=RULE_EACH, kind="judge", cwd=REPO)) if new else None

@@ -194,6 +194,47 @@ def pend(branch, new, ask):
     return n
 
 
+CARRIED = ("no_less", "stricter", "reasonable")  # (the Judge's own word; what the user allowed, they allowed for the stage they spoke of)
+
+
+def ruled_before(branch, new, there_of):
+    """(Stage 1924; the Judge, 2027-01-02) Of the places NEW of BRANCH, those the Judge has ruled on already where they stand on another branch, each with that ruling:
+    the same file, case, old lines and new lines, letter for letter (the place's key). The last ruling counts, so none is carried over a refusal given since; a
+    record's is not carried, nor one that leans on checks elsewhere in the file where THERE_OF(file), its lines' code, has not each of them."""
+    last, want = {}, {p["hunk"] for p in new if not p.get("record")}
+    for name in sorted(os.listdir(os.path.dirname(path("x")))) if want and os.path.isdir(os.path.dirname(path("x"))) else []:
+        try:
+            theirs = load(name[:-5]) if name.endswith(".json") and name[:-5] != branch else []
+        except ValueError:
+            continue  # (what cannot be read rules nothing)
+        for q in theirs:
+            if q["hunk"] in want and q["basis"] == "main" and q["ruling"] in RULINGS and not q.get("record") and q.get("ruled_at", 0) > last.get(q["hunk"], (0,))[0]:
+                last[q["hunk"]] = (q["ruled_at"], name[:-5], q)
+    out = []
+    for p in new:
+        _, where, q = last.get(p["hunk"], (0, "", None))
+        if not q or q["ruling"] not in CARRIED or (q["file"], q["was"], q["now"]) != (p["file"], p["was"], p["now"]) or set(q.get("leans") or []) - there_of(p["file"]):
+            continue
+        said = {k: q[k] for k in ("ruling", "ruled_why", "ruled_at", "ruled_by", "leans") if k in q}
+        out.append({**p, **said, "carried": q.get("carried") or {"branch": where, "n": q.get("n"), "request": q.get("request")}})
+    return out
+
+
+def carry(branch, ruled):
+    """(Stage 1924) The places RULED (ruled_before's) kept as BRANCH's: one line of each, for the ask."""
+    places = load(branch)
+    put = [{**p, "n": max([q["n"] for q in places], default=0) + k, "at": time.time(), "asked_by": caller()["session"]} for k, p in enumerate(ruled, 1)]
+    if put:
+        save(branch, places + put)
+    return carried_on(branch, {p["n"] for p in put})
+
+
+def carried_on(branch, numbers=None):
+    """(Stage 1924) A line of each place of BRANCH (of NUMBERS alone, where given) whose ruling came from another."""
+    return [f"{p['file']}:{p['line']} {p['ruling']}, as ruled in {p['carried']['request']} ({p['carried']['branch']})" for p in load(branch)
+            if p.get("carried") and p["ruling"] in CARRIED and (numbers is None or p["n"] in numbers)]
+
+
 def lapse(branch, numbers):
     """(Stage 1871) The rulings NUMBERS of BRANCH hold no more: what they leaned on is gone. They stay as they were given, of no place that stands, so that each is asked
     of anew: all the branch's places."""
@@ -607,7 +648,7 @@ def no_less(since, until, ruling="no_less"):
     for name in sorted(os.listdir(os.path.dirname(path("x")))) if os.path.isdir(os.path.dirname(path("x"))) else []:
         if name.endswith(".json"):
             try:
-                got += [(p["ruled_at"], name[:-5], p) for p in load(name[:-5]) if p["ruling"] == ruling and since < p["ruled_at"] <= until]
+                got += [(p["ruled_at"], name[:-5], p) for p in load(name[:-5]) if p["ruling"] == ruling and not p.get("carried") and since < p["ruled_at"] <= until]
             except ValueError as e:
                 got.append((until, name[:-5], str(e)))  # (said, not passed over)
     short = lambda lines: " / ".join(line[:160] for line in lines[:6]) + (f" / (and {len(lines) - 6} more lines)" if len(lines) > 6 else "") or "(nothing)"

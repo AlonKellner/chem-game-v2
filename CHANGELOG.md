@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
+
+- `docs/TDD_1924_RULED_BEFORE.md`. Tools alone. A changed line of main's tests that the Judge has ruled on where another branch carries it takes
+  that ruling, and the ask names it. A refusal, a record, the user's own permission and any difference in the lines are asked as before.
+
 ## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and false refusals of the ruling tools)
 
 - `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
