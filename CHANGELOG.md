@@ -293,6 +293,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
+
+- `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after
+  3 s, where each goes, fading from one to the other. A letter with atoms of two molecules is half and half. In the notebook's
+  log and on a substance's page, the row under the pointer does the same.
+
 ## 0.1866.0 (2027-01-02, Stage 1866; the meter fits each side of 2027-01-04 apart)
 
 - `docs/TDD_1866_THE_METER_SPLIT.md`. Tools only: what 1 % of the week costs is fitted before and after 2027-01-04 apart; until then's readings
