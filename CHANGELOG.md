@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1896.3 (2027-01-02, Stage 1869; the reaction-sign gesture rests on its vessel first)
+
+- The reaction-sign gesture script rests on the vessel before going to its sign (signs stand only while pointed at, Stage 1838); its `since` is 1869.
+
 ## 0.1896.2 (2027-01-02, Stage 1852; oil on water over a flame no longer stops the lab)
 
 - `docs/TDD_1852_T1_AT_ITS_HEAD.md`. A cup of water with oil on it, heated, stopped the lab within two minutes: the water boils at
