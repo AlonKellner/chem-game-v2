@@ -101,8 +101,9 @@ struct Hand {
 		held = false;
 		frame();
 	}
-	// the chalk's sign lit, wholly shown
+	// the chalk's sign lit, wholly shown: it stands while the hand rests on its vessel (Stage 1838)
 	std::string sign() {
+		go("item:flask");
 		for (int k = 0; k < 900; ++k) {
 			frame();
 			for (const lab::Ui::SignView &s : ui->signs()) {
