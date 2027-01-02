@@ -282,6 +282,45 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1845.4 (2027-01-01, Stage 1808; the empty hand's right button, in puzzles)
+
+In a puzzle the right button with an empty hand stirs a vessel, lights or snuffs a spirit burner, turns a gas burner's flame on or off; at rest, the outline's words say what left and right do, and "settings" opens the controls; the words are a white mouse outline (left word, right word, "settings" under it), clear of labels, chips and bars.
+
+## 0.1845.3 (2027-01-01, Stage 1838; the title alone at rest)
+
+- `docs/TDD_1838_TITLEONLY.md`. A vessel at rest wears its title alone; its readings and reaction signs open when it is pointed at, in the hand or in a
+  pour, eased in and out and drawn over the neighbours' titles.
+
+## 0.1845.2 (2027-01-01, Stage 1843; six more puzzles say when a mistake has lost them)
+
+- `docs/TDD_1843_MISTAKE_HINTS_B.md`. The red burnt black, the iron spent alone, the soda in all of the water, the flakes gone black, both portions
+  in the acid, two bases or two acids in one cup: each is said as it is past mending, with the next question.
+
+## 0.1845.1 (2027-01-01, Stage 1844; held over the sink it pours)
+
+- `docs/TDD_1844_SINK_IN_HAND.md`. A vessel in the hand, held with the button over a tap's sink, pours into it, by the pour's
+  own bar (the user, 2026-12-27); held over the tap it fills, as it did; a click over the sink stands it under the tap.
+  A script pours there too: `pour {from, to: <tap>}`.
+
+## 0.1845.0 (2027-01-01, Stage 1845; which atom came from which molecule)
+
+- `docs/TDD_1845_ATOM_SOURCES.md`. For every equation the game can tell which molecule each atom came from and where it goes: by rule,
+  checked over every reaction of the tables. Nothing on the screen changes yet; the coloured letters are the next stage.
+
+## 0.1842.1 (2027-01-01, Stage 1835; a press again reads within a tenth of a plain press)
+
+- `docs/TDD_1835_A_PRESS_AGAIN_READS_PLAIN.md`. A press in the let-go's way back keeps 0.92 of a plain press's peaks and takes at most 0.66 s: ui.81 is mended, with its limit (1.1 x plain) and its 45 frames untouched. No record moves.
+
+## 0.1842.0 (2027-01-01, Stage 1842; look B's numbers in one header)
+
+- `docs/TDD_1842_LOOK_B_CONSTANTS.md`. `lab/look_b.hpp` holds look B's one corner (2 px, a quarter of a height where that is less), the
+  icons' square, section and colours and the reactions' three colours (alike in lightness, within 0.01). Nothing on the screen reads it yet;
+  the painters of Stage 1836 and the menus' stage read it. No behaviour moves, no record.
+
+## 0.1841.0 (2027-01-01, Stage 1841; the goals under one vessel read down in the list's order)
+
+- `docs/TDD_1841_GOALS_READ_DOWN.md`. Several goals under one cup stand 1, 2, 3 downward, as in the list; they stood 3, 2, 1.
+
 ## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
 
 - `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start

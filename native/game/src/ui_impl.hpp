@@ -2372,7 +2372,7 @@ struct Ui::Impl {
 	static constexpr double LETGO_TURN_ACCEL = 13.0;
 	static constexpr double LETGO_HAND_ACCEL = 24.0;
 	static constexpr double HOLD_BELOW = 5.0e-4; // (Stage 1754: the share of full tilt, under where the lip first lets anything go, at which a stopped pour is held: 0.07 of a degree)
-	static constexpr double POUR_AGAIN_SECONDS = 0.68; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
+	static constexpr double POUR_AGAIN_SECONDS = 0.66; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -3033,6 +3033,15 @@ struct Ui::Impl {
 	void chip_let_go();
 	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
+	// (Stage 1844, the user: "holding over the sink should trigger a pour interaction where the held object is pouring") the
+	// tap whose sink the place is over, under what hangs and with no vessel there, for what the hand carries; pressed
+	// there it is put down as ever, held SINK_HOLD_S it pours, by the one pour's hand and bar
+	int sink_under(float x, float y) const;
+	void sink_hold_frame();
+	Rect poured_at(int carried, int target) const; // the mouth a hand's pour comes down into: the target's, or over its sink
+	static constexpr double SINK_HOLD_S = 0.25; // (a click is shorter: it stands the vessel under the tap)
+	int sink_press = -1;
+	double sink_since = 0.0;
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
 	// a tutorial (§13.2), and real time for its pointer's pulse
@@ -4371,6 +4380,15 @@ struct Ui::Impl {
 
 	// a vessel's stirring button, while it stands on the bench with liquid in it
 	bool stir_rect(int index, Rect &r) const;
+	// (Stage 1808 A) what the right button does on a thing with an empty hand: "stir", "light", "snuff", "flame on", "flame off" ("": it chooses it and opens its controls, as before)
+	std::string right_action(int index) const;
+	bool right_act(int index);
+	void paint_hand_words(int index);
+	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
+	int hand_settings_of = -1;
+	Rect hand_plate{};
+	Rect hand_keep{}; // (Stage 1808) the mouse outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
+	int hand_keep_of = -1; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 
 namespace lab {
 
@@ -60,6 +61,9 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	}
 	const int hovered = hovered_item();
 	title_rects.clear();
+	std::vector<Tags::Zone> before; // (Stage 1838) last frame's title and open-readings places: a pointer on one is on its vessel
+	before.swap(tags.zones);
+	std::vector<std::function<void()>> open_rows; // (Stage 1838) the readings of a vessel pointed at are painted last: over the neighbours' titles
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const int i = static_cast<int>(k);
 		const ItemView &v = view.items[k];
@@ -93,6 +97,19 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const bool wanted = (tags.standing || hovered == i) && (v.held_ml() > 1e-6 || stuff > 1e-9) && !under_bar; // (Stage 1812: a vessel in the hand keeps its tags and title, they travel with it)
 		const float goal = wanted ? 1.0f : 0.0f;
 		const double dt = std::clamp(a11y_clock - t.seen, 0.0, 0.1);
+		// (Stage 1838, the user 2027-01-01: "only the title should be visible by default ... hovering should open the full info") at rest the title
+		// stands alone; the readings open on a vessel pointed at, in the hand, or in a pour (source or target), eased in and out
+		bool pointed = hovered == i || drag == i || v.pours_into >= 0;
+		for (const ItemView &o : view.items) {
+			pointed = pointed || o.pours_into == i;
+		}
+		for (const Tags::Zone &z : before) {
+			pointed = pointed || (z.id == v.id && drag < 0 && screen_px >= z.x && screen_px < z.x + z.w && screen_py >= z.y && screen_py < z.y + z.h);
+		}
+		t.open += ((pointed ? 1.0f : 0.0f) - t.open) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
+		if (!pointed && t.open < 0.01f) {
+			t.open = 0.0f;
+		}
 		t.seen = a11y_clock;
 		t.share += (goal - t.share) * static_cast<float>(std::min(1.0, dt / (under_bar ? 0.5 * L::FADE_S : L::FADE_S))); // (a bar's neighbour leaves at twice the pace: the bar is read at once)
 		if (!wanted && t.share < 0.01f) {
@@ -162,11 +179,8 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const auto row_rect = [&](const Rect &p) { return Rect{ std::clamp(e.cx() - row_w / 2.0f, 8.0f, 1880.0f - row_w), (tw > 0.0f ? p.y - L::TAG_GAP : p.y + L::TITLE_H) - L::TAG_H, row_w, L::TAG_H }; };
 		// crowded: the tags give way first, then the title steps up (it is never left out)
 		bool with_tags = !tags_of.empty();
-		if (with_tags && meets(row_rect(pill)) ) {
-			with_tags = false;
-		}
 		const float base_y = pill.y;
-		const bool row_wanted = with_tags;
+		const bool row_wanted = with_tags; // (Stage 1838: the readings are over the neighbours' titles when open: they give way to nothing)
 		for (int step = 0; step < L::STEPS_MOST && tw > 0.0f && meets(pill); ++step) {
 			pill.y -= L::STEP_UP;
 		}
@@ -176,8 +190,8 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		t.lift = t.share < 0.05f ? want_lift : t.lift + (want_lift - t.lift) * ease_k;
 		t.row = t.share < 0.05f ? (row_wanted ? 1.0f : 0.0f) : t.row + ((row_wanted ? 1.0f : 0.0f) - t.row) * ease_k;
 		pill.y = base_y - t.lift;
-		with_tags = !tags_of.empty() && t.row > 0.02f;
-		const float row_share = share * t.row;
+		with_tags = !tags_of.empty() && t.row > 0.02f && t.open > 0.01f;
+		const float row_share = share * t.row * t.open;
 		const auto under_drawer = [&](const Rect &r) { // (a drawer's panel is over the bench: what stands over it is not drawn, as a label is not; the tree still tells it)
 			for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Tables }) {
 				const Rect o = panel_open(d);
@@ -197,6 +211,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		if (tw > 0.0f) {
 			placed.push_back(pill);
+			tags.zones.push_back(Tags::Zone{ v.id, pill.x, pill.y, pill.w, pill.h });
 			if (share > 0.5f) {
 				title_rects.emplace_back(i, pill);
 			}
@@ -205,7 +220,14 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		if (with_tags) {
 			const Rect row = row_rect(pill);
-			placed.push_back(row);
+			if (t.open > 0.3f) {
+				float total = 0.0f;
+				for (const Tag &g : tags_of) {
+					total += tag_w(g) + L::TAG_GAP;
+				}
+				tags.zones.push_back(Tags::Zone{ v.id, row.x, row.y, total, L::TAG_H + L::TAG_GAP });
+			}
+			open_rows.push_back([this, tags_of, row, row_share, tag_w]() {
 			float x = row.x;
 			for (const Tag &g : tags_of) {
 				const float bw = tag_w(g);
@@ -221,7 +243,11 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				}
 				x += bw + L::TAG_GAP;
 			}
+			});
 		}
+	}
+	for (const auto &paint_row : open_rows) {
+		paint_row();
 	}
 	paint_parts_card();
 }
