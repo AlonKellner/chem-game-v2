@@ -395,26 +395,26 @@
   "46": {
    "id": "ten_times",
    "text": "991eb07b18c99396",
-   "bench": "7fb591e1e7b5bfa0",
+   "bench": "f10bbe3e6f811712",
    "says": "differs",
-   "differs": "a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
-   "allowed": "the Judge, 2026-12-30 (the glassware that exists)"
+   "differs": "a tap in place of the water; a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2026-12-30 (the glassware that exists); the tap: request 2301, 2027-01-02"
   },
   "47": {
    "id": "ten_thousand_times",
    "text": "9887e0cf53fd55e6",
-   "bench": "476826a33f39b948",
+   "bench": "dfea26b528061dcc",
    "says": "differs",
-   "differs": "the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
-   "allowed": "the Judge, 2026-12-30"
+   "differs": "a tap in place of the water; the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
+   "allowed": "the Judge, 2026-12-30; the tap: request 2301, 2027-01-02"
   },
   "48": {
    "id": "green",
    "text": "f31d99300aa42f7a",
-   "bench": "18757efb0cf31cef",
+   "bench": "0380bb4a02368e10",
    "says": "differs",
-   "differs": "cups of 100 mL are written; two beakers of 250 mL stand there: the lab has no 100 mL beaker",
-   "allowed": "the Judge, 2027-01-01"
+   "differs": "a tap in place of the jug; cups of 100 mL are written; two beakers of 250 mL stand there: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2027-01-01; the tap: request 2301, 2027-01-02"
   },
   "50": {
    "id": "rust_tells",
