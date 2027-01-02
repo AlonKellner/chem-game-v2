@@ -1865,10 +1865,10 @@ auto Lab::Impl::set_walls() -> void {
 					if (b > a && wet) {
 						// (Stage 548) by what of it a film covers: nine quanta of water in a bed of oxide heated its crucible's
 						// wall through the bed's height as a pool does, half as much heat again in all
-						const CellState &held = world().snapshot_cell(c.cell);
-						const bool off = wall != nullptr && !(wk & (WALL_NO_BOIL | WALL_FILM)) && holds_water_off(x, held, wall_k, cell_k); // (Stage 1856)
+						const CellState &against = world().snapshot_cell(c.cell);
+						const bool off = wall != nullptr && !(wk & (WALL_NO_BOIL | WALL_FILM)) && holds_water_off(x, against, wall_k, cell_k); // (Stage 1856)
 						conductance += liquid_read * across((b - a) * per_cm, off ? bubbles::film_boiling(wall_k, std::max(bubbles::boiling_point(pressure_pa(x), 1.0, &table()), cell_k), walls::emittance(wall->id, wall_k), &table())
-																								   : walls::into_water(depth_m, wall_k, cell_k, &held, &table()));
+																								   : walls::into_water(depth_m, wall_k, cell_k, &against, &table()));
 					}
 					// (Stage 589) the bed against it, as on the floor: its grains in the gas, over half the wall's radius
 					// (the floor's over half the bed's height), where no liquid fills it
