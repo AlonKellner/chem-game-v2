@@ -1001,6 +1001,9 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 double optics_wet_share(const ItemView &v, double liquid_ml, bool to_128th) {
 	return wet_share(v, liquid_ml, to_128th);
 }
+double optics_film_share(const glass::Vessel &made, double liquid_ml) {
+	return film_share(made, liquid_ml);
+}
 
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries() {
 	return panel().primaries;

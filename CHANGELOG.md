@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1979; the first film of liquid on a dry floor comes in smoothly, and the last goes so)
+
+- `docs/TDD_1979_A_FIRST_FILM.md`. 18 uL that reached a dry flask in one step of the lab wetted its floor in one frame: too little
+  to raise a level by anything seen, it was not eased in as more is. Now it is, and what leaves a floor dry goes so.
+
 ## Unreleased (2027-01-02, Stage 1962; a film of liquid thinner than light's wavelength bends none of it)
 
 - `docs/TDD_1962_A_FILM_BENDS_BY_ITS_DEPTH.md`. A trace of water on a vessel's floor was drawn as a liquid, and the floor turned from

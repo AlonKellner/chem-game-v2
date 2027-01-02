@@ -3848,7 +3848,8 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
   refraction (its index drawn 1 + s (n - 1)) that goes with its depth over the floor: none at the longest wavelength seen,
   0.78 um, or under it, where no ray turns in it; all of it from ten of them; smoothly between. So a floor that dries, or is
   first wetted by a trace, does not turn in one frame. What lies between grains is no film: a damp
-  heap is as dark as its liquid's own index makes it. A film's interference colours are not modelled.
+  heap is as dark as its liquid's own index makes it. (Stage 1979) A film that comes, or goes, in one step of the
+  lab is eased over 0.3 s as what raises a level is, though its own surface moves by nothing seen. A film's interference colours are not modelled.
 - **A falling drop seen** (Stage 1087; the user: "I can't see the drops as they are falling and reaching the
   surface"). (Stage 1190; the user: "a sudden shift in colour, shape and size ... flat and cartoonish") A drop in the
   air from a tip or a lip is the body that hung, of the optical pass as it was: its liquid's own colour through its own

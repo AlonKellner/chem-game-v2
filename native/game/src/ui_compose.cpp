@@ -617,7 +617,8 @@ auto Ui::Impl::note_flows() -> void {
 			// (Stage 1753, SM1; the review) or a damp bed's drop, too little to move the level, that wetted a share of it seen (a
 			// 128th): half a damp heap tipped out takes all of it
 			const bool dried = f.last.solid_ml > 0.0 && !f.last.block && optics_wet_share(f.last, f.ml, false) >= 1.0 / 128.0; // (the eighth review: as it is, not rounded)
-			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && (seen_ml(-f.ml) || dried) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml) &&
+			const bool filmed = g != nullptr && optics_film_share(*g, f.ml) >= 1.0 / 64.0; // (Stage 1962) or a dry floor's film
+			const bool liquid_gone = !(v.liquid_ml > 0.0) && f.ml > 0.0 && (seen_ml(-f.ml) || dried || filmed) && !(clock - f.seen < RUNS_ON_S && f.was < 0.0 && -f.was * dt >= f.ml) &&
 				-total_g >= 0.5 * liquid_g;
 			// (falls are Stage 720's, the inbox's split: a tip's solids, both the giver's and the taker's, are drawn by its
 			// fall where it draws one; it leaves the rest here)
@@ -685,7 +686,9 @@ auto Ui::Impl::note_flows() -> void {
 		// rounded, so a hair across a step is not one): a drop on a small heap raises no level by a twentieth
 		// of a pixel, and its colour would change at once)
 		const bool wets = gained + lost > 0.0 && v.solid_ml > 0.0 && !v.block && std::fabs(optics_wet_share(v, v.liquid_ml, false) - optics_wet_share(v, std::max(v.liquid_ml - gained + lost, 0.0), false)) >= 1.0 / 128.0;
-		if (g != nullptr && !wets && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
+		// (Stage 1962, SM1: nor where a film comes or goes on a dry floor, which turns wet or dry as its surface moves by nothing seen)
+		const bool films = g != nullptr && std::fabs(optics_film_share(*g, v.liquid_ml) - optics_film_share(*g, std::max(v.liquid_ml - gained + lost, 0.0))) >= 1.0 / 64.0;
+		if (g != nullptr && !wets && !films && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
 			gained = lost = 0.0; // (too little to see come or go)
 		}
 		// (the review of the dry tip's mend) its beds as drawn: less what dry tips in flight have yet to bring (more, to take),
