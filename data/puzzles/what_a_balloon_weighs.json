@@ -1,0 +1,282 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 62c (Stage 1895; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3): a shut, full balloon of a gas nobody names (20.8 mmol of carbon dioxide, 500 mL); an empty balloon to fill with the same. Chalk and iron dust each give a gas with the one cup of acid (30 g of water, 30 mmol), and there is acid for one. Nothing tells what the full balloon holds (a secret bench); on the flask, on the scale, it weighs 0.3 g more than the empty one; of hydrogen it would weigh 0.56 g less, of air the same, for the scale reads what is left when the air has carried its part.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": [
+			{
+				"hides": [
+					"contents",
+					"mass",
+					"ph",
+					"pressure",
+					"conductivity"
+				]
+			}
+		]
+	},
+	"spoils": [
+		{
+			"id": "other_gas",
+			"name": "this is the other gas",
+			"hint": "The second balloon holds a gas that the first does not. How could a scale tell two gases apart before the acid is spent?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "hydrogen",
+						"item": "empty",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.002
+				}
+			]
+		},
+		{
+			"id": "gas_gone",
+			"name": "the gas went into the room",
+			"hint": "The gas has gone into the room, and the acid with it. What must be on the flask before the fizz begins?",
+			"for_s": 30,
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"item": "flask",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.01
+				},
+				{
+					"quantity": {
+						"what": "gas_ml",
+						"item": "empty"
+					},
+					"compare": "below",
+					"value": 150
+				}
+			]
+		},
+		{
+			"id": "gas_gone_acid",
+			"name": "the gas went into the room",
+			"hint": "The gas has gone into the room, and the acid with it. What must be on the flask before the fizz begins?",
+			"for_s": 30,
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"item": "acid",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.01
+				}
+			]
+		},
+		{
+			"id": "gas_gone_chalk",
+			"name": "the gas went into the room",
+			"hint": "The gas has gone into the room, and the acid with it. What must be on the flask before the fizz begins?",
+			"for_s": 30,
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"item": "chalk",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.01
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "full",
+			"kind": "balloon",
+			"wall": "latex",
+			"wall_g": 2,
+			"loss": 0.5,
+			"capacity_ml": 3000,
+			"at": [
+				10,
+				14
+			],
+			"label": "full balloon",
+			"contents": {
+				"carbon_dioxide": {
+					"mol": 0.0208
+				}
+			}
+		},
+		{
+			"id": "empty",
+			"kind": "balloon",
+			"wall": "latex",
+			"wall_g": 2,
+			"loss": 0.5,
+			"capacity_ml": 3000,
+			"at": [
+				17,
+				14
+			],
+			"label": "second balloon"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				23,
+				22
+			],
+			"label": "flask",
+			"labels": [
+				{
+					"type": "given",
+					"text": "flask"
+				}
+			]
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				10,
+				23
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 30
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.03
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			]
+		},
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "chalk",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 1.5,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "chalk"
+				}
+			]
+		},
+		{
+			"id": "iron",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				23
+			],
+			"label": "iron dust",
+			"contents": {
+				"iron": {
+					"g": 0.9,
+					"particles": 8100000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "iron dust"
+				}
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				30,
+				26
+			]
+		},
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "top_loading",
+			"at": [
+				34,
+				28
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "same",
+			"name": "the second balloon full of the same gas",
+			"slot": 1,
+			"item": "empty",
+			"terms": [
+				{
+					"quantity": {
+						"what": "gas_ml"
+					},
+					"compare": "at_least",
+					"value": 250
+				},
+				{
+					"quantity": {
+						"what": "carbon_dioxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.25
+				},
+				{
+					"quantity": {
+						"what": "hydrogen",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.002
+				}
+			]
+		}
+	]
+}
