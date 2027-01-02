@@ -1,0 +1,284 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 47a (Stage 1974; PUZZLE_WALKTHROUGHS.md): a clock made of an amount. Three cups of 15 g of water with 6 mmol of potassium iodide and starch, three of 15 g of water with 3 mmol of potassium persulfate, and 24 g of water with 18 mmol of sodium thiosulfate, which takes the iodine as it is made. With one pair and 1 mL of the third the blue comes after 88 s, 5.7 mL 10 min, 6.8 mL 14.5 min, 7.5 mL 20 min, over 8.1 mL never. The potassium says that one pair is in the cup, whole, from the start: more persulfate at the end would bring the blue by hand.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "a1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				16
+			],
+			"label": "first",
+			"labels": [
+				{
+					"type": "given",
+					"text": "first"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 15
+				},
+				"potassium_iodide_aq": {
+					"mol": 0.006
+				},
+				"starch_aq": {
+					"g": 0.04
+				}
+			}
+		},
+		{
+			"id": "a2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				16
+			],
+			"label": "first",
+			"labels": [
+				{
+					"type": "given",
+					"text": "first"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 15
+				},
+				"potassium_iodide_aq": {
+					"mol": 0.006
+				},
+				"starch_aq": {
+					"g": 0.04
+				}
+			}
+		},
+		{
+			"id": "a3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				16
+			],
+			"label": "first",
+			"labels": [
+				{
+					"type": "given",
+					"text": "first"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 15
+				},
+				"potassium_iodide_aq": {
+					"mol": 0.006
+				},
+				"starch_aq": {
+					"g": 0.04
+				}
+			}
+		},
+		{
+			"id": "b1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				13,
+				16
+			],
+			"label": "second",
+			"labels": [
+				{
+					"type": "given",
+					"text": "second"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 15
+				},
+				"potassium_persulfate_aq": {
+					"mol": 0.003
+				}
+			}
+		},
+		{
+			"id": "b2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				16,
+				16
+			],
+			"label": "second",
+			"labels": [
+				{
+					"type": "given",
+					"text": "second"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 15
+				},
+				"potassium_persulfate_aq": {
+					"mol": 0.003
+				}
+			}
+		},
+		{
+			"id": "b3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				16
+			],
+			"label": "second",
+			"labels": [
+				{
+					"type": "given",
+					"text": "second"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 15
+				},
+				"potassium_persulfate_aq": {
+					"mol": 0.003
+				}
+			}
+		},
+		{
+			"id": "eater",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				16
+			],
+			"label": "keeps it clear",
+			"labels": [
+				{
+					"type": "given",
+					"text": "keeps it clear"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 24
+				},
+				"sodium_thiosulfate_aq": {
+					"mol": 0.018
+				}
+			}
+		},
+		{
+			"id": "glass",
+			"kind": "vessel",
+			"glassware": "measuring_cylinder",
+			"volume_ml": 10,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [
+				26,
+				16
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "clear",
+			"name": "both liquids in the cup, clear for ten minutes",
+			"label": "both in, clear for 10 min",
+			"slot": 1,
+			"item": "a1",
+			"kept": true,
+			"for_s": 600,
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "between",
+					"values": [
+						0.0116,
+						0.0124
+					]
+				},
+				{
+					"quantity": {
+						"what": "starch_iodine_aq",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 1e-05
+				}
+			]
+		},
+		{
+			"id": "blue",
+			"name": "then the same cup blue",
+			"label": "then blue",
+			"slot": 2,
+			"item": "a1",
+			"after": "clear",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "between",
+					"values": [
+						0.0116,
+						0.0124
+					]
+				},
+				{
+					"quantity": {
+						"what": "starch_iodine_aq",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.02
+				}
+			]
+		}
+	]
+}
