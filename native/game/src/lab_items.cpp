@@ -233,9 +233,9 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			w.set_ports(joined, e.port_a, e.port_b); // (where its conduit meets each vessel, as the template's)
 		}
 		if (e.drain) {
-			w.set_drain(joined, e.rate, e.carried, e.solids_rate);
-			w.set_drain_from(joined, e.solids_from); // (Stage 482)
-			w.set_drain_carried(joined, e.carried_of, e.carried_sizes); // (Stage 485)
+			drain_set(w.set_drain(joined, e.rate, e.carried, e.solids_rate));
+			drain_set(w.set_drain_from(joined, e.solids_from)); // (Stage 482)
+			drain_set(w.set_drain_carried(joined, e.carried_of, e.carried_sizes)); // (Stage 485)
 			w.set_conductance(joined, e.conductance);
 		}
 		if (e.exchange > 0.0) {
@@ -397,6 +397,9 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	}
 	if (q.what == "hands") {
 		return hands_bar;
+	}
+	if (q.what == "caution") { // (Stage 1874)
+		return caution_bar;
 	}
 	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
 	// another's mouth, not standing in one, and (Stage 1559) not in the hand: the screen tells the lab of a carry
@@ -893,13 +896,15 @@ auto Lab::Impl::all_goals_met() const -> bool {
 // and not the goals as they stand: the lift that scalds the hand takes the beaker off its mark in the same command,
 // so the goals read "not met" at every fall and reading them here told a solved player to start again anyway.
 auto Lab::Impl::said_fell(const std::string &what, bool solved) -> std::string {
-	const std::string said = "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back.";
+	const std::string said = what == "caution" // (Stage 1874: nothing reached anyone)
+			? std::string("You held something dangerous without the gear it asks, and this puzzle asks that you never do. Waiting does not take it back.")
+			: "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back.";
 	return solved ? said : said + " Start the puzzle again.";
 }
 
 // (Stage 1644, GAME_SPEC §13.24) the person's own four, which fill again and so are judged by their worst
 auto Lab::Impl::safety_bar(const std::string &what) -> bool {
-	return what == "hands" || what == "eyes" || what == "body" || what == "lungs";
+	return what == "hands" || what == "eyes" || what == "body" || what == "lungs" || what == "caution";
 }
 
 // (Stage 1644) every safety term's worst reading kept, before the goals and spoils are judged by it

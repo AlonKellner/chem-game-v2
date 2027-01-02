@@ -2059,7 +2059,7 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		return false;
 	}
 	x.in_hand = lift;
-	track_hold(x, lift); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
+	track_hold(x, lift, c.value("led", false)); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
 	if (!lift) {
 		out_of_hand(at); // (Stage 1803) with no place of its own given meanwhile, back where it was, as it was
 	}
@@ -3021,9 +3021,13 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			if (!boundary(why)) {
 				return false;
 			}
-			if (world().connect_drain(x.cell, v.cell) != Refusal::None) {
+			EdgeId drain;
+			if (world().connect_drain(x.cell, v.cell, &drain) != Refusal::None) {
 				why = refuse("cannot_stand_2", "\"{id}\" cannot stand there", { { "id", x.id } });
 				return false;
+			}
+			if (outlet_of(x) != nullptr) {
+				drain_set(world().set_drain(drain, 0.0, 0.0)); // (Stage 1939: shut until set_outlets gives it its rate, as a command's transfers may put that off a step)
 			}
 			const Item was = x;
 			x.on = to;

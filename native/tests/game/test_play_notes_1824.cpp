@@ -111,9 +111,46 @@ TEST_CASE("play notes: a funnel with sand on its paper, off its flask by the mou
 	must(*ui, { { "do", "wait" }, { "seconds", 60 } });
 	CHECK(item(*ui, "flask").liquid_ml > before + 15.0);
 	CHECK(solid > 0.3); // (the paper held what was on it all the way)
-	// a taken mouth offers no way on: the chip is not there
-	must(*ui, { { "do", "detach" }, { "item", "funnel" } });
+	must(*ui, { { "do", "detach" }, { "item", "funnel" } }); // (and off again, what is on its paper with it)
 	CHECK(lab::grams(item(*ui, "funnel"), "iron") > 0.2);
+}
+
+TEST_CASE("play notes: a funnel with iron on its paper is offered no way onto a flask whose mouth another funnel has, and is once that one is off (Stage 1893)") {
+	J bench = J::parse(pupil::read("data/puzzles/red_out_of_black.json"));
+	J second;
+	for (const J &i : bench.at("items")) {
+		second = i.at("id") == "funnel" ? i : second;
+	}
+	second["id"] = "funnel_b";
+	second["at"] = { 34, 15 };
+	bench["items"].push_back(second);
+	std::string why;
+	auto ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	must(*ui, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
+	must(*ui, { { "do", "pour" }, { "from", "acid" }, { "to", "funnel" }, { "ml", 20 } });
+	must(*ui, { { "do", "tip" }, { "from", "iron" }, { "to", "funnel" }, { "species", "iron" }, { "all", true } });
+	must(*ui, { { "do", "wait" }, { "seconds", 60 } });
+	must(*ui, { { "do", "attach" }, { "item", "funnel_b" }, { "to", "flask_2" } });
+	REQUIRE(lab::grams(item(*ui, "funnel"), "iron") > 0.3);
+	for (const bool taken : { true, false }) {
+		CAPTURE(taken);
+		if (!taken) {
+			must(*ui, { { "do", "detach" }, { "item", "funnel_b" } });
+			must(*ui, { { "do", "wait" }, { "seconds", 1 } });
+		}
+		Cursor hand{ *ui };
+		hand.carry("funnel", "flask_2");
+		hand.frames(30);
+		float x = 0.0f, y = 0.0f;
+		CHECK(ui->locate("panel:attach", x, y) == !taken);
+		CHECK(on_what(*ui, "funnel").empty());
+		ui->key(lab::Ui::KeyEscape); // (the panel shut, the funnel back where it was let go)
+		hand.frames(60);
+	}
 }
 
 TEST_CASE("play notes: a lump goes into the density jar and out again into its own cup by the mouse, the jar's water kept to 1 mL, and the next one is read (Stage 1824)") {
