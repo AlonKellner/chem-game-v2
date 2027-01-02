@@ -11,8 +11,10 @@ supplied. New glassware: `funnel`, `filter_paper`; new species, last in the tabl
 
 **Simplified** (data/simplifications.json): `filter_paper_stands`, `papers_as_resistances`, `bare_funnel_grains`.
 
-**Sand down the stem** (main's, the Judge's 2412): a bed seen through is read at its vessel's floor by a ray that meets the glass under it, as a beaker's base bends
-it up. A funnel's floor is its cone's foot, so its whole stem was read as sand. Now only through a base (under 2 cm: bases are 1 cm at most, stems 7.5 at least).
+**Not mended here: sand down the stem.** Sand under a paper is still seen all the way down the funnel's stem, as on main before this stage: a bed seen through is read
+at its vessel's floor by a ray that meets the glass under it, as through a beaker's base, and a funnel's whole stem is under its floor. A condition in the shader
+ended it and was taken out again: a full redraw of the paper's bench went from 53.09 to 53.50 ms (ten turns, main's upper quartile 53.29). Stage 1956 mends it on
+the scene's side, once a vessel.
 
 **Warned where the player reads it:** the two warnings (no paper; a second paper) stood in the notices' list alone, which is shut in play. They go by the screen's
 notice line too, as Stage 1713's do (`tell_person`).
