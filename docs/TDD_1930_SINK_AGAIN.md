@@ -29,3 +29,9 @@ The review after landing of Stage 1844 (findings F83 to F89, 2027-01-02). Each f
 press on the way back, the pour by keys, the tap with no step run. The bar's line and the empty beaker held on main already and are guards:
 passes on base: sink: the bar's line is kept: dragged up to a quarter of the bar, what is under the line stays in the beaker (Stage 1930): no fault of main's; the review (F85) found that Stage 1844 held the bar's line over a sink by no test, and this stage changes the code that pours there
 passes on base: sink: an empty beaker held there pours nothing: it is stood under the tap (Stage 1930): no fault of main's; the review (F85) found no test of an empty vessel over a sink, and this stage changes what a press there begins
+
+## Escape
+
+A pour the keys hold over the sink takes Escape before anything under it, so it stands in the list of what does (`Impl::escape_takers`, "pour held by keys"), with its opener in
+`test_tables_round3.cpp`: its first Escape lets the pour go and nothing else, the next puts the beaker back. The first whole gate (run 53292666408) found it left out; nothing else failed
+there. Main's line changed: the places in `ui_a11y.cpp` that name Escape, 2, now 3.

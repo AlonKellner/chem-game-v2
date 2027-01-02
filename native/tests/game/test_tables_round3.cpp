@@ -538,6 +538,20 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 		hand.ui->pointer(hand.x, hand.y, false, lab::Ui::ModRight);
 		hand.pause(0.5);
 	};
+	openers["pour held by keys"] = [bench, panel_first](Hand &hand) { // (Stage 1930: a beaker taken and poured into the sink by keys alone)
+		bench(hand, R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20}, "items": [)"
+				R"({"id": "tap", "kind": "water_tap", "at": [20, 12], "hangs": true},)"
+				R"({"id": "mix", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [40, 16], "contents": {"water": {"g": 150}}}]})");
+		panel_first(hand);
+		hand.ui->focus("square:41,18");
+		hand.pause(0.2);
+		hand.ui->key(lab::Ui::KeyEnter);
+		hand.pause(0.3);
+		hand.ui->focus("square:22,20");
+		hand.pause(0.3);
+		hand.ui->key(lab::Ui::KeyMenu);
+		hand.pause(0.3);
+	};
 	const auto reported = [](Hand &hand, bool predict) { // (a lesson of one step: not done yet, its prediction is asked; done, its report)
 		const nlohmann::json t = { { "format", "chem-tutorial/1" }, { "title", "one step" },
 			{ "steps", nlohmann::json::array({ { { "title", "a step" }, { "text", "a step" }, { "why", "a step" }, { "checks", nlohmann::json::array({ { { "text", "the jar's malachite" }, { "when", { { "item", "jar" }, { "species", "malachite" }, { "below_g", predict ? 0.01 : 1000.0 } } } } }) } } }) },
@@ -591,7 +605,7 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 		CHECK_MESSAGE(std::find(after.begin(), after.end(), name) == after.end(), name << " still open after Escape");
 		const lab::Ui::Booknotes held = hand.ui->booknotes_state();
 		CHECK_MESSAGE((held.open[2] == 6 || held.open[3] == 6), name << ": the panel shut with the first Escape, the taker's");
-		static const std::map<std::string, std::string> UNDER = { { "chips", "vessel in hand" }, { "pour menu", "vessel in hand" } }; // (a taker that lies over another: one Escape more, that one's; every other: none)
+		static const std::map<std::string, std::string> UNDER = { { "chips", "vessel in hand" }, { "pour menu", "vessel in hand" }, { "pour held by keys", "vessel in hand" } }; // (a taker that lies over another: one Escape more, that one's; every other: none)
 		if (const auto under = UNDER.find(name); under != UNDER.end()) {
 			CHECK_MESSAGE((after.size() == 1 && after.front() == under->second), name << " shut: " << after.size() << " open, first " << (after.empty() ? std::string() : after.front()));
 			hand.ui->key(lab::Ui::KeyEscape);
@@ -610,7 +624,7 @@ TEST_CASE("tables round 3: Escape goes through the ONE list of what is open, inn
 TEST_CASE("tables round 3: a new place that takes Escape in the screen's sources is not in the list until it is put there (Stage 1712)") {
 	// the places in native/game/src/ui_*.cpp that name KeyEscape, counted: a taker added to type()'s chain changes a count and fails here until
 	// it is put into Impl::escape_takers (the list) and this table
-	const std::map<std::string, int> pinned = { { "ui_a11y.cpp", 2 }, { "ui_aids.cpp", 4 }, { "ui_author.cpp", 1 }, { "ui_compendium.cpp", 1 }, { "ui_compendium_page.cpp", 2 },
+	const std::map<std::string, int> pinned = { { "ui_a11y.cpp", 3 }, { "ui_aids.cpp", 4 }, { "ui_author.cpp", 1 }, { "ui_compendium.cpp", 1 }, { "ui_compendium_page.cpp", 2 },
 		{ "ui_controls.cpp", 3 }, { "ui_input.cpp", 10 }, { "ui_inspector.cpp", 1 }, { "ui_library.cpp", 1 }, { "ui_menu.cpp", 3 }, { "ui_packs.cpp", 2 }, { "ui_predict.cpp", 1 },
 		{ "ui_reference.cpp", 1 }, { "ui_reports.cpp", 2 }, { "ui_settings.cpp", 3 }, { "ui_tubing.cpp", 1 }, { "ui_tutor_panel.cpp", 2 } };
 	std::map<std::string, int> found;

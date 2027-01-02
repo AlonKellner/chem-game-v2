@@ -173,6 +173,7 @@ std::vector<std::pair<std::string, bool>> Ui::Impl::escape_takers() {
 		{ "planner field", notebook_open && notebook_tab == 3 && !plan_focus.empty() },
 		{ "calculator field", notebook_open && notebook_tab == 1 && calc_focus >= 0 },
 		{ "note field", notebook_open && note_focus != 0 },
+		{ "pour held by keys", kb_pouring && pouring }, // (Stage 1930: over a sink, kb_let_go_pour)
 		{ "pour menu", panel },
 		{ "part or goal editor", editing },
 		{ "brush", brushing },
