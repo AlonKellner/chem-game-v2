@@ -287,7 +287,7 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
-## Unreleased (2027-01-02, Stage 1865; the list and its menus in look B)
+## Unreleased (2027-01-02, Stage 1873; a page for each reaction)
 
 - `docs/TDD_1873_REACTION_PAGE.md`. Press a reaction in the notebook's list and its page opens: its name, its equation, how fast it
   goes now (mg and mmol a second, watts), what it does to the volume, mass, temperature and pH, why it happens, its substances
