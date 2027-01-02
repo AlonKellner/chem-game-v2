@@ -4,6 +4,7 @@
 // layer's water boils hotter by it; P3 holds the heads rising down a column, and fires on a trace with one out of order.
 #include "tables.hpp"
 #include "chem/builtin_ids.hpp"
+#include "chem/equilibrium.hpp"
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
@@ -237,4 +238,69 @@ TEST_CASE("head: P3 holds a column's heads rising down it, and fires on one unde
 	StepTrace negative = clean;
 	negative.meta[static_cast<size_t>(b.layers[0].index)].head = -1.0;
 	CHECK(!check_P3(table, negative).empty());
+}
+
+TEST_CASE("head: a layer's water settles at its own pressure, and T1 reads it there: to its balance from either side is no loss, past it is one (Stage 1852)") {
+	Bench b = beaker();
+	step(b);
+	const SpeciesTable &table = builtin_species();
+	const auto at_of = [](SpeciesId s) { return static_cast<size_t>(s.index); };
+	CellState cell = b.sim->world().snapshot_cell(b.layers[0]);
+	// 5 mol of water and a millimole of steam under 2 kPa of head, its energy that of the liquid at 374.5 K, 0.8 K past
+	// where it boils there
+	cell.amount.assign(cell.amount.size());
+	cell.amount[at_of(builtin::water)] = amount_of(5.0).quanta;
+	cell.amount[at_of(builtin::steam)] = amount_of(1e-3).quanta;
+	CellMeta meta = b.sim->world().meta(b.layers[0]);
+	meta.head = 2000.0;
+	const SpeciesDef &water = table.species(builtin::water), &steam = table.species(builtin::steam);
+	const double kelvin = 374.5;
+	cell.energy = std::llround(1e9 * (5.0 * (water.hf + water.cp * (kelvin - 298.15)) + 1e-3 * (steam.hf + steam.cp * (kelvin - 298.15))));
+	EquilibriumSolver solver(equilibria());
+	const Settling first = solver.settle(table, cell, &meta);
+	REQUIRE_MESSAGE(first.solved, first.why);
+	const CellState rest = first.after;
+	REQUIRE(rest.amount[at_of(builtin::steam)] > 0);
+	// a settling as the step tells it: a transform of no one reaction
+	const auto told = [&](const CellState &from, const CellState &to) {
+		StepTrace t;
+		t.thermal = true;
+		t.before.cells = { from };
+		t.after.cells = { to };
+		t.meta = { meta };
+		LedgerEntry e{ LedgerEntry::Kind::Transform, EdgeId{}, CellId{ 0 }, CellId{}, {}, Energy{}, 0 };
+		for (size_t s = 0; s < to.amount.size(); ++s) {
+			if (to.amount[s] != from.amount[s]) {
+				e.delta.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ to.amount[s] - from.amount[s] } });
+			}
+		}
+		REQUIRE(!e.delta.empty());
+		t.ledger = { e };
+		return check_T1(table, t);
+	};
+	const auto moved = [&](int64_t boiled) {
+		CellState c = rest;
+		c.amount[at_of(builtin::water)] -= boiled;
+		c.amount[at_of(builtin::steam)] += boiled;
+		return c;
+	};
+	const int64_t part = rest.amount[at_of(builtin::steam)] / 20;
+	REQUIRE(part > 1000000);
+	// the entropy at the top's pressure alone stands higher at the steamier cell: what T1 read until now
+	const CellState steamier = moved(part);
+	const auto at_top = [&](const CellState &c) { return entropy(table, c, thermal_state(table, c, &meta).temperature, &meta); };
+	CHECK(at_top(rest) < at_top(steamier) - 1e-9);
+	for (const int64_t from : { part, -part }) {
+		CAPTURE(from);
+		const CellState off = moved(from);
+		const Settling again = solver.settle(table, off, &meta);
+		REQUIRE(again.solved);
+		REQUIRE(again.moved);
+		CHECK(told(off, again.after).empty());
+		CHECK(!told(off, moved(-2 * from)).empty()); // past its balance, further than it began
+		CHECK(!told(rest, off).empty()); // and away from it, either way
+	}
+	// with no head the measure is the entropy's own
+	meta.head = 0.0;
+	CHECK(head_potential(table, rest, kelvin, &meta) == 0.0);
 }

@@ -1053,10 +1053,14 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 			if (was.defined && is.defined) {
 				const double s0 = entropy(table, replay.cells[from], was.temperature, meta_at(from)) + heat_unread(table, replay.cells[from], was.temperature, meta_at(from)) / was.temperature;
 				const double s1 = entropy(table, after, is.temperature, meta_at(from)) + heat_unread(table, after, is.temperature, meta_at(from)) / is.temperature;
-				if (s1 < s0 - (1e-9 + 4e-16 * (std::fabs(s0) + std::fabs(s1))) && out.size() < MAX_MESSAGES) {
+				// (Stage 1852) a layer under others settles at its own pressure, its head with its top's, as the solve and every
+				// affinity read it: what the change gives the head's share of its potentials is not its to gain. Read without it,
+				// water boiling under oil stood 1.4e-7 J/K short
+				const double head = (head_potential(table, after, is.temperature, meta_at(from)) - head_potential(table, replay.cells[from], is.temperature, meta_at(from))) / is.temperature;
+				if (s1 - head < s0 - (1e-9 + 4e-16 * (std::fabs(s0) + std::fabs(s1))) && out.size() < MAX_MESSAGES) {
 					char buffer[200];
 					std::snprintf(buffer, sizeof buffer, "T1: step %lld: transform %lld settles a cell to less entropy, by %.6g J/K", static_cast<long long>(trace.step),
-							static_cast<long long>(i), s0 - s1);
+							static_cast<long long>(i), s0 - s1 + head);
 					out.push_back(buffer);
 				}
 			}
