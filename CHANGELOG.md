@@ -10,6 +10,19 @@
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
   rectangle and judged once.
 
+## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
+
+- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
+  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
+  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
+- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
+- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
+
+## Unreleased (2027-01-02, Stage 1894; a tap used again lets out only what it should)
+
+- `docs/TDD_1894_A_TAP_USED_AGAIN.md`. A repair: a tap used a second time right after a powder was tipped let out its whole main, 90 L, in one step, and
+  the lab stopped. It now begins to run one step later.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

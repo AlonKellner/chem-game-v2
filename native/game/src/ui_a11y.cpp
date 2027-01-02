@@ -773,6 +773,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->label.empty() || strip_goal->label == strip_goal->name ? strip_goal->name : strip_goal->name + ": " + strip_goal->label; // (Stage 1722: the row's own words too) (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
+			if (const std::string words = goal_row_words(*strip_goal), own = goal_words(*strip_goal); words.size() > own.size()) { // (Stage 1854) "met; so far 67 mL"
+				e.value += "; so far" + words.substr(own.size() + 1);
+			}
 			if (const int part = goal_part(*strip_goal); part >= 0) { // (Stage 1814) and the part furthest from met, as its under line says it
 				const GoalTerm &t = strip_goal->terms[static_cast<std::size_t>(part)];
 				e.value += "; furthest from met: " + part_name(t) + part_words(*strip_goal, t);

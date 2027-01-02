@@ -303,7 +303,8 @@ rinses.
 **Run:** Chem's Stage 1167 (a branch, 2026-12-24): 20 g of fine sand keeps about 7.5 mL in its pores, and each 15 mL rinse poured off left a
 third of the salt (0.74, 0.25, 0.083, 0.028 g). Built (Year1's Stage 1762, 2026-12-30)
 with a jug of 75 mL and not the tap (its title until Stage 1779: "Clean sand, from a small jug"): left running, a tap rinses the sand clean by itself in 20 s, over the brim. The dish is the 30 mL porcelain
-crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %.
+crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %. Since Stage 1854 (the user, 2026-12-31) the tap and its sink, no
+jug and no waste beaker, and at most 100 mL of water: five rinses use 67 mL, the tap left running needs some 120 mL.
 
 ### 10. The wrong one kept (R)
 **Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3.2 g of table salt, 0.2 g of iodine), water, oil, a funnel,
@@ -330,6 +331,8 @@ through the paper, so choose the liquid that takes what you do not want. A wet s
 *A liquid gets full.*
 
 **Run:** both.
+
+**Built since Stage 1854** (the user, 2026-12-29): a 50 mL beaker nine tenths full of salt (49 g), a tap and its sink; 45 g of it down the sink, dissolved, in four to five fills.
 
 **Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
 difference is that 3 had two salts.

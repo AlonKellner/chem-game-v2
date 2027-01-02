@@ -116,7 +116,7 @@ static bool yes_no(const Quantity &q) {
 auto Ui::Impl::goal_chip_w() const -> float {
 	float most = 0.0f;
 	for (const Goal *g : strip_goals()) {
-		most = std::max(most, static_cast<float>(typeset::width(goal_words(*g), ROW_TEXT_SIZE)));
+		most = std::max(most, static_cast<float>(typeset::width(goal_row_words(*g, true), ROW_TEXT_SIZE)));
 		if (g->terms.size() > 1 && !view.secret && !goal_plain(*g)) { // (Stage 1814) room for any of its under lines, whole
 			for (const GoalTerm &t : g->terms) {
 				most = std::max(most, static_cast<float>(typeset::width(part_name(t) + part_words(*g, t), PART_TEXT_SIZE)) - ROW_TAIL + 16.0f);
@@ -367,6 +367,20 @@ auto Ui::Impl::goal_words(const Goal &g) const -> std::string {
 		return own + ": " + std::to_string(g.sort.judged ? g.sort.in.size() : g.sort.standing.size()) + " of " + std::to_string(g.sort.right.size());
 	}
 	return own;
+}
+
+// (Stage 1854, GAME_SPEC §13.5) its row's words: a limit on the water used at a tap says what has gone so far, "no more than
+// 100 mL of water used: 67 mL" (a limit has no percent until it is broken). `widest`: as wide as it can become, so the row keeps its width
+auto Ui::Impl::goal_row_words(const Goal &g, bool widest) const -> std::string {
+	const std::string own = goal_words(g);
+	if (g.terms.size() != 1 || g.terms[0].quantity.what != "water" || g.terms[0].quantity.measure != "spent_g" || g.terms[0].comparison.op != Comparison::AtMost) {
+		return own;
+	}
+	if (widest) {
+		return own + ": 8888 mL";
+	}
+	const std::optional<double> gone = measure(view, Quantity{ g.item, "water", "spent_g" }); // (1 g of water is 1 mL, to the whole mL shown)
+	return gone ? own + text_of(": %.0f mL", *gone) : own;
 }
 
 // its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met,
@@ -768,7 +782,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		look.text_size = ROW_TEXT_SIZE;
 		look.tab = ROW_TAB;
 		look.number = static_cast<int>(k + 1);
-		look.words = goal_words(g);
+		look.words = goal_row_words(g);
 		look.fill = c.fill;
 		look.met = c.met;
 		look.share = c.share;

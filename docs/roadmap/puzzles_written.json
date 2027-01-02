@@ -125,10 +125,10 @@
   "9": {
    "id": "small_jug",
    "text": "5d41a695da1f194c",
-   "bench": "53afff23e5168bda",
+   "bench": "c047d3811e252d0e",
    "says": "differs",
-   "differs": "a jug of 75 mL and not the tap: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
-   "allowed": "the Judge, 2026-12-30"
+   "differs": "a second goal, no more than 100 mL of water used: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
+   "allowed": "the Judge, request 2301, 2027-01-02"
   },
   "10": {
    "id": "wrong_kept",
@@ -139,8 +139,10 @@
   "11": {
    "id": "too_much_salt",
    "text": "c86a5a71299629fb",
-   "bench": "e5a1f9e8938ec5ab",
-   "says": "same"
+   "bench": "7659a120b7d0897c",
+   "says": "differs",
+   "differs": "a 50 mL beaker nine tenths full of salt, a tap and its sink; 45 g down the sink, dissolved, not two cups of water",
+   "allowed": "the user, 2026-12-29"
   },
   "12": {
    "id": "two_small_cups",
