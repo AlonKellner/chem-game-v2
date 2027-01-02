@@ -4861,6 +4861,19 @@ struct Ui::Impl {
 		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
 	};
 	void paint_goal_look(const GoalLook &k);
+	// (Stage 1850) a goal that hangs on no vessel has its plate: by the gear and bars, by the Storage tab, or on the rectangle round the grid
+	struct GoalPlate {
+		enum Kind { Person, Storage, Grid };
+		const Goal *g;
+		std::size_t k; // its row
+		Rect r; // the plate, in screen pixels
+		Rect at; // what it points at
+		Kind kind;
+	};
+	std::vector<GoalPlate> goal_plates() const;
+	const Goal *goal_plate_of(const std::string &name, Rect &r) const;
+	GoalLook look_of_plate(const GoalPlate &p) const;
+	Rect goal_grid_rect() const;
 	float goal_lit(const std::string &id) const;
 	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
 	uint32_t goal_colour(const Goal &g) const; // (Stage 1799) the one table of goals' colours: blue open, green met, red lost

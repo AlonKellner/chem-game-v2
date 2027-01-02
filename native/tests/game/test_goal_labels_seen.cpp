@@ -565,3 +565,60 @@ TEST_CASE("goal labels: the rectangle rule fires on a label moved to the neighbo
 	}
 	CHECK(!rectangle_label_faults(bench, tree).empty());
 }
+
+// (Stage 1850, the user's invariant of 2026-12-31, GL1 in full) every goal of every shipped puzzle has a label seen on the screen that points at
+// where it is checked: a vessel's or a rectangle's at its place (above), a sorting goal's at its place, a goal of the person at the gear and
+// the bars, a goal handed in to Storage beside its tab, a goal of the level on the rectangle round the grid
+// (Stage 1850, GL1) NOT covered: with the Storage drawer open a slot goal's label belongs at its slot; that is the storage stage's (01-06, the user, 2026-12-31T11:24:44Z), not this one's
+TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing at where it is checked; the level's stand on the grid's rectangle (Stage 1850, GL1)") {
+	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	int goals = 0, plates = 0, grid = 0;
+	for (const nlohmann::json &p : all["experiments"]) {
+		const std::string id = p["id"].get<std::string>();
+		const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + p["bench"].get<std::string>()));
+		const std::unique_ptr<lab::Ui> ui = opened(id);
+		const auto find = [&](const std::string &name) -> const lab::a11y::Element * {
+			for (const lab::a11y::Element &e : ui->elements()) {
+				if (e.name == name) {
+					return &e;
+				}
+			}
+			return nullptr;
+		};
+		for (const nlohmann::json &g : bench["goals"]) {
+			++goals;
+			const std::string gid = g["id"].get<std::string>();
+			const bool sorted = g.contains("sort") && g["sort"].contains("place");
+			if (g.contains("item") || sorted) {
+				continue; // (its label hangs on the vessel or the rectangle: the cases above)
+			}
+			const lab::a11y::Element *e = find("goalplate:" + gid);
+			if (!(e != nullptr && e->w > 0.0f)) {
+				FAIL_CHECK(id << ": goal " << gid << " has no label on the screen");
+				continue;
+			}
+			++plates;
+			CHECK_MESSAGE((e->x >= 0 && e->y >= 0 && e->x + e->w <= 1920 && e->y + e->h <= 1080), id << ": the plate of " << gid << " is off the screen");
+			CHECK_MESSAGE(!e->label.empty(), id << ": the plate of " << gid << " says nothing");
+			const lab::a11y::Element *sq = find("square:");
+			const bool person = !g.contains("slot") && g["terms"][0]["quantity"].value("what", "") != "" && (g["terms"][0]["quantity"]["what"] == "worn" || g["terms"][0]["quantity"]["what"] == "hands" || g["terms"][0]["quantity"]["what"] == "eyes" || g["terms"][0]["quantity"]["what"] == "body" || g["terms"][0]["quantity"]["what"] == "lungs");
+			if (!g.contains("slot") && !person) { // a goal of the level: standing on the top of the rectangle round the grid (its line clamped to the screen, above the square of the playfield), inside the grid's edge
+				++grid;
+				REQUIRE(sq != nullptr);
+				CHECK_MESSAGE((e->x > sq->x && e->x + e->w < sq->x + sq->w && e->y >= 0.0f && e->y + e->h / 2 < sq->y + 40.0f), id << ": the plate of " << gid << " is not on the grid's rectangle, inside its edge: plate " << e->x << "," << e->y << "," << e->w << "," << e->h << " grid " << sq->x << "," << sq->y << "," << sq->w << "," << sq->h);
+			}
+			for (const nlohmann::json &it : bench["items"]) { // and it lies on no vessel
+				const std::string kind = it.value("kind", "");
+				if (kind == "vessel" || kind == "balloon") {
+					if (const lab::a11y::Element *v = find("item:" + it["id"].get<std::string>()); v != nullptr && v->w > 0.0f && !person) {
+						CHECK_MESSAGE(!meets(Box{ e->x, e->y, e->w, e->h }, Box{ v->x, v->y, v->w, v->h }), id << ": the plate of " << gid << " lies on " << it["id"].get<std::string>());
+					}
+				}
+			}
+		}
+	}
+	CHECK(goals == 139);
+	CHECK(plates > 0);
+	CHECK(grid == 3);
+	MESSAGE("plates: " << plates << ", of the level: " << grid);
+}
