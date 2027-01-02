@@ -192,3 +192,33 @@ TEST_CASE("menus: a puzzle's two links show in the row under the pointer alone, 
 	h.click("menu:author:pour_apart");
 	CHECK_FALSE(h.there("experiments:search")); // the author's bench, open
 }
+
+TEST_CASE("menus: the open tab, a setting that is on and the bench that is open are told as on to a screen reader, and only they (Stage 1865)") {
+	Hand h;
+	const auto on = [&](const std::string &name) {
+		for (const lab::a11y::Element &e : h.ui->elements()) {
+			if (e.name == name) {
+				return (e.state & lab::a11y::On) != 0;
+			}
+		}
+		FAIL("no element " << name);
+		return false;
+	};
+	h.click("menu:puzzles");
+	CHECK(on("menu:puzzles"));
+	CHECK_FALSE(on("menu:list"));
+	CHECK_FALSE(on("menu:settings"));
+	h.click("menu:settings");
+	CHECK(on("menu:settings"));
+	CHECK_FALSE(on("menu:puzzles"));
+	const bool was = on("settings:threaded");
+	h.click("settings:threaded");
+	CHECK(on("settings:threaded") != was);
+	h.click("settings:threaded");
+	CHECK(on("settings:threaded") == was);
+	h.click("menu:puzzles");
+	h.click("experiment:pour_apart");
+	h.click("menu:experiments");
+	CHECK(on("experiment:pour_apart"));
+	CHECK_FALSE(on("experiment:one_cup_short"));
+}
