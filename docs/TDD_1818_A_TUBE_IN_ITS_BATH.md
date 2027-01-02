@@ -53,3 +53,18 @@ On GitHub's Linux runner, `rekey: *` and `kept: *` by name (`run/stage-1818/419a
 | the flask's shoulder: rays followed with corners shared | 8,538,712 | 8,589,369 |
 
 The last two are dearer by 0.2 % and 0.6 %.
+
+### The budgets raised
+
+The second range is carried wherever the first was, so the per-pixel source grew. Nothing was found to take away for it.
+
+| `tools/shader_budget.json` | before | now |
+|---|---|---|
+| lines of code | 11,115 | 11,178 |
+| functions | 505 | 517 |
+| per-thread globals (`span_body`) | 77 | 78 |
+| `corner_step` written out | 55,869 | 56,011 |
+| `relay_step` written out | 71,840 | 71,978 |
+| `step_pixel` written out | 422,815 | 423,457 |
+
+`tools/pass_budget.json`, instructions: FINISH 7,990 to 8,164 (2.2 %, past its 2 % allowance); every other pass by less than 0.9 %, within its own.
