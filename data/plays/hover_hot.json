@@ -1,7 +1,7 @@
 {
 	"format": "chem-play/1",
 	"whole_room": true,
-	"note": "Stage 1888 (GAME_SPEC §13.24): \"Carry it safely\": the pointer rests on the hot beaker and it says that it burns bare hands; the cold acid says nothing of heat; with the gloves on, neither does the beaker.",
+	"note": "Stage 1888 (GAME_SPEC §13.24): \"Carry it safely\": the pointer rests on the hot beaker and it says that it burns bare hands; the cold acid says that it is corrosive (Stage 1952), and nothing of heat; with the gloves on, the beaker says nothing of heat.",
 	"steps": [
 		{
 			"frames": 20
@@ -52,7 +52,7 @@
 		{
 			"frames": 90,
 			"mark": "hover",
-			"shot": "hot-3-pointer-on-the-cold-acid"
+			"shot": "hot-3-pointer-on-the-acid"
 		},
 		{
 			"to": "gear:gloves",
