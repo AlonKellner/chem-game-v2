@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and false refusals of the ruling tools)
+
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. The list of changed tests leaves out a lambda's own return and an argument added to a function's head; a new
+  case put in under a changed line is not compared with it; a ruling asked from a folder with no branch is refused.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
