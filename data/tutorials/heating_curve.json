@@ -234,7 +234,7 @@
 		{
 			"part": "Watch",
 			"title": "Ice warming",
-			"text": "The ice warms toward 0 C.",
+			"text": "The ice warms toward 0 C. If its glass is said to be strained, leave it as it is: pour nothing into it.",
 			"checks": [
 				{
 					"text": "the ice at its melting point, some melted",

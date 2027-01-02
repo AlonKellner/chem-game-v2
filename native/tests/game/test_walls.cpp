@@ -131,7 +131,7 @@ TEST_CASE("walls: a beaker's wall is its floor and rings of about 1 cm to its br
 	MESSAGE((rings.size() - 1) << " rings and a floor; " << glass << " cm3 of glass");
 }
 
-TEST_CASE("walls: a beaker of water on a flame: its floor heats first and hottest, its wet wall with the water, its dry wall cooler; let alone, all of it back to the room (Stage 53)") {
+TEST_CASE("walls: a beaker of water on a flame: its floor heats first, its wet wall with the water, its dry wall hotter in the flame, cooler without it; let alone, all of it back to the room (Stage 53)") {
 	auto l = open(BEAKER);
 	l->set_checking(true);
 	lab::ItemView v = item(*l, "beaker");
@@ -150,11 +150,16 @@ TEST_CASE("walls: a beaker of water on a flame: its floor heats first and hottes
 	MESSAGE("two minutes on a full flame: the floor " << floor << " C, the water " << v.celsius << " C, the brim " << top << " C");
 	CHECK(floor > v.celsius + 2.0); // the floor between the flame and the water
 	CHECK(v.celsius > 30.0);
-	CHECK(top < v.celsius); // the dry wall at the brim, over the water
+	CHECK(top > v.celsius); // (Stage 1839) the flame's gas washes the dry wall, over the water: hotter than it while the flame burns
 	// its wet wall is near the water's temperature
 	const double wet = v.wall_c[1];
 	CHECK(std::fabs(wet - v.celsius) < std::fabs(top - v.celsius));
 	ok(*l, R"({"do": "unheat", "burner": "burner"})");
+	// (Stage 1839) without the flame the old order is back: ten minutes on, the brim is cooler than the water (set before it was run)
+	REQUIRE_MESSAGE(l->advance(60 * 600, why), why);
+	v = item(*l, "beaker");
+	MESSAGE("ten minutes after the flame: the brim " << v.wall_profile.back().second << " C, the water " << v.celsius << " C");
+	CHECK(v.wall_profile.back().second < v.celsius);
 	// six hours (a time constant of about an hour: its own outside, Stage 53); every step of the first checked, where
 	// the floor, the rings and the water trade their heat fastest, the slow decay after it not (Stage 68)
 	REQUIRE_MESSAGE(l->advance(60 * 3600, why), why);
