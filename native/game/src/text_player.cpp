@@ -310,7 +310,35 @@ std::string TextPlayer::changed() {
 }
 
 std::string TextPlayer::told(const a11y::Element &e) const {
-	return line_of(e);
+	return with_picture(e, line_of(e));
+}
+
+std::string TextPlayer::with_picture(const a11y::Element &e, std::string line) const {
+	static constexpr std::string_view TAKE = "take; ", SETTINGS = "; settings";
+	if (e.name.rfind("card:", 0) == 0) { // (the mouse drawn on it: its left button's word, then its right button's)
+		const size_t from = line.find(TAKE), to = from == std::string::npos ? from : line.find(SETTINGS, from + TAKE.size() - 1);
+		if (to != std::string::npos) {
+			const std::string right = to > from + TAKE.size() ? "; right button: " + line.substr(from + TAKE.size(), to - from - TAKE.size()) : std::string();
+			line.replace(from, to - from, "left button: take" + right);
+		}
+		return line;
+	}
+	if (e.name.rfind("item:", 0) != 0 || e.group != "bench") {
+		return line;
+	}
+	const LabView view = ui_->lab().view();
+	for (const ItemView &v : view.items) {
+		if (v.id != e.name.substr(5)) {
+			continue;
+		}
+		if (v.on >= 0) {
+			line += ", on the mouth of " + view.items[static_cast<size_t>(v.on)].id;
+		} else if (v.kind == "vessel" && v.place == "bench" && v.liquid_ml <= 0.0 && v.solid_ml <= 0.0 && e.value.find("hidden") == std::string::npos) {
+			line += ", empty"; // (a hidden one is never called so: what it holds is the puzzle's to tell)
+		}
+		break;
+	}
+	return line;
 }
 
 std::string TextPlayer::called(const a11y::Element &e) const {

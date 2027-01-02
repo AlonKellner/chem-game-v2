@@ -61,6 +61,9 @@ protected: // (Stage 1039: what the player by hand is made of too, lab/hand_play
 	// an element's line, and what it is called where it is gone
 	virtual std::string told(const a11y::Element &e) const;
 	virtual std::string called(const a11y::Element &e) const;
+	// (Stage 1879) what an element's own words leave out and the picture shows: what a vessel stands on the mouth of, that
+	// it is empty, and which of the mouse's buttons does which word of a card
+	std::string with_picture(const a11y::Element &e, std::string line) const;
 	virtual std::string changed();
 	void read_colour(); // (the colour of what the readout is of, named before the screen is told)
 	std::string finish(const std::string &first); // an action done: counted, what it changed, and the play's end at its limit

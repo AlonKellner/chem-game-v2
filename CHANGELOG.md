@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1879; a player by text is told what the picture shows)
+
+- `docs/TDD_1879_TOLD_AS_SEEN.md`. The players by text and by hand are told a vessel's colour (it said "reading" for ever),
+  that a vessel is empty, what a thing stands on the mouth of, and which button of the mouse does which word of a card.
+  168 of the 200 gestures are marked as played by a player. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

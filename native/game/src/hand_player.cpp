@@ -118,7 +118,7 @@ std::string HandPlayer::told(const a11y::Element &e) const {
 			s += text(", each %.0f by %.0f", pitch, pitch) + text("; the middle of its square 0,0 is at %.0f,%.0f", x0, y0);
 		}
 	}
-	return s + place_of(e);
+	return with_picture(e, std::move(s)) + place_of(e);
 }
 
 // what a press at a place reaches, as the screen itself names it (Ui::name_at); a square of the bench is told in `square`

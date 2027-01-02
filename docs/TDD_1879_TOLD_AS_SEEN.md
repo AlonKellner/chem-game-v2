@@ -1,0 +1,26 @@
+# TDD 1879: a player by text is told what the picture shows, and the gestures played by 2027-01-02
+
+Playtest's stage. Two parts: the words of the players by text and by hand (`lab/text_player.hpp`, `lab/hand_player.hpp`;
+no screen, no kernel, no record), and the marks of the gestures played (`data/gestures.json`).
+
+## The words
+
+On 2027-01-02 beginners played all 80 puzzles by text. What stopped several of them was not the puzzle but what the text
+left out and the picture shows.
+
+- **The colour.** "colour: reading" stood for ever: a colour is read from rays that go through the scene a host composes
+  for its picture, and a play with no picture composed none. `read_colour` composes it before the screen is told, at most
+  40 times, until the colour is settled. Every earlier text play of a puzzle whose clue is a colour is no verdict on it.
+- **Empty.** A vessel on the bench with nothing in it is called "empty". Three players carried a goal's empty jug, labelled
+  "acid", to their test tubes. A vessel whose contents are hidden is never called so.
+- **On the mouth of.** A funnel set on its flask was told by a new square only, and two players thought it had missed.
+- **The mouse's card** says which button does which: "left button: take; right button: stir; settings". Three pressed the
+  word "stir" or "flame on".
+
+Tests: `test_text_player.cpp`, the two cases of Stage 1879.
+
+## The gestures
+
+A gesture counts as played where a player made it by hand, the recording holds its marks (`gestread.py`) and the
+player's own words do not say that it failed. On main e0fb405a13: 41 at the first try, told what but not how; 35 more
+told how. The planner's script now asks for a shown plan, since its first pass had been taken without one.

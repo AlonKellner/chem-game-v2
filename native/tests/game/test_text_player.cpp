@@ -618,7 +618,7 @@ TEST_CASE("pour told: by name, a held pour let go says how much went over and wh
 
 // (Playtest, 2027-01-02) a puzzle of a dye's colour could not be played by text: the readout said "colour: reading" for
 // ever, for its rays go through the scene a host composes for its picture, and a play with no picture composed none
-TEST_CASE("text player: the colour of the vessel pointed at is told, by name and by hand, and a dye turned by acid is told another (Stage 1849)") {
+TEST_CASE("text player: the colour of the vessel pointed at is told, by name and by hand, and a dye turned by acid is told another (Stage 1879)") {
 	const auto colour = [](lab::TextPlayer &t, const std::string &line) {
 		took(t, line);
 		for (int k = 0; k < 20; ++k) { // (its rays take a millisecond of the machine's a frame: a slow machine asks again)
@@ -643,4 +643,33 @@ TEST_CASE("text player: the colour of the vessel pointed at is told, by name and
 	const std::string after = colour(*t, "hover item:dye_2");
 	CHECK_MESSAGE(after != "none told", "the dye in acid");
 	CHECK_MESSAGE(after != before, before << ", then " << after);
+}
+
+// (Playtest, 2027-01-02) three beginners carried an empty jug labelled "acid" to their test tubes, two took a funnel that
+// stood on its flask for one that had missed it, three pressed the word "stir" on the mouse's card
+TEST_CASE("text player: an empty vessel is called so, a funnel on a flask is told to stand on its mouth, and a card's words by the mouse's buttons (Stage 1879)") {
+	const auto line = [](const std::string &screen, const std::string &of) {
+		std::istringstream in(screen);
+		for (std::string one; std::getline(in, one);) {
+			if (one.find(of) == 0) {
+				return one;
+			}
+		}
+		return std::string();
+	};
+	auto t = played("weak_base");
+	CHECK(line(t->look(), "item:flask ").find(", empty") != std::string::npos);
+	CHECK(line(t->look(), "item:water ").find(", empty") == std::string::npos);
+	CHECK(line(t->look(), "item:funnel ").find("on the mouth of") == std::string::npos); // (it starts beside its flask)
+	took(*t, "drag item:funnel to item:flask");
+	CHECK(line(t->look(), "item:funnel ").find("on the mouth of flask") != std::string::npos);
+	took(*t, "key escape");
+	took(*t, "hover item:water");
+	took(*t, "wait 1");
+	CHECK(line(t->look(), "card:water ").find("left button: take; right button: stir; settings") != std::string::npos);
+
+	auto jugs = played("rust_tells");
+	CHECK(line(jugs->look(), "item:jug_strong ").find(", empty") != std::string::npos);
+	CHECK(line(jugs->look(), "item:cup_1 ").find(", empty") == std::string::npos);
+	CHECK(line(jugs->look(), "item:cup_1 ").find("hidden") != std::string::npos);
 }
