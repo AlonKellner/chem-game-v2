@@ -19,6 +19,10 @@ walls stood at 292.69 to 292.82 K and the room at 293.15 K. No neighbour of it c
    highest was 293.249269 K: a dew point of cell 18, the air of another vessel. Cell 2 ended there, and the solve's own
    slack (1.5e-5 K) over it.
 
+Measured, each cut of the run printed: six in all, each this cell's, each foretold to hide 76 to 94 % of its heat. At the step
+that failed the solve took it at 1.967 J/K (0.4428 J/K its own, 77 % to be hidden), to warm by 0.209 K with 0.411 J; by its own
+state that heat is 0.93 K, so it was cut, at 293.249269 K.
+
 T1 reads a network as what its edges join, with the dew points of its own cells' vapours. That is the right bound: the
 check is unchanged.
 
