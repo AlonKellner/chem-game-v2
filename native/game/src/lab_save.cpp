@@ -943,6 +943,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		}
 		impl->goal_progress(g, false); // (Stage 1227) derived, not saved: from the terms' readings and where they began
 	}
+	impl->lay_out_parts(); // (Stage 1905) a save from when a part was one square
 	return std::unique_ptr<Lab>(new Lab(std::move(impl)));
 }
 

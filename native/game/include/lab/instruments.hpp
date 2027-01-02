@@ -153,6 +153,6 @@ std::string check_I1(const std::vector<Read> &reads);
 // A balance's display (Stage 50): its text ("123.45 g", "OL", "" when it is off) as seven segments lit on a dark
 // glass, right-aligned, each digit's unlit segments faint; a picture its screen shows (its hash its content's)
 std::string display_text(const Balance &model, std::optional<double> display_g, bool overload);
-void plot_display(const std::string &text, Picture &picture);
+void plot_display(const std::string &text, Picture &picture, int wide = 96); // (Stage 1905: a part's is narrower)
 
 } // namespace lab::instruments

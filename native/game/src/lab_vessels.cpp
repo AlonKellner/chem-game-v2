@@ -2801,7 +2801,7 @@ auto Lab::Impl::take_off_drain(size_t u, std::string &why) -> bool {
 
 auto Lab::Impl::inside_at(const std::string &circuit, int col, int row, int except) const -> int {
 	for (size_t i = 0; i < parts.size(); ++i) {
-		if (static_cast<int>(i) != except && parts[i].in == circuit && parts[i].col == col && parts[i].row == row) {
+		if (static_cast<int>(i) != except && parts[i].in == circuit && std::abs(parts[i].col - col) < PART_SQUARES && std::abs(parts[i].row - row) < PART_SQUARES) {
 			return static_cast<int>(i);
 		}
 	}
@@ -2822,8 +2822,8 @@ auto Lab::Impl::held_by(const std::vector<Part> &among, const std::string &id) -
 
 auto Lab::Impl::square_free(const std::string &circuit, int col, int row, int except_part, std::string &why) const -> bool {
 	if (circuit.empty()) {
-		const int there = standing_in(col, row, 1, 1, except_part < 0 ? -1 : static_cast<int>(items.size()) + except_part);
-		if (!on_grid(col, row, 1, 1) || there >= 0) {
+		const int there = standing_in(col, row, PART_SQUARES, PART_SQUARES, except_part < 0 ? -1 : static_cast<int>(items.size()) + except_part);
+		if (!on_grid(col, row, PART_SQUARES, PART_SQUARES) || there >= 0) {
 			why = there >= 0 ? refuse("stands", "\"{value}\" stands there", { { "value", name_of(there) } }) : refuse("off_bench", "that is off the bench");
 			return false;
 		}
@@ -2836,11 +2836,73 @@ auto Lab::Impl::square_free(const std::string &circuit, int col, int row, int ex
 	}
 	const Part &k = parts[static_cast<size_t>(c)];
 	const int there = inside_at(circuit, col, row, except_part);
-	if (col < 0 || row < 0 || col >= k.inner_w || row >= k.inner_h || there >= 0) {
+	if (col < 0 || row < 0 || col + PART_SQUARES > k.inner_w || row + PART_SQUARES > k.inner_h || there >= 0) {
 		why = there >= 0 ? refuse("stands_2", "\"{id}\" stands there", { { "id", parts[static_cast<size_t>(there)].id } }) : refuse("off_circuit_s_grid", "that is off the circuit's grid");
 		return false;
 	}
 	return true;
+}
+
+auto Lab::Impl::lay_out_parts() -> void {
+	// (Stage 1905) inside a circuit every place is doubled, and its grid: what stood apart by a square stands apart by a part.
+	// A circuit made since is never smaller than INNER_W by INNER_H; one larger is an old one where two of its parts meet
+	for (std::vector<Part> *among : { &parts, &binned }) { // (and one thrown away, with what it holds)
+		for (Part &k : *among) {
+			if (k.kind != PartKind::Circuit) {
+				continue;
+			}
+			bool old = k.inner_w < INNER_W || k.inner_h < INNER_H;
+			for (size_t i = 0; i < among->size() && !old; ++i) {
+				const Part &p = (*among)[i];
+				old = p.in == k.id && (p.col + PART_SQUARES > k.inner_w || p.row + PART_SQUARES > k.inner_h);
+				for (size_t j = 0; j < i && !old; ++j) {
+					const Part &q = (*among)[j];
+					old = p.in == k.id && q.in == k.id && std::abs(p.col - q.col) < PART_SQUARES && std::abs(p.row - q.row) < PART_SQUARES;
+				}
+			}
+			if (!old) {
+				continue;
+			}
+			k.inner_w = std::max(k.inner_w * PART_SQUARES, INNER_W);
+			k.inner_h = std::max(k.inner_h * PART_SQUARES, INNER_H);
+			for (Part &p : *among) {
+				if (p.in == k.id) {
+					p.col *= PART_SQUARES;
+					p.row *= PART_SQUARES;
+				}
+			}
+		}
+	}
+	// on the bench each keeps its square where the others of its four are free, else goes to the nearest four that are, in
+	// the order they were made. Those after it count as standing where they stood: none is pushed by one already moved
+	std::string moved;
+	for (size_t i = 0; i < parts.size(); ++i) {
+		const int self = static_cast<int>(items.size() + i);
+		const auto fits = [&](int col, int row) { return on_grid(col, row, PART_SQUARES, PART_SQUARES) && standing_in(col, row, PART_SQUARES, PART_SQUARES, self) < 0; };
+		Part &p = parts[i];
+		if (!p.in.empty() || fits(p.col, p.row)) {
+			continue;
+		}
+		int best = -1, at_col = p.col, at_row = p.row; // (nowhere free: it stays, over what it meets, and can be moved)
+		for (int row = 0; row + PART_SQUARES <= rows; ++row) {
+			for (int col = 0; col + PART_SQUARES <= cols; ++col) {
+				const int far = (col - p.col) * (col - p.col) + (row - p.row) * (row - p.row);
+				if ((best < 0 || far < best) && fits(col, row)) {
+					best = far;
+					at_col = col;
+					at_row = row;
+				}
+			}
+		}
+		if (best > 0) {
+			p.col = at_col;
+			p.row = at_row;
+			moved += (moved.empty() ? "" : ", ") + p.id;
+		}
+	}
+	if (!moved.empty()) {
+		note(Notice::Detail, std::string(), "parts are larger than when this was saved: moved to free squares: " + moved);
+	}
 }
 
 auto Lab::Impl::note(Notice::Level level, const std::string &about, const std::string &says) -> void {

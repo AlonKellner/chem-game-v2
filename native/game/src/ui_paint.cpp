@@ -1,5 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
+#include "part_look.hpp"
+#include "lab/conditions.hpp"
 #include "chem/math.hpp"
 #include "lab/breath.hpp"
 #include "lab/colour.hpp"
@@ -26,6 +28,22 @@ uint32_t mix(uint32_t a, uint32_t b, float t) {
 	return out;
 }
 } // namespace
+
+auto Ui::Impl::part_figure(const ItemView &v) const -> std::string {
+	const Part &p = v.part;
+	if (v.kind == "timer") {
+		return part_look::clock_figure(seconds_of_ticks(p.left));
+	}
+	if ((v.kind != "monitor" && v.kind != "controller") || !p.watching || (view.secret && view.limits.hides(p.quantity.item, p.quantity.what))) {
+		return part_look::figure(std::nullopt);
+	}
+	return part_look::figure(v.kind == "controller" ? std::optional<double>(p.target) : measure(view, p.quantity));
+}
+
+// (Stage 1905) a kind's colour on the screen's own panel, near its strip's on the bench (data/optics/media.json: its face)
+static uint32_t part_colour(std::string_view kind) {
+	return kind == "timer" ? 0x2f5585ffu : kind == "monitor" ? 0x2a6e4cffu : kind == "alarm" ? 0x94501cffu : kind == "notice" ? 0x61468cffu : kind == "writer" ? 0x7a3a55ffu : kind == "controller" ? 0x376775ffu : 0x3a4654ffu;
+}
 
 auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
@@ -59,35 +77,29 @@ auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
 		}
 		return;
 	}
+	// (Stage 1905) in an open circuit, the screen's own panel: the same look by the screen's lines (part_look.hpp)
 	if (v.kind == "circuit") {
-		int held = 0;
 		for (const ItemView &o : view.items) {
-			held += o.part.in == v.id ? 1 : 0;
 			ringing = ringing || (o.kind == "alarm" && o.part.ringing && holds(v.id, o.id));
 		}
-		const bool lit = circuit_out(v.id);
-		rect_fill(r, ringing ? rgba(110, 70, 30) : rgba(40, 60, 80));
-		outline(r, lit ? GOOD : WALL_INK, lit ? 2.0f : 1.0f);
-		outline(Rect{ r.x + 2, r.y + 2, r.w - 4, r.h - 4 }, rgba(90, 110, 140), 1);
-		text(r.x + 4, r.y + 15, short_name(v), INK, 13);
-		text(r.x + 3, r.y + r.h - 4, text_of("%.0f in", held), DIM, 10);
-		circle(r.x + r.w - 8, r.y + 8, 4, ringing ? WARN : lit ? GOOD : BUTTON);
+	}
+	const bool lit = v.kind == "circuit" ? circuit_out(v.id) : p.out;
+	card(r, 0xd0d3d6ffu, 4.0f);
+	rect_fill(Rect{ r.x + 3, r.y + r.h - 4, r.w - 6, 2 }, part_colour(v.kind));
+	if (part_look::has_figure(v.kind)) {
+		const Rect at{ r.x + part_look::DISPLAY_X * r.w, r.y + part_look::DISPLAY_Y * r.h, part_look::DISPLAY_W * r.w, part_look::DISPLAY_H * r.h };
+		rect_fill(at, 0x0b1512ffu);
+		text(at.x + 2, at.y + at.h - 1, part_figure(v), 0x46ebbeffu, 9);
+	}
+	const std::array<float, 3> sign = part_look::sign_at(v.kind);
+	for (const std::array<float, 4> &st : part_look::sign(v.kind)) {
+		const float cx = r.x + sign[0] * r.w, cy = r.y + sign[1] * r.h, half = sign[2] * r.w;
+		line(cx + st[0] * half, cy + st[1] * half, cx + st[2] * half, cy + st[3] * half, part_colour(v.kind), 1.5f);
+	}
+	circle(r.x + 0.88f * r.w, r.y + 0.77f * r.h, 2.5f, ringing ? WARN : lit ? GOOD : BUTTON);
+	if (v.kind == "circuit") {
 		return;
 	}
-	rect_fill(r, ringing ? rgba(110, 70, 30) : PANEL_FILL);
-	outline(r, p.out ? GOOD : WALL_INK, p.out ? 2.0f : 1.0f);
-	text(r.x + 4, r.y + 15, short_name(v), INK, 13);
-	if (v.kind == "timer") {
-		const auto seconds = static_cast<int64_t>(std::ceil(seconds_of_ticks(p.left)));
-		text(r.x + 3, r.y + r.h - 4, text_of("%.0f:", static_cast<double>(seconds / 60)) + text_of("%02.0f", static_cast<double>(seconds % 60)), DIM, 10);
-	} else if (v.kind == "monitor") {
-		text(r.x + 3, r.y + r.h - 4, p.watching ? op_name(p.comparison.op) : "unset", DIM, 9);
-	} else if (v.kind == "controller") {
-		text(r.x + 3, r.y + r.h - 4, controller_state(p), DIM, 9);
-	} else if (v.kind == "notice" || v.kind == "writer") {
-		text(r.x + 3, r.y + r.h - 4, level_name(static_cast<lab::Notice::Level>(p.notice_level)), DIM, 9);
-	}
-	circle(r.x + r.w - 8, r.y + 8, 4, ringing ? WARN : p.out ? GOOD : BUTTON);
 	Rect port;
 	if (port_rect(index, port)) {
 		circle(port.cx(), port.cy(), 5, p.out ? GOOD : WALL_INK);
@@ -109,10 +121,10 @@ auto Ui::Impl::paint_circuit() -> void {
 		button(circuit_up(), "up");
 	}
 	for (int c = 0; c <= k.part.inner_w; ++c) {
-		line(g.x + static_cast<float>(c) * 40, g.y, g.x + static_cast<float>(c) * 40, g.y + g.h, GRID, 1);
+		line(g.x + static_cast<float>(c) * INNER_PX, g.y, g.x + static_cast<float>(c) * INNER_PX, g.y + g.h, GRID, 1);
 	}
 	for (int r = 0; r <= k.part.inner_h; ++r) {
-		line(g.x, g.y + static_cast<float>(r) * 40, g.x + g.w, g.y + static_cast<float>(r) * 40, GRID, 1);
+		line(g.x, g.y + static_cast<float>(r) * INNER_PX, g.x + g.w, g.y + static_cast<float>(r) * INNER_PX, GRID, 1);
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		if (i != drag && view.items[static_cast<size_t>(i)].place == "circuit" && visible(i)) {
@@ -219,12 +231,6 @@ auto Ui::Impl::paint_signals() -> void {
 		if (view.items[static_cast<size_t>(i)].part.watching && sensing_ends(i, x0, y0, x1, y1)) {
 			line(x0, y0, x1, y1, (SENSE & 0xffffff00u) | 0x70u, 1); // a highlight: it is reading
 		}
-	}
-	if (making >= 0) {
-		const Rect ghost{ hand_x() - 18, hand_y() - 18, 36, 36 }; // (Stage 647: the hand's point)
-		rect_fill(ghost, PANEL_FILL);
-		outline(ghost, GUIDE, 2);
-		text(ghost.x + 4, ghost.y + 15, std::string(1, static_cast<char>(DRAWN[making][0] - 'a' + 'A')), INK, 13);
 	}
 	// what set an alarm off, pulsing, until the clock plays
 	for (const std::string &part : chain) {

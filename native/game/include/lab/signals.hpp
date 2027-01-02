@@ -42,6 +42,10 @@ bool sends(PartKind kind);
 // whether a part senses an item (§13.3, Stage 26): a monitor, a controller
 bool senses(PartKind kind);
 
+// (Stage 1905, GAME_SPEC §13.3) a part's footprint: a square of two by two, on the bench as inside a circuit
+constexpr int PART_SQUARES = 2;
+constexpr int INNER_W = 12, INNER_H = 8; // a circuit's own grid, in squares, at the least
+
 struct Part {
 	std::string id; // "monitor1"
 	PartKind kind = PartKind::Timer;

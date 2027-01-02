@@ -416,7 +416,7 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 	}
 	if (!opened.empty()) {
 		const Rect g = circuit_grid();
-		names.push_back("inner:" + std::to_string(static_cast<int>(std::floor((x - g.x) / 40))) + "," + std::to_string(static_cast<int>(std::floor((y - g.y) / 40))));
+		names.push_back("inner:" + std::to_string(static_cast<int>(std::floor((x - g.x) / INNER_PX))) + "," + std::to_string(static_cast<int>(std::floor((y - g.y) / INNER_PX))));
 	}
 	if (laying) {
 		names.push_back("tubing-point:" + cm_text(bench_cm_x(rx)) + "," + cm_text(bench_cm_z(ry))); // (Stage 290: the bench's point)

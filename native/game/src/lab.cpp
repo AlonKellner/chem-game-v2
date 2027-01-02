@@ -1623,6 +1623,7 @@ LabView Lab::view() const {
 		v.id = p.id;
 		v.kind = part_kind_name(p.kind);
 		v.place = p.in.empty() ? "bench" : "circuit";
+		v.w = v.h = PART_SQUARES;
 		v.col = p.col;
 		v.row = p.row;
 		v.part = p;
@@ -1637,6 +1638,7 @@ LabView Lab::view() const {
 		v.id = p.id;
 		v.kind = part_kind_name(p.kind);
 		v.place = "trash";
+		v.w = v.h = PART_SQUARES;
 		v.col = p.col;
 		v.row = p.row;
 		v.part = p;

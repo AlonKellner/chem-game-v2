@@ -9,6 +9,7 @@
 #include "lab/coat.hpp"
 #include "lab/colour.hpp"
 #include "ui_kinds.hpp"
+#include "part_look.hpp"
 #include <cstdlib>
 #include <algorithm>
 #include <deque>
@@ -2481,18 +2482,42 @@ auto Ui::Impl::compose() -> void {
 	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
 	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
 	// cabinet's boxes alike
-	const auto part_bodies = [&](const std::string &who, const std::string &kind, const Rect &r, float ks, bool ringing, bool lit, double left, const Rect *port, const Rect *sense,
+	// (Stage 1905, GAME_SPEC §13.3) a signal part's bodies, in the supplies, the hand and on the bench alike (part_look.hpp)
+	const auto part_bodies = [&](const std::string &who, const std::string &kind, const Rect &r, float ks, bool ringing, bool lit, const std::string &figure, const Rect *port, const Rect *sense,
 									 bool in_hand) {
-		thing(who, "face", OpticsBody::Slab, r, 4.0f * ks, face_of(kind), nullptr, in_hand);
-		if (left >= 0.0) {
-			// its time left: a strip of light along its foot, as long as the share of its time that is left
-			const Rect strip{ r.x + 5 * ks, r.y + r.h - 9 * ks, r.w - 10 * ks, 4 * ks };
-			thing(who, "strip", OpticsBody::Slab, strip, 2.0f * ks, "lamp_glass", nullptr, in_hand);
-			if (left > 0.0) {
-				thing(who, "time", OpticsBody::Slab, Rect{ strip.x, strip.y, strip.w * static_cast<float>(std::min(left, 1.0)), strip.h }, 2.0f * ks, "lamp_glass", "lamp_green", in_hand);
-			}
+		const float side = r.w;
+		thing(who, "face", OpticsBody::Slab, r, 5.0f * ks, part_look::CASE, nullptr, in_hand);
+		const float foot = part_look::STRIP * side;
+		thing(who, "strip", OpticsBody::Slab, Rect{ r.x + 0.06f * side, r.y + r.h - 1.6f * foot, 0.88f * side, foot }, 0.5f * foot, face_of(kind), nullptr, in_hand);
+		if (part_look::has_figure(kind)) {
+			Picture &shows = meters["part/" + who];
+			instruments::plot_display(figure, shows, part_look::DISPLAY_PX);
+			const Rect at{ r.x + part_look::DISPLAY_X * side, r.y + part_look::DISPLAY_Y * side, part_look::DISPLAY_W * side, part_look::DISPLAY_H * side };
+			const size_t k = thing(who, "display", OpticsBody::Screen, at, 1.0f * ks, "lcd_black", nullptr, in_hand);
+			bodies[k].image = shows.rgb.data();
+			bodies[k].image_w = shows.w;
+			bodies[k].image_h = shows.h;
+			bodies[k].image_hash = shows.hash;
 		}
-		thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 12 * ks, r.y + 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
+		const std::array<float, 3> at = part_look::sign_at(kind);
+		const float cx = r.x + at[0] * side, cy = r.y + at[1] * side, half = at[2] * side, pen = 0.022f * side;
+		OpticsPrint &print = prints["part/" + who];
+		print.strokes.clear();
+		float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
+		for (const std::array<float, 4> &st : part_look::sign(kind)) {
+			const std::array<float, 8> seen{ cx + st[0] * half, cy + st[1] * half, cx + st[2] * half, cy + st[3] * half, pen, 0.0f, 0.0f, 1.0f };
+			lo_x = std::min({ lo_x, seen[0] - pen, seen[2] - pen });
+			lo_y = std::min({ lo_y, seen[1] - pen, seen[3] - pen });
+			hi_x = std::max({ hi_x, seen[0] + pen, seen[2] + pen });
+			hi_y = std::max({ hi_y, seen[1] + pen, seen[3] + pen });
+			print.strokes.push_back(seen);
+		}
+		print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 8>)));
+		print.look = (std::hash<std::string>{}(kind) ^ (std::hash<float>{}(side) * 0x9e3779b97f4a7c15ull)) | 1u;
+		const size_t sign = thing(who, "sign", OpticsBody::Print, Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y }, 0.0f, face_of(kind), nullptr, in_hand);
+		bodies[sign].print = &print;
+		const float lamp = 0.11f * side;
+		thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + 0.83f * side, r.y + 0.72f * side, lamp, lamp }, 0.5f * lamp, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
 		if (port != nullptr) {
 			thing(who, "port", OpticsBody::Slab, Rect{ port->cx() - 5 * ks, port->cy() - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
 		}
@@ -3013,8 +3038,7 @@ auto Ui::Impl::compose() -> void {
 			}
 			Rect port, sense;
 			const bool sends_out = port_rect(i, port), senses_in = sense_rect(i, sense);
-			const double left = v.kind == "timer" ? (v.part.preset > 0 ? static_cast<double>(v.part.left) / static_cast<double>(v.part.preset) : 0.0) : -1.0;
-			part_bodies(who, v.kind, r, ks, ringing, lit, left, sends_out ? &port : nullptr, senses_in ? &sense : nullptr, in_hand);
+			part_bodies(who, v.kind, r, ks, ringing, lit, part_figure(v), sends_out ? &port : nullptr, senses_in ? &sense : nullptr, in_hand);
 		}
 	};
 	// (Stage 560) a stopper in the mouth of what the pointer holds is drawn with it, after it: the glass came over it
@@ -3249,16 +3273,22 @@ auto Ui::Impl::compose() -> void {
 		if (!part_kind_of(DRAWN[k], pk)) {
 			continue;
 		}
-		const float side = part_side(), ks = px_scale() * side / (square() - 6.0f);
+		const float side = part_side(), ks = px_scale() * side / (PART_SQUARES * square() - 6.0f);
 		const float over = 7 * ks; // (a port's overhang right of the face, the sense port's below it: kept in the box, every part placed alike)
 		const Rect r{ box.cx() - (side + over) / 2, box.y + box.h - 4 - over - side, side, side };
 		const Rect port{ r.x + r.w - 5 * ks, r.cy() - 6 * ks, 12 * ks, 12 * ks }, sense{ r.cx() - 6 * ks, r.y + r.h - 5 * ks, 12 * ks, 12 * ks }; // (port_rect, sense_rect)
 		const size_t first = bodies.size();
-		part_bodies(std::string("cabinet/") + DRAWN[k], DRAWN[k], r, ks, false, false, pk == PartKind::Timer ? 1.0 : -1.0, sends(pk) ? &port : nullptr, senses(pk) ? &sense : nullptr,
+		part_bodies(std::string("cabinet/") + DRAWN[k], DRAWN[k], r, ks, false, false, part_look::figure(std::nullopt), sends(pk) ? &port : nullptr, senses(pk) ? &sense : nullptr,
 				false);
 		for (size_t b = first; b < bodies.size(); ++b) {
 			bodies[b].hidden |= PANEL_BIT;
 		}
+	}
+	if (PartKind pk = PartKind::Timer; making >= 0 && making < DRAWN_KINDS && part_kind_of(DRAWN[making], pk)) { // (Stage 1905) one in the hand, out of the supplies: as it will stand
+		const Rect r = making_rect();
+		const float ks = px_scale();
+		const Rect port{ r.x + r.w - 5, r.cy() - 6, 12, 12 }, sense{ r.cx() - 6, r.y + r.h - 5, 12, 12 }; // (port_rect, sense_rect)
+		part_bodies(std::string("hand/") + DRAWN[making], DRAWN[making], r, ks, false, false, part_look::figure(std::nullopt), sends(pk) ? &port : nullptr, senses(pk) ? &sense : nullptr, true);
 	}
 	if (drag_apart && !drag_backs) {
 		add_apart();

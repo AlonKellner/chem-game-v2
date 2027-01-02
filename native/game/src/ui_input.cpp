@@ -148,7 +148,9 @@ auto Ui::Impl::drop_making(int kind, float x, float y) -> void {
 	if (!guided_signal_drop(std::string("drawer:") + DRAWN[kind], target, x, y)) {
 		return;
 	}
-	const int col = static_cast<int>((x - BENCH.x) / square()), row = static_cast<int>((y - BENCH.y) / square());
+	// (Stage 1905) the four squares it is held over: its middle is the hand's point
+	const auto corner = [&](float at, int most) { return std::clamp(static_cast<int>(std::floor(at / square() - 0.5f)), 0, std::max(0, most - PART_SQUARES)); };
+	const int col = corner(x - BENCH.x, view.cols), row = corner(y - BENCH.y, view.rows);
 	if (act({ { "do", "part" }, { "kind", DRAWN[kind] }, { "at", { col, row } } })) {
 		const int made = newest(before);
 		choose_only(made);

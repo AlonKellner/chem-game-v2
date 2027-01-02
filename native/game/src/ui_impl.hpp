@@ -524,6 +524,7 @@ inline uint32_t surface_colour(const char *name) {
 	}
 	return out;
 }
+constexpr float INNER_PX = 20.0f; // (Stage 1905) a square of a circuit's own grid, in its panel
 constexpr int DRAWN_KINDS = 6; // the signal parts the cabinet holds (Stage 241: the drawer's until then); after them its glass tubing
 constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
 constexpr Rect NOTICES{ DETAILS_X, 64, 520, 700 }; // the notices, over the readout (§13.4; Stage 679: where the details open)
@@ -4762,6 +4763,12 @@ struct Ui::Impl {
 
 	// a part's output, on its right side; an alarm has none
 	bool port_rect(int index, Rect &r) const;
+	// (Stage 1905) a part taken out of the supplies, in the hand: its middle at the hand's point, as large as it will stand
+	Rect making_rect() const {
+		const float side = PART_SQUARES * square() - 6.0f;
+		return Rect{ hand_x() - 0.5f * side, hand_y() - 0.5f * side, side, side };
+	}
+	std::string part_figure(const ItemView &v) const; // what its display shows (part_look.hpp); dashes where the bench keeps it
 	// a monitor's sensing port, at its foot (§13.3, Stage 26)
 	// A condenser's outlet (Stage 34): its end, where the line to the vessel it runs into is drawn from and where
 	// it is taken hold of, as a part's port is.

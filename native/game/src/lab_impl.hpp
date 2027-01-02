@@ -2096,6 +2096,8 @@ struct Lab::Impl {
 	static std::vector<std::string> held_by(const std::vector<Part> &among, const std::string &id);
 	// a square free for a part: on the bench, or on the grid of the circuit it is to stand in
 	bool square_free(const std::string &circuit, int col, int row, int except_part, std::string &why) const;
+	// (Stage 1905, GAME_SPEC §13.3) a save from when a part was one square: its parts laid out at two by two
+	void lay_out_parts();
 
 	// ---- notices (§13.4)
 

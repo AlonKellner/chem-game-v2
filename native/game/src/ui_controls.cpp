@@ -187,11 +187,12 @@ auto Ui::Impl::rect(int index) const -> Rect {
 			return Rect{ -10000, -10000, 0, 0 };
 		}
 		const Rect g = circuit_grid();
-		return Rect{ g.x + static_cast<float>(v.col) * 40 + 3, g.y + static_cast<float>(v.row) * 40 + 3, 34, 34 };
+		constexpr float side = PART_SQUARES * INNER_PX - 6.0f;
+		return Rect{ g.x + static_cast<float>(v.col) * INNER_PX + 3, g.y + static_cast<float>(v.row) * INNER_PX + 3, side, side };
 	}
 	if (is_part_kind(v.kind)) {
 		const Rect f = foot(v);
-		return Rect{ f.x + 3, f.y + 3, f.w - 6, f.h - 6 }; // a part fills its square
+		return Rect{ f.x + 3, f.y + 3, f.w - 6, f.h - 6 }; // a part fills its squares
 	}
 	// on the bench: standing on its footprint's floor, raised when a burner is under it; (Stage 557, the user) on a balance
 	// or in a spectrophotometer, at its middle: the larger is not moved to the smaller (the lab sets it by whole squares)
@@ -1445,7 +1446,7 @@ auto Ui::Impl::take_marquee() -> void {
 auto Ui::Impl::circuit_panel() const -> Rect {
 	const int k = opened_index();
 	const Part &c = view.items[static_cast<size_t>(k < 0 ? 0 : k)].part;
-	const float w = static_cast<float>(std::max(c.inner_w, 8)) * 40 + 40, h = static_cast<float>(std::max(c.inner_h, 4)) * 40 + 100;
+	const float w = static_cast<float>(std::max(c.inner_w, 16)) * INNER_PX + 40, h = static_cast<float>(std::max(c.inner_h, INNER_H)) * INNER_PX + 100;
 	if (w <= OUTBOX.w && h <= OUTBOX.h) {
 		// over the outbox: the bench stays in sight, to wire out to; (Stage 679) in its own space, shown beside the cabinet
 		return Rect{ 4 * PANEL_SPACE + LEFT_OPEN + CABINET.w + BOOKNOTE_GAP, OUTBOX.y, w, h };
@@ -1457,7 +1458,7 @@ auto Ui::Impl::circuit_grid() const -> Rect {
 	const Rect p = circuit_panel();
 	const int k = opened_index();
 	const Part &c = view.items[static_cast<size_t>(k < 0 ? 0 : k)].part;
-	return Rect{ p.x + 20, p.y + 70, static_cast<float>(c.inner_w) * 40, static_cast<float>(c.inner_h) * 40 };
+	return Rect{ p.x + 20, p.y + 70, static_cast<float>(c.inner_w) * INNER_PX, static_cast<float>(c.inner_h) * INNER_PX };
 }
 
 auto Ui::Impl::visible(int index) const -> bool {
@@ -1520,8 +1521,8 @@ auto Ui::Impl::inner_square(float x, float y, int &col, int &row) const -> bool 
 	if (opened.empty() || !g.has(x, y)) {
 		return false;
 	}
-	col = static_cast<int>((x - g.x) / 40);
-	row = static_cast<int>((y - g.y) / 40);
+	col = static_cast<int>((x - g.x) / INNER_PX);
+	row = static_cast<int>((y - g.y) / INNER_PX);
 	return true;
 }
 

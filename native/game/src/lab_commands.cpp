@@ -471,7 +471,7 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 			const Part &p = parts[static_cast<size_t>(thing - n)];
 			col = p.col;
 			row = p.row;
-			w = h = 1;
+			w = h = PART_SQUARES;
 		} else {
 			const Item &x = items[static_cast<size_t>(thing)];
 			col = x.col;
@@ -1070,8 +1070,8 @@ bool Lab::Impl::cmd_circuit(const json &c, std::string &why) {
 	}
 	Part k;
 	k.kind = PartKind::Circuit;
-	k.inner_w = std::max(right - left + 1, 6);
-	k.inner_h = std::max(bottom - top + 1, 4);
+	k.inner_w = std::max(right - left + PART_SQUARES, INNER_W);
+	k.inner_h = std::max(bottom - top + PART_SQUARES, INNER_H);
 	k.id = c.value("id", std::string());
 	if (k.id.empty()) {
 		do {
@@ -1094,7 +1094,7 @@ bool Lab::Impl::cmd_circuit(const json &c, std::string &why) {
 		for (const int row : { top - dr, top + dr }) {
 			for (int dc = 0; dc <= cols && !placed; ++dc) {
 				for (const int col : { left - dc, left + dc }) {
-					if (!placed && on_grid(col, row, 1, 1) && standing_in(col, row, 1, 1) < 0) {
+					if (!placed && on_grid(col, row, PART_SQUARES, PART_SQUARES) && standing_in(col, row, PART_SQUARES, PART_SQUARES) < 0) {
 						k.col = col;
 						k.row = row;
 						placed = true;
@@ -1140,8 +1140,8 @@ bool Lab::Impl::cmd_uncircuit(const json &c, std::string &why) {
 	const auto fits = [&](int col, int row) {
 		for (const size_t i : held) {
 			const int x = col + parts[i].col, y = row + parts[i].row;
-			const int there = standing_in(x, y, 1, 1, self);
-			if (!on_grid(x, y, 1, 1) || there >= 0) {
+			const int there = standing_in(x, y, PART_SQUARES, PART_SQUARES, self);
+			if (!on_grid(x, y, PART_SQUARES, PART_SQUARES) || there >= 0) {
 				return false;
 			}
 		}

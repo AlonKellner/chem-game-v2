@@ -151,8 +151,8 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 		} else if (!opened.empty() && circuit_panel().has(x, y)) {
 			message = "a part goes into a circuit when the circuit is made: select it with the others, and \"create circuit\"";
 		} else if (BENCH.has(x, y) && target < 0) {
-			const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, view.cols - 1);
-			const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, view.rows - 1);
+			const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+			const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
 			act({ { "do", "place" }, { "item", v.id }, { "at", { col, row } } });
 		} else if (target >= 0 || OUTBOX.has(x, y)) {
 			message = "a part stands on a free square of the bench: wire it from its port, on its right";

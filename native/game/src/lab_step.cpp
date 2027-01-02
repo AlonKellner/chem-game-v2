@@ -983,7 +983,7 @@ auto Lab::Impl::standing_in(int col, int row, int w, int h, int except, int also
 	for (size_t i = 0; i < parts.size(); ++i) {
 		const Part &o = parts[i];
 		const int index = static_cast<int>(items.size() + i);
-		if (index != except && o.in.empty() && col <= o.col && o.col < col + w && row <= o.row && o.row < row + h) {
+		if (index != except && o.in.empty() && col < o.col + PART_SQUARES && o.col < col + w && row < o.row + PART_SQUARES && o.row < row + h) {
 			return index;
 		}
 	}

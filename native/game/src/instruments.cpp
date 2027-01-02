@@ -351,8 +351,8 @@ std::string display_text(const Balance &model, std::optional<double> display_g, 
 	return text;
 }
 
-void plot_display(const std::string &text, Picture &p) {
-	p.w = 96;
+void plot_display(const std::string &text, Picture &p, int wide) {
+	p.w = wide;
 	p.h = 15;
 	p.rgb.assign(static_cast<size_t>(p.w) * static_cast<size_t>(p.h) * 3, 0);
 	static constexpr uint8_t LIT[3] = { 70, 235, 190 }, DIM[3] = { 5, 11, 9 };
@@ -373,7 +373,7 @@ void plot_display(const std::string &text, Picture &p) {
 		static constexpr int DIGITS[10] = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
 		return c >= '0' && c <= '9' ? DIGITS[c - '0'] : c == '-' ? 64 : c == 'O' ? 63 : c == 'L' ? 56 : c == 'g' ? 111 : 0;
 	};
-	const auto advance = [](char c) { return c == '.' ? 2 : c == ' ' ? 4 : c == 'g' ? 4 : 7; };
+	const auto advance = [](char c) { return c == '.' || c == ':' ? 2 : c == ' ' ? 4 : c == 'g' ? 4 : 7; };
 	int width = 0;
 	for (const char c : text) {
 		width += advance(c);
@@ -383,6 +383,9 @@ void plot_display(const std::string &text, Picture &p) {
 	for (const char c : text) {
 		if (c == '.') {
 			bar(x - 1, y0 + 8, x - 1, y0 + 8, LIT);
+		} else if (c == ':') { // (Stage 1905) a time's
+			bar(x - 1, y0 + 2, x - 1, y0 + 2, LIT);
+			bar(x - 1, y0 + 6, x - 1, y0 + 6, LIT);
 		} else if (c == 'g') {
 			// the unit: a small lowercase g, lower than the digits and dimmer, a legend beside them as a balance prints
 			// it (in seven segments a g is a 9: "0.00 g" read as "0.009")

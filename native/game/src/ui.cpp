@@ -3567,7 +3567,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return false;
 		}
 		const Rect g = m.circuit_grid();
-		return centre(Rect{ g.x + static_cast<float>(col) * 40, g.y + static_cast<float>(row) * 40, 40, 40 });
+		return centre(Rect{ g.x + static_cast<float>(col) * INNER_PX, g.y + static_cast<float>(row) * INNER_PX, INNER_PX, INNER_PX });
 	}
 	if (after("square:", rest)) {
 		const size_t comma = rest.find(',');
