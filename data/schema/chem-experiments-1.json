@@ -5299,7 +5299,7 @@
           "type": "string"
         },
         "place": {
-          "description": "where the item is (Stage 468: held, in a centrifuge)",
+          "description": "where the item is (Stage 468: held, in a centrifuge; Stage 1913: trash, thrown out)",
           "type": "string",
           "enum": [
             "cabinet",
@@ -5308,7 +5308,8 @@
             "under",
             "outbox",
             "in",
-            "held"
+            "held",
+            "trash"
           ]
         },
         "stands_in": {

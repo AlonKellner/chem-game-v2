@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.5 (2027-01-02, Stage 1913; the copper-ammonia lesson throws its ice bath out)
+
+- `docs/TDD_1913_THE_BATH_THROWN_OUT.md`. In the copper-ammonia salt's lesson the ice bath, done with once the crystals are grown, is carried to the
+  trash. It stood on the bench to the end, melting, and its ice was the one reading of the lesson's record that a ten-thousandth of a degree could
+  move. A tutorial's step may ask for a thing in the trash, and check that it is there.
+
 ## 0.1938.4 (2027-01-02, Stage 1929; six repairs to puzzles)
 
 - `docs/TDD_1929_REPAIRS.md`. "Blue, yellow, blue" wants yellow in the cup: an emptied cup had counted. "Fill the balloon, keep it full" wants the fizz's gas: hot air had won it.
