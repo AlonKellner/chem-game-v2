@@ -560,11 +560,14 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 // extinction), so it steps with them and stands while a boil stands. A pixel's own line keys what it crosses of them by
 // its haze; the rays of a view a vessel bends cross them elsewhere, so such a pixel keys them all (a water bath's first
 // bubbles under a tube stood in it: the tube's pixels over the bath's liquid went on at the step before)
+// (Stage 1887) And what its liquid holds up (a vessel's MORE's x, its haze a centimetre; drawn as it was until it moves visibly,
+// optics_compose): a pixel over the liquid's own surface, whose rays go down through it, has none on its own line, and showed
+// a thinning powder as it was until the last grain of it was gone, and then clear at once
 float bubbles_told(int body) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 b = scene_vec(at + 6);
 	vec4 plume = scene_vec(at + 8);
-	return (b.x > 0.0 ? 0.1 + 0.01 * log(b.x) : 0.0) + (b.w > 0.0 ? 0.07 + 0.007 * log(b.w) : 0.0) + 0.13 * b.y + 0.0011 * b.z +
+	return (scene_vec(at + 1).x < 0.5 && scene_vec(at + 2).x > 0.0 ? 0.19 + 0.011 * log(scene_vec(at + 2).x) : 0.0) + (b.x > 0.0 ? 0.1 + 0.01 * log(b.x) : 0.0) + (b.w > 0.0 ? 0.07 + 0.007 * log(b.w) : 0.0) + 0.13 * b.y + 0.0011 * b.z +
 			(plume.x > 0.0 ? 0.05 + 0.005 * log(plume.x) : 0.0) + 0.00029 * plume.y + 0.00017 * plume.z + 0.0023 * plume.w;
 }
 
