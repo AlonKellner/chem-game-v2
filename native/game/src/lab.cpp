@@ -1712,6 +1712,7 @@ LabView Lab::view() const {
 	out.eyes = m.eyes_bar;
 	out.body = m.body_bar;
 	out.hands = m.hands_bar;
+	out.caution = m.caution_bar;
 	out.worn.assign(m.worn.begin(), m.worn.end());
 	out.gear.assign(m.gear.begin(), m.gear.end());
 	out.unsafe = m.unsafe();
