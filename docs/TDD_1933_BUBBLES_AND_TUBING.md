@@ -24,7 +24,7 @@ The rows `vacuum` step 4 and `nernst` steps 7 and 11 of main's SM1 walks (GAME_S
 
 - **The walk itself** (`Ui::hand_busy`): it begins again from places where no hand is at work, and took one where the chips between two vessels stood open. No
   resume point holds them, so the press on "bridge" met nothing in the screen played again, and the lab's clock, which stands till a guided step has its
-  gesture, was a frame behind ("the screen stood at another time"). Open chips are a hand at work now. It finds no less: such a place is only not begun from.
+  gesture, was a frame behind ("the screen stood at another time"). Open chips are a hand at work now, and so are a tubing half laid and a chosen one's "take off", which the same case met as the bridge came off. It finds no less: such a place is only not begun from.
 
 Nothing of the lab's state, its readings or its records changes; what is drawn alone.
 

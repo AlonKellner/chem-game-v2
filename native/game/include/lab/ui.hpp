@@ -712,7 +712,8 @@ public:
 	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;
 	// (Stage 526, GAME_SPEC §12.8) whether a hand is at work on the screen: the button held, an item in hand or carried,
-	// a pour by hand on its way there or back, a plunger held, two vessels' chips open. What a resume point does not hold: a screen placed at one
+	// a pour by hand on its way there or back, a plunger held, two vessels' chips open, a tubing half
+	// laid or chosen. What a resume point does not hold: a screen placed at one
 	// has no hand.
 	bool hand_busy() const;
 	// (Stage 580) whether a person works on the screen now, as the last frame left it: a hand at work (hand_busy's, its
