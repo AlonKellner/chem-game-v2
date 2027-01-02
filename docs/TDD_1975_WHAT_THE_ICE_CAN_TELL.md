@@ -45,7 +45,12 @@ and only if they are of water alone, and are held as secret as the chalk's.
 
 passes on base: secret log: at a person's pace: on each puzzle that hides anything, the reactions tab names nothing of a reaction run there until the puzzle is done, then names it whole (Stage 1514): main has no such bench, so the lines added for it hold nothing there
 
+## Played by hand
+
+Year1, 2027-01-02, `tools/play.py --hand`: 15 g of ice tipped into each cup, two minutes' wait, the cups read: -5.2, -1.0, -5.2 and -1.0 C. The two at -1 carried to the sugar's rectangle, the two at -5 to the salt's:
+solved without a fault, in under 3 minutes of the lab's clock, all at 1x. Nothing on the screen told what a cup holds: its card says "hidden", and every cup weighs 30.0 g.
+
 ## Not covered
 
-No person has played it yet. Ice all in one cup, or spilled, can leave too little for the others (60 g of the 100 are needed, 45 if the fourth cup is told from the other three); nothing
+No one but its maker has played it. Ice all in one cup, or spilled, can leave too little for the others (60 g of the 100 are needed, 45 if the fourth cup is told from the other three); nothing
 says so but the jug.
