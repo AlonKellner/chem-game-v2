@@ -122,7 +122,7 @@
 		{
 			"id": "sand_gone",
 			"name": "too much of the sand went down the sink",
-			"hint": "Less than 15 g of the sand is left in the dish, and the sink does not give it back: where does the sand begin, and where should the pour stop?",
+			"hint": "Less than 15 g of the sand is left in the dish. What went down with the water? Stop the pour a little before the sand begins: some of the water may stay.",
 			"terms": [
 				{
 					"quantity": {
