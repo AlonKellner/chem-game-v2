@@ -35,3 +35,6 @@ solution. The counts in `test_labelwords_1815.cpp` and `test_goal_labels_seen.cp
 ## Not covered
 
 Played by hand from start to end once (2027-01-02, `play.py --hand`, by text, by one who knew the answers): samples of 0.7 to 5 g, pinches of 0.07 to 0.09 g of rust and 0.2 to 0.3 g of chalk, every cup more than half full after, all four placed. A secret cup's pour bar names no amount, so a player aims by the level seen; a press held at the bar's foot empties the cup, and the bench says it is spoilt. Nobody who did not know the answers has played it.
+
+**Its gate, asked twice.** The first on the merged tip (53301861614) stopped at main's own failure, `gestures_2.1` (Stage 1954's to mend), before it built a shard. The full one runs on the branch `stage-1890-main`, the
+same code (the Judge, 2027-01-02).
