@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1896; main's walk is judged whole)
+
+- `docs/TDD_1896_A_WALK_JUDGED_WHOLE.md`. Tools only. The walk's shards are judged together, and each row over the record is said to stand in
+  main's earlier walks or to be new since; experiments no walk saw to the end are named. The shares are dealt by what walks take now: one
+  shard was stopped at its limit in every walk, with two to five experiments unseen.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

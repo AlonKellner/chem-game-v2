@@ -290,6 +290,7 @@ def owed_alone(found, ids, known=()):
 
 
 KNOWN_ALONE = "main's known failures alone"
+WALK_STOOD = "only what stood in main's earlier walks"  # (Stage 1896) the cause of a red walk with nothing new in it
 
 
 def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=None, known=None, mended=None):
@@ -307,6 +308,10 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 		"""(Stage 1271) What a red run of main's failed by: one word where main's KNOWN failures alone did it, each of which has its
 		own row (main_entry), so the row noted stays noted at the next land's run; else ELSE_, which asks for a new look."""
 		return [KNOWN_ALONE] if known and fails_of and owed_alone(fails_of(r["databaseId"], red), None, known) else else_
+	def walk_stood(r):
+		"""(Stage 1896) Whether a red walk of main's found only what its earlier walks had: its last job (smooth.yml), red where anything is new,
+		did not fail, and nothing but the judging did. Such a walk is red by rows that stand, each told when it was first seen."""
+		return r["workflowName"] == "smooth" and [j["name"] for j in jobs(r) if j.get("conclusion") in ("failure", "timed_out", "cancelled")] == ["judged"]
 	def incomplete(r, red):
 		"""(Stage 1659) What a red run of main's never ran, by its shards' results: such a run says nothing of those entries, whatever
 		it failed on. (2026-12-27: 1,058 of the sanitizers' 4,750 never started, and the run was read as one known failure.)"""
@@ -353,7 +358,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 			fin = [r for r in rs if done(r)]
 			if fin and fin[0]["conclusion"] != "success":
 				out[f"main_red:{wf}"] = error("main_red", iso_s(fin[0]["updatedAt"]), f"main's {wf} failed at "
-				    f"{fin[0]['headSha'][:9]}{incomplete(fin[0], None)}", "?", fin[0]["url"], causes(fin[0], None, [fin[0]["url"]]))
+				    f"{fin[0]['headSha'][:9]}{incomplete(fin[0], None)}", "?", fin[0]["url"], [WALK_STOOD] if walk_stood(fin[0]) else causes(fin[0], None, [fin[0]["url"]]))
 		if wf in FINISH_H and ref == "main":
 			last = max([iso_s(r["updatedAt"]) for r in rs if done(r)], default=0)
 			if now - last > FINISH_H[wf] * HOUR:
@@ -398,7 +403,7 @@ def of_runs(runs, jobs_of, now, own, landed=(), early=(), owed=None, fails_of=No
 				else:
 					out[f"main_red:{wf}"] = error("main_red", first, f"main's {wf} has failed jobs at "
 					    f"{r['headSha'][:9]}, its run still {r['status']}: {names}{incomplete(r, len(red))}", "?", r["url"],
-					    causes(r, len(red), [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]]))
+					    [WALK_STOOD] if walk_stood(r) else causes(r, len(red), [r["url"]] + [re.sub(r" \(\d+\)$", "", j["name"]) for j in red if "verdict" not in j["name"]]))
 			slow = [j for j in js if j.get("status") == "in_progress" and j.get("started_at")
 			        and (now - iso_s(j["started_at"])) / MIN > JOB_LONG_MIN.get(wf, 1e9)]
 			if age > bound or slow:
@@ -1329,6 +1334,12 @@ def self_test():
 	of = lambda *n, **k: [R(rs, js, known=known, fails_of=went(*n, **k))["main_red:main"]["causes"] for rs, js in (([mr], ()), ([mg], rj))]
 	assert of("lab_tests.kept.1") == [[KNOWN_ALONE]] * 2
 	assert all(KNOWN_ALONE not in c for c in of("lab_tests.kept.1", "lab_tests.new.1") + of("lab_tests.kept.1", why=["build: failure"]) + of())
+	# (Stage 1896) main's walk red by what stood in its earlier walks: one cause, whichever run's; anything new, or a shard cut, is a new look
+	sw = [run("smooth", "main", "failure", 60, 30), run("smooth", "main", "", 65, status="in_progress")]
+	js_ = lambda fresh, walk="success": [job("walk (4)", "completed", walk), job("judged", "completed", "failure"), job("new-since-the-last-walks", "completed", fresh)]
+	walk_row = lambda r, js: R([r], js)["main_red:smooth"]["causes"]
+	assert [walk_row(r, js_("success")) for r in sw] == [[WALK_STOOD]] * 2
+	assert all(WALK_STOOD not in walk_row(r, j) for r in sw for j in (js_("failure"), js_("success", "cancelled"), js_("success", "failure")))
 	# (Stage 1659) a run that left entries unstarted says so, and is not its known failures alone (run 52086438507)
 	cut = lambda *a: {"entries": {"core": ["lab_tests.kept.1"]}, "why": ["1058 entries never ended (4 shards out of time)"], "unended": 1058}
 	dead = lambda *a: {"entries": {}, "why": ["2 of 16 shards left no results"], "unended": 0}
