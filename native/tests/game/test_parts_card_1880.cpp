@@ -103,20 +103,24 @@ TEST_CASE("parts card, person-paced: a 99.8 % water with a salt in it is not 100
 	frames(*ui, 90);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE_MESSAGE(reach::locate(*ui, "parts-card:0", x, y), "the card did not open");
-	CHECK_MESSAGE(texts_with(*ui, "100 %").empty(), "a share says 100 % of what has a salt beside it (F39)");
-	const std::vector<std::string> salt_rows = texts_with(*ui, "odium chloride");
-	CHECK_MESSAGE(!salt_rows.empty(), "the salt is not a row of the list (F42)");
+	const std::vector<std::string> rows = texts_with(*ui, " %  ");
+	std::string all;
+	for (const std::string &r : rows) {
+		all += "[" + r + "] ";
+	}
+	CHECK_MESSAGE(texts_with(*ui, "100 %").empty(), "a share says 100 % of what has a salt beside it (F39): " << all);
+	CHECK_MESSAGE(rows.size() == 2, "the list is not two rows, the water and the salt once (F42): " << all);
 	CHECK_MESSAGE(texts_with(*ui, "more not listed").empty(), "the list counts ions the title does not (F42)");
 }
 
 TEST_CASE("parts card, person-paced: a title lying under the open notebook opens no card (Stage 1880)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(200.0, "sodium_chloride_aq", 0.0085), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->pointer(5.0f, 5.0f, false);
 	frames(*ui, 30);
 	float tx = 0.0f, ty = 0.0f, bx = 0.0f, by = 0.0f;
-	REQUIRE(reach::locate(*ui, "vessel-title:jar", tx, ty));
+	REQUIRE(reach::locate(*ui, "vessel-title:acid", tx, ty));
 	REQUIRE(ui->locate("notebook", bx, by));
 	ui->pointer(bx, by, true);
 	frames(*ui, 2);
@@ -146,5 +150,11 @@ TEST_CASE("parts card, person-paced: a long layer title stays in its box, its ch
 			CHECK_MESSAGE(lab::typeset::start_of(t, t.size()) == t, "a title cut inside a character: " << t);
 		}
 	}
-	CHECK_MESSAGE(seen > 0, "no title with the salt was drawn");
+	std::string sample;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.h >= 9.0f && c.h <= 16.0f) {
+			sample += std::string(d.text.c_str() + c.first) + " | ";
+		}
+	}
+	CHECK_MESSAGE(seen > 0, "no title with the salt was drawn; texts: " << sample);
 }
