@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1919.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1938.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2639,6 +2639,9 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   entropy fell.) (Stage 130) A rated reaction is bound the same way: none takes a solution past the edge, and none
   strengthens one already past it (a dried crystal of the ammine salt dissolved into the last milligram of its wash,
   its own water of crystallisation keeping the film alive at tens of mol/kg, and lost its ammonia to the air).
+  (Stage 1853) L is the liquids that dissolve, each by its weight against water's, as a molality is: an oil beside the
+  water holds none of its ions. And a trace of solvent whose dissolved traces, made whole quanta, would move it off its
+  vapour by more than half of what P1 allows is not answered by the joint solve: the rounds finish it.
 - **A solution dried out** (Stage 256; the user, 2026-12-06: as a solution's last solvent leaves past the range, its
   ions come out as the most stable solids they can form, never ions without water). A solution the solve leaves at
   the range's edge (an ionic strength of 0.999 of 20 or more) is solved again with its crystallizations at their
@@ -6919,7 +6922,9 @@ cabinet, unlimited). Items:
   its gas's lines its light, its valve its power. Refused as a vessel's heat and as a flame test's flame.
 - **oven** (Stage 85): a drying oven, a burner with no flame: a reservoir at its temperature (110 C) and its conductance
   (0.3 W/K) to what stands in it. A vessel carried onto it goes in (`heat`); moved off it, the oven stays on its own
-  square; carried into it from a balance's pan, the balance stays on its own.
+  square; carried into it from a balance's pan, the balance stays on its own. (Stage 1863) The vessel goes to the oven and
+  not the oven to the vessel (`heat` with `"onto"`), as onto a balance; a spirit burner, which is carried about, goes to the vessel. Where there is no room
+  for it there, or it is joined to something, the burner goes under it where it stands.
 - **A filter crucible** (Stage 85, glassware `filter_crucible`): a sintered glass crucible, its flat frit draining by
   Darcy's law under a water pump's suction and its liquid's own head; drained, it keeps its frit's water and its
   cake's pores' (a wet cake, its porosity 0.5), which only drying takes: (Stage 508) its last step draws what is left over
@@ -7262,7 +7267,8 @@ syringe's by a tube (`tube`, `untube`: gas and liquid both pass). Its plunger is
 scale with at most a hand's force, 79.8 N (`plunger {item, ml}`), let go (`plunger {item, free}`), or locked where the
 hand leaves it, its lock's clamp holding it with up to 300 N (`plunger {item, lock}`). Read: its scale at its plunger
 (`plunger_ml`, by instruments to half a millilitre), its pressure (`kpa`; past next to no gas, the pressure its plunger
-stands at), the hand's force (`hand_n`), its lock (`locked`). On the screen its plunger is a rod of ground glass in its
+stands at), the hand's force (`hand_n`), its lock (`locked`). (Stage 1892, `SM1`) The lab moves it by a step's
+whole way at once; it is drawn going there over 0.05 s from where it was seen. On the screen its plunger is a rod of ground glass in its
 bore and its handle a bar across its top: **a physical control**, dragged along its barrel on the bench, the hand
 pulling the plunger toward the pointer while it is held, let go when the button is (not a slider in the readout:
 `plunger:<id>`, `plunger:<id>@<ml>`); while a hand works it a strict tutorial's clock runs. Its lock and its nozzle's
@@ -7912,7 +7918,9 @@ input to them, and a session script is a list of them.
 - **Supports appear with the glassware** (Stage 27): a vessel over a burner stands on a tripod with
   a wire gauze; what is on a vessel's mouth (a balloon, a condenser) and a vessel set upside down
   are held by a retort stand and a clamp. They come and go with what they hold, are drawn by the
-  pass as metal, and change nothing else (the burner's conductance is calibrated with its gauze).
+  pass as metal, and change nothing else (the burner's conductance is calibrated with its gauze). (Stage 1901, `SM1`) A
+  retort stand, its rod and its clamp, is behind the glass it holds and the glass beside it; a tripod's gauze is before.
+  A water tap's pillar and foot are behind what stands under it, hidden by what is opaque in it.
   **They unfold and fold away** (Stage 547, `SM1`), over a quarter of a second of the screen's clock: a tripod's
   gauze from the middle and then its legs down, a stand's base, its rod and then its clamp; and back the same way from
   where they stood. The vessel is drawn rising and coming down with its tripod (it is pressed where it stands); the
@@ -7927,7 +7935,7 @@ input to them, and a session script is a list of them.
   pan or in its well is drawn at its middle (the lab sets it by whole squares, so half a square from it where the two
   widths differ by an odd number), and the hand holds it by the square of its footprint where it is drawn. Taken off, the
   instrument stays where it stands where its squares are free (the lab: where what was on it stood, or beside it,
-  otherwise). One moved for another reason goes to its new place over 0.15 s. **A pour from the panel** is seen as one by hand: the
+  otherwise). One moved for another reason goes to its new place over 0.15 s (Stage 1803: a burner and an oven too). **A pour from the panel** is seen as one by hand: the
   vessel goes to the other's mouth over 0.15 s, and only then the pour begins; it turns over 0.15 s as it does, and turns
   back on its way to its own place. So does one put back while it pours by hand. Drawn alone: the pour's steps are its own.
 - **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
@@ -7937,6 +7945,8 @@ input to them, and a session script is a list of them.
   (Stage 557) It is set down from above: over 0.15 s to a little above its place (a glass vessel by half its width),
   before what stands on the bench, as it was in the hand, and down from there over 0.1 s. It comes to the hand's distance
   from the eye over 0.15 s as it is taken up, and goes back over as long. What stands on, in or over a vessel goes with it.
+  (Stage 1897, `SM1`) What was poured or tipped out of it and is still falling as it stands stays before what it falls into
+  until it lands.
   (Stage 557, the user) Taken up, it rises first on the bench's layer, in its place, by as far as the hand has moved, until
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others as soon as the pointer moves it at all). Then it is the hand's, and goes to the pointer over
@@ -7944,7 +7954,8 @@ input to them, and a session script is a list of them.
   stood in, is in its glass or behind it at once. (Stage 588, `SM1`) Clicked and not yet moved, it stands where it stood,
   on the bench's layer and in its place among the rest: a burner picked up to reach its valve, under a tripod, kept its
   flame behind the gauze, where its flame had come before the gauze at once. (Stage 671) A supply taken from the cabinet
-  stood nowhere on the bench: it is the hand's at its click. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  stood nowhere on the bench: it is the hand's at its click. (Stage 1907: a vessel's copy
+  grows there from nothing over 0.15 s, over its tile's picture.) (Stage 646) It rises no lower for the pointer coming back, nor for the
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
@@ -9245,7 +9256,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   item: vessels are put in a rectangle of the bench (a mark with a `"size"`) by what they are. `"of"` are the vessels it counts, `"right"` those that
   belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those whose middle is inside, out of the hand (Stage
   1837: not whole inside, as another goal's `on_mark` asks; of two rectangles that touch, a middle is in one), whatever they still hold: as many as belong are always
-  judged. One holding under the share `"left"` of its first liquid says "too little left" over it from the start, and is wrong as it is judged. Until as many stand there as belong it says how
+  judged. One holding under the share `"left"` of what it first held, by mass (Stage 1864: before it, of its first liquid alone), says "too little left" over it from the start, and is wrong as it is judged. Until as many stand there as belong it says how
   many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
   each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle (Stage 1882: where an open panel lies over it, a press is the panel's). The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
@@ -10229,7 +10240,7 @@ be edited): a level edited is another challenge (T-COM-1).
   name, met as the goal is; and the player's own. Each is shown in the HUD, the same size at every zoom, above its
   vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
   it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); (Stage 1781, GL1) it is kept clear of the checklist, the help card and an open panel: where its place over its mouth is free of them it stands there, else
-  in its short form (the tab: number and sign) there or beside the cover, never over another vessel's mouth, its leader slanting to it; the pointer on it grows it to its words. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
+  in its short form (the tab: number and sign) there or beside the cover, never over another vessel's mouth, its leader slanting to it; the pointer on it grows it to its words. (Stage 1909) Of two things at one foot (a jar in its rectangle, a cup under a tap) the second's labels stand under the first's, or beside them with the leader slanting, and no name is cut for it; a rectangle's name comes first. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
   then the text. A secret bench shows them: they are what their author wrote. (Stage 1558, the user 2026-12-26) **A label is constant by default:** its words are the bench's own and do not change when the
   contents do, so a puzzle controls exactly what a label says; only a very specific label would update by itself, as an explicit
   opt-in kind, and none is declared that way yet. (Stage 1342) A given label stays on its
