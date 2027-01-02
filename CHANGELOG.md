@@ -22,11 +22,6 @@
 - `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
   foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
 
-## Unreleased (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
-
-- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
-  it was down no longer knocks. The names' cases are held to their benches.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -308,6 +303,41 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1950.5 (2027-01-02, Stage 1935; GAME_SPEC §18)
+
+- Alum's last part owes its pace again (Stage 1376 mends it): a new cut of its play had dropped the debt. No limit is raised.
+
+## 0.1950.4 (2027-01-02, Stage 1942; the last ten games' journals stay)
+
+- `docs/TDD_1942_LAST_TEN_JOURNALS.md`. The journals of the last ten games stay on this computer without asking, so that a fault noticed late can be
+  played again. What you keep yourself is never counted nor touched, and "never kept" in the settings still keeps none.
+
+## 0.1950.3 (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
+
+- `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that
+  deepens no longer go in jumps. A stirred flask filled to its mark at once has the whirl of what it holds. Powder tipped out of a beaker keeps its shape
+  on its way, though salt dries out behind it.
+
+## 0.1950.2 (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
+
+- `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`. A kept beam's rows are two ranges, wide bodies' and narrow ones': a change of what
+  lies in one of Le Chatelier's tubes no longer traces again every pixel that looks through the bath beside it.
+
+## 0.1950.1 (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
+
+- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
+  it was down no longer knocks. The names' cases are held to their benches.
+
+## 0.1950.0 (2027-01-02, Stage 1950; what a gate left out is told)
+
+- `docs/TDD_1950_LEFT_OUT_IS_TOLD.md`. Tools alone. A gate that failed and was asked again under its own number is read anew, not as its first attempt; and a gate with no map of what each test
+  reaches lists every test that it left out for its time.
+
+## 0.1947.0 (2027-01-02, Stage 1947; a test left out of a gate runs by name before the ask)
+
+- `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`. A sign-off names the tests its gate left out for their time that the stage is about, and
+  waits until they have passed by name. Stage 1897 had broken one so, and every train after it failed.
 
 ## 0.1938.14 (2027-01-02, Stage 1868; a tap in "Ten times thinner")
 
