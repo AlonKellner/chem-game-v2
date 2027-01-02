@@ -7,11 +7,6 @@
    "owner": "Year1",
    "until": "2027-01-07"
   },
-  "42": {
-   "reason": "it waits on calcium chloride (Stage 1200, Chem) and on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "49": {
    "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
@@ -32,16 +27,6 @@
    "owner": "Year1",
    "until": "2027-01-19"
   },
-  "M23-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M31-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M54-identify-the-acid": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
@@ -57,15 +42,10 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "M72-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M72-replicate-the-gas": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
+   "reason": "the sharp gas needs the fume hood, as puzzle 70 does (the Judge, request 2318)",
    "owner": "Year1",
-   "until": "2027-01-12"
+   "until": "2027-01-19"
   }
  },
  "shipped": {
@@ -609,6 +589,18 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
+   "says": "same"
+  },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
+  },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }

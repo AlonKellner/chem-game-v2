@@ -5,6 +5,18 @@
 - `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
   foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
 
+## Unreleased (2027-01-02, Stage 1900; puzzle 23a, white and white)
+
+- `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
+
+## Unreleased (2027-01-02, Stage 1903; puzzle 42, clean up the spill)
+
+- `docs/TDD_1903_CLEAN_UP_THE_SPILL.md`. The sand rinsed clean of the acid spilled on it, a little water at a time, and the acid made into a dry white salt.
+
+## Unreleased (2027-01-02, Stage 1909; two things at one foot, both names whole)
+
+- `docs/TDD_1909_TWO_AT_ONE_FOOT.md`. A jar in its rectangle, or a cup under a tap, has its name under the other's, and neither is cut: "table salt", not "table...".
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
