@@ -87,6 +87,12 @@ bool any_item(const json &bench, const std::function<bool(const json &)> &is) {
 	return std::any_of(bench.at("items").begin(), bench.at("items").end(), is);
 }
 
+// an item that is GLASSWARE; a "funnel" is a filter funnel or a separating funnel (Stage 1960: the first bench with one)
+bool is_a(const json &item, const std::string &glassware) {
+	const std::string has = item.value("glassware", "");
+	return has == glassware || (glassware == "filter_funnel" && has == "separating_funnel");
+}
+
 // each of MUST is found by QUERY, and nothing that is not in MAY
 void holds_to(lab::Ui &ui, const std::string &query, const std::set<std::string> &must, const std::set<std::string> &may) {
 	const std::vector<std::string> rows = found(ui, query);
@@ -105,7 +111,7 @@ void holds_to(lab::Ui &ui, const std::string &query, const std::set<std::string>
 TEST_CASE("puzzle search: a piece of equipment finds every puzzle that has it and no other (Stage 1860)") {
 	std::unique_ptr<lab::Ui> ui = screen();
 	for (const auto &[query, glassware] : std::vector<std::pair<std::string, std::string>>{ { "pipette", "pipette" }, { "funnel", "filter_funnel" }, { "measuring cylinder", "measuring_cylinder" }, { "test tube", "test_tube" } }) {
-		const std::set<std::string> with = having([&, g = glassware](const json &, const json &b) { return any_item(b, [&](const json &i) { return i.value("glassware", "") == g; }); });
+		const std::set<std::string> with = having([&, g = glassware](const json &, const json &b) { return any_item(b, [&](const json &i) { return is_a(i, g); }); });
 		holds_to(*ui, query, with, with);
 	}
 	for (const auto &[query, kind] : std::vector<std::pair<std::string, std::string>>{ { "burner", "burner" }, { "balance", "balance" }, { "balloon", "balloon" } }) {
@@ -132,7 +138,7 @@ TEST_CASE("puzzle search: a substance by its everyday name, its scientific name 
 		CHECK(rows.size() < 40);
 	}
 	// both together, one on the bench and one in the same bench's glass
-	const std::set<std::string> both = having([&](const json &e, const json &b) { return with.count(e.at("id").get<std::string>()) == 1 && any_item(b, [](const json &i) { return i.value("glassware", "") == "filter_funnel"; }); });
+	const std::set<std::string> both = having([&](const json &e, const json &b) { return with.count(e.at("id").get<std::string>()) == 1 && any_item(b, [](const json &i) { return is_a(i, "filter_funnel"); }); });
 	const std::vector<std::string> rows = found(*ui, "saltpetre funnel");
 	for (const std::string &id : both) {
 		CHECK_MESSAGE(std::find(rows.begin(), rows.end(), id) != rows.end(), id);
