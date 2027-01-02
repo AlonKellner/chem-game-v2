@@ -41,7 +41,7 @@ inline constexpr double BOOKNOTE_REST_S = 0.15;
 inline constexpr double PANEL_SLIDE_S = 0.2;
 
 struct DrawCommand {
-	enum Type : int32_t { Rect = 0, Outline = 1, Line = 2, Polygon = 3, Circle = 4, Text = 5, Image = 6 };
+	enum Type : int32_t { Rect = 0, Outline = 1, Line = 2, Polygon = 3, Circle = 4, Text = 5, Image = 6, Smell = 7 };
 	int32_t type = Rect;
 	uint32_t color = 0xffffffff; // 0xRRGGBBAA
 	// Outline, Line: the line's width. (Stage 779, the mockup) Rect: from 2 up, its corners' radius, `count` its shadow's
@@ -52,7 +52,8 @@ struct DrawCommand {
 	int32_t count = 0; // Polygon: how many points. (Stage 779) Outline: from 1 up, its corners' radius (px)
 	// Rect, Outline: x, y, w, h. Line: x1, y1, x2, y2. Circle: centre and w = radius.
 	// Text: x, y of its baseline's start and h = its size. Image (Stage 61): x, y, w, h, the picture `first` of the
-	// list's images stretched over it.
+	// list's images stretched over it. Smell (Stage 1992): x, y, w, h, a disc of a smell's bands by the numbers `first` of the
+	// points, `count` pairs of them (SMELL_FLOATS, as paint_smell lays them: chem_api.h's CG_DRAW_SMELL).
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 };
 
@@ -801,6 +802,15 @@ public:
 	// placed them; and the smell of them by a table of smells (lab/smells.hpp: none, nothing smells)
 	std::map<std::string, double> gases_at(float x, float y, float radius) const;
 	smell::Point smell_at(float x, float y, float radius, const Smells *smells) const;
+	// (Stage 1992, T-SMELL-7; §12.5 The smell at the pointer) the table of smells the screen shows them by (null: none, and
+	// nothing smells); the smell's card as it stands: its share shown, its place, its words as the tree says them
+	void set_smells(std::shared_ptr<const Smells> smells);
+	struct SmellShown {
+		double level = 0.0, intensity = 0.0, pleasantness = 0.0;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		std::string words, says;
+	};
+	SmellShown smell_shown() const;
 	// (Stage 290) where a name lies in the screen's layout as at 1x, whether or not the view shows it (the bench's past
 	// the view among them): the way from one name to another, as the arrows take it (a play's "arrows_to")
 	bool place_of(std::string_view what, float &x, float &y) const;

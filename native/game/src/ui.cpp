@@ -1365,6 +1365,7 @@ void Ui::frame(double seconds) {
 	}
 	++m.frames_made; // (Stage 244)
 	m.hud_hover_settle(); // (Stage 779) a pointer at rest: its card follows it with every frame, painted or not (a text player's)
+	m.smell_frame(seconds); // (Stage 1992) the smell at the pointer, by the host's seconds
 	if (!m.catching_up) {
 		m.focus_follow(seconds); // (Stage 1749) the outlines ease with every frame, kept or not (SM1)
 	}
@@ -1747,6 +1748,7 @@ void Ui::Impl::draw_lab() {
 	m.paint_spoilt(); // (Stage 1209)
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
+	m.paint_smell(); // (Stage 1992)
 	m.forget_glows(); // (Stage 1846)
 	m.paint_preview(); // (Stage 1691) a page's preview, over them
 	m.paint_minimised(); // (Stage 1124)
@@ -2922,26 +2924,34 @@ bool Ui::paused() const {
 	return impl_->paused;
 }
 
-std::map<std::string, double> Ui::gases_at(float x, float y, float radius) const {
+bool Ui::Impl::gas_fractions(float x, float y, float radius, std::vector<double> &at) const {
 	// (Stage 813, T-SMELL-6) the room's air's fractions, and every mouth's share of its excess (lab/gas_share.hpp)
-	std::map<std::string, double> out;
-	const LabView &view = impl_->view;
 	if (view.table == nullptr) {
-		return out;
+		return false;
 	}
 	const chem::SpeciesTable &t = *view.table;
 	double total = 0.0;
 	for (const auto &[species, mol] : view.air_mol) {
 		total += mol;
 	}
-	std::vector<double> room(static_cast<size_t>(t.species_count()), 0.0), at;
+	std::vector<double> room(static_cast<size_t>(t.species_count()), 0.0);
 	for (const auto &[species, mol] : view.air_mol) {
 		if (const chem::SpeciesId id = t.find(species); t.has(id) && total > 0.0) {
 			room[static_cast<size_t>(id.index)] = mol / total;
 		}
 	}
-	const float px_m = impl_->gas_px_m > 0.0f ? impl_->gas_px_m : Impl::GLASS_PX_PER_CM * 100.0f;
-	gas_share::fractions_at(room, impl_->gas_emitters, x / px_m, -y / px_m, radius / px_m, at);
+	const float px_m = gas_px_m > 0.0f ? gas_px_m : GLASS_PX_PER_CM * 100.0f;
+	gas_share::fractions_at(room, gas_emitters, x / px_m, -y / px_m, radius / px_m, at);
+	return true;
+}
+
+std::map<std::string, double> Ui::gases_at(float x, float y, float radius) const {
+	std::map<std::string, double> out;
+	std::vector<double> at;
+	if (!impl_->gas_fractions(x, y, radius, at)) {
+		return out;
+	}
+	const chem::SpeciesTable &t = *impl_->view.table;
 	for (size_t s = 0; s < at.size(); ++s) {
 		if (at[s] > 0.0) {
 			out[std::string(t.species(chem::SpeciesId{ static_cast<int32_t>(s) }).id)] = at[s];
@@ -3706,6 +3716,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		x = m.parts_card.rows[n].second.cx();
 		y = m.parts_card.rows[n].second.cy();
 		covers(m.parts_card.rows[n].second);
+		return true;
+	}
+	if (what == "smell:card") { // (Stage 1992) the smell's card, where drawn
+		const Impl::SmellCard &c = m.smell_card;
+		if (c.level <= 0.0) {
+			return false;
+		}
+		x = c.x + 0.5f * c.w;
+		y = c.y + 0.5f * c.h;
+		covers(Rect{ c.x, c.y, c.w, c.h });
 		return true;
 	}
 	if (what == "hand:settings" || what == "hand:plate") { // (Stage 1808 A) the mouse outline's plate and its "settings", where drawn

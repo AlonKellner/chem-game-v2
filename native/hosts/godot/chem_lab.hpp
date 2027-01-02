@@ -11,6 +11,7 @@
 
 #include "chem_api.h"
 #include "draw_list.hpp"
+#include "smell_glyph.hpp"
 #include "optics_compute.hpp"
 
 #include <godot_cpp/classes/audio_stream_generator_playback.hpp>
@@ -180,6 +181,7 @@ private:
 	// the supplies' pictures (Stage 61): those built ahead (make native), and those this host captured since
 	godot::String pictures_built_ = "res://pictures/supplies.json";
 	chem_godot::Textures textures_; // (Stage 61) the pictures' textures, freed with the node
+	chem_godot::SmellGlyph smell_; // (Stage 1992) the smell's disc
 	chem_godot::Looks looks_; // (Stage 779) the cards' looks and the bold face, let go as the node leaves the tree
 	godot::String pictures_kept_ = "user://pictures.json";
 	bool capture_pictures_ = true;

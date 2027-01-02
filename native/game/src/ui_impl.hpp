@@ -13,6 +13,7 @@
 #include "lab/shimmer.hpp"
 #include "lab/gas_share.hpp"
 #include "lab/smell.hpp"
+#include "lab/smell_look.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "lab/drop_plume.hpp"
@@ -2308,6 +2309,35 @@ struct Ui::Impl {
 	// it, and the screen's pixels a metre there
 	std::vector<gas_share::Emitter> gas_emitters;
 	float gas_px_m = 0.0f;
+	// each gas's fraction by species index, at a point of the screen over a disc (`gas_share::fractions_at`); false: no table
+	bool gas_fractions(float x, float y, float radius, std::vector<double> &at) const;
+	// (Stage 1992, T-SMELL-7; GAME_SPEC §12.5 The smell at the pointer) the smell about the pointer, or about the mouth of the
+	// thing the keys are on, as a card: what is there eased, where it stands, its words. By the host's seconds; no state
+	std::shared_ptr<const Smells> smells; // the host's table (none: nothing smells)
+	std::string pref_smells = "shown"; // shown, still (nothing of it moves), off
+	static constexpr double SMELL_EASE_S = 0.25; // it comes and goes in, and what it shows follows with
+	static constexpr float SMELL_DISC_PX = 100.0f; // the disc smelled, a 22nd of the screen's diagonal at 1x; with the zoom
+	static constexpr float SMELL_GLYPH = 84.0f;
+	struct SmellCard {
+		bool open = false;
+		double level = 0.0; // its share, 0 to 1
+		double rested = 0.0; // how long the pointer has rested
+		float rest_x = -1.0e9f, rest_y = -1.0e9f, px = 0.0f, py = 0.0f; // where; and the point smelled
+		int of = -1; // the keys' item (-1: the pointer's)
+		smell::Point point; // eased
+		double strongest = 0.0, age = 0.0; // the strongest in view, eased; host seconds since it came
+		std::array<double, 2> moved{}; // the bands' (carried, never a speed times a clock)
+		smell::Words words, next; // those shown, and others found since
+		double next_for = 0.0; // how long those have stood
+		std::string says; // its second line
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f, to_x = 0.0f, to_y = 0.0f; // where it stands, and goes
+	} smell_card;
+	double smell_painted = 0.0; // when it was last painted (a11y_clock): its place eases by it
+	std::vector<smell::Part> smell_parts(const std::vector<double> &fractions) const;
+	bool smell_point(float &x, float &y, int &of) const; // what is smelled now; false: nothing is (a panel, a full hand)
+	void smell_frame(double seconds);
+	void paint_smell();
+	std::vector<Rect> hud_keep_clear(int but) const;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
 	// (Stage 902) when the screen first showed each vessel's crack (its clock, s; one made before its first look, long
 	// before), and whether it has looked yet

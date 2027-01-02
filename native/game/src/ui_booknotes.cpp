@@ -1233,6 +1233,34 @@ bool rects_meet(const Rect &a, const Rect &b) {
 }
 } // namespace
 
+// what a plate that finds its own place by a thing is kept clear of: the labels' own list, every label, title, bar and hot line of
+// the screen, every vessel shown but `but` (Stage 1808 A's; Stage 1992: the smell's card's too)
+auto Ui::Impl::hud_keep_clear(int but) const -> std::vector<Rect> {
+	std::vector<Rect> avoid = label_keep_clear();
+	for (const HudLabel &l : hud_labels) {
+		if (!l.gone) {
+			avoid.push_back(l.rect());
+		}
+	}
+	for (const auto &[k, t] : title_rects) { // (a vessel's title, and its readings' chips over it)
+		avoid.push_back(Rect{ t.x - 4.0f, t.y - 54.0f, t.w + 8.0f, t.h + 54.0f });
+	}
+	for (const Tags::Zone &z : tags.hot) { // (Stage 1888) the line that says it is hot
+		avoid.push_back(Rect{ z.x - 4.0f, z.y, z.w + 8.0f, z.h });
+	}
+	for (const auto *bars : { &hud_bars, &hud_bars_last }) {
+		for (const auto &[item, b] : *bars) {
+			avoid.push_back(b.zone());
+		}
+	}
+	for (int k = 0; k < static_cast<int>(view.items.size()); ++k) {
+		if (k != but && visible(k) && !hidden(k) && view.items[static_cast<size_t>(k)].kind != "mark") {
+			avoid.push_back(on_screen(drawn(k)));
+		}
+	}
+	return avoid;
+}
+
 // (Stage 1808 A, the user's 12-29 mouse outline) at rest on a thing with an empty hand: one mouse outline, its left button saying
 // what the left click does at its left, its right button what the right does at its right, and "settings" as a line below it
 void Ui::Impl::paint_hand_words(int i) {
@@ -1254,30 +1282,11 @@ void Ui::Impl::paint_hand_words(int i) {
 	const Rect e = on_screen(drawn(i));
 	// its place: clear of every label, bar and vessel of the screen, near the thing: beside it on the side its bar does not take,
 	// else beside it on the other, else under the labels with a gap, else over it
-	std::vector<Rect> avoid = label_keep_clear();
-	for (const HudLabel &l : hud_labels) {
-		if (!l.gone) {
-			avoid.push_back(l.rect());
-		}
-	}
-	for (const auto &[k, t] : title_rects) { // (a vessel's title, and its readings' chips over it)
-		avoid.push_back(Rect{ t.x - 4.0f, t.y - 54.0f, t.w + 8.0f, t.h + 54.0f });
-	}
-	for (const Tags::Zone &z : tags.hot) { // (Stage 1888) the line that says it is hot
-		avoid.push_back(Rect{ z.x - 4.0f, z.y, z.w + 8.0f, z.h });
-	}
+	const std::vector<Rect> avoid = hud_keep_clear(i);
 	int bar_side = 0;
 	for (const auto *bars : { &hud_bars, &hud_bars_last }) {
 		for (const auto &[item, b] : *bars) {
-			avoid.push_back(b.zone());
-			if (item == i) {
-				bar_side = b.out;
-			}
-		}
-	}
-	for (int k = 0; k < static_cast<int>(view.items.size()); ++k) {
-		if (k != i && visible(k) && !hidden(k) && view.items[static_cast<size_t>(k)].kind != "mark") {
-			avoid.push_back(on_screen(drawn(k)));
+			bar_side = item == i ? b.out : bar_side;
 		}
 	}
 	const auto clear = [&](const Rect &r) {

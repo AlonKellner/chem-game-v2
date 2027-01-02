@@ -95,6 +95,7 @@ void ChemLab::_notification(int what) {
 		close_asked();
 	} else if (what == NOTIFICATION_EXIT_TREE) {
 		say_asleep(false); // (Stage 1797)
+		smell_.clear(); // (Stage 1992)
 		looks_.clear(); // (Stage 779: the bold face's shaped texts and the cards' looks were left at exit, never let go)
 		// (Stage 797) the sound ended and let go before the player is freed: its playback is not held past it
 		if (sound_player_ != nullptr) {
@@ -822,6 +823,12 @@ void ChemLab::_ready() {
 	progress_ = cg_ui_progress(ui_);
 	open_resume(); // (Stage 196: after the bench, the tutorial and the catalogue; before the journal, which opens on it)
 	resume_kept_usec_ = godot::Time::get_singleton()->get_ticks_usec();
+	// (Stage 1992) the table of smells, a part a copy may leave out (data/smell/LICENSE.md): without it nothing smells
+	if (const godot::String smells = bench_path_.get_base_dir().get_base_dir().path_join("smell/table.json"); godot::FileAccess::file_exists(smells)) {
+		if (cg_ui_set_smells(ui_, godot::FileAccess::get_file_as_string(smells).utf8().get_data()) != CG_OK) {
+			godot::UtilityFunctions::push_warning("ChemLab: the smells ", smells, ": ", godot::String::utf8(cg_last_error()));
+		}
+	}
 	read_settings(); // (Stage 205: the export panel's formats, the folder last saved to)
 	// (Stage 186) the lab journal, from the first frame: a file a run, named by the time; (Stage 200) written as
 	// .part, kept only with the player's approval: those earlier runs left unasked are asked about now
@@ -2384,6 +2391,9 @@ void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	list.size = sizeof list;
 	if (drawn(ui_, 0, above, list)) {
 		paint_list(on, list, above, &textures_, &looks_);
+		if (above) {
+			smell_.paint(on, list); // (Stage 1992)
+		}
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0;
 }

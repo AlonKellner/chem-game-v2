@@ -76,6 +76,9 @@ auto Ui::Impl::settings_json() const -> json {
 	if (pref_gas_aid) {
 		out["gas_aid"] = true; // (Stage 706)
 	}
+	if (pref_smells != "shown") {
+		out["smells"] = pref_smells; // (Stage 1992)
+	}
 	if (pref_sleep_min != 5.0) {
 		out["sleep_min"] = pref_sleep_min; // (Stage 1079)
 	}
@@ -362,6 +365,9 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 	} else if (pressed("settings:gas_aid")) {
 		pref_gas_aid = !pref_gas_aid; // (Stage 706, §12.5: an aid, each gas a mouth sends tinted)
 		settings_changed = true;
+	} else if (pressed("settings:smells")) {
+		pref_smells = pref_smells == "shown" ? "still" : pref_smells == "still" ? "off" : "shown"; // (Stage 1992, §12.5)
+		settings_changed = true;
 	} else if (pressed("settings:journals")) {
 		pref_journals = pref_journals == "ask" ? "always" : pref_journals == "always" ? "never" : "ask";
 		settings_changed = true;
@@ -506,7 +512,7 @@ auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
 // where each of the panel's controls is ("menu:settings", "settings:*"; an empty rect: none such)
 // (Stage 262) every name settings_rect knows (the element tree's: those it finds a rectangle for are on the screen)
 auto Ui::Impl::settings_names() const -> std::vector<std::string> {
-	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:gas_aid", "settings:sleep_down", "settings:sleep_up", "settings:sleep", "settings:minimised", "settings:edit_copy" };
+	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:volume_down", "settings:volume_up", "settings:mute", "settings:gas_aid", "settings:smells", "settings:sleep_down", "settings:sleep_up", "settings:sleep", "settings:minimised", "settings:edit_copy" };
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		out.push_back(std::string("settings:format:") + EXPORT_FORMATS[k]);
 	}
@@ -598,6 +604,9 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	if (name == "settings:gas_aid") {
 		return Rect{ x + w + 20, row(4), 170, h }; // (Stage 706; Stage 715's sound in its row 2)
+	}
+	if (name == "settings:smells") {
+		return smells != nullptr ? Rect{ x + w + 20, row(5.8f), 170, h } : Rect{}; // (Stage 1992: none where the copy has no table)
 	}
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		if (name == std::string("settings:format:") + EXPORT_FORMATS[k]) {
@@ -718,6 +727,9 @@ auto Ui::Impl::paint_settings() -> void {
 	button(settings_rect("settings:sleep"), "sleep now (Z)", false, 15);
 	button(settings_rect("settings:minimised"), pref_minimised == "pause" ? "when minimised: paused" : pref_minimised == "run" ? "when minimised: runs on" : "when minimised: asked", pref_minimised != "ask", 15); // (Stage 1124)
 	button(settings_rect("settings:gas_aid"), pref_gas_aid ? "gases tinted: on" : "gases tinted: off", pref_gas_aid, 15);
+	if (smells != nullptr) {
+		button(settings_rect("settings:smells"), pref_smells == "off" ? "smells: off" : pref_smells == "still" ? "smells: still" : "smells: shown", pref_smells != "off", 15); // (Stage 1992)
+	}
 	label("settings:journals", "a session's journal, as the game closes");
 	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
 	label("settings:format:docx", "the notebook's export writes"); // (Stage 1865: beside its buttons; it lay on the line over them)
@@ -870,6 +882,7 @@ bool Ui::set_settings(std::string_view settings_json, std::string &why) {
 	m.pref_volume = std::clamp(s.value("volume", 0.5), 0.0, 1.0); // (Stage 715)
 	m.pref_mute = s.value("mute", false);
 	m.pref_gas_aid = s.value("gas_aid", false); // (Stage 706)
+	m.pref_smells = s.value("smells", "shown"); // (Stage 1992)
 	m.pref_sleep_min = std::clamp(s.value("sleep_min", 5.0), 0.0, 600.0); // (Stage 1079)
 	m.pref_minimised = s.value("minimised", "ask"); // (Stage 1124)
 	m.replay_folders = s.value("replay_folders", std::vector<std::string>{}); // (Stage 243)

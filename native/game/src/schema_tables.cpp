@@ -1958,6 +1958,7 @@ const Object &settings() {
 			K("minimised", STRING).words({ "ask", "pause", "run" }).d("(Stage 1124) the game when its window is minimised: asked (paused, then asked once shown again), paused, running on"),
 			K("sleep_min", NUMBER).d("(Stage 1079) the minutes with no input before the game sleeps (0: never; Z on the keyboard: now)"),
 			K("gas_aid", BOOL).d("(Stage 706) an aid: each gas an open mouth sends tinted, by a colour named as an aid's, not its own"),
+			K("smells", STRING).words({ "shown", "still", "off" }).d("(Stage 1992) the smell at the pointer: shown, shown with nothing of it moving, not shown"),
 			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
 			K("folder", STRING).d("the host's: the folder last saved to"),
 			K("replay_folders", ARRAY).el(STRING).d("(Stage 243) the folders of others' replays the library lists"),

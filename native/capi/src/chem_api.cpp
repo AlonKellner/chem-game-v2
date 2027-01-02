@@ -1693,6 +1693,27 @@ const char *cg_ui_settings(cg_ui *ui) {
 	return ui->text.c_str();
 }
 
+cg_status cg_ui_set_smells(cg_ui *ui, const char *table_json) {
+	if (ui == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_set_smells: null argument");
+	}
+	try {
+		if (table_json == nullptr || *table_json == '\0') {
+			ui->ui->set_smells(nullptr);
+			return CG_OK;
+		}
+		std::string why;
+		const auto smells = lab::Smells::read(table_json, why);
+		if (smells == nullptr) {
+			return fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+		}
+		ui->ui->set_smells(smells);
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 cg_status cg_ui_set_settings(cg_ui *ui, const char *settings_json) {
 	if (ui == nullptr || settings_json == nullptr) {
 		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_set_settings: null argument");

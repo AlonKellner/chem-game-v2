@@ -316,7 +316,12 @@ enum {
 	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width). (Stage 779)
 	                     width: 1 plain, 2 bold (the bold face), 3 turned a quarter (reading upward, about its start), 4 bold
 	                     and turned; (Stage 1846) 10 n + k, k from 0: only the k-th of the text's n equal upright strips */
-	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
+	CG_DRAW_IMAGE = 6, /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
+	CG_DRAW_SMELL = 7 /* (Stage 1992) a smell's bands in a disc over x, y, w, h, at the colour's alpha, by 22 numbers from
+	                     points[2 * first]: nine knobs (scale, teeth, direction, curl, wiggle, point, breakup, rough, cover),
+	                     the back and the front colour (sRGB, 0 to 1), the edge's softness before and after the morph, the
+	                     pleasantness (-1 to 1), the pulse of its tint (0 to 1), how far the bands have moved (across, along),
+	                     0. One to a list at most. Its formula: tools/smell/viz/bands.glsl; the Godot host: shaders/smell_glyph.gdshader */
 };
 
 typedef struct cg_draw_command {
@@ -877,6 +882,10 @@ CG_API cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats);
 CG_API const char *cg_ui_settings(cg_ui *ui);
 CG_API cg_status cg_ui_set_settings(cg_ui *ui, const char *settings_json);
 CG_API int32_t cg_ui_take_settings_changed(cg_ui *ui);
+/* (Stage 1992, GAME_SPEC §12.5 The smell at the pointer) The table of smells, data/smell/table.json's text: a file beside the
+ * game under a licence of its own, never in this library. NULL or "": none, and nothing smells. A text that is not one:
+ * refused with cg_last_error, and the screen keeps what it had. */
+CG_API cg_status cg_ui_set_smells(cg_ui *ui, const char *table_json);
 /* (Stage 205) The lab report as it stands, in one format ("html", "md",
  * "tex"); "" for another. Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_lab_report(cg_ui *ui, const char *format);

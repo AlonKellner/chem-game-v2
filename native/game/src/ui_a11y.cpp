@@ -58,6 +58,9 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (name == "smell:card") {
+		return Role::Region; // (Stage 1992)
+	}
 	if (name == "hand:plate") {
 		return Role::Region; // (Stage 1808 A) the mouse outline: what the two buttons do
 	}
@@ -247,6 +250,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	}
 	for (const GoalPlate &p : goal_plates()) {
 		add("goalplate:" + p.g->id); // (Stage 1850) a goal that hangs on no vessel: its plate, told as its row is
+	}
+	if (smell_card.level > 0.0) {
+		add("smell:card"); // (Stage 1992) the smell at the pointer, in words
 	}
 	if (hand_plate.w > 0.0f) { // (Stage 1808 A) the mouse outline, and its "settings"
 		add("hand:plate");
@@ -817,6 +823,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (strip_goal->lost && !strip_goal->lost_says.empty() && !goal_lost_line().empty()) {
 				e.value += ". " + strip_goal->lost_says;
 			}
+		} else if (name == "smell:card") {
+			e.label = smell_card.of >= 0 ? "the smell at its mouth" : "the smell here";
+			e.value = smell_card.words.line() + "; " + smell_card.says;
 		} else if (name == "hand:plate") {
 			e.label = "the mouse: left button, right button";
 		} else if (name == "hand:settings") {
