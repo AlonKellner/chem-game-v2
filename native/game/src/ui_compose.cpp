@@ -320,6 +320,44 @@ auto Ui::Impl::by_height(const Flowing &f, std::vector<float> &is) const -> void
 	}
 }
 
+// (Stage 1933)
+auto Ui::Impl::bubbling_of(const ItemView &v) -> Flowing::Bubbling {
+	return { -1.0e9, false, v.bubble_extinction, v.bubble_number, v.bubbles_end_cm, v.bubble_exponent, v.gas_extinction, v.gas_number, v.bubble_radius_cm, v.bubble_rise_cm_s,
+		v.gas_radius_cm, v.gas_rise_cm_s };
+}
+
+// (Stage 1933) bubbles that begin come where the lab has them, thicker and thicker; those that end thin out where they were
+auto Ui::Impl::bubbling_now(const Flowing &f, const ItemView &v) const -> Flowing::Bubbling {
+	Flowing::Bubbling at = bubbling_of(v);
+	const Flowing::Bubbling &began = f.bubbling;
+	const double u = (clock - began.since) / ARRIVE_S;
+	if (!began.on || !(u < 1.0)) {
+		return at;
+	}
+	const double left = chem::portable::exp(-6.0 * std::max(u, 0.0));
+	const auto goes = [left](double &is, double was) { is += (was - is) * left; };
+	if (at.steam <= 0.0) {
+		at.end_cm = std::min(began.end_cm, v.depth_cm);
+		at.exponent = began.exponent;
+		at.radius_cm = began.radius_cm;
+		at.rise_cm_s = began.rise_cm_s;
+	} else if (began.steam > 0.0) {
+		goes(at.end_cm, began.end_cm);
+		goes(at.exponent, began.exponent);
+	}
+	if (at.gas <= 0.0) {
+		at.gas_radius_cm = began.gas_radius_cm;
+		at.gas_rise_cm_s = began.gas_rise_cm_s;
+	}
+	goes(at.steam, began.steam);
+	goes(at.steam_number, began.steam_number);
+	goes(at.gas, began.gas);
+	goes(at.gas_number, began.gas_number);
+	at.since = began.since;
+	at.on = true;
+	return at;
+}
+
 // (Stage 1906)
 auto Ui::Impl::sink_left(const Flowing &f) const -> double {
 	// (a small heap closes in a part of the time: the pace is a large one's, a millilitre's)
@@ -436,6 +474,14 @@ auto Ui::Impl::note_flows() -> void {
 			} else {
 				f.profile.from.clear();
 			}
+		}
+		if (const Flowing::Bubbling is = bubbling_of(v), was = bubbling_of(f.last); is.steam != was.steam || is.gas != was.gas || is.end_cm != was.end_cm || is.exponent != was.exponent) { // (Stage 1933)
+			const Flowing::Bubbling drawn = bubbling_now(f, f.last);
+			const bool steps = drawn.on || std::fabs(is.steam - drawn.steam) > BUBBLING_STEP || std::fabs(is.gas - drawn.gas) > BUBBLING_STEP ||
+				(is.steam > 0.0 && drawn.steam > 0.0 && (std::fabs(is.end_cm - drawn.end_cm) > BUBBLING_STEP || std::fabs(is.exponent - drawn.exponent) > 0.05));
+			f.bubbling = drawn;
+			f.bubbling.on = steps && in_view && f.ml > 0.0 && v.liquid_ml > 0.0;
+			f.bubbling.since = clock;
 		}
 		if (v.going_ml != f.sink.to) {
 			// (what was poured off or tipped out is its fall's to draw: what stays is what it held, to a fiftieth)
@@ -1289,7 +1335,8 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	const bool settles = f != flowing.end() && !f->second.profile.from.empty() && clock - f->second.profile.since < ARRIVE_S && v.solid_ml > 0.0; // (Stage 1906)
 	const double spins = f != flowing.end() ? spin_left(f->second) : 0.0, sinks = f != flowing.end() && v.liquid_ml > 0.0 ? sink_left(f->second) : 0.0; // (Stage 1906)
 	const bool packs = f != flowing.end() && (v.slabs.size() == 1 || taken_up(v)) && eased_u(f->second.span.at) < 1.0; // (Stage 1752)
-	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds && !packs && !settles && spins == 0.0 && sinks == 0.0) {
+	const bool bubbles = f != flowing.end() && f->second.bubbling.on && clock - f->second.bubbling.since < ARRIVE_S && v.liquid_ml > 0.0; // (Stage 1933)
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds && !packs && !settles && !bubbles && spins == 0.0 && sinks == 0.0) {
 		if (f != flowing.end()) {
 			f->second.held.drawn_ml = v.liquid_ml;
 		}
@@ -1297,6 +1344,19 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	ItemView &at = drawn_items.emplace_back(v);
 	at.vortex += spins;
+	if (bubbles) {
+		const Flowing::Bubbling b = bubbling_now(f->second, v);
+		at.bubble_extinction = b.steam;
+		at.bubble_number = b.steam_number;
+		at.bubbles_end_cm = b.end_cm;
+		at.bubble_exponent = b.exponent;
+		at.bubble_radius_cm = b.radius_cm;
+		at.bubble_rise_cm_s = b.rise_cm_s;
+		at.gas_extinction = b.gas;
+		at.gas_number = b.gas_number;
+		at.gas_radius_cm = b.gas_radius_cm;
+		at.gas_rise_cm_s = b.gas_rise_cm_s;
+	}
 	if (settles) {
 		by_height(f->second, at.held_by_height);
 	}

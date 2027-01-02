@@ -2135,6 +2135,16 @@ struct Ui::Impl {
 		// PROFILE_STEP of its mean or more (a pile's edge passing the lowest): from as it was drawn, following as a tint's steps do
 		struct Profile { double since = -1.0e9; std::vector<float> from; };
 		Profile profile;
+		// (Stage 1933, SM1) its boiling's bubbles and its reaction's (what the optical pass reads of them): the lab reckons them anew at each
+		// step, and at 60 times the clock one of its steps is half a second of a boiling coming up, its bubbles' end from the middle of the
+		// water to its surface. From as they were drawn, following as a tint's steps do. `shape`: where there were any last, how they stood
+		struct Bubbling {
+			double since = -1.0e9;
+			bool on = false; // on its way
+			double steam = 0.0, steam_number = 0.0, end_cm = 0.0, exponent = 0.0, gas = 0.0, gas_number = 0.0;
+			double radius_cm = 0.0, rise_cm_s = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0;
+		};
+		Bubbling bubbling;
 		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
 		Held held;
 		struct Heaped {
@@ -2181,7 +2191,7 @@ struct Ui::Impl {
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
 		bool framed = false; // (Stage 933) noted last with a frame drawn before it: else nothing of it was seen, and nothing eases
 	};
-	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04, TINT_STEP = 0.01, PROFILE_STEP = 1.0 / 16.0; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
+	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04, TINT_STEP = 0.01, PROFILE_STEP = 1.0 / 16.0, BUBBLING_STEP = 0.01; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double SPAN_PX = 2.0; // (Stage 1752) a raft's edge moved by this much within a step went at once (a design number)
 	static constexpr double DRIP_JUMP_S = 0.05; // (Stage 1743) more of the lab's time than this between two looks: three frames of 60 Hz
@@ -2222,6 +2232,8 @@ struct Ui::Impl {
 	double tint_share(const Flowing::Tint &t) const; // (Stage 1906) how much of its way a tint has gone (1: there)
 	void by_height(const Flowing &f, std::vector<float> &is) const; // (Stage 1906) IS, what a vessel holds up by height, as it is drawn now
 	double sink_left(const Flowing &f) const; // (Stage 1906) how much more of a heap that goes is drawn than the lab's picture has (mL)
+	static Flowing::Bubbling bubbling_of(const ItemView &v); // (Stage 1933) a vessel's bubbles as the lab has them
+	Flowing::Bubbling bubbling_now(const Flowing &f, const ItemView &v) const; // (Stage 1933) and as they are drawn now
 	double spin_left(const Flowing &f) const; // (Stage 1906) how far its vortex as drawn is from the lab's (0: there)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no

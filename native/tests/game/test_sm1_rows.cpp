@@ -152,3 +152,13 @@ TEST_CASE("yield: the powder tipped out of the beaker goes as it lay, though a t
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
+
+TEST_CASE("vacuum: a flask brought to the boil at 60 times the clock: its bubbles rise to its surface smoothly (Stage 1933)") {
+	// every walk of main's since 12-27: 1.826 s into the play, 109.537 s of the lab's, by 12.9 over 12 tiles: a step of the lab, half a
+	// second of it, in which the bubbles that had ended halfway up reached the water's surface
+	const sm1::Walked w = sm1::walked("data/benches/vacuum.json", "data/tutorials/vacuum.json", 4, 0.0, 4, 1.0e9, 3.0);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
