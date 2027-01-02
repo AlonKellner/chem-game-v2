@@ -1,5 +1,6 @@
 // the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 #include "chem/math.hpp"
 
 #include <bit>
@@ -43,6 +44,10 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 		const Rect body = rect(i);
 		if (body.w > 0.0f && body.h > 0.0f) {
 			take(body.x, body.y, body.x + body.w, body.y + body.h);
+		}
+		if (v.kind == "water_tap" && v.place == "bench") { // (Stage 1854) its sink, in the bench under it: poured into, and its labels hang from it
+			const Rect sink = tap_sink(body);
+			take(sink.x, sink.y, sink.x + sink.w, sink.y + sink.h);
 		}
 		// its handles too (a press on them is the bench's: as Ui::press_targets), a syringe's plunger drawn out among them
 		const auto handle = [&](const Rect &h) {
