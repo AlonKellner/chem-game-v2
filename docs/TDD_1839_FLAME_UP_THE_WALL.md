@@ -114,6 +114,13 @@ hotter glass boils off 1.3 g more water once the flame is out (6.0 g left, was 7
 the pale trihydrate, gone by the end. That step has its sentence too; a warning that fires at 25 micrograms is the ledger's. `precipitate` and
 `specific_heat` lose theirs.
 
+## A reading that is not given: demo's conductivity
+
+The approvals list shows the demo's "suction uS/cm" going from 248380 to 0. It is not zero: it is not given. At steps 39 and 40 the first liquor is just through the
+frit, 0.037 g of it here and 0.090 g on main; a conductivity meter reads nothing of less than 0.05 mL (`least_ml`, Stage 256), nor does a pH meter, whose reading is
+absent in the same two steps. The list writes an absent reading as 0. From step 41 it is given: 304793 uS/cm with 4.7 g of water, 166428 with 10.7 g, 138987 with
+13.8 g at the end (main: 251145, 147181, 124557).
+
 ## The pace
 
 Steps in all and in the dearest minute, both builds on one machine the same hour:
