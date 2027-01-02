@@ -1,0 +1,206 @@
+{
+	"format": "chem-play/1",
+	"whole_room": true,
+	"note": "Stage 1952 (GAME_SPEC §13.24): a crowded puzzle, \"four clear cups\": four of its cups heated side by side; each says it is hot and is outlined in red, no word over a neighbour's title; one pointed at says it whole; the gloves on, all of it gone (LAB_SHOTS)",
+	"steps": [
+		{
+			"frames": 20
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "menu:puzzles",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:four_clear_cups",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "cup_a"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"do": {
+				"do": "wait_until",
+				"item": "cup_a",
+				"above_c": 90,
+				"timeout": 900
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			}
+		},
+		{
+			"do": {
+				"do": "unheat",
+				"burner": "burner"
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "cup_b"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"do": {
+				"do": "wait_until",
+				"item": "cup_b",
+				"above_c": 90,
+				"timeout": 900
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			}
+		},
+		{
+			"do": {
+				"do": "unheat",
+				"burner": "burner"
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "cup_e"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"do": {
+				"do": "wait_until",
+				"item": "cup_e",
+				"above_c": 90,
+				"timeout": 900
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			}
+		},
+		{
+			"do": {
+				"do": "unheat",
+				"burner": "burner"
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "cup_c"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"do": {
+				"do": "wait_until",
+				"item": "cup_c",
+				"above_c": 90,
+				"timeout": 900
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			}
+		},
+		{
+			"do": {
+				"do": "unheat",
+				"burner": "burner"
+			}
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "settled",
+			"shot": "crowd-1-four-hot-cups-no-gear"
+		},
+		{
+			"to": "item:cup_b",
+			"frames": 25
+		},
+		{
+			"frames": 90,
+			"mark": "hover",
+			"shot": "crowd-2-pointer-on-one"
+		},
+		{
+			"to": "gear:gloves",
+			"frames": 25,
+			"button": "click"
+		},
+		{
+			"frames": 20
+		},
+		{
+			"to": "item:jug_water",
+			"frames": 25
+		},
+		{
+			"frames": 120,
+			"mark": "settled",
+			"shot": "crowd-3-gloves-on"
+		}
+	]
+}
