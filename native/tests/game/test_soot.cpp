@@ -192,7 +192,8 @@ TEST_CASE("soot: a blue flame burns the black off an empty crucible, its carbon 
 	CHECK(black > 0.0);
 	must(*l, R"({"do": "collar", "burner": "burner", "to": 1})");
 	double was = black;
-	std::vector<double> kept; // (Stage 1839: read at three minutes, not at ten: the flame heats its side too, so its rim burns clean as well in time)
+	std::vector<double> kept; // (Stage 1839: read at three minutes, not at ten: soot burns above some 500 C, and its rim, 443 C before, is at 594 C now
+	// that the flame heats its side too: it burns clean as well in time, last as it should, and the order is read while it can be seen)
 	for (int minute = 1; minute <= 10; ++minute) {
 		run(*l, 60.0);
 		kept = minute == 3 ? soot_rings(*l) : kept;

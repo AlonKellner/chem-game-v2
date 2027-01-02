@@ -79,17 +79,17 @@ void report(const lab::Lab &l, const char *when) {
 } // namespace
 
 TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
-	const auto burn = [](bool lift, double &flare_mg, double &most_nitride) {
+	const auto burn = [](int lift, double &flare_mg, double &most_nitride) {
 		auto l = open(bench());
 		must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
 		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
 		must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
 		run(*l, 240.0); // (Stage 514: the Bunsen's own heat takes it past 700 C in four minutes; before, in half of one)
-		if (lift) {
+		if (lift > 0) {
 			must(*l, R"({"do": "detach", "item": "lid"})");
 			// (Stage 1839: open for a minute, not ten seconds: its floor no longer takes the whole flame, some 740 C and not 790, and
 			// the ribbon smoulders three quarters of it before it flares; the flare is the most burned in any ten seconds)
-			for (int k = 0; k < 6; ++k) {
+			for (int k = 0; k < lift; ++k) {
 				const double before = mol_in(item(*l, "crucible"), "magnesium");
 				run(*l, 10.0);
 				flare_mg = std::max(flare_mg, (before - mol_in(item(*l, "crucible"), "magnesium")) * 24.305e3);
@@ -100,12 +100,15 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 			run(*l, 10.0);
 			most_nitride = std::max(most_nitride, mol_in(item(*l, "crucible"), "magnesium_nitride"));
 		}
-		report(*l, lift ? "lifted, after ten minutes" : "shut, after ten minutes");
+		report(*l, lift > 0 ? "lifted, after ten minutes" : "shut, after ten minutes");
 		return item(*l, "crucible");
 	};
 	double flare = 0.0, nitride_shut = 0.0, nitride_lifted = 0.0;
-	const lab::ItemView shut = burn(false, flare, nitride_shut);
-	const lab::ItemView lifted = burn(true, flare, nitride_lifted);
+	const lab::ItemView shut = burn(0, flare, nitride_shut);
+	const lab::ItemView lifted = burn(6, flare, nitride_lifted);
+	{ double f = 0.0, n = 0.0; const lab::ItemView ten = burn(1, f, n); // ZZ
+		MESSAGE("ZZ ten: flare " << f << " mg, most nitride " << n << ", left Mg " << mol_in(ten, "magnesium") / (0.25 / 24.305) << " nitride " << mol_in(ten, "magnesium_nitride") << " oxide " << mol_in(ten, "magnesium_oxide") / (0.25 / 24.305));
+		MESSAGE("ZZ minute: most nitride " << nitride_lifted << " left Mg " << mol_in(lifted, "magnesium") / (0.25 / 24.305) << " nitride " << mol_in(lifted, "magnesium_nitride") << " oxide " << mol_in(lifted, "magnesium_oxide") / (0.25 / 24.305)); }
 	MESSAGE("lifted for a minute, " << flare << " mg of magnesium burned in ten seconds; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
 	CHECK(flare > 30.0); // (a flare: in ten seconds three times what the gap lets burn in a minute, 11 mg)
 	const double all = 0.25 / 24.305;

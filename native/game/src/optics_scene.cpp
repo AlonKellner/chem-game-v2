@@ -213,6 +213,10 @@ bool bands_alike(const float *was, const float *now, const std::vector<float> &r
 	return true;
 }
 
+// (Stage 1839) how far from its liquid's surface the drawn end of bubbles that reach it may hang (cm): the table's own
+// thousandth and a half of one
+constexpr double STEAM_AT_SURFACE_CM = 0.0015;
+
 // (Stage 553) Whether a body's steam (its vec4 6: extinction at its floor b.x, gone b.y cm up by (1 - z / b.y)^b.z) would be seen
 // no different from that drawn, its end alone having moved: at no height across the body does the light through it, weighed
 // by its cube root as seen_alike's, move by more
@@ -3505,10 +3509,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						kelvin = scene.table[kelvin_was];
 					}
 				}
-				// (Stage 553) and how far up its bubbles last, whose haze over its floor every pixel there is keyed by
+				// (Stage 553) and how far up its bubbles last, whose haze over its floor every pixel there is keyed by. (Stage 1839)
+				// Bubbles that reach the surface end at it, and it moves: held there by no more than STEAM_AT_SURFACE_CM, for the
+				// end must not hang under a rising surface (its level is drawn again at about that step, so nearly for nothing)
 				{
 					const float *steam = &scene.table[static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + STEAM_VEC) * 4];
-					if (alike && static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + STEAM_VEC) * 4 + 4 <= scene.table.size() && steam_alike(steam, &t[static_cast<size_t>(at + STEAM_VEC) * 4], static_cast<double>(now.across_cm))) {
+					const bool at_surface = v.boiling && v.bubbles_surface;
+					if (alike && static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + STEAM_VEC) * 4 + 4 <= scene.table.size() &&
+							!(at_surface && std::abs(static_cast<double>(steam[1]) - v.bubbles_end_cm) > STEAM_AT_SURFACE_CM) && steam_alike(steam, &t[static_cast<size_t>(at + STEAM_VEC) * 4], static_cast<double>(now.across_cm))) {
 						t[static_cast<size_t>(at + STEAM_VEC) * 4 + 1] = steam[1];
 					}
 				}

@@ -110,9 +110,7 @@ TEST_CASE("layers boil surface: the user's two-layer beaker boiling, its bubbles
 		const lab::LabView view = ui->lab().view();
 		const lab::ItemView *b = beaker_of(view);
 		REQUIRE(b != nullptr);
-		// (Stage 1839: from the third second: the save's boil, made under main's flame, settles in two, and the picture, drawn
-		// again only where it changes, lags its rising surface by 0.07 mm the while; the view's end is its surface throughout)
-		if (!(b->boiling && b->bubbles_surface) || f < 180) {
+		if (!(b->boiling && b->bubbles_surface)) {
 			continue;
 		}
 		++heard;
