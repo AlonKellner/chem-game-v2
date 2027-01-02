@@ -930,14 +930,19 @@ beaker cracks in the ice), then stirred in the bath twenty minutes: 0.285 g of s
 Six tubes (the same five serve the first two steps), two pans, a 2000 mL bath.
 
 ### 42. Clean up the spill (S)
-**Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of
-chalk, a water tap, a funnel, a flask, a burner.*
-**Solved:** rinse the sand on the paper, little and often (9). Chalk into the rinsings, too much, until it stops fizzing (33). Filter off the
-spare chalk. Boil dry (26): white calcium chloride, the acid's salt.
+**Asked:** the sand with no acid left in it, and the spilled acid made into a dry salt you can hand in. *Bench: 20 g of sand that acid was spilled on; 60 mL of water; a
+jar of powder (magnesium carbonate); two funnels with paper; a flask; a dish of quartz glass; a burner.*
+**First:** all the water over the sand at once. The sand still holds acid, and the water is gone.
+**Solved:** rinse the sand on the paper, little and often (9). Powder into the rinsings, too much, until it stops fizzing (33). Filter off the spare. Boil dry (26): a
+white salt.
 *Uses 9, 26 and 33. A spill used to be a disaster; now it is a salt.*
 
-**Run:** only written. Calcium chloride boiled down does not yet dry to a true white salt on the engine (Chem's Stage 1200 waits for a
-source); until then this show-off ends at a dry, not a white, salt.
+**Run** (Stage 1903): three rinses of 20 mL leave 0.042 g of the acid in the sand, two of 30 mL 0.077 g, one of 60 mL 0.19 g. The rinsings give 2.65 g of magnesium
+sulfate monohydrate, dry.
+
+**Why it differs from what was written** (the Judge, request 2330): it was hydrochloric acid and chalk, whose salt, calcium chloride, does not boil to a dry white salt in the
+game. This acid with chalk would make gypsum, which hardly dissolves, so the powder is magnesium carbonate. The sand is asked clean, not dry: on the paper it keeps 9 mL of water,
+and drying it would only repeat the boiling. The water is a cupful, for a tap left running rinses by itself (9). If calcium chloride dries one day, this stays as built.
 
 **Section summary:** a little of a cup tells about all of it. Chalk finds acid; acid and chalk together find base. Acid and base make a salt
 and water. Their heat can be used.
