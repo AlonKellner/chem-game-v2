@@ -1,6 +1,6 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
-#include "part_look.hpp"
+#include "lab/part_look.hpp"
 #include "lab/conditions.hpp"
 #include "chem/math.hpp"
 #include "lab/breath.hpp"
@@ -45,7 +45,7 @@ auto Ui::Impl::part_figure(const ItemView &v) const -> std::string {
 
 // (Stage 1905) a kind's colour on the screen's own panel, near its strip's on the bench (data/optics/media.json: its face)
 static uint32_t part_colour(std::string_view kind) {
-	return kind == "timer" ? 0x204b66ffu : kind == "monitor" ? 0x1f5f3dffu : kind == "alarm" ? 0x7a3f33ffu : kind == "notice" ? 0x75602cffu : kind == "writer" ? 0x4f3157ffu : kind == "controller" ? 0x8a9350ffu : 0x223a60ffu;
+	return kind == "timer" ? 0x4a6f9cffu : kind == "monitor" ? 0x3f8a63ffu : kind == "alarm" ? 0xb06a2cffu : kind == "notice" ? 0x7a5fa0ffu : kind == "writer" ? 0x8f4f6affu : kind == "controller" ? 0x4f7f8affu : 0x4a5568ffu;
 }
 
 auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
@@ -87,17 +87,28 @@ auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
 		}
 	}
 	const bool lit = v.kind == "circuit" ? circuit_out(v.id) : p.out;
-	card(r, 0xd0d3d6ffu, 4.0f);
-	rect_fill(Rect{ r.x + 3, r.y + r.h - 4, r.w - 6, 2 }, part_colour(v.kind));
+	card(r, 0x8b9195ffu, 4.0f);
+	card(Rect{ r.x + 1, r.y + 1, r.w - 2, r.h - 2 }, 0xe9ebecffu, 3.0f);
+	rect_fill(Rect{ r.x + 2, r.y + r.h - 4, r.w - 4, 2 }, part_colour(v.kind));
 	if (part_look::has_figure(v.kind)) {
 		const Rect at{ r.x + part_look::DISPLAY_X * r.w, r.y + part_look::DISPLAY_Y * r.h, part_look::DISPLAY_W * r.w, part_look::DISPLAY_H * r.h };
-		rect_fill(at, 0x0b1512ffu);
-		text(at.x + 2, at.y + at.h - 1, part_figure(v), 0x46ebbeffu, 9);
+		const auto hue = [](const std::array<uint8_t, 3> &c) { return static_cast<uint32_t>(c[0]) << 24 | static_cast<uint32_t>(c[1]) << 16 | static_cast<uint32_t>(c[2]) << 8 | 0xffu; };
+		rect_fill(at, hue(instruments::SEGMENT_GLASS));
+		for (instruments::Segment &s : instruments::segments(part_figure(v), part_look::DISPLAY_PX)) { // (the bench's own digits)
+			for (size_t k = 0; k < 6; ++k) {
+				s.at[2 * k] = at.x + s.at[2 * k] * at.w / static_cast<float>(part_look::DISPLAY_PX);
+				s.at[2 * k + 1] = at.y + s.at[2 * k + 1] * at.h / static_cast<float>(instruments::SEGMENTS_HIGH);
+			}
+			polygon(s.at.data(), s.at.size(), hue(s.lit ? instruments::SEGMENT_LIT : instruments::SEGMENT_UNLIT));
+		}
 	}
 	const std::array<float, 3> sign = part_look::sign_at(v.kind);
 	for (const std::array<float, 5> &st : part_look::sign(v.kind)) {
 		const float cx = r.x + sign[0] * r.w, cy = r.y + sign[1] * r.h, half = sign[2] * r.w;
-		line(cx + st[0] * half, cy + st[1] * half, cx + st[2] * half, cy + st[3] * half, part_colour(v.kind), std::max(1.5f, 1.4f * st[4] * r.w));
+		line(cx + st[0] * half, cy + st[1] * half, cx + st[2] * half, cy + st[3] * half, part_colour(v.kind), std::max(1.2f, 2.0f * st[4] * r.w));
+		if (2.0f * st[4] * r.w > 1.2f) { // (round ends, so a curve's strokes join)
+			circle(cx + st[2] * half, cy + st[3] * half, st[4] * r.w, part_colour(v.kind));
+		}
 	}
 	circle(r.x + 0.88f * r.w, r.y + 0.77f * r.h, 2.5f, ringing ? WARN : lit ? GOOD : BUTTON);
 	if (v.kind == "circuit") {

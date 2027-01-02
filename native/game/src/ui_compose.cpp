@@ -9,7 +9,7 @@
 #include "lab/coat.hpp"
 #include "lab/colour.hpp"
 #include "ui_kinds.hpp"
-#include "part_look.hpp"
+#include "lab/part_look.hpp"
 #include <cstdlib>
 #include <algorithm>
 #include <deque>
@@ -2532,21 +2532,14 @@ auto Ui::Impl::compose() -> void {
 	const auto part_bodies = [&](const std::string &who, const std::string &kind, const Rect &r, float ks, bool ringing, bool lit, const std::string &figure, const Rect *port, const Rect *sense,
 									 bool in_hand) {
 		const float side = r.w;
-		thing(who, "face", OpticsBody::Slab, r, 5.0f * ks, part_look::CASE, nullptr, in_hand);
+		const float edge = part_look::EDGE * side, corner = part_look::CORNER * side;
+		thing(who, "edge", OpticsBody::Slab, r, corner, "part_edge", nullptr, in_hand);
+		thing(who, "face", OpticsBody::Slab, Rect{ r.x + edge, r.y + edge, r.w - 2.0f * edge, r.h - 2.0f * edge }, corner - edge, part_look::CASE, nullptr, in_hand);
 		const float foot = part_look::STRIP * side;
-		thing(who, "strip", OpticsBody::Slab, Rect{ r.x, r.y + r.h - foot, side, foot }, 0.5f * foot, face_of(kind), nullptr, in_hand);
+		thing(who, "strip", OpticsBody::Slab, Rect{ r.x + edge, r.y + r.h - edge - foot, side - 2.0f * edge, foot }, 0.4f * foot, face_of(kind), nullptr, in_hand);
 		if (part_look::has_figure(kind)) {
 			Picture &shows = meters["part/" + who];
-			instruments::plot_display(figure, shows, part_look::DISPLAY_PX);
-			std::vector<uint8_t> widened;
-			widened.reserve(shows.rgb.size() * part_look::DISPLAY_FINE);
-			for (size_t first_byte = 0; first_byte + 2 < shows.rgb.size(); first_byte += 3) {
-				for (int n = 0; n < part_look::DISPLAY_FINE; ++n) {
-					widened.insert(widened.end(), { shows.rgb[first_byte], shows.rgb[first_byte + 1], shows.rgb[first_byte + 2] });
-				}
-			}
-			shows.rgb = std::move(widened);
-			shows.w *= part_look::DISPLAY_FINE;
+			instruments::plot_segments(figure, shows, part_look::DISPLAY_PX, part_look::DISPLAY_FINE);
 			const Rect at{ r.x + part_look::DISPLAY_X * side, r.y + part_look::DISPLAY_Y * side, part_look::DISPLAY_W * side, part_look::DISPLAY_H * side };
 			const size_t k = thing(who, "display", OpticsBody::Screen, at, 1.0f * ks, "lcd_black", nullptr, in_hand);
 			bodies[k].image = shows.rgb.data();
@@ -2558,6 +2551,7 @@ auto Ui::Impl::compose() -> void {
 		const float cx = r.x + at[0] * side, cy = r.y + at[1] * side, half = at[2] * side;
 		OpticsPrint &print = prints["part/" + who];
 		print.strokes.clear();
+		print.own = true; // (each stroke as wide as itself: a dot and the line round it)
 		float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
 		for (const std::array<float, 5> &st : part_look::sign(kind)) {
 			const float pen = st[4] * side;
@@ -2572,10 +2566,15 @@ auto Ui::Impl::compose() -> void {
 		print.look = (std::hash<std::string>{}(kind) ^ (std::hash<float>{}(side) * 0x9e3779b97f4a7c15ull)) | 1u;
 		const size_t sign = thing(who, "sign", OpticsBody::Print, Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y }, 0.0f, face_of(kind), nullptr, in_hand);
 		bodies[sign].print = &print;
-		const float lamp = 0.11f * side;
-		thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + 0.83f * side, r.y + 0.72f * side, lamp, lamp }, 0.5f * lamp, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
+		const float lamp = 0.094f * side; // (the sketch's)
+		thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + 0.828f * side, r.y + 0.766f * side, lamp, lamp }, 0.5f * lamp, "part_edge", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
 		if (port != nullptr) {
 			thing(who, "port", OpticsBody::Slab, Rect{ port->cx() - 5 * ks, port->cy() - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
+			thing(who, "plug", OpticsBody::Slab, Rect{ port->cx() - 4 * ks, port->cy() - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "plug_out", nullptr, in_hand); // (brass: a signal goes out of it)
+		}
+		if (part_look::hears_wire(kind)) { // (grey: one comes in)
+			thing(who, "plug in rim", OpticsBody::Slab, Rect{ r.x - 5 * ks, r.y + 0.5f * r.h - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
+			thing(who, "plug in", OpticsBody::Slab, Rect{ r.x - 4 * ks, r.y + 0.5f * r.h - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "plug_in", nullptr, in_hand);
 		}
 		if (sense != nullptr) {
 			thing(who, "sense port", OpticsBody::Slab, Rect{ sense->cx() - 4 * ks, sense->cy() - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "sense", nullptr, in_hand);

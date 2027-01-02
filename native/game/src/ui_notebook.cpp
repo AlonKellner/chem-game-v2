@@ -1,6 +1,6 @@
 // the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
-#include "part_look.hpp"
+#include "lab/part_look.hpp"
 #include "chem/math.hpp"
 
 #include <bit>

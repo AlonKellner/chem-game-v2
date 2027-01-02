@@ -492,11 +492,11 @@ constexpr const char *DRAWN_SAYS[][2] = { { "counts", "down" }, { "watches", "a 
 // colour, so a part is known by how it looks, not by text written over the pass
 inline const char *face_of(const std::string &kind) {
 	if (kind == "timer" || kind == "monitor" || kind == "alarm" || kind == "notice" || kind == "writer" || kind == "controller") {
-		static const std::string names[] = { "timer_face", "monitor_face", "alarm_face", "notice_face", "writer_face", "controller_face" };
+		static const std::string names[] = { "part_timer", "part_monitor", "part_alarm", "part_notice", "part_writer", "part_controller" };
 		const int k = kind == "timer" ? 0 : kind == "monitor" ? 1 : kind == "alarm" ? 2 : kind == "notice" ? 3 : kind == "writer" ? 4 : 5;
 		return names[k].c_str();
 	}
-	return kind == "circuit" ? "circuit_face" : "part_face";
+	return kind == "circuit" ? "part_circuit" : "part_face";
 }
 
 // a surface's colour in the room's light, for the parts' swatches (the screen's own drawing of what the pass shows)

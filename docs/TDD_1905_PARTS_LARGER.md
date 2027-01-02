@@ -42,13 +42,35 @@ Main's tests changed, all for the footprint alone: parts set side by side are se
 `test_centrifuge`, `test_clock`, `test_view`, `test_wall_pixels`); a circuit's inside reads 12 by 8 where it read 6 by 4; the
 bench of four squares by one on which a circuit does not fit is eight by two.
 
+## The drawing is the sketch (the user, 2027-01-02)
+Of the first built look C: "They look kind of bad, much worse and blocky than the initial suggestion, why?"; "The built parts icons are particularly
+bad. Originally they looked smooth, here they look like polygons drawn in mspaint". Why:
+- a print draws every stroke as wide as its widest unless told otherwise (`OpticsPrint.own`), so a dot made the lines beside it as fat as itself;
+- curves were cut into 12 to 16 straight strokes, and lines had been made bold to pass O20.
+
+Now the sketch's own geometry (`inbox/pictures/p1905/parts.png`, row C): its strokes' widths (`PEN`, 2 of 128), round joins, each arc in as many strokes as leave it
+within 0.1 pixel of the true curve at the closest view (16x; less at every other), its case light with a thin dark edge, its plugs brass (out) and grey (in), its
+colours fitted to the sketch's sRGB under the lab's light. An open circuit draws the same.
+
+**The digits** (the user: "Are there any 6-segment or 7-segment displays in the game? I do want them somewhere. Perhaps the wired parts?"): `instruments::segments`,
+seven segments with pointed ends, slanted, the unlit ones faint behind the lit: lit 13 to 1 on the glass, unlit 1.4 to 1. The parts alone; the balance and the
+other instruments draw as they did (`plot_display` is main's).
+
 ## What a zoom reads again (view: O20, its limits unchanged)
-A tenth closer, at least 90 % of the bodies' pixels must keep their history and at most 30 % of a fresh start's points be read. The first drawing
-kept 88.8 % and read 30.9 %. Counted by place: the display's row gave up 24 %, where the same row of a part with no display gives up 8 %. Not its
-three primaries (1, 2, 4 or 12 to a pixel: 88.4 to 89.2 %) but the edges of its digits. What was mended is the rest of the drawing: the kind's strip is
-the whole foot of the case, one edge of its own, not four; outlines and rings are bold, so that a ring's inner edge is short; a timer's sign is a
-plain clock's face. Now 90.04 % and 28.1 %, the same count on Linux and here. All strokes bold kept 90.4 %, but the eye, the clock and the dial closed up: not taken.
-At 1.6x the same scene keeps 73 % (76 % with no digits at all): the limit is held at the zoom it was written for.
+A tenth closer, at least 90 % of the bodies' pixels must keep their history and at most 30 % of a fresh start's points be read.
+
+| Drawing | kept | read |
+|---|---|---|
+| the first, bold (taken back) | 90.0 % | 28.1 % |
+| the sketch's thin lines | 83.7 % | 33.4 % |
+| with the new digits | 82.4 % | 42.4 % |
+| **the same, with the rule below** | **97.8 %** | **11.7 %** |
+
+The cost was not the lines'. A view's rest carries each pixel's estimate as the mean of the anchor's pixels about it; at an edge that mean is not the edge, so the drift
+rule took a change of content and dropped the history of every pixel on an edge. A thin line is all edge. Yet on a matt surface that nothing bends the estimate is the
+picture: nothing was there to find again. So (`step_pixel`, GAME_SPEC §12.3) a pixel carried from a view's anchor that no beam reads, settled, and whose batches had
+found nothing an eye sees beyond its estimate, keeps its points, as Stage 33 has it for a held beam. It is the renderer's rule for every body, not the parts'.
+The picture is held by O20's other checks: after three frames and settled, 0 of 32,737 pixels are visibly off a fresh start's.
 
 ## A part's stored picture
 Its key had a number raised by hand; a changed look showed the old picture in the supplies. `part_look::look()`, the look told in numbers, is in the key now.

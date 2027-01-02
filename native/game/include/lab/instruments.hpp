@@ -153,6 +153,18 @@ std::string check_I1(const std::vector<Read> &reads);
 // A balance's display (Stage 50): its text ("123.45 g", "OL", "" when it is off) as seven segments lit on a dark
 // glass, right-aligned, each digit's unlit segments faint; a picture its screen shows (its hash its content's)
 std::string display_text(const Balance &model, std::optional<double> display_g, bool overload);
-void plot_display(const std::string &text, Picture &picture, int wide = 96); // (Stage 1905: a part's is narrower)
+void plot_display(const std::string &text, Picture &picture);
+
+// (Stage 1905; the user, 2027-01-02) the same digits as outlines, for the signal parts: seven segments with pointed ends, slanted a little, a place's
+// unlit ones behind its lit ones. Each a hexagon (x, y six times, in the display's units: `wide` across, SEGMENTS_HIGH tall), the unlit first
+struct Segment {
+	std::array<float, 12> at{};
+	bool lit = false;
+};
+inline constexpr int SEGMENTS_HIGH = 15;
+inline constexpr std::array<uint8_t, 3> SEGMENT_LIT{ 70, 235, 190 }, SEGMENT_UNLIT{ 14, 46, 37 }, SEGMENT_GLASS{ 3, 6, 5 };
+std::vector<Segment> segments(const std::string &text, int wide);
+// and as a picture, `fine` pixels to a unit, its edges soft; made again only where its text or its size is another's
+void plot_segments(const std::string &text, Picture &picture, int wide, int fine);
 
 } // namespace lab::instruments

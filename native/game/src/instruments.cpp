@@ -351,8 +351,8 @@ std::string display_text(const Balance &model, std::optional<double> display_g, 
 	return text;
 }
 
-void plot_display(const std::string &text, Picture &p, int wide) {
-	p.w = wide;
+void plot_display(const std::string &text, Picture &p) {
+	p.w = 96;
 	p.h = 15;
 	p.rgb.assign(static_cast<size_t>(p.w) * static_cast<size_t>(p.h) * 3, 0);
 	static constexpr uint8_t LIT[3] = { 70, 235, 190 }, DIM[3] = { 5, 11, 9 };
@@ -373,7 +373,7 @@ void plot_display(const std::string &text, Picture &p, int wide) {
 		static constexpr int DIGITS[10] = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
 		return c >= '0' && c <= '9' ? DIGITS[c - '0'] : c == '-' ? 64 : c == 'O' ? 63 : c == 'L' ? 56 : c == 'g' ? 111 : 0;
 	};
-	const auto advance = [](char c) { return c == '.' || c == ':' ? 2 : c == ' ' ? 4 : c == 'g' ? 4 : 7; };
+	const auto advance = [](char c) { return c == '.' ? 2 : c == ' ' ? 4 : c == 'g' ? 4 : 7; };
 	int width = 0;
 	for (const char c : text) {
 		width += advance(c);
@@ -383,9 +383,6 @@ void plot_display(const std::string &text, Picture &p, int wide) {
 	for (const char c : text) {
 		if (c == '.') {
 			bar(x - 1, y0 + 8, x - 1, y0 + 8, LIT);
-		} else if (c == ':') { // (Stage 1905) a time's
-			bar(x - 1, y0 + 2, x - 1, y0 + 2, LIT);
-			bar(x - 1, y0 + 6, x - 1, y0 + 6, LIT);
 		} else if (c == 'g') {
 			// the unit: a small lowercase g, lower than the digits and dimmer, a legend beside them as a balance prints
 			// it (in seven segments a g is a 9: "0.00 g" read as "0.009")
@@ -423,6 +420,96 @@ void plot_display(const std::string &text, Picture &p, int wide) {
 		h = (h ^ b) * 1099511628211ull;
 	}
 	p.hash = h ^ 0x6261616c616e6365ull; // apart from a spectrum's picture of the same pixels
+}
+
+std::vector<Segment> segments(const std::string &text, int wide) {
+	constexpr float THICK = 0.62f, GAP = 0.12f, SLANT = 0.09f; // half a segment's width, what parts two of them, and the lean: units
+	const auto advance = [](char c) { return c == '.' || c == ':' ? 2 : 7; };
+	static constexpr int DIGITS[10] = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 }; // segments a to g as bits 1 to 64
+	// a to g: each from one corner of the place to another (0 to 2 down, 0 and 1 across)
+	static constexpr int ENDS[7][4] = { { 0, 0, 1, 0 }, { 1, 0, 1, 1 }, { 1, 1, 1, 2 }, { 0, 2, 1, 2 }, { 0, 1, 0, 2 }, { 0, 0, 0, 1 }, { 0, 1, 1, 1 } };
+	std::vector<Segment> lit, all;
+	const auto put = [&](float ax, float ay, float bx, float by, float thick, bool on) {
+		const float l = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), ux = (bx - ax) / l, uy = (by - ay) / l;
+		const auto at = [&](float u, float v) {
+			const float x = ax + u * ux - v * uy, y = ay + u * uy + v * ux;
+			return std::array<float, 2>{ x + SLANT * (7.5f - y), y };
+		};
+		Segment s;
+		s.lit = on;
+		const std::array<float, 2> p[6] = { at(GAP, 0.0f), at(GAP + thick, -thick), at(l - GAP - thick, -thick), at(l - GAP, 0.0f), at(l - GAP - thick, thick), at(GAP + thick, thick) };
+		for (size_t k = 0; k < 6; ++k) {
+			s.at[2 * k] = p[k][0];
+			s.at[2 * k + 1] = p[k][1];
+		}
+		(on ? lit : all).push_back(s);
+	};
+	const auto point = [&](float x, float y) { put(x - THICK - GAP, y, x + THICK + GAP, y, 0.5f * THICK, true); };
+	int width = 0;
+	for (const char c : text) {
+		width += advance(c);
+	}
+	float x = static_cast<float>(wide - 3 - width);
+	for (const char c : text) {
+		if (c == '.') {
+			point(x - 0.5f, 11.5f);
+		} else if (c == ':') {
+			point(x - 0.5f, 5.5f);
+			point(x - 0.5f, 9.5f);
+		} else if (c != ' ') {
+			const int m = c >= '0' && c <= '9' ? DIGITS[c - '0'] : c == '-' ? 64 : c == 'O' ? 63 : c == 'L' ? 56 : 0;
+			for (int k = 0; k < 7; ++k) {
+				put(x + 0.5f + 4.0f * static_cast<float>(ENDS[k][0]), 3.5f + 4.0f * static_cast<float>(ENDS[k][1]), x + 0.5f + 4.0f * static_cast<float>(ENDS[k][2]), 3.5f + 4.0f * static_cast<float>(ENDS[k][3]),
+						THICK, (m >> k & 1) != 0);
+			}
+		}
+		x += static_cast<float>(advance(c));
+	}
+	all.insert(all.end(), lit.begin(), lit.end());
+	return all;
+}
+
+void plot_segments(const std::string &text, Picture &p, int wide, int fine) {
+	uint64_t h = 1469598103934665603ull ^ 0x7365676d656e7473ull; // (by what it says: the picture is that and its size's alone)
+	for (const char c : text + "/" + std::to_string(wide) + "/" + std::to_string(fine)) {
+		h = (h ^ static_cast<uint8_t>(c)) * 1099511628211ull;
+	}
+	if (p.hash == h && p.w == wide * fine && p.h == SEGMENTS_HIGH * fine) {
+		return;
+	}
+	p.w = wide * fine;
+	p.h = SEGMENTS_HIGH * fine;
+	p.hash = h;
+	p.rgb.resize(static_cast<size_t>(p.w) * static_cast<size_t>(p.h) * 3);
+	for (size_t k = 0; k < p.rgb.size(); ++k) {
+		p.rgb[k] = SEGMENT_GLASS[k % 3];
+	}
+	const float f = static_cast<float>(fine);
+	for (const Segment &s : segments(text, wide)) {
+		float lo_x = 1e9f, lo_y = 1e9f, hi_x = -1e9f, hi_y = -1e9f;
+		for (size_t k = 0; k < 6; ++k) {
+			lo_x = std::min(lo_x, s.at[2 * k] * f);
+			hi_x = std::max(hi_x, s.at[2 * k] * f);
+			lo_y = std::min(lo_y, s.at[2 * k + 1] * f);
+			hi_y = std::max(hi_y, s.at[2 * k + 1] * f);
+		}
+		const std::array<uint8_t, 3> &c = s.lit ? SEGMENT_LIT : SEGMENT_UNLIT;
+		for (int y = std::max(0, static_cast<int>(lo_y) - 1); y <= std::min(p.h - 1, static_cast<int>(hi_y) + 1); ++y) {
+			for (int x = std::max(0, static_cast<int>(lo_x) - 1); x <= std::min(p.w - 1, static_cast<int>(hi_x) + 1); ++x) {
+				float in = 1e9f; // how far within its six sides, pixels
+				for (size_t k = 0; k < 6; ++k) {
+					const size_t n = (k + 1) % 6;
+					const float ax = s.at[2 * k] * f, ay = s.at[2 * k + 1] * f, ex = s.at[2 * n] * f - ax, ey = s.at[2 * n + 1] * f - ay;
+					in = std::min(in, (ex * (static_cast<float>(y) + 0.5f - ay) - ey * (static_cast<float>(x) + 0.5f - ax)) / std::sqrt(ex * ex + ey * ey));
+				}
+				const float cover = std::clamp(in + 0.5f, 0.0f, 1.0f);
+				uint8_t *px = &p.rgb[(static_cast<size_t>(y) * static_cast<size_t>(p.w) + static_cast<size_t>(x)) * 3];
+				for (size_t n = 0; cover > 0.0f && n < 3; ++n) {
+					px[n] = static_cast<uint8_t>(std::lround(static_cast<float>(px[n]) + cover * (static_cast<float>(c[n]) - static_cast<float>(px[n]))));
+				}
+			}
+		}
+	}
 }
 
 } // namespace lab::instruments

@@ -12469,7 +12469,10 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// found is carried on in proportion to the light there is now, and it keeps its points. So a liquid that
 				// changes colour at every step (a reaction) starts again only the histories of pixels whose rays part (a
 				// rim shows more of the wall as its liquid darkens: that is found again), not every pixel of its vessel.
-				plain = beam_held && beam_one_way && points >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
+				// (Stage 1905) So is one carried from a view's anchor (its key's shape parts none: -2) that no beam reads: nothing bends
+				// it, its estimate is read where it is now, and what the anchor's batches found beyond theirs about it was nothing seen.
+				// The anchor's mean across an edge is not the edge, which took a thin line's whole history at every zoom (O20).
+				plain = ((beam_held && beam_one_way) || (s.key.x == -2.0 && !by_beam)) && points >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
 				// (Stage 77) A pixel read by its own rays whose beam was traced again, its rays having moved (what lies in its
 				// vessel changed on rows they pass: a pile's surface sweeping slowly across it), starts again: what its
 				// corrections found was found along the rays it had, and kept by the drift rule (a small change of its

@@ -751,8 +751,8 @@
 			"doc": ["Calibrated things of the lab"]
 		},
 		{
-			"data": ["optics/media.json/surfaces/part_case/**", "optics/media.json/lwir/emissivity/part_case"],
-			"design": "(Stage 1905) a signal part's case: a light grey, 0.6 flat, chosen so that its kind's sign and strip (0.035 and a low band) stand clear on it; its long-wave emissivity 0.95, as the other opaque plastics'",
+			"data": ["optics/media.json/surfaces/{part_case,part_edge,plug_out,plug_in,part_timer,part_monitor,part_alarm,part_notice,part_writer,part_controller,part_circuit}/**", "optics/media.json/lwir/emissivity/{part_case,part_edge,plug_out,plug_in,part_timer,part_monitor,part_alarm,part_notice,part_writer,part_controller,part_circuit}"],
+			"design": "(Stage 1905) a signal part's case, its edge, its plugs and its kind's sign and strip: reflectances fitted to the colours of the sketch the user chose (look C, 2027-01-02) under D65, to a unit of 255: a light case, a grey edge, a brass plug out, a grey plug in, a colour for each kind; their long-wave emissivity 0.95, as the other opaque plastics'",
 			"licence": "own", "refs": [],
 			"doc": ["Calibrated things of the lab"]
 		},

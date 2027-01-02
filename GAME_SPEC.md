@@ -5579,7 +5579,7 @@ of every ray through its area, and its colour is their average (a box filter).
 
     | Thing | Its body |
     |---|---|
-    | A signal part, a circuit | A slab: an opaque rounded rectangle, a grey case for every kind (Stage 1905; each its own colour until then), with a strip of its kind's colour along its foot (a timer blue, a monitor green, an alarm red, a notice ochre, a writer purple, a circuit dark blue) and its kind's sign; some have a display |
+    | A signal part, a circuit | A slab: an opaque rounded rectangle, a light grey case with a thin dark edge for every kind (Stage 1905; each its own colour until then), with a strip of its kind's colour along its foot (a timer blue, a monitor green, an alarm brown, a notice violet, a writer plum, a controller teal) and its kind's sign in that colour; some have a display of seven-segment digits, the unlit segments faint |
     | A timer's time left | Figures on its display, minutes and seconds (Stage 1905; a strip of light along its foot until then) |
     | A part's state | A lamp on its face: a small slab that glows while the part signals (green), or while an alarm rings (amber), and is dark glass otherwise |
     | A wire, a rig | A bar: an opaque line of a width between two places, with its insulation's reflectance |
@@ -5967,7 +5967,9 @@ showed black while the view moved). At rest the scene is made once at the view a
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
 its content key's colour part the scene's and its shape parts none: its first frame reads its fixed
 estimate, and the drift rule keeps its history or starts it again, as for any change of content
-(`O20`). The probes read the room as laid out, whatever the view.
+(`O20`). (Stage 1905) One that no beam reads, settled, and whose corrections were less than an eye sees is its
+estimate, here too: it keeps its points (the anchor's mean across an edge is not the edge, and a thin line lost its
+whole history at every zoom). The probes read the room as laid out, whatever the view.
 
 **Reflection traced; each material's own index** (Stage 78, `docs/TDD_78_REFLECTION.md`; the user's word: "just like
 we simulate refraction, we also need to simulate reflection ... randomly reflect/refract sampled rays depending on the

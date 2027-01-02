@@ -3,7 +3,8 @@
 ## Unreleased (2027-01-02, Stage 1905; parts as large as instruments, and one look)
 
 - `docs/TDD_1905_PARTS_LARGER.md`. A timer, a monitor, an alarm and the other parts stand on two squares by two and look the
-  same in the supplies, in the hand and on the bench: a grey case, its kind's sign and colour, and a display of its own figure.
+  same in the supplies, in the hand and on the bench: a light case, its kind's sign and colour in thin smooth lines, and a
+  seven-segment display of its own figure, its unlit segments faint. A zoom keeps the picture of every matt surface's edges.
   A save from before opens with its parts on free squares and its wires kept.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)

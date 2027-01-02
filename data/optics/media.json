@@ -397,7 +397,143 @@
 	"surfaces_note": "What the lab's things that are no substance are made of (GAME_SPEC §12.3, Stage 22): reflectances, as a reflecting medium's (base, and Gaussian bands in nm), lit by the room's light. Calibrated, not measured: each placed so that the thing has the colour the screen drew it in before Stage 22 (docs/DATA_SOURCES.md).",
 	"surfaces": {
 		"part_case": {
-			"base": 0.6
+			"base": 0.82
+		},
+		"part_timer": {
+			"base": 0.0847,
+			"bands": [
+				{
+					"centre_nm": 450,
+					"width_nm": 35,
+					"peak": 0.2589
+				},
+				{
+					"centre_nm": 540,
+					"width_nm": 35,
+					"peak": 0.0708
+				}
+			]
+		},
+		"part_monitor": {
+			"base": 0.0548,
+			"bands": [
+				{
+					"centre_nm": 450,
+					"width_nm": 35,
+					"peak": 0.0692
+				},
+				{
+					"centre_nm": 540,
+					"width_nm": 35,
+					"peak": 0.2246
+				}
+			]
+		},
+		"part_alarm": {
+			"base": 0.0373,
+			"bands": [
+				{
+					"centre_nm": 540,
+					"width_nm": 35,
+					"peak": 0.0683
+				},
+				{
+					"centre_nm": 630,
+					"width_nm": 40,
+					"peak": 0.3828
+				}
+			]
+		},
+		"part_notice": {
+			"base": 0.0859,
+			"bands": [
+				{
+					"centre_nm": 450,
+					"width_nm": 35,
+					"peak": 0.2835
+				},
+				{
+					"centre_nm": 630,
+					"width_nm": 40,
+					"peak": 0.1215
+				}
+			]
+		},
+		"part_writer": {
+			"base": 0.0445,
+			"bands": [
+				{
+					"centre_nm": 450,
+					"width_nm": 35,
+					"peak": 0.1131
+				},
+				{
+					"centre_nm": 630,
+					"width_nm": 40,
+					"peak": 0.2285
+				}
+			]
+		},
+		"part_controller": {
+			"base": 0.0859,
+			"bands": [
+				{
+					"centre_nm": 450,
+					"width_nm": 35,
+					"peak": 0.1743
+				},
+				{
+					"centre_nm": 540,
+					"width_nm": 35,
+					"peak": 0.1347
+				}
+			]
+		},
+		"part_circuit": {
+			"base": 0.005,
+			"bands": [
+				{
+					"centre_nm": 450,
+					"width_nm": 35,
+					"peak": 0.1411
+				},
+				{
+					"centre_nm": 540,
+					"width_nm": 35,
+					"peak": 0.0808
+				},
+				{
+					"centre_nm": 630,
+					"width_nm": 40,
+					"peak": 0.0698
+				}
+			]
+		},
+		"plug_out": {
+			"base": 0.0684,
+			"bands": [
+				{
+					"centre_nm": 450,
+					"width_nm": 35,
+					"peak": 0.0134
+				},
+				{
+					"centre_nm": 540,
+					"width_nm": 35,
+					"peak": 0.2644
+				},
+				{
+					"centre_nm": 630,
+					"width_nm": 40,
+					"peak": 0.4989
+				}
+			]
+		},
+		"plug_in": {
+			"base": 0.185
+		},
+		"part_edge": {
+			"base": 0.28
 		},
 		"timer_face": {
 			"base": 0.035,
@@ -760,6 +896,16 @@
 		},
 		"emissivity": {
 			"part_case": 0.95,
+			"part_timer": 0.95,
+			"part_monitor": 0.95,
+			"part_alarm": 0.95,
+			"part_notice": 0.95,
+			"part_writer": 0.95,
+			"part_controller": 0.95,
+			"part_circuit": 0.95,
+			"plug_out": 0.95,
+			"plug_in": 0.95,
+			"part_edge": 0.95,
 			"timer_face": 0.95,
 			"monitor_face": 0.95,
 			"alarm_face": 0.95,
