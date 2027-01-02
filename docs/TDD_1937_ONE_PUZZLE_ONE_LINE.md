@@ -35,8 +35,8 @@ changed always stops, and a puzzle's Asked, First, Then and Solved are one parag
 
 The same driver merges a list a row at a time, by the row's first word, and leaves it sorted:
 
-- `native/tests/data/puzzle_floors.txt`: the least zoom a puzzle opens at, 52 of them, each as it was;
-- `native/tests/data/puzzle_mysteries.txt`: the 15 which-is-which puzzles, their vessels and answer words, each as it was;
+- `native/tests/data/puzzle_floors.txt`: the least zoom a puzzle opens at, 53 of them, each as main has it (three merged since: `salt_from_beach`, and the new floors of `nothing_takes` and `too_much_salt`);
+- `native/tests/data/puzzle_mysteries.txt`: the 17 which-is-which puzzles, their vessels and answer words, each as it was;
 - `native/tests/data/puzzle_goals.txt`: every puzzle and its goals by name, written by `tools/puzzle_goals.py --write`.
 
 A row twice or out of its place fails (`puzzle_lists.hpp`), and so does a floor of a puzzle that is not there.
@@ -63,3 +63,5 @@ passes on base: the tests' lists of the puzzles: a puzzle twice, or out of its p
 ## What is left
 
 A branch that added a row to a C++ list before this stage meets it once: its row goes into the file by hand. Tooling and tests only: nothing of the game and no record moves.
+
+A goal that main itself renamed while this stage waited: `too_much_salt.all_salt` is `too_much_salt.salt_away` by Stage 1854, not by this one.

@@ -56,12 +56,14 @@ red_out_of_black copper
 rust_clean rust
 rust_tells strong vinegar
 salt_fire solid
+salt_from_beach salt oil sand
 salt_from_two salt
 saltpetre_from_two saltpetre
 same_room al fe pb
 same_weight al fe pb
 sharp_or_deep dissolved
-small_jug sand
+small_jug sand little_water
+sooner_or_later aluminium zinc magnesium
 spend_the_acid chalk
 swap chalk_in salt_in
 ten_thousand_times thin
@@ -69,7 +71,7 @@ ten_times thin
 three_metals brown blue white
 too_little_water all_saltpetre
 too_much rust white
-too_much_salt all_salt
+too_much_salt salt_away
 two_dyes acid water base
 two_in_one both_gone
 two_small_cups cup_1_clear cup_2_clear salt_used saltpetre_used
@@ -78,6 +80,7 @@ wait_pour chalk_clean
 water_three_ways hot cold
 weak_base white
 what_a_balloon_weighs same
+white_and_white sand
 white_vanishes white
 who_goes_first left
 without_a_bubble whole

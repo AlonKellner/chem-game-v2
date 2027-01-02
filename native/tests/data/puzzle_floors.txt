@@ -29,7 +29,7 @@ lighter 4.0
 no_cold_bath 4.0
 no_room 4.0
 not_that_one 3.0
-nothing_takes 3.3
+nothing_takes 3.0
 one_burner 4.0
 one_cup_short 4.0
 one_dye_a_little_base 2.9
@@ -37,13 +37,14 @@ pour_apart 3.2
 red_out_of_black 3.0
 rust_clean 2.9
 salt_fire 3.3
+salt_from_beach 3.2
 salt_from_two 3.4
 same_room 2.6
 same_weight 2.6
 sharp_or_deep 3.3
 spend_the_acid 4.0
 too_little_water 4.0
-too_much_salt 4.0
+too_much_salt 3.0
 two_dyes 2.6
 two_in_one 4.0
 two_small_cups 4.0

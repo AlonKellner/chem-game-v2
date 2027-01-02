@@ -1725,11 +1725,11 @@ auto Ui::Impl::paint_gear(int k) -> void {
 auto Ui::Impl::paint_safety() -> void {
 	card(SAFETY_PILL, BACKGROUND, 14.0f, 8); // (Stage 779) a pill of their own, as the clock's
 	card(ROOM_PILL, BACKGROUND, 14.0f, 8); // (Stage 1570) and the room's, apart
-	const auto bar = [&](const Rect &r, double of, const std::string &label) {
+	const auto bar = [&](const Rect &r, double of, const std::string &label, double amber_under = lab::breath::law().warn_share, double red_under = lab::breath::law().danger_share) {
 		rect_fill(r, GRID);
 		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
 		if (wide > 0.0f) {
-			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < red_under ? BAD : of < amber_under ? WARN : GOOD);
 		}
 		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
 		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
@@ -1742,6 +1742,7 @@ auto Ui::Impl::paint_safety() -> void {
 		bar(person_bar(k), part_left(k), GEAR[k].word);
 	}
 	bar(safety_bar(true), view.room_air, "air");
+	bar(caution_rect(), view.caution, "caution", 0.995, 0.0); // (Stage 1874) amber while it is not full (to what its words round to), never red: no injury
 	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
 		text(ROOM_PILL.x, SAFETY_PILL.y + SAFETY_PILL.h + 16,
 			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
@@ -1817,6 +1818,33 @@ auto Ui::Impl::paint_rectangles() -> void {
 			dashed(x1, y1, x0, y1);
 			dashed(x0, y1, x0, y0);
 			continue;
+		}
+	}
+	{ // (Stage 1850) the goals of the level stand on a rectangle round the grid, dashed in their colour as the other rectangles are (the first goal not met, else the first)
+		const Goal *first = nullptr;
+		for (const GoalPlate &p : goal_plates()) {
+			if (p.kind == GoalPlate::Grid && (first == nullptr || (first->met && !p.g->met))) {
+				first = p.g;
+			}
+		}
+		if (first != nullptr) {
+			const Rect d = goal_grid_rect();
+			const uint32_t colour = faded(goal_colour(*first), goal_strip_alpha);
+			const auto dashed = [&](float ax, float ay, float bx, float by) {
+				const float len = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+				if (len <= 0.0f) {
+					return;
+				}
+				const float dx = (bx - ax) / len, dy = (by - ay) / len;
+				for (float s = 0.0f; s < len; s += 16.0f) {
+					const float e = std::min(s + 9.0f, len);
+					line(ax + dx * s, ay + dy * s, ax + dx * e, ay + dy * e, colour, 3.0f);
+				}
+			};
+			dashed(d.x, d.y, d.x + d.w, d.y);
+			dashed(d.x + d.w, d.y, d.x + d.w, d.y + d.h);
+			dashed(d.x + d.w, d.y + d.h, d.x, d.y + d.h);
+			dashed(d.x, d.y + d.h, d.x, d.y);
 		}
 	}
 	room_paint = was;
