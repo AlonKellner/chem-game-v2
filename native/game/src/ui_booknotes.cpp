@@ -581,7 +581,9 @@ auto Ui::Impl::hud_hover_follow(float x, float y, float lx, float ly) -> void {
 	const std::vector<int> shown = hud_items();
 	const auto showing_card = [&](int k) { return std::find(shown.begin(), shown.end(), k) != shown.end(); };
 	// (Stage 1764: a thing under the pointer is asked before any card: where a card covers a neighbour, the neighbour wins the pointer)
-	const int under = on_panel ? -1 : item_at(lx, ly);
+	// (Stage 1880, F41) the parts card lies over its own vessel: the pointer on it is with that vessel (its hover bar and its title stay), not with what lies beneath
+	const bool on_parts = parts_card.open && parts_card.item >= 0 && parts_card.at.has(x, y);
+	const int under = on_parts ? parts_card.item : on_panel ? -1 : item_at(lx, ly);
 	bool object_now = false; // (the pointer is on a thing itself, not on a card)
 	// (a card's own controls, a bar's layers and a burner's knobs, are reached through whatever lies under them: the card's body gives way)
 	bool on_control = knob_turning && valve_drag >= 0;
@@ -815,7 +817,7 @@ std::string Ui::Impl::share_words(double share) {
 	return buf;
 }
 
-Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden, int *others) const {
+Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden, int *others, std::vector<TitlePart> *parts) const {
 	// (Stage 1787, the user's 12-31 rule) one rule for a vessel and a layer: the species with the most mass, its share of the mass of
 	// everything in (a solid too), its everyday name, its formula small beside it. "100 %" is said only where nothing else is in it at all
 	// but the air's dissolved gases and the water's own ions; anything else, however little, is under: 99.9 %, 99.99 %, >99.99 %.
@@ -846,6 +848,7 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 		double g = 0.0;
 		std::string name, formula;
 		const SubstanceView *one = nullptr;
+		std::string species; // (the page a row of it opens)
 	};
 	std::vector<Entry> entries;
 	std::vector<SubstanceView> dissolved;
@@ -859,7 +862,7 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 		if (s.phase == 'a' && bare(s.species) != "water" && !air_own(bare(s.species))) {
 			dissolved.push_back(s);
 		} else if (!(air_own(bare(s.species)))) {
-			entries.push_back(Entry{ s.g, std::string(), s.formula, &s });
+			entries.push_back(Entry{ s.g, std::string(), s.formula, &s, std::string() });
 		}
 	}
 	const auto name_of = [&](const std::string &species) {
@@ -891,12 +894,16 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 			for (const SubstanceView &d : dissolved) {
 				g += d.g;
 			}
-			entries.push_back(Entry{ g, made.substr(0, open), inside, nullptr });
+			const SubstanceView *most_of = &dissolved.front();
+			for (const SubstanceView &d : dissolved) {
+				most_of = d.g > most_of->g ? &d : most_of;
+			}
+			entries.push_back(Entry{ g, made.substr(0, open), inside, nullptr, most_of->species });
 			grouped = true;
 		}
 		if (!grouped) {
 			for (const SubstanceView &d : dissolved) {
-				entries.push_back(Entry{ d.g, name_of(d.species), d.formula, &d });
+				entries.push_back(Entry{ d.g, name_of(d.species), d.formula, &d, std::string() });
 			}
 		}
 	}
@@ -907,6 +914,9 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 	if (top == nullptr) { // (only the air's own: what weighs most of it)
 		if (biggest == nullptr) {
 			return Title{};
+		}
+		if (parts != nullptr) {
+			parts->push_back(TitlePart{ biggest->species, name_of(biggest->species), biggest->formula, biggest->g });
 		}
 		return Title{ strength_hidden ? std::string("? %") : std::string("100 %"), name_of(biggest->species), biggest->formula, std::string() };
 	}
@@ -919,6 +929,11 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 	}
 	if (others != nullptr) {
 		*others = static_cast<int>(entries.size()) - 1; // (Stage 1792: what the title leaves out)
+	}
+	if (parts != nullptr) {
+		for (const Entry &e : entries) {
+			parts->push_back(TitlePart{ e.one != nullptr ? e.one->species : e.species, e.name, e.formula, e.g });
+		}
 	}
 	Title t;
 	t.name = top->name;
@@ -952,6 +967,51 @@ void Ui::Impl::paint_title(float x, float baseline, const Title &t, uint32_t col
 	}
 }
 
+// (Stage 1880, F43) a title that must stand in `w` px: whole at 15, else smaller down to 10, else on two lines of 10 (the name broken at a space,
+// the formula on the second line where it fits); never cut with a dot, never out of its box
+void Ui::Impl::paint_title_in(float x, float baseline, float w, const Title &t, uint32_t colour) {
+	constexpr float BIG = 15.0f, LEAST = 10.0f;
+	const float whole = title_width(t, BIG);
+	if (whole <= w) {
+		paint_title(x, baseline, t, colour, BIG);
+		return;
+	}
+	const float size = std::max(LEAST, BIG * w / whole);
+	if (title_width(t, size) <= w) {
+		paint_title(x, baseline, t, colour, size);
+		return;
+	}
+	const std::string lead = t.share.empty() ? t.name : t.share + " " + t.name;
+	const auto wide = [&](const std::string &a, float at) { return static_cast<float>(lab::typeset::width(a, at, lab::typeset::Face::Bold)); };
+	// the first line: the longest head of `lead` that fits, at a space where there is one, else by whole characters (TX2)
+	std::string first = lead;
+	while (!first.empty() && wide(first, LEAST) > w) {
+		const size_t sp = first.rfind(' ');
+		if (sp != std::string::npos && sp > 0) {
+			first.resize(sp);
+		} else {
+			lab::typeset::drop_last(first);
+		}
+	}
+	std::string rest = lead.substr(first.size());
+	rest.erase(0, rest.find_first_not_of(' ') == std::string::npos ? rest.size() : rest.find_first_not_of(' '));
+	bold(x, baseline - 7.0f, first, colour, LEAST);
+	// the second line: smaller to fit the box, not below 7 px; what is still wider is cut by whole characters
+	const bool form_fits = wide(rest, LEAST) + 4.0f + static_cast<float>(lab::typeset::width(t.formula, LEAST * 0.72f, lab::typeset::Face::Regular)) <= w;
+	Title second{ std::string(), rest, form_fits ? t.formula : std::string(), std::string() };
+	float low = LEAST;
+	if (title_width(second, low) > w) {
+		low = std::max(7.0f, LEAST * w / title_width(second, LEAST));
+	}
+	while (title_width(second, low) > w && !second.formula.empty()) {
+		second.formula.clear();
+	}
+	while (title_width(second, low) > w && !second.name.empty()) {
+		lab::typeset::drop_last(second.name);
+	}
+	paint_title(x, baseline + 4.0f, second, colour, low);
+}
+
 auto Ui::Impl::layer_title_of(const ItemView &v, int layer, int phases) const -> Title {
 	const bool one = v.layers.size() <= 1;
 	const LayerView *l = !v.layers.empty() ? &v.layers[static_cast<size_t>(std::clamp<int>(layer, 0, static_cast<int>(v.layers.size()) - 1))] : nullptr;
@@ -972,17 +1032,24 @@ auto Ui::Impl::layer_title_of(const ItemView &v, int layer, int phases) const ->
 
 // (Stage 1812) the rows of a list of parts: each "share  everyday name  formula", largest first (`in` is sorted so), at most `most`;
 // a trace is "< 0.1 %", a mass the bench hides "? %"; the shares are of the whole of `in`
-auto Ui::Impl::share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const -> std::vector<std::pair<std::string, std::string>> {
+auto Ui::Impl::share_rows(const ItemView &v, const std::vector<SubstanceView> &in, bool mass_hidden, size_t most, size_t *counted) const -> std::vector<std::pair<std::string, std::string>> {
+	// (Stage 1880, F42) the parts as the title counts them (a salt's ions one unit, the air's own gases none), so the first row is what the title names
+	std::vector<TitlePart> parts;
+	contents_title(v, in, false, nullptr, &parts);
+	if (counted != nullptr) {
+		*counted = parts.size();
+	}
 	double total_g = 0.0;
-	for (const SubstanceView &c : in) {
+	for (const TitlePart &c : parts) {
 		total_g += c.g;
 	}
 	std::vector<std::pair<std::string, std::string>> rows;
-	std::vector<SubstanceView> ordered = in; // (Stage 1812) where the mass is hidden, the order would tell it: by name then
-	if (mass_hidden) {
-		std::stable_sort(ordered.begin(), ordered.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.species < b.species; });
+	if (mass_hidden) { // (Stage 1812) where the mass is hidden, the order would tell it: by name then
+		std::stable_sort(parts.begin(), parts.end(), [](const TitlePart &a, const TitlePart &b) { return a.species < b.species; });
+	} else {
+		std::stable_sort(parts.begin(), parts.end(), [](const TitlePart &a, const TitlePart &b) { return a.g > b.g; });
 	}
-	for (const SubstanceView &c : ordered) {
+	for (const TitlePart &c : parts) {
 		if (rows.size() == most) {
 			break;
 		}
@@ -992,14 +1059,15 @@ auto Ui::Impl::share_rows(const std::vector<SubstanceView> &in, bool mass_hidden
 			share = "? %";
 		} else if (pct < 0.1) {
 			share = "< 0.1 %";
+		} else if (pct >= 10.0) {
+			// (Stage 1880, F39) "100 %" is said only of what is exactly pure; with others listed, 99.5 % is not 100 (share_words)
+			share = parts.size() == 1 ? std::string("100 %") : share_words(c.g / total_g);
 		} else {
 			char buf[32];
-			std::snprintf(buf, sizeof buf, pct < 10.0 ? "%.1f %%" : "%.0f %%", std::min(pct, 100.0));
+			std::snprintf(buf, sizeof buf, "%.1f %%", pct);
 			share = buf;
 		}
-		cards::Content of;
-		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
-		rows.emplace_back(c.species, share + "  " + (known ? of.label : c.species) + "  " + c.formula);
+		rows.emplace_back(c.species, share + "  " + c.name + "  " + c.formula);
 	}
 	return rows;
 }
@@ -1044,7 +1112,8 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	constexpr float ROW_H = 24.0f, PAD = 14.0f, SUB_H = 20.0f;
 	std::vector<std::pair<std::string, std::string>> rows; // species, words
 	// (Stage 1812) each row leads with its share of the layer's mass, largest first: the whole decomposition the title only names the top of
-	rows = share_rows(in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS);
+	size_t parts_n = 0;
+	rows = share_rows(v, in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS, &parts_n);
 	// (the words' real widths, as the screen sets them: the same margin at the right as at the left, Judge's look 3)
 	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
 	float widest = title_width(title, 15.0f);
@@ -1052,7 +1121,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	for (const auto &r : rows) {
 		widest = std::max(widest, wide(r.second, 15.0f, lab::typeset::Face::Regular));
 	}
-	const std::string more = in.size() > rows.size() ? text_of("%.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string(); // (the review: drawn, not only told)
+	const std::string more = parts_n > rows.size() ? text_of("%.0f more not listed", static_cast<double>(parts_n - rows.size())) : std::string(); // (the review: drawn, not only told)
 	widest = std::max(widest, wide(more, 13.0f, lab::typeset::Face::Regular));
 	const float w = std::min(2.0f * PAD + widest, 420.0f);
 	const float h = 2.0f * PAD + ROW_H + (sub.empty() ? 0.0f : SUB_H) + ROW_H * static_cast<float>(rows.size()) + (more.empty() ? 0.0f : SUB_H);
@@ -1061,7 +1130,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const float x = right ? first.x + first.w + 4.0f : std::max(48.0f, first.x - 4.0f - w);
 	const float y = std::clamp(slot_card.slot_y - h / 2.0f, 72.0f, 1064.0f - h);
 	slot_card.at = Rect{ x, y, w, h };
-	slot_card.words = title.words() + (sub.empty() ? std::string() : "; " + sub) + (in.size() > rows.size() ? text_of("; %.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string());
+	slot_card.words = title.words() + (sub.empty() ? std::string() : "; " + sub) + (parts_n > rows.size() ? text_of("; %.0f more not listed", static_cast<double>(parts_n - rows.size())) : std::string());
 	const float col_l = bar.left + bar.w(), col_r = bar.left + bar.full() + 6.0f;
 	const float way_l = std::min(col_l, x), way_r = std::max(col_r, x + w), reach = 14.0f;
 	const float way_t = std::min(slot_card.slot_y - reach, y), way_b = std::max(slot_card.slot_y + reach, y + h);
@@ -1195,6 +1264,9 @@ void Ui::Impl::paint_hand_words(int i) {
 	}
 	for (const auto &[k, t] : title_rects) { // (a vessel's title, and its readings' chips over it)
 		avoid.push_back(Rect{ t.x - 4.0f, t.y - 54.0f, t.w + 8.0f, t.h + 54.0f });
+	}
+	for (const Tags::Zone &z : tags.hot) { // (Stage 1888) the line that says it is hot
+		avoid.push_back(Rect{ z.x - 4.0f, z.y, z.w + 8.0f, z.h });
 	}
 	int bar_side = 0;
 	for (const auto *bars : { &hud_bars, &hud_bars_last }) {
@@ -1481,7 +1553,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 					const Rect tb{ tx, cy - 10.0f, tw, 26.0f };
 					if (!slot_card.open || slot_card.at.w <= 0.0f || !rects_meet(slot_card.at, tb)) {
 						floating_card(tb);
-						paint_title(tx + 10.0f, cy + 8.5f, t, INK, 15.0f);
+						paint_title_in(tx + 10.0f, cy + 8.5f, tw - 20.0f, t, INK);
 						bar_told[i] += (bar_told[i].empty() ? "" : "; ") + t.words();
 					}
 				}

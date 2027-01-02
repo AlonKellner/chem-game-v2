@@ -348,6 +348,9 @@ TEST_CASE("booknotes: an open panel hides what of the bench it covers, in the pa
 	std::string missed;
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:beaker", "square:10,27", missed), missed);
 	away(*ui);
+	for (int k = 0; k < 20; ++k) { // (Stage 1907: taken from Supplies it grows to its size over 0.15 s, and is set down)
+		ui->frame(1.0 / 60.0);
+	}
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
 	const auto truth = [&](float px, float py, double rgb[3]) { lab::optics_truth(ui->optics(), static_cast<int>(px), static_cast<int>(py), rgb); };
