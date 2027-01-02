@@ -8,6 +8,9 @@ name: main
 on:
   push:
     branches: [main]
+  # (Stage 1885) a tip that the spacing left and no land followed: on the newest main. These two days alone, by their date
+  schedule:
+    - cron: "7,37 * 2,3 1 *"
 
 # (Stage 308) each job its own queue: a land's full gate waits for the full gate before it, never for the sanitizers'
 # tier after it (2026-12-08: a land's full gate waited 25-40 min behind the previous land's sanitizer build). In each,
@@ -79,9 +82,30 @@ jobs:
         run: |
           bash tools/ci/outputs.sh python3 -I tools/ci.py landed "${{ github.sha }}" || true
 
+  # (Stage 1885, tools/main_spacing.py; the Judge, 2027-01-02) until 2027-01-03 11:00Z a full run begins 2 h after the last one at the soonest, at once where
+  # the kernel or a shader changed: this run goes, or cancels itself once its other jobs are done, and the next covers its main
+  space:
+    needs: [recheck, spent]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      go: ${{ steps.s.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 200  # the last run's commit: what came since is read
+      - id: s
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/outputs.sh python3 -I tools/main_spacing.py gate main "${{ github.event_name }}" "${{ github.sha }}" "${{ github.event.before }}"
+
   full:
     name: main (full)
-    needs: landed
+    needs: [landed, space]
     concurrency:
       group: main-full
       cancel-in-progress: false

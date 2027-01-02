@@ -440,6 +440,45 @@ func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -
 	lab.free()
 	_clear(folder)
 
+func test_f5_writes_the_situation_into_a_folder_of_its_own_and_the_last_ten_stay() -> void:
+	# (Stage 1870, GAME_SPEC §13.9 "A report") the state and the journal so far; no picture is taken headless, and it says so
+	var folder := "user://journals-report-test"
+	var reports := "user://reports-test"
+	_clear(folder)
+	DirAccess.make_dir_recursive_absolute(reports.path_join("mine")) # (no report: it stays, and is none of the ten)
+	for name in DirAccess.get_directories_at(reports): # (what a run before left)
+		if name != "mine":
+			_clear(reports.path_join(name))
+	for k in 11:
+		DirAccess.make_dir_recursive_absolute(reports.path_join("2026-01-%02d_00-00-00.000" % (k + 1)))
+		FileAccess.open(reports.path_join("2026-01-%02d_00-00-00.000/about.txt" % (k + 1)), FileAccess.WRITE).store_string("old")
+	var lab := _journalling(folder)
+	lab.reports_folder = reports
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.key(15, 0) # (CG_KEY_REPORT, F5's; not pushed to the viewport: the suite's other lab would write one too)
+	for i in 30:
+		lab.frame(1.0 / 60.0)
+	var made := DirAccess.get_directories_at(reports)
+	assert_eq(made.size(), 11, "ten reports and what is none")
+	assert_true(made.has("mine"))
+	assert_false(made.has("2026-01-02_00-00-00.000"))
+	var newest := ""
+	for name in made:
+		if name != "mine" and name > newest:
+			newest = name
+	var state = JSON.parse_string(FileAccess.get_file_as_string(reports.path_join(newest).path_join("lab.json")))
+	assert_eq(state["format"], "chem-resume/1")
+	assert_string_contains(FileAccess.get_file_as_string(reports.path_join(newest).path_join("journal.jsonl")), "\"r\":\"cmd\"")
+	assert_string_contains(FileAccess.get_file_as_string(reports.path_join(newest).path_join("about.txt")), "no picture could be taken")
+	assert_false(lab.asking(), "no question")
+	remove_child(lab)
+	lab.free()
+	for name in DirAccess.get_directories_at(reports):
+		_clear(reports.path_join(name))
+	DirAccess.remove_absolute(reports)
+	_clear(folder)
+
 func test_a_journal_a_run_left_unasked_is_asked_about_at_the_next_launch() -> void:
 	# (Stage 200) freed without the question (as a run that ends badly): asked about at the next launch, discarded
 	# on "discard"; one with nothing done in it discarded unasked
