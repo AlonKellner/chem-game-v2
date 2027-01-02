@@ -1183,6 +1183,12 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		break;
 	case PagePart::Toggle: { // (Stage 1404; Screen) chosen: the accent's outline, as a chosen chip; the filled green is an action's
 		const bool on = p.index == 1;
+		if (on && white_page) { // (Stage 1948) on a white page: the open tab's blue, its word white
+			rect_fill(r, faded(BUTTON_ON, a));
+			const float bw = static_cast<float>(typeset::width(p.text, 12.0f, typeset::Face::Bold));
+			text_in(r.cx() - bw / 2.0f, r.y + 17.0f, p.text, faded(INK, a), 12.0f, typeset::Face::Bold);
+			break;
+		}
 		if (on) {
 			inset_box(r, a);
 		} else {

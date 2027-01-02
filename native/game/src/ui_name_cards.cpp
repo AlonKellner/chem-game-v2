@@ -6,6 +6,7 @@
 // open at a level: a new one shuts the last. A substance's card names its elements, each a name whose card opens over it
 // (nested: the first stays while the pointer is in the second).
 #include "ui_impl.hpp"
+#include "lab/look_b.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -32,11 +33,9 @@ constexpr float FORMULA_PX = 30.0f, TILE = 96.0f, FORMULA_LINE_PX = 18.0f;
 
 // (Stage 1423) an element's colour in a structure's labels (carbon and hydrogen the card's ink)
 uint32_t atom_ink(std::string_view symbol) {
-	static constexpr std::pair<std::string_view, uint32_t> INKS[] = { { "O", 0xff8070ffu }, { "N", 0x80a8ffffu }, { "S", 0xe8c850ffu }, { "P", 0xf0a050ffu }, { "F", 0xa0e0a0ffu },
-		{ "Cl", 0x80d080ffu }, { "Br", 0xd09070ffu }, { "I", 0xc090e0ffu } };
-	for (const auto &[s, ink] : INKS) {
-		if (s == symbol) {
-			return ink;
+	for (const look_b::AtomInk &of : look_b::ATOM_INKS) {
+		if (of.symbol == symbol) {
+			return of.on_dark;
 		}
 	}
 	return cards::INK;

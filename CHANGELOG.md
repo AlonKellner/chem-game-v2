@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1948; the boxes in the tables' panel are white)
+
+- `docs/TDD_1948_WHITE_INSETS.md`. On a substance's page the structure, the calculators and the reactions seen stand in white boxes with a
+  thin edge. A structure's letters keep their elements' colours, darker ones for white. The choice that is chosen is blue, as an open tab.
+
 ## Unreleased (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
 
 - `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.

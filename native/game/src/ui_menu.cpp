@@ -514,6 +514,11 @@ auto Ui::Impl::look_b_from(size_t at) -> void {
 			const uint32_t own = c.color;
 			c.color = dark ? turned(c.color, { { INK, b::HEADING_INK }, { DIM, b::HEADING_INK }, { GUIDE, b::HEADING_INK } })
 						   : turned(c.color, { { INK, b::INK }, { DIM, b::INK_QUIET }, { GUIDE, b::NEXT_INK }, { WARN, b::NEXT_INK }, { GOOD, b::GOOD_INK }, { BAD, b::BAD_INK }, { cards::INK, b::INK }, { cards::DIM, b::INK_QUIET }, { cards::ACCENT, b::LINK }, { cards::FORMULA, b::INK_QUIET }, { cards::UNMET, b::INK_QUIET }, { TILE_MARK, b::INK_QUIET } });
+			if (!dark) {
+				for (const b::AtomInk &of : b::ATOM_INKS) { // (Stage 1948: a structure's letters keep their element's colour, the one for white)
+					c.color = turned(c.color, { { of.on_dark, of.on_white } });
+				}
+			}
 			if (!dark && c.color == own && light(own)) {
 				c.color = (b::INK & 0xffffff00u) | (own & 0xffu); // (no light word is left on a light ground)
 			}
@@ -527,7 +532,7 @@ auto Ui::Impl::look_b_from(size_t at) -> void {
 			}
 			continue;
 		}
-		c.color = turned(c.color, { { PANEL_FILL, b::CARD }, { BACKGROUND, b::CARD }, { CARD_SURFACE, b::CARD }, { CARD_BORDER, b::LINE }, { BUTTON, b::TAB_REST }, { BUTTON_ON, b::HEADING }, { GRID, b::LINE }, { GUIDE, b::HEADING }, { INK, b::LINK }, { DIM, b::INK_QUIET }, { GOOD, b::GOOD_INK },
+		c.color = turned(c.color, { { PANEL_FILL, b::CARD }, { BACKGROUND, b::CARD }, { CARD_SURFACE, b::CARD }, { CARD_BORDER, b::LINE }, { INSET_FILL, b::CARD }, { INSET_EDGE, b::SECTION }, { BUTTON, b::TAB_REST }, { BUTTON_ON, b::HEADING }, { GRID, b::LINE }, { GUIDE, b::HEADING }, { INK, b::LINK }, { DIM, b::INK_QUIET }, { GOOD, b::GOOD_INK },
 									  { PAGE_ROW, b::ROW_POINTED }, { PAGE_FIELD, b::icon_tint(b::Property::Mass) }, { TILE, b::TAB_REST }, { TILE_EDGE, b::SECTION }, { TILE_SHUT, b::LINE }, { SOLID_MARK, b::INK_QUIET }, { cards::ACCENT, b::LINK } });
 		if (c.type == DrawCommand::Outline && c.count > 0) {
 			c.count = static_cast<int32_t>(b::corner_of(c.h));

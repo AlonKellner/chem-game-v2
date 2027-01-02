@@ -9477,6 +9477,8 @@ stand on.
   font draws it and ends, with "…" where anything is left out, before what stands beside it.
   (Stage 1865, `docs/TDD_1865_MENUS_LOOK_B.md`) The list is a white card under one row of tabs (puzzles, experiments, packs,
   replays, models, new bench, settings), its puzzles under their sections' headings; its colours are `look_b.hpp`'s.
+  (Stage 1948, `docs/TDD_1948_WHITE_INSETS.md`) In the tables' panel the boxes inset in a page are white with a thin edge, a
+  structure's letters in their elements' colours for white, and a choice that is chosen is blue as the open tab.
   **Their help** (Stage 1171, `docs/TDD_1171_PUZZLE_HELP.md`; the inbox's q1088). While a puzzle's bench is open a card
   at the top of the room has "hint", which shows the next hint, in order, the shown ones staying ("hint 1 of 3: ..."),
   and is gone after the last; and "walk-through", which first asks "This shows the solution. Show it?" ("show", "not

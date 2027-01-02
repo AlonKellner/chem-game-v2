@@ -250,7 +250,9 @@ auto Ui::Impl::paint_tables_panel() -> void {
 		}
 		y += any ? LABEL_H + BUTTON_H + GROUP_GAP : 0.0f;
 	}
+	white_page = true;
 	paint_tables_pages();
+	white_page = false;
 	look_b_from(painted_from); // (Stage 1875) the panel, its buttons and its pages
 	list.panel_end = static_cast<int32_t>(list.commands.size());
 }

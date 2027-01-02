@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 namespace lab::look_b {
 
@@ -35,5 +36,14 @@ inline constexpr uint32_t TAB_REST = 0xe6f0f8ffu, LINK = 0x1f6ba5ffu; // a tab a
 inline constexpr uint32_t SECTION = 0xa9cfebffu, SECTION_INK = 0x0f3a5affu; // a section's heading, a step lighter than the open tab
 inline constexpr uint32_t ROW_POINTED = icon_tint(Property::Volume), ROW_NEXT = 0xe8832affu;
 inline constexpr uint32_t GOOD_INK = 0x1a7f35ffu, NEXT_INK = 0x9a4d00ffu, BAD_INK = 0xb3261effu; // words on white
+
+
+// (Stage 1948) an element's letters in a structure: on a dark ground (Stage 1423), and on white, each 4.5 to 1 or more there; any other element's are ink
+struct AtomInk {
+	std::string_view symbol;
+	uint32_t on_dark, on_white;
+};
+inline constexpr AtomInk ATOM_INKS[] = { { "O", 0xff8070ffu, 0xc62828ffu }, { "N", 0x80a8ffffu, 0x2456c4ffu }, { "S", 0xe8c850ffu, 0x806000ffu }, { "P", 0xf0a050ffu, 0xa8500affu },
+	{ "F", 0xa0e0a0ffu, 0x2f7d32ffu }, { "Cl", 0x80d080ffu, 0x1b7a3dffu }, { "Br", 0xd09070ffu, 0x8a4a2affu }, { "I", 0xc090e0ffu, 0x7a3fa8ffu } };
 
 } // namespace lab::look_b
