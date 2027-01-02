@@ -13,7 +13,7 @@ namespace {
 // a test tube (narrow) holding several species, so its title is the longest of the bench; a beaker beside it
 const char *TUBE_BENCH = R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": [
 	{"id": "tube", "at": [10, 7], "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 8,
-		"contents": {"water": {"g": 8}, "hydrochloric_acid_aq": {"mol": 0.004}, "calcium_carbonate": {"g": 0.2, "particles": 200}}},
+		"contents": {"water": {"g": 8}, "hydrochloric_acid_aq": {"mol": 0.004}, "copper_sulfate_aq": {"g": 1.5}}},
 	{"id": "flask", "at": [20, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
 		"contents": {"water": {"g": 100}}}]})";
 const char *POUR_BENCH = R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": [
