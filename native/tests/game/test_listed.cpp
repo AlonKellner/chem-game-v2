@@ -134,9 +134,9 @@ TEST_CASE("listed: what the pixels the lean pass leaves cost, Le Chatelier's bat
 						moved += one;
 					}
 				}
-				if (b * block + 33 < scene.lies.size() && scene.lies[b * block + 32] <= scene.lies[b * block + 33]) {
+				if (b * block + 33 < scene.lies.size() && scene.lies[b * block + 32] >= 0.0) { // (its rows, packed: Stage 1818)
 					char one[64];
-					std::snprintf(one, sizeof one, " b%zu zone %.2f..%.2f", b, scene.lies[b * block + 32], scene.lies[b * block + 33]);
+					std::snprintf(one, sizeof one, " b%zu zone %.0f..%.0f", b, std::floor(scene.lies[b * block + 32] / 4096.0) - 1024.0, 3071.0 - std::fmod(scene.lies[b * block + 32], 4096.0));
 					moved += one;
 				}
 			}

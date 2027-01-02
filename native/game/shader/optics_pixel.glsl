@@ -4813,9 +4813,17 @@ vec4 span_row(vec4 s, float row, int body) {
 	bool narrow = body < 0 || !wide;
 	return vec4(wide ? min(s.x, row) : s.x, wide ? max(s.y, row) : s.y, narrow ? min(s.z, row) : s.z, narrow ? max(s.w, row) : s.w);
 }
-// the body a group's member is (its root's m-th after it; alone, the body traced; none: -1)
-int span_member(int root, int m) {
-	return m < 0 ? -1 : (root < 0 ? span_body : root + m);
+// a crossing at `row` in a complex: in the member whose surface it met, and in each the chord that ends there lay in
+// (`here`, its medium in each before the crossing): a chord in a bath's water ends at a tube's wall, and one in a tube's air
+// goes out of its open mouth, where no surface says so, and ends at another body's
+vec4 span_group(vec4 s, float row, int root, vec4 here, int hit) {
+	vec4 t = s;
+	for (int m = 0; m < 4; m++) {
+		if (m == hit || here[m] > 0.5) {
+			t = span_row(t, row, root + m);
+		}
+	}
+	return t;
 }
 // whether rows and a zone are apart: a row and a quarter of the rows' own spread between (Stage 248), or no rows
 bool rows_apart(vec2 rows, vec2 zone) {
@@ -5684,7 +5692,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				if (cut) {
 					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 				}
-				r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_member(-1, 0)); // (Stage 1818: in which body)
+				r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_body); // (Stage 1818: in which body)
 				int beyond = inside_medium(block, ray_point(o, u, TRACE_NUDGE));
 				if (beyond == 4) {
 					r.solid = true;
@@ -5770,7 +5778,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 			r.pass = r.pass * kept_bent;
 			o = ray_point(o, u, bend.reach);
 			bends = bends + 1;
-			r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_member(-1, 0)); // (Stage 1818: in which body)
+			r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_body); // (Stage 1818: in which body)
 			BendOn on;
 			on.way = bend_way(bend, block, 1.0);
 			on.back = false;
@@ -5824,7 +5832,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		if (cut) {
 			break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 		}
-		r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_member(-1, 0)); // (Stage 1818: in which body)
+		r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_body); // (Stage 1818: in which body)
 		// the surface's normal, and which medium is beyond it
 		vec3 n = vec3(2.0 * qa.x * o.x + ql.x, 2.0 * qa.y * o.y + ql.y, 2.0 * qa.z * o.z + ql.z);
 		if (ql.w > 0.5) {
@@ -6244,7 +6252,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 				}
 				r = member_met(r, e);
-				r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_member(root, e)); // (Stage 1818: in which body)
+				r.span = span_group(r.span, trace_level.x * o.x + trace_level.y * o.y, root, here, e); // (Stage 1818: in which bodies)
 				int beyond = inside_medium(be, ray_point(oe, ue, TRACE_NUDGE));
 				if (beyond == 4) {
 					r.solid = true;
@@ -6334,7 +6342,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			r.g_pass[e] = r.g_pass[e] * kept_bent;
 			o = ray_point(o, u, bend.reach / group_scale(root, e));
 			bends = bends + 1;
-			r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_member(root, e)); // (Stage 1818: in which body)
+			r.span = span_group(r.span, trace_level.x * o.x + trace_level.y * o.y, root, here, e); // (Stage 1818: in which bodies)
 			BendOn on;
 			on.way = bend_way(bend, bent_in, 1.0);
 			on.back = false;
@@ -6393,7 +6401,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		if (cut) {
 			break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 		}
-		r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_member(root, hit_m)); // (Stage 1818: in which body)
+		r.span = span_group(r.span, trace_level.x * o.x + trace_level.y * o.y, root, here, hit_m); // (Stage 1818: in which bodies)
 		// the surface's normal (in its member's frame), and which medium is beyond it
 		int at = (hit_m == 0 ? s : int(shape_vec((root + hit_m) * SHAPE_BLOCK).x)) + 1 + hit * SHAPE_PATCH;
 		vec4 qa = shape_vec(at);

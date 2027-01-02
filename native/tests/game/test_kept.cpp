@@ -240,13 +240,12 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 		bool changed = false;
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const size_t at = static_cast<size_t>(b) * L::SHAPE_BLOCK * 4;
-			changed = changed || scene.shapes[at + 33] >= scene.shapes[at + 32];
-			for (std::vector<float> *shapes : { &wide.shapes }) {
-				(*shapes)[at + 32] = (*shapes)[at + 36] = -1.0e30f;
-				(*shapes)[at + 33] = (*shapes)[at + 37] = 1.0e30f;
+			changed = changed || scene.shapes[at + 32] >= 0.0f;
+			// (every row, packed: Stage 1818; a body's own rows, and those behind it of wide bodies and of narrow ones)
+			for (const size_t rows : { size_t{ 32 }, size_t{ 36 }, size_t{ 37 } }) {
+				wide.shapes[at + rows] = 0.0f;
+				wide.shapes_exact[at + rows] = 0.0;
 			}
-			wide.shapes_exact[at + 32] = wide.shapes_exact[at + 36] = -1.0e30;
-			wide.shapes_exact[at + 33] = wide.shapes_exact[at + 37] = 1.0e30;
 		}
 		changes += changed ? 1 : 0;
 		if (std::getenv("LAB_ZONES") != nullptr && in_mark % 20 == 1) {
@@ -254,7 +253,7 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 				const size_t at = static_cast<size_t>(b) * L::SHAPE_BLOCK * 4;
 				const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
 				if (scene.shapes[at + 2] > 0.5f) {
-					std::printf("%s %d body %d rect y %.0f..%.0f turn %.2f up (%.3f, %.3f) cos %.3f sin %.3f level %.3f: tags %.0f %.0f zone %.2f..%.2f\n", mark.c_str(), in_mark, b, rect[1], rect[1] + rect[3], scene.shapes[at + 3], scene.shapes[at + 12], scene.shapes[at + 13], scene.shapes[at + 6], scene.shapes[at + 7], scene.shapes[at + 15], scene.shapes[at + 30], scene.shapes[at + 31], scene.shapes[at + 32], scene.shapes[at + 33]);
+					std::printf("%s %d body %d rect y %.0f..%.0f turn %.2f up (%.3f, %.3f) cos %.3f sin %.3f level %.3f: tags %.0f %.0f zone (packed) %.0f wide %.0f\n", mark.c_str(), in_mark, b, rect[1], rect[1] + rect[3], scene.shapes[at + 3], scene.shapes[at + 12], scene.shapes[at + 13], scene.shapes[at + 6], scene.shapes[at + 7], scene.shapes[at + 15], scene.shapes[at + 30], scene.shapes[at + 31], scene.shapes[at + 32], scene.shapes[at + 33]);
 				}
 			}
 		}
