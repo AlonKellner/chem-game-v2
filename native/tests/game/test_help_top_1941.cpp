@@ -192,7 +192,13 @@ TEST_CASE("help top: while the passes compile, the card that says so covers no b
 		CHECK_MESSAGE(apart, e.name << " lies under the card");
 	}
 	CHECK(top >= 3); // (the help, the gear, the clock)
-	h.press("booknote:help");
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(h.seen("booknote:help", x, y));
+	h.glide(x, y, 0.5);
 	h.pause(0.6);
 	CHECK(card_of(*h.ui).w > 0.0f);
+	h.click();
+	h.glide(960.0f, 700.0f, 0.5);
+	h.pause(0.5);
+	CHECK(card_of(*h.ui).w > 0.0f); // pinned by the click: the press was the button's
 }
