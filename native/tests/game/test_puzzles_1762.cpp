@@ -149,12 +149,13 @@ TEST_CASE("puzzles: 59, saltpetre from two salts: the rinsing water boiled down,
 	auto l = bench("saltpetre_from_two");
 	pour_all(*l, "cup", "flask");
 	pour_all(*l, "rinse", "cup");
-	boil(*l, 280); // (Stage 1839: 250; the cup's wall takes some of the flame, and it boils that much slower)
+	boil(*l, 250);
 	cooled_to(*l, 25);
 	tip(*l, "grain", "cup");
 	wait_s(*l, 600);
 	stir(*l, false);
 	must(*l, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
+	pour_all(*l, "cup", "funnel"); // (Stage 1839: it boils a little slower, and its grains lie in liquid yet: poured, then tipped)
 	tip(*l, "cup", "funnel");
 	wait_s(*l, 300);
 	MESSAGE(grams_in(*l, "funnel", "potassium_nitrate") << " g on the paper");
