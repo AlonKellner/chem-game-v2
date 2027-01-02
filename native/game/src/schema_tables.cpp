@@ -362,7 +362,7 @@ const Object &goal_sort() {
 			K("place", STRING).req().d("the rectangle they are put in: a mark of the bench with a \"size\""),
 			K("of", ARRAY).req().el(STRING).d("the vessels it counts"),
 			K("right", ARRAY).req().el(STRING).d("those of them that belong there; as many standing there are judged, once"),
-			K("left", NUMBER).d("a vessel holding under this share of its first liquid is wrong there, whatever it was, 0 to 1 (none: no vessel is)"),
+			K("left", NUMBER).d("a vessel holding under this share of what it first held, by mass, is wrong there, whatever it was, 0 to 1 (none: no vessel is)"),
 		} };
 	return o;
 }

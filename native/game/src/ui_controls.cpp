@@ -2121,7 +2121,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_since = 0.0;
 		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
 		pour_flow_now = 0.0;
-		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
+		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Stage 1849 A: kept for a pour of all of it, a dry heap, a line under the bed: a held aim above the bed moves to the plan, below) (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
@@ -2234,6 +2234,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
+			legacy_pour = v != nullptr && v->solid_ml > 0.0 && (v->liquid_ml <= 0.0 || bar_ml < v->bed_ml()); // (Stage 1849 A: a line over the bed, and liquid over it: the plan's, 1x; a line in the bed, or a dry heap: the old pour until the solids' stage B)
 			plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
 			pour_flow_now = 0.0; // (the last plan's flow is not this one's: the aim's first turn told the old 218 mL/s for a frame)
 			pour_ml = held;

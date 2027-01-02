@@ -251,7 +251,7 @@ TEST_CASE("puzzles: their list at a person's pace: puzzles (2) pressed, The top 
 	CHECK(p.drawn("next"));
 	float x = 0, y = 0;
 	CHECK(p.ui->locate("experiment:one_cup_short", x, y));
-	click("menu:puzzles"); // "experiments": back to theirs
+	click("menu:list"); // "experiments": back to theirs (Stage 1865: a tab of its own)
 	CHECK_FALSE(p.ui->locate("experiment:pour_apart", x, y));
 	CHECK(p.drawn("with steps done"));
 }
