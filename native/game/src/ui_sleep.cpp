@@ -143,7 +143,11 @@ auto Ui::Impl::spoil_press(float x, float y, bool pressed) -> bool {
 			reset_bench();
 		} else if (spoil_button(false).has(x, y)) {
 			spoil_release = true;
-			spoils_told.insert(g->id);
+			for (const Goal &h : lab_view.spoils) { // (Stage 1848) declared more than one way, one mistake is told once: those with this one's hint too
+				if (h.hint == g->hint) {
+					spoils_told.insert(h.id);
+				}
+			}
 		}
 	}
 	down = pressed;
