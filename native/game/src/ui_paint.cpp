@@ -1859,6 +1859,33 @@ auto Ui::Impl::paint_rectangles() -> void {
 			continue;
 		}
 	}
+	{ // (Stage 1850) the goals of the level stand on a rectangle round the grid, dashed in their colour as the other rectangles are (the first goal not met, else the first)
+		const Goal *first = nullptr;
+		for (const GoalPlate &p : goal_plates()) {
+			if (p.kind == GoalPlate::Grid && (first == nullptr || (first->met && !p.g->met))) {
+				first = p.g;
+			}
+		}
+		if (first != nullptr) {
+			const Rect d = goal_grid_rect();
+			const uint32_t colour = faded(goal_colour(*first), goal_strip_alpha);
+			const auto dashed = [&](float ax, float ay, float bx, float by) {
+				const float len = std::sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+				if (len <= 0.0f) {
+					return;
+				}
+				const float dx = (bx - ax) / len, dy = (by - ay) / len;
+				for (float s = 0.0f; s < len; s += 16.0f) {
+					const float e = std::min(s + 9.0f, len);
+					line(ax + dx * s, ay + dy * s, ax + dx * e, ay + dy * e, colour, 3.0f);
+				}
+			};
+			dashed(d.x, d.y, d.x + d.w, d.y);
+			dashed(d.x + d.w, d.y, d.x + d.w, d.y + d.h);
+			dashed(d.x + d.w, d.y + d.h, d.x, d.y + d.h);
+			dashed(d.x, d.y + d.h, d.x, d.y);
+		}
+	}
 	room_paint = was;
 }
 

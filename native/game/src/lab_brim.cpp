@@ -219,7 +219,7 @@ auto Lab::Impl::set_brims() -> void {
 		// its last arrived: all its coat holds, to the last of it (nothing left there by rounding), but what gathers over
 		// its brim toward a bead
 		const bool last = had && x.coat_runs.empty() && x.coat_way.dry() && !(x.coat_owed_m3 > 0.0);
-		world().set_drain(x.coat_lands, last ? -1.0 : due / dt, 1.0, last ? 1.0e9 : 0.0);
+		drain_set(world().set_drain(x.coat_lands, last ? -1.0 : due / dt, 1.0, last ? 1.0e9 : 0.0));
 	}
 }
 
