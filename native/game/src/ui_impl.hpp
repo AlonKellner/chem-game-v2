@@ -2163,6 +2163,18 @@ struct Ui::Impl {
 			double since = 0.0;
 		};
 		std::vector<Grown> grown;
+		// (Stage 1857, GAME_SPEC §12.3 The air between, SM1) what is seen in its outlet's stem, from its cone or its tap down to
+		// the tip its drops leave (ui_compose, note_stem): from the stem's top down to `front`, and from its tip up to `stands`
+		// (shares of the stem, from its tip up): run full while it lets liquid go, its front coming down as that begins; what
+		// stands in it falling out as that ends, but the plug its bore holds. Each way is run to its end before another begins.
+		// Of what left last, kept while it is seen
+		struct Stem {
+			bool fills = false;
+			double from = 0.0, to = 0.0; // where what stood in it stood as it began, and where that goes as it empties
+			Eased at;
+			LayerView of;
+		};
+		Stem stem;
 		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
@@ -2179,6 +2191,12 @@ struct Ui::Impl {
 	void note_plumes(const ItemView &v, Flowing &f);
 	auto plume_met(const ItemView &at, const glass::Vessel &g, const std::string &source_id, double &x_cm, double &top) const -> double;
 	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
+	// (Stage 1857) a stem's liquid: a step's change of it; where it stands now (Stem's `stands` and `front`); how long its way
+	// down the stem takes it, and its way out as it empties (s: design numbers)
+	static constexpr double STEM_FILLS_S = 0.25, STEM_EMPTIES_S = 0.8, STEM_INTO_CM = 0.3; // (the last: how far its column reaches into the liquid over it)
+	void note_stem(const ItemView &v, Flowing &f, bool seen_before);
+	auto stem_at(const Flowing::Stem &s) const -> std::array<double, 2>;
+	static double stem_cm(const glass::Vessel *g) { return g != nullptr && g->outlet && g->stem > 0.0 && g->tip_bore > 0.0 ? g->floor : 0.0; } // (from its tip to where its liquid stands; 0: it stands at its tip)
 	// what of a plume is drawn at the lab's second `at`: all of it from its landing (Stage 1190), fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
@@ -2916,6 +2934,8 @@ struct Ui::Impl {
 		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
 		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
 		double hand_s = HAND_S;
+		// (Stage 1904, SM1) let go straight into a vessel, nothing asked: first over its mouth (HAND_S), then down into it
+		bool over = false;
 	};
 	// (Stage 768) how fast a hand lowers glass into a vessel, cm/s: slowly, its liquid rising as it goes in (a choice)
 	static constexpr double INTO_CM_S = 25.0;
@@ -3102,6 +3122,7 @@ struct Ui::Impl {
 		std::string bench_path, tutorial_path; // (Stage 223) as the catalogue names them ("" inlined or none) // bench and tutorial as JSON ("" for no tutorial)
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
+		std::vector<std::string> holds; // (Stage 1860) a puzzle's: what stands on its bench (search::bench_words), matched too
 		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
 		std::string sha256; // (Stage 236, §13.12) its identity: its bench as played and its tutorial (lab/level.hpp)
 		std::string from_id, from_sha256; // (Stage 236) a copy's: the level it was made from
@@ -3633,6 +3654,10 @@ struct Ui::Impl {
 	int reference_page = 1; // (Stage 1487) 1 the compendium (its list, or its table: the "elements" entry's), 2 reactions; (Stage 1486) 3 to 6 the tables (PAGES' order)
 	// (Stage 60) the planner: its target's fields, its route (each step's reaction and its yield's field), what is typed in
 	std::string plan_target, plan_grams, plan_purity = "99";
+	const plan::Target &plan_found() const; // (Stage 1898) what plan_target asks for
+	mutable plan::Target plan_kept;
+	mutable std::string plan_kept_for;
+	mutable uint64_t plan_kept_of = 0;
 	std::vector<int> plan_reactions;
 	std::vector<std::string> plan_yields;
 	std::string plan_focus;
@@ -3644,6 +3669,7 @@ struct Ui::Impl {
 	bool infrared = false; // the debug infrared view (Stage 46): the whole pass in the long-wave range
 	int debug_from = 0;
 	std::string exported;
+	bool report_asked = false; // (Stage 1870) the situation is to be written (Ui::take_report)
 	std::vector<exports::File> asked_exports; // (Stage 145) the set the notebook's "export" asked for, for the host to write
 	// (Stage 205) the export panel: open by "export"; a box a format (EXPORT_FORMATS), its "save to..." the chosen set
 	static constexpr const char *EXPORT_FORMATS[] = { "docx", "html", "md", "tex", "csv", "json", "svg" }; // (Stage 206: Word first)
@@ -3662,6 +3688,7 @@ struct Ui::Impl {
 	bool circuit_press(float x, float y);
 
 	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
+	static Rect situation_button() { return Rect{ MENU_X + 16, 392, 312, 36 }; } // (Stage 1870: the clock's menu, above the newest notice)
 	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 312, 36 }; } // (Stage 779: the clock's menu)
 	static Rect notices_close() { return Rect{ NOTICES.x + NOTICES.w - 106, NOTICES.y + 12, 90, 30 }; }
 	static Rect hear_rect(int k) { return Rect{ NOTICES.x + 20 + static_cast<float>(k) * 122, NOTICES.y + 56, 114, 30 }; }
@@ -4795,7 +4822,7 @@ struct Ui::Impl {
 	void sensed_point(int part, int item, float &x, float &y) const;
 	// where a wire comes into a part, and where a rig acts on a control
 	void in_point(int index, float &x, float &y) const {
-		const Rect body = drawn(index);
+		const Rect body = seen_now(index); // (Stage 1899)
 		x = body.x;
 		y = body.cy();
 	}
@@ -4872,6 +4899,15 @@ struct Ui::Impl {
 	float goal_strip_x() const;
 	float goal_chip_w() const; // (Stage 1722) as wide as the widest label, at least GOAL_CHIP_W
 	float goal_strip_y() const; // (Stage 1574)
+	// (Stage 1859; the user, 2026-12-31) the pointer on the open puzzle's name: the name grows and its section's stands over it, smaller;
+	// 0 to 1, eased over 0.2 s (SM1)
+	float title_hover_a = 0.0f;
+	bool title_hovered() const; // the pointer is on it now: on the name as it rests, or on its card once that stands
+	float title_grown() const { return title_hover_a * title_hover_a * (3.0f - 2.0f * title_hover_a); }
+	float title_size() const; // the name's letters now, px
+	Rect title_rect(float grown) const; // the name's own box (0) to the card's (1)
+	std::string strip_section() const; // its section's title
+	void paint_strip_title();
 	std::string strip_title() const; // (Stage 1790) the open puzzle's number and title, above the checklist; "" for an experiment
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
