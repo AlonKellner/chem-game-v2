@@ -205,6 +205,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 - (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
   `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
   `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
+- (Stage 1919) **The puzzles' places** (`docs/roadmap/PUZZLE_PLACES.md`, written from `data/puzzles.json` by
+  `tools/puzzle_places.py --write`) the same way; `test_puzzle_numbers.cpp` holds the result.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
@@ -264,6 +266,8 @@ that the stage changes or takes out (`tools/changed_tests.py`, no model), and it
 `no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`; (Stage 1788)
 `reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
 (Stage 1871) A place that the program calls a skip, a test put aside or a way out is the user's own words alone, even where the word only stands in a new tool's own text: word a text without it.
+(Stage 1915) A ruling is asked from the worktree that has the branch checked out.
+(Stage 1924) A place ruled on already, letter for letter, takes that ruling where the branch holds the commit that was ruled on ("carried from request N"); a refusal is carried as a refusal. The user's own permission, a record and a ruling taken back (`review_rulings.WITHDRAWN`) are not carried, and the daily audit reads three carried ones again. The drawing code's two budgets (`tools/shader_budget.json`, `tools/pass_budget.json`) the Judge may raise (`reasonable`) where the drawing was measured no slower, both figures in WHY. A return that leaves only a lambda is no way out, and a new case put in under a changed line is not compared with it.
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
@@ -830,6 +834,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   (`CI_SANITIZER_EVERY_S`): a run on main takes as many shards at once as end it within four hours of the last run
   that finished, by that run's own shards' mean length (`sanitizer_due`, `sanitizer_share`), three at least; every
   one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
+- **Main's own checks are spaced until 2027-01-03 11:00Z** (Stage 1885, `docs/TDD_1885_MAIN_SPACED.md`, `tools/main_spacing.py`): none is dropped, a tip not run is covered
+  by the next run. Main's full run begins 2 h after the last at the soonest, its walks 8 h, its verification 2 h as before; a land that touches `native/core/` or a shader has the full
+  run and the verification at once. So a red of main's is told up to 2 h later than before and a walk's up to 8 h, and the alarm names every stage landed between the last run that
+  passed and the one that failed. A run left out says `cancelled`. From 11:00Z to 21:00Z one of each on the newest main; then all is as it was.
 - **Remote runs give way to the trains** (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`): a run of more than one
   job is held on this Mac while a train is at the runners and remote runs have six jobs already (`REMOTE_MOST`), and
   pushed in its turn, after 15 minutes at most (Stage 755; 3 hours before), at most 16 jobs a minute. The keeper that pushes it outlives the session. `remote.py wait` says

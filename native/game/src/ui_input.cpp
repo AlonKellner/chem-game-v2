@@ -12,7 +12,7 @@ auto Ui::Impl::begin_signal_drag(float x, float y) -> bool {
 				return true;
 			}
 			Rect h;
-			plunger_handle(i, view.items[static_cast<size_t>(i)].plunger_ml, h);
+			plunger_handle(i, plunger_shown(view.items[static_cast<size_t>(i)]), h);
 			plunging = i;
 			plunge_dy = h.cy() - y;
 			act({ { "do", "plunger" }, { "item", id(i) }, { "ml", view.items[static_cast<size_t>(i)].plunger_ml } });
@@ -755,7 +755,7 @@ std::vector<Ui::PressTarget> Ui::press_targets() const {
 				shown(HANDLE[k] + v.id, r.cx(), r.cy());
 			}
 		}
-		if (Rect h; m.plunger_handle(i, v.plunger_ml, h)) {
+		if (Rect h; m.plunger_handle(i, m.plunger_shown(v), h)) {
 			shown("plunger:" + v.id, h.cx(), h.cy());
 		}
 	}

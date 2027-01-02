@@ -491,13 +491,14 @@ bool stands(const SpeciesTable &table, const CellMixtures &mixtures, std::span<c
 // the activity model's range: no fast equilibrium carries a solution past it (water boiled off a drop of limewater left
 // its ions with a quantum of water, where Pitzer's sums diverge, ln gamma near -3.5e5, and the film's entropy was no
 // function of its state: diluted again, the world's entropy fell). Along an extent the ionic strength is
-// K (A + B x) / (L + D x), so the bound is exact. A solution past the range already is left to `stands`: `most`.
+// K (A + B x) / (L + D x), so the bound is exact; L is the liquids that dissolve (Stage 1853: no oil beside them).
+// A solution past the range already is left to `stands`: `most`.
 int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most);
 // (Stage 130) whether a reaction, that way, takes its solution toward the range's edge (its ions' z^2 grow faster than
 // its liquid, for the bound): a rated one stands where it would carry a solution already past the range further
 bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool forward);
-// (Stage 563) the liquid a quantum of a reaction's extent leaves over at the range's edge, quanta: what the ions it takes needed
-// there, with the liquid it makes itself
+// (Stage 563) the solvent a quantum of a reaction's extent leaves over at the range's edge, quanta by weight against
+// water's: what the ions it takes needed there, with the liquid it makes itself
 double liquid_freed(const SpeciesTable &table, std::span<const Term> terms);
 
 // (Stage 87, GAME_SPEC §7) A solution law's activity factor, as its ln: prod_j gamma_j^n_j over its ordered species,
@@ -589,6 +590,12 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 // of 5000 mol of water that is 1.43e9 J, a rounding unit of it 2.4e-7 J, which the checks of entropy would read as 8e-10
 // J/K made or lost. 0 for a cell whose pressure its energy holds too (sealed, a layer) and for one without thermodynamic data
 double heat_unread(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta = nullptr);
+// (Stages 1852 and 1853, GAME_SPEC §6 "The head in a column") What a layer's head takes of a change from `was` to `is`, J at T:
+// each species' change times what the head adds to its potential at `is`, a condensed one's potential_over and a gas's
+// R T ln((p + head) / p): the pressure the solve and the affinities stand at. `entropy` is at the top's pressure, without it.
+// Each species' share at the state after, not a difference of totals: in a sealed vessel p itself moves with the gas.
+// Nought for a cell with no head
+double head_potential(const SpeciesTable &table, const CellState &was, const CellState &is, double temperature, const CellMeta *meta);
 
 // The affinity of a change in the cell at temperature T, in J per mole of
 // extent: A = -sum of nu_i mu_i, with mu_i = h_i(T) - T s_i(T, a_i). Positive
