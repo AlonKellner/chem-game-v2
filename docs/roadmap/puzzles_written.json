@@ -37,32 +37,12 @@
    "owner": "Year1",
    "until": "2027-01-19"
   },
-  "M14-identify-the-powder": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M36-replicate-the-gas": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M42-identify-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M54-identify-the-acid": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
   },
   "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M62-replicate-the-gas": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
@@ -175,6 +155,12 @@
    "bench": "310d52f8326fc96a",
    "says": "same"
   },
+  "14a": {
+   "id": "pinch_of_each",
+   "text": "3e51fcb67e41fa4a",
+   "bench": "45cfcbde2a98fcb6",
+   "says": "same"
+  },
   "15": {
    "id": "water_three_ways",
    "text": "2c0420a56e41c4e9",
@@ -245,12 +231,6 @@
    "id": "filter_hot",
    "text": "7882c06e1321c304",
    "bench": "4625f02cba4aed1d",
-   "says": "same"
-  },
-  "23a": {
-   "id": "white_and_white",
-   "text": "6fa4817a24998197",
-   "bench": "d84466dec67b0e77",
    "says": "same"
   },
   "24": {
@@ -499,6 +479,12 @@
    "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
    "allowed": "the Judge, 2026-12-30"
   },
+  "62c": {
+   "id": "what_a_balloon_weighs",
+   "text": "ff0c4bb8c8ffcd9d",
+   "bench": "3cf06f35a6c23eaa",
+   "says": "same"
+  },
   "63": {
    "id": "blue_from_red",
    "text": "0258ed077c5663b0",
@@ -605,6 +591,12 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
+   "says": "same"
+  },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }
