@@ -35,6 +35,8 @@ of `test_puzzle_labels.cpp`.
 **Where its things stand.** In a row 22 squares wide, 1.17 times the least (29 before, 1.78 times: over the limit of 1.2). At the whole view one plate is cut, so the puzzle is on the list `crowded` of `test_labelwords_1815.cpp`; at the
 opening view none is.
 
+passes on base: puzzle labels: no vessel's plate is cut at the opening view or the whole view (Stage 1815): this stage only adds `one_for_the_dye` to its list `crowded`, and main has no such puzzle to be cut; with the puzzle and without that word the case fails (seen on this branch, 2027-01-02).
+
 ## Not covered
 
 The table's numbers are of scripted commands. The puzzle was also played once by hand, by the text player (`tools/play.py --hand`): gestures at places of the screen, and what the screen tells.
