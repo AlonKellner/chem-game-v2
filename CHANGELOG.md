@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1888; a hot thing says so before the lift)
-
-- `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`. Rest the pointer on a hot vessel with bare hands and a red line under its title says "hot: it burns bare
-  hands". It goes when the gloves are on.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -286,6 +281,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1938.8 (2027-01-02, Stage 1888; a hot thing says so before the lift)
+
+- `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`. Rest the pointer on a hot vessel with bare hands and a red line under its title says "hot: it burns bare
+  hands". It goes when the gloves are on.
 
 ## 0.1938.7 (2027-01-02, Stage 1883; a hot thing in a bare hand says so)
 
