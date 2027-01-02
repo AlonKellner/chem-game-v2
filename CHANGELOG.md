@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1892; a syringe's plunger is seen to move)
+
+- `docs/TDD_1892_PLUNGER_SEEN_TO_MOVE.md`. A plunger flung out by its gas is drawn going through each of the lab's steps, not
+  put at the end of each at once (SM1, 10.5 on the eye). The lab's own plunger is as it was.
+
 ## Unreleased (2027-01-02, Stage 1863; the oven stays where it stands)
 
 - `docs/TDD_1863_OVEN_STAYS.md`. A dish put onto the drying oven goes into it where it stands. Before, the oven was across the

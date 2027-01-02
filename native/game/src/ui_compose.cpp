@@ -281,6 +281,16 @@ auto Ui::Impl::held_left(const Flowing &f) const -> double {
 	return 1.0 - smooth_share(std::clamp((clock - f.held.since) / ARRIVE_S, 0.0, 1.0));
 }
 
+// (Stage 1892) evenly, so that one moved again at each of the lab's steps is never slowed to a stand between them
+double Ui::Impl::plunger_shown(const ItemView &v) const {
+	const auto f = flowing.find(v.id);
+	if (f == flowing.end() || !f->second.plunger) {
+		return v.plunger_ml;
+	}
+	const Flowing::Plunger &p = *f->second.plunger;
+	return p.from_ml + (p.to_ml - p.from_ml) * std::clamp((clock - p.since) / PLUNGER_S, 0.0, 1.0);
+}
+
 auto Ui::Impl::note_flows() -> void {
 	exchanging = false;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
@@ -319,6 +329,13 @@ auto Ui::Impl::note_flows() -> void {
 				f.drip = shown && f.ticks >= 0 && (stood || seconds_of_ticks(view.ticks - f.ticks) > DRIP_JUMP_S) ? eased_now() : Flowing::Eased{};
 			}
 			f.drips = drips;
+		}
+		if (const glass::Vessel *g = glass_of(v); g != nullptr && g->syringe) { // (Stage 1892)
+			if (!shown || !f.plunger) {
+				f.plunger = Flowing::Plunger{ v.plunger_ml, v.plunger_ml, -1.0e9 };
+			} else if (f.plunger->to_ml != v.plunger_ml) {
+				f.plunger = Flowing::Plunger{ plunger_shown(v), v.plunger_ml, clock };
+			}
 		}
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
@@ -1643,7 +1660,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return f.second.streaks() || f.second.cloud_theta > 0.0 || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+			return f.second.streaks() || f.second.cloud_theta > 0.0 ||
+				(f.second.plunger && f.second.plunger->from_ml != f.second.plunger->to_ml && clock - f.second.plunger->since < 2.0 * PLUNGER_S) || // (Stage 1892: and its end drawn)
+				 std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || eased_u(f.second.span.at) < 1.0 || // (Stage 764; Stage 1752)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
 			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
@@ -2646,7 +2665,7 @@ auto Ui::Impl::compose() -> void {
 				// drawn (Stage 33): riding its gas as it warms (Charles' law), it crept 1/400 of a pixel at every step of the
 				// lab, and every pixel through it was traced again at every step
 				const double grain = 64.0 * static_cast<double>(px_cm) / made->plunger_area();
-				const double ml = grain > 0.0 ? std::round(v.plunger_ml * grain) / grain : v.plunger_ml;
+				const double ml = grain > 0.0 ? std::round(plunger_shown(v) * grain) / grain : plunger_shown(v); // (Stage 1892)
 				const float face = plunger_face(r, *made, ml), bore = static_cast<float>(0.5 * made->diameter - made->wall) * 2.0f * px_cm;
 				const Rect handle = handle_of(r, *made, ml);
 				thing(who, "plunger", OpticsBody::Slab, Rect{ r.cx() - bore / 2 + 0.5f, handle.y + handle.h, bore - 1.0f, face - handle.y - handle.h }, 3.0f * ks, "ground_glass", nullptr, in_hand);
