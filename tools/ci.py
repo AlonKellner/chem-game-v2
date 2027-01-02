@@ -1546,6 +1546,22 @@ def self_test_337():
             first = run_failures(9, asked_of, fetcher([]))
             n = len(asked)
             assert first["conclusion"] == "failure" and run_failures(9, asked_of, fetcher([])) == first and len(asked) == n + 1, asked
+            # (Stage 1987) one with its time: not asked of GitHub at every look, a tenth of its age apart; NEWEST at once
+            t0 = calendar.timegm(time.strptime("2027-01-02T10:00:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+            kept_at = os.path.join(d, "9.json")
+            json.dump({**first, "created_at": "2027-01-02T10:00:00Z"}, open(kept_at, "w"))
+            os.utime(kept_at, (t0 + 3600, t0 + 3600))
+
+            def asks(now, **how):
+                n = len(asked)
+                run_failures(9, asked_of, fetcher([]), now=now, **how)
+                return len(asked) - n
+            looks = [asks(t0 + 3600 + s) for s in range(0, 3600, 50)]  # (an hour old: each look a tenth of its age, 6 to 12 minutes, after the last)
+            assert looks[0] == 0 and 5 <= sum(looks) <= 9, looks
+            assert asks(t0 + 7200, newest=True) == 1 and asks(t0 + 7201) == 0
+            assert [attempt_due("2027-01-02T10:00:00Z", t0 + a, t0 + a + w) for a, w in ((60, 119), (60, 121), (9 * 86400, 21000), (9 * 86400, 21700))] == [False, True, False, True]
+            assert attempt_due("", 0, 1), "one whose time is not known is asked"
+            os.utime(kept_at, (0, 0))
             info.update(conclusion="success", run_attempt=2)
             api["runs/9/jobs"] = {"jobs": [job("g / shard-linux (0)", "success")]}
             second = run_failures(9, asked_of, fetcher([{"kind": "build-core", "ran": ["a"], "ok": ["a"], "left": {"limit": ["l"]}}]))
@@ -2930,11 +2946,26 @@ def results_failed(results):
     return ({t: sorted(v) for t, v in failed.items() if v}, {t: sorted(v) for t, v in ran.items()})
 
 
-def run_failures(run, lookup=None, fetch=None, cache=True):
+ATTEMPT_LEAST_S, ATTEMPT_MOST_S = 120.0, 6 * 3600.0
+
+
+def attempt_due(created_at, looked_at, now):
+    """(Stage 1987) Whether a failed run kept here is asked about again: whether it was asked to run once more under its own number.
+    After a tenth of its age, two minutes at least and six hours at most: the conductor looks at some forty runs of the last days
+    seventy times an hour, which was half of what GitHub allows this machine."""
+    try:
+        age = now - calendar.timegm(time.strptime(created_at, "%Y-%m-%dT%H:%M:%SZ"))
+    except (TypeError, ValueError):
+        return True
+    return now - looked_at >= min(ATTEMPT_MOST_S, max(ATTEMPT_LEAST_S, age / 10))
+
+
+def run_failures(run, lookup=None, fetch=None, cache=True, newest=False, now=None):
     """What a gate's workflow run RUN failed on: {"entries": {tree: [failed]}, "ran": {tree: [ran]}, "only_tests":
     every failure an entry's (ENTRY_STEPS; every shard that ran left its results), "why": what else failed, "unended": how many entries
     never ended (Stage 1659), "sha", "created_at", "conclusion"}. LOOKUP(path) the API's JSON, FETCH(run, pattern, dir) artifacts downloaded (tests give
-    their own). A finished run's kept in ~/Library/Caches/chem-game-v2/ci_failures/."""
+    their own). A finished run's kept in ~/Library/Caches/chem-game-v2/ci_failures/; (Stage 1987) NEWEST: asked at once whether a failed one
+    has another attempt, else when attempt_due says."""
     path = os.path.join(failures_dir(), f"{run}.json")
     kept = None
     if cache:
@@ -2943,6 +2974,9 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         except (OSError, ValueError):
             pass
     if kept and kept.get("conclusion") == "success":
+        return kept
+    now = time.time() if now is None else now
+    if kept and not newest and not attempt_due(kept.get("created_at"), os.path.getmtime(path), now):
         return kept
     r = os.environ.get("GITHUB_REPOSITORY") or repo()
     lookup = lookup or (lambda p: json.loads(gh("api", p)))
@@ -2954,6 +2988,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
             return kept
         raise
     if kept and int(info.get("run_attempt") or 1) == kept.get("attempt", 1):
+        os.utime(path, (now, now))  # (Stage 1987) when it was looked at
         return kept  # (Stage 1950) a run that did not pass may be asked again under its own number: what was kept is its attempt's alone
     jobs = lookup(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100").get("jobs", [])
     why, shards, setup, ready, other = [], 0, 0, 0, 0

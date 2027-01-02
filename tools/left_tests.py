@@ -144,7 +144,7 @@ def ran(names, tip, root, notes=None, run_of=None, failures=None):
     import remote
     if notes is None:
         import ci
-        notes, run_of, failures = remote.notes(), remote.run_of, ci.run_failures
+        notes, run_of, failures = remote.notes(), remote.run_of, lambda run: ci.run_failures(run, newest=True)
     known, ok, bad, going, thin = cases(tip, root), {}, {}, [], {}
 
     def thins(path):
@@ -203,7 +203,7 @@ def said(run, tip="HEAD", root=ROOT, main="origin/main", left=None, by_name=None
     try:
         if left is None:
             import ci
-            left = lambda r: ci.run_failures(r).get("left") or {}
+            left = lambda r: ci.run_failures(r, newest=True).get("left") or {}
         mine, cut = about(left(run).get("limit") or (), tip, root, main)
         if not mine:
             return ""

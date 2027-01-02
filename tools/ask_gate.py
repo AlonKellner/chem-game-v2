@@ -167,7 +167,7 @@ def hand_said(run, tip="HEAD", root=ROOT, main="origin/main", left=None):
     try:
         if left is None:
             import ci
-            left = lambda r: ci.run_failures(r).get("left") or {}
+            left = lambda r: ci.run_failures(r, newest=True).get("left") or {}
         n = len(left(run).get("limit") or ())
     except Exception as e:  # (a warning: GitHub away stops no ask)
         return f"it changes {', '.join(map(os.path.basename, files))}, and what its gate left out could not be read ({str(e)[:80]})"
