@@ -750,7 +750,7 @@ struct Ui::Impl {
 	int puzzle_beside(int k, int step) const; // the puzzle before (-1) or after (+1) k in the journey's order; -1 for none
 	std::string puzzle_lock(int k) const; // "" where k is open, else "locked: solve <the one before> first"
 	bool open_in_order(int k, std::string &why); // k opened, where it is open; else why not
-	static Rect order_button() { return Rect{ menu_rect().x + menu_rect().w - 200, menu_rect().y + 38, 180, 30 }; }
+	static Rect order_button() { return Rect{ menu_rect().x + menu_rect().w - 200, menu_rect().y + 51, 180, 28 }; }
 	const SectionView *section_of(const std::string &id) const;
 	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
 	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
@@ -4007,7 +4007,7 @@ struct Ui::Impl {
 	static constexpr float MENU_ROW = 84, MENU_TOP = 120; // (the rows' first, under the panel's top)
 	static constexpr int MENU_ROWS = 10; // on the screen at once
 	static Rect menu_rect() { return Rect{ 460, 64, 1000, MENU_TOP + MENU_ROW * MENU_ROWS + 8 }; }
-	static Rect menu_field() { return Rect{ menu_rect().x + 16, menu_rect().y + 72, menu_rect().w - 32, 36 }; }
+	static Rect menu_field() { return Rect{ menu_rect().x + 16, menu_rect().y + 83, menu_rect().w - 32, 32 }; } // (Stage 1855: under the line that counts, clear of it)
 	// the entries the query leaves, in the catalogue's order; the first shown again
 	void menu_filter();
 	int menu_most_from() const { return std::max(static_cast<int>(menu_shown.size()) - MENU_ROWS, 0); }

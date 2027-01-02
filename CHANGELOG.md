@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.1 (2027-01-02, Stage 1855; the list's lines stand apart)
+
+- `docs/TDD_1855_LIST_LINES.md`. In the lists of puzzles and experiments no line runs into another: each text is measured and ends before
+  what stands beside it, and the line that counts the solved stands clear of the tabs.
+
 ## 0.1919.0 (2027-01-02, Stage 1919; tooling, no version: the puzzles' places never a conflict)
 
 - `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`. Two stages that each add a puzzle no longer conflict in
