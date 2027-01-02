@@ -107,14 +107,26 @@
 		{
 			"id": "bases",
 			"title": "Bases bring metals out, acids take them back",
-			"summary": "A base brings a metal out of its water as a solid; acid puts it back. Some solids live only between too little base and too much. A weak base cannot go too far.",
-			"explain": "Many metals stay dissolved as ions in acid, but when a base brings hydroxide ions they join into a solid hydroxide that will not dissolve. Acid takes the hydroxide ions away again as water, and the metal goes back. Some hydroxides, such as zinc's and aluminium's, also dissolve in a strong base, by taking on more hydroxide, so they stay solid only in between. A weak base such as ammonia gives too few hydroxide ions to redissolve aluminium's solid, so it cannot overshoot there."
+			"summary": "A base brings a metal out of its water as a solid; acid puts it back. Some solids live only between too little base and too much. A weak base cannot go too far. A strong base eats some metals too.",
+			"explain": "Many metals stay dissolved as ions in acid, but when a base brings hydroxide ions they join into a solid hydroxide that will not dissolve. Acid takes the hydroxide ions away again as water, and the metal goes back. Some hydroxides, such as zinc's and aluminium's, also dissolve in a strong base, by taking on more hydroxide, so they stay solid only in between. A weak base such as ammonia gives too few hydroxide ions to redissolve aluminium's solid, so it cannot overshoot there. A strong base also dissolves some metals themselves, such as aluminium, giving off hydrogen, while it leaves magnesium alone."
 		},
 		{
 			"id": "gases",
 			"title": "Gases that hurt, and the hood",
-			"summary": "A strong base pushes a weak one out of its salt, and a weak base that is a gas boils away. Ammonia holds copper in the water. Too much of what you want uses up an acid. A base eats metals too, and not the same ones.",
-			"explain": "A strong base takes a hydrogen ion from the salt of a weak base and sets the weak one free; ammonia set free this way can be boiled off as a gas. Ammonia can also wrap round a copper ion, which makes a deep blue ion that stays in the water. To use up an acid completely without adding anything new, give it more of a solid than it can dissolve and filter off the rest. A strong base also dissolves some metals, such as aluminium, giving off hydrogen, while it leaves magnesium alone."
+			"summary": "A strong base pushes a weak one out of its salt, and a weak base that is a gas boils away. Ammonia holds copper in the water.",
+			"explain": "A strong base takes a hydrogen ion from the salt of a weak base and sets the weak one free; ammonia set free this way can be boiled off as a gas. Ammonia can also wrap round a copper ion, which makes a deep blue ion that stays in the water."
+		},
+		{
+			"id": "rest_away",
+			"title": "Too much, then take the rest away",
+			"summary": "To use up an acid and bring in nothing new, give it more than it can eat of what you want, and filter off the rest. Choose a helper whose rest can be taken away afterwards.",
+			"explain": "A reaction stops when one of the things in it runs out, and a chemist chooses which. With more black copper oxide than the acid can take, it is the acid that runs out, and the oxide left over stays on the paper. Iron, more than enough, brings the copper out of a blue water, and its grey rest lies among the red. Warm acid takes iron and not copper, so the rest goes and the copper stays."
+		},
+		{
+			"id": "metal_forms",
+			"title": "Every form of a metal",
+			"summary": "A metal goes from form to form, into water and out of it, and none of it need be lost. Plan with the notebook and the chart.",
+			"explain": "Burning, acid, base and a more willing metal each change the form a metal is in: the metal itself, its oxide, its ions in water, its hydroxide. None of these changes makes or destroys its atoms, so all that goes in can come back, if nothing is thrown away. Where several metals share one water, each step is chosen to part one from the others: plenty of strong base keeps aluminium in the water while iron and copper fall, and plenty of ammonia keeps copper there while iron falls."
 		}
 	],
 	"experiments": [
@@ -581,6 +593,22 @@
 				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir the cup, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
 			],
 			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 5 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+		},
+		{
+			"id": "salt_from_beach",
+			"title": "Salt from the beach",
+			"number": 31,
+			"summary": "Sort out the beach water: 3 g of clean, dry salt, the oil in its can, and the sand on the paper.",
+			"kind": "S",
+			"section": "back",
+			"bench": "puzzles/salt_from_beach.json",
+			"tutorial": null,
+			"hints": [
+				"Three things are in this water: one floats, one sinks, and one hides. Which is which? You have taken each kind out of a cup before.",
+				"Oil on hot water boils away first, and what has gone into the air is lost. The paper stops sand but lets water through, and the salt goes with the water.",
+				"Pour the oil into its can and stop at the line. Pour the water through the paper, then the sand after it. Boil what came through dry in the quartz dish."
+			],
+			"explain": "First: everything into the dish and boil it. Clean salt does stay, but the oil has gone into the air, and the sand still lies in its beaker, wet with salt water. Solved: pour the oil off the top and stop at the line. Pour the water through the paper and send the sand after it: the sand stays on the paper, and the salt goes through with the water. Boil that dry in the quartz dish: about 4.5 g of white salt. What is missing is in the water the sand still holds. On day one this bucket was a mess; now it is four steps."
 		},
 		{
 			"id": "up_to_the_mark",
@@ -1367,6 +1395,38 @@
 			"explain": "First: the brown hides the white, so you cannot tell when to stop the caustic soda, and all of it takes the white back. Then: the white dissolves only in a strongly basic water, above about pH 10. Ammonia is a weak base and never gets there. Solved: pour in all of the ammonia. Rust and white both lie there, and filtering gives 0.27 g of the white with the rust. A weak base is strong enough to bring metals out, and too weak to take this white back."
 		},
 		{
+			"id": "sooner_or_later",
+			"title": "Sooner or later",
+			"number": "69a",
+			"summary": "Three waters alike, a metal in each: put each cup in the rectangle it belongs to. Each is judged once.",
+			"kind": "T",
+			"section": "bases",
+			"bench": "puzzles/sooner_or_later.json",
+			"tutorial": null,
+			"hints": [
+				"Caustic soda brings a white out of all three, so that alone tells nothing. The table of metals says more about each white than that it comes.",
+				"Each metal's white begins at a pH of its own, and the dye in the cup shows the pH by its colour. Too much soda at once goes past that moment; acid brings the cup back.",
+				"Add the soda to a cup little by little, about 1 mL at a time, and stop at the first white. Which colour is the water then: yellow, green or blue? Find that pH in the two tables."
+			],
+			"explain": "First: plenty of soda in each cup. One white goes away again, as zinc's did with far too much, and the other two stay, both in blue water. Then: what differs is when each white comes. Solved: add the soda about 1 mL at a time and stop at the first white. Aluminium's comes near pH 4.6, while the dye is still yellow; zinc's near pH 7, where the dye is green; magnesium's only above pH 9, when it is blue. If you go too far, acid makes the cup clear and yellow again. A dye can say when something happens, and when can tell you what."
+		},
+		{
+			"id": "not_that_one",
+			"title": "Not that one",
+			"number": 75,
+			"summary": "The magnesium, clean.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/not_that_one.json",
+			"tutorial": null,
+			"hints": [
+				"Try one portion in the acid, as you did with the grey dust, and see which metal is left.",
+				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
+				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
+			],
+			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.32 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
+		},
+		{
 			"id": "base_leaves",
 			"title": "The base that leaves",
 			"number": 71,
@@ -1404,7 +1464,7 @@
 			"number": 73,
 			"summary": "A blue water in the flask: at least 9.5 mmol of copper dissolved in it, pH 3.5 or above, and no solid in it.",
 			"kind": "R",
-			"section": "gases",
+			"section": "rest_away",
 			"bench": "puzzles/blue_no_acid.json",
 			"tutorial": null,
 			"hints": [
@@ -1420,7 +1480,7 @@
 			"number": 74,
 			"summary": "At least 0.4 g of clean red copper, handed in.",
 			"kind": "T",
-			"section": "gases",
+			"section": "rest_away",
 			"bench": "puzzles/red_out_of_black.json",
 			"tutorial": null,
 			"hints": [
@@ -1431,28 +1491,12 @@
 			"explain": "First: pour half of the acid on the black powder, keep it near 85 °C until the black has gone, and filter. Then: stir in all of the iron dust for a quarter of an hour. Red copper comes down, with spare grey iron among it. Solved: add the rest of the acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.46 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
 		},
 		{
-			"id": "not_that_one",
-			"title": "Not that one",
-			"number": 75,
-			"summary": "The magnesium, clean.",
-			"kind": "R",
-			"section": "gases",
-			"bench": "puzzles/not_that_one.json",
-			"tutorial": null,
-			"hints": [
-				"Try one portion in the acid, as you did with the grey dust, and see which metal is left.",
-				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
-				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
-			],
-			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.32 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
-		},
-		{
 			"id": "three_metals",
 			"title": "Three, and nothing lost",
 			"number": 76,
 			"summary": "Hand in the brown, the blue and the white solid, each alone.",
 			"kind": "T",
-			"section": "gases",
+			"section": "metal_forms",
 			"bench": "puzzles/three_metals.json",
 			"tutorial": null,
 			"hints": [
@@ -1468,7 +1512,7 @@
 			"number": 77,
 			"summary": "One dish of copper dust: make 1 g of copper oxide of it, then 1 g of blue flakes, then 1 g of red copper.",
 			"kind": "S",
-			"section": "gases",
+			"section": "metal_forms",
 			"bench": "puzzles/copper_round.json",
 			"tutorial": null,
 			"hints": [

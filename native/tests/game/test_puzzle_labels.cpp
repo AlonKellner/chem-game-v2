@@ -1,6 +1,7 @@
 // The puzzles' benches wear typed labels (GAME_SPEC §13.10, Stage 1245; the user's q1181, the playtest of 2026-12-24): a
 // label says what a vessel holds or only names it, and never what is wanted; what is wanted is the goal's own label.
 #include "lab/ui.hpp"
+#include "puzzle_opened.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -11,13 +12,10 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
-
-constexpr const char *BENCHES[] = { "pour_apart", "one_cup_short", "two_in_one", "nothing_takes", "one_burner", "wait_pour", "cloud", "swap",
-	"wrong_kept", "one_for_the_dye", "too_much_salt", "two_small_cups", "pink_washed", "pink_saved", "pinch_of_each", "water_three_ways", "too_little_water", "clean_up_the_spill", "white_and_white", "no_cold_bath",
-	"cold_without_ice", "ten_times", "ten_thousand_times", "rust_tells", "only_red", "what_a_balloon_weighs", "blue_from_red", "who_goes_first", "up_to_the_mark", "empty_flask", "small_jug", "saltpetre_from_two" };
 
 std::string read(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
@@ -30,13 +28,7 @@ std::string read(const std::string &relative) {
 // (Stage 1508) a bench's labels from its text; VESSELS: the vessels that hold anything, liquid or solid (an empty one, or
 // one of gas alone, is told by its own name: Puzzle's rule, beside Stage 1247's "an empty cup is not said to hold anything")
 std::map<std::string, std::string> labels_from(const std::string &text, const std::string &bench, std::vector<std::string> *vessels = nullptr) {
-	std::string why;
-	auto ui = lab::Ui::open(text, why);
-	REQUIRE_MESSAGE(ui != nullptr, bench << ": " << why);
-	ui->whole_view();
-	for (int k = 0; k < 30; ++k) {
-		ui->frame(1.0 / 60.0);
-	}
+	const auto ui = opened_puzzle(text, bench);
 	ui->draw();
 	if (vessels != nullptr) {
 		for (const lab::ItemView &v : ui->lab().view().items) {
@@ -51,6 +43,20 @@ std::map<std::string, std::string> labels_from(const std::string &text, const st
 			out[e.name] = e.value;
 		}
 	}
+	return out;
+}
+
+// (Stage 1921) every puzzle of the catalogue, by its id: a list written here had 28 of 81, and two stages that each added
+// one met in it
+std::vector<std::string> benches() {
+	std::vector<std::string> out;
+	const nlohmann::json catalogue = nlohmann::json::parse(read("data/puzzles.json"));
+	for (const nlohmann::json &e : catalogue.at("experiments")) {
+		const std::string bench = e.at("bench").get<std::string>(); // "puzzles/ID.json"
+		REQUIRE(bench == "puzzles/" + e.at("id").get<std::string>() + ".json");
+		out.push_back(e.at("id").get<std::string>());
+	}
+	REQUIRE(out.size() > 80);
 	return out;
 }
 
@@ -94,16 +100,35 @@ std::vector<std::string> unlabelled(const std::map<std::string, std::string> &l,
 	return out;
 }
 
+// (Stage 1921) the vessels of VESSELS whose every label is a goal's, which says what is wanted and not what is there
+std::vector<std::string> goal_alone(const std::map<std::string, std::string> &l, const std::vector<std::string> &vessels) {
+	std::vector<std::string> out;
+	for (const std::string &v : vessels) {
+		size_t all = 0, goals = 0;
+		for (const auto &label : l) {
+			all += label.first.rfind("label:" + v + ":", 0) == 0;
+			goals += label.first.rfind("label:" + v + ":goal", 0) == 0;
+		}
+		if (all > 0 && goals == all) {
+			out.push_back(v);
+		}
+	}
+	return out;
+}
+
 TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that holds anything wears a label (Stage 1247, Stage 1508)") {
 	// (Stage 1508) each vessel its own: a goal's label alone had passed the bench. A vessel that holds nothing (an empty
 	// cup, a funnel with paper, a flask) is told by its name (Puzzle, ledger Q-23)
-	for (const char *bench : BENCHES) {
+	for (const std::string &bench : benches()) {
 		std::vector<std::string> vessels;
 		const auto l = labels_of(bench, &vessels);
-		CHECK_MESSAGE(!l.empty(), std::string(bench));
-		CHECK_MESSAGE(!vessels.empty(), std::string(bench));
+		CHECK_MESSAGE(!l.empty(), bench);
+		CHECK_MESSAGE(!vessels.empty(), bench);
 		for (const std::string &v : unlabelled(l, vessels)) {
-			FAIL_CHECK(std::string(bench) << ": " << v << " holds something and wears no label");
+			FAIL_CHECK(bench << ": " << v << " holds something and wears no label");
+		}
+		for (const std::string &v : goal_alone(l, vessels)) {
+			FAIL_CHECK(bench << ": " << v << " holds something and wears a goal's label alone");
 		}
 	}
 	// it fires: cloud's cloudy water, its labels taken off, is named
@@ -115,14 +140,118 @@ TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that
 		}
 	}
 	std::vector<std::string> vessels;
-	const auto l = labels_from(cloud.dump(), "cloud (corrupted)", &vessels);
+	const auto l = labels_from(cloud.dump(), "cloud", &vessels);
 	CHECK(std::find(vessels.begin(), vessels.end(), "cloudy") != vessels.end());
 	CHECK(unlabelled(l, vessels) == std::vector<std::string>{ "cloudy" });
+	// (Stage 1921) and with a goal asked of it, whose label is then the only one it wears
+	cloud.at("goals").at(0)["item"] = "cloudy";
+	vessels.clear();
+	const auto asked = labels_from(cloud.dump(), "cloud", &vessels);
+	CHECK(unlabelled(asked, vessels).empty());
+	CHECK(goal_alone(asked, vessels) == std::vector<std::string>{ "cloudy" });
+}
+
+// (Stage 1921) Stage 1815's rule of the cut reads a vessel's name alone; this one reads what its `labels` say. (The layout is one
+// 1920 x 1080 plane scaled to the window, so what is whole here is whole at 1280 wide)
+TEST_CASE("puzzle labels: at the opening view what a vessel is given to say is written whole (Stage 1921)") {
+	size_t seen = 0;
+	for (const std::string &bench : benches()) {
+		const nlohmann::json j = nlohmann::json::parse(read("data/puzzles/" + bench + ".json"));
+		std::map<std::string, int> wanted;
+		for (const nlohmann::json &item : j.at("items")) {
+			for (const nlohmann::json &l : item.value("labels", nlohmann::json::array())) {
+				if (l.at("type") == "given") {
+					std::string says = l.at("text").get<std::string>();
+					std::erase(says, '*'); // (the mark of bold words)
+					++wanted[says];
+				}
+			}
+		}
+		if (wanted.empty()) {
+			continue;
+		}
+		const auto ui = opened_puzzle(read("data/puzzles/" + bench + ".json"), bench);
+		const lab::DrawList &d = ui->draw();
+		std::vector<std::string> lines;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				lines.push_back(std::string(&d.text[static_cast<size_t>(c.first)]));
+				lines.back().erase(lines.back().find_last_not_of(' ') + 1); // (words before bold ones end in a space)
+			}
+		}
+		std::map<std::string, int> drawn; // each text, and two or three that follow one another: a plate set in lines (Stage 1826)
+		for (size_t k = 0; k < lines.size(); ++k) {
+			std::string all = lines[k];
+			++drawn[all];
+			for (size_t more = k + 1; more < std::min(k + 3, lines.size()); ++more) {
+				all += " " + lines[more];
+				++drawn[all];
+			}
+		}
+		for (const auto &[text, n] : wanted) {
+			++seen;
+			CHECK_MESSAGE(drawn[text] >= n, bench << ": \"" << text << "\" is written whole " << drawn[text] << " of " << n << " times");
+		}
+	}
+	CHECK(seen > 80);
+}
+
+// (Stage 1921) the two things this stage put right, as a player sees them while working: every cup says what is in it, and a long label of the
+// shelf keeps its words though labelled cups stand below it
+TEST_CASE("puzzle labels: at a person's pace: a cup of Two questions, one answer carried out over the tubes and put down a square further keeps its label under it, and the shelf's long label stays whole all the way (Stage 1921)") {
+	const auto ui = opened_puzzle(read("data/puzzles/two_dyes.json"), "two_dyes");
+	const std::string dye = "second dye: red in acid, yellow in base", cup = "clear liquid";
+	const auto drawn = [&](const std::string &text) {
+		int n = 0;
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			n += c.type == lab::DrawCommand::Text && text == &d.text[static_cast<size_t>(c.first)];
+		}
+		return n;
+	};
+	const auto held = [&](float x, float y, bool down, int frames) {
+		for (int k = 0; k < frames; ++k) {
+			ui->pointer(x, y, down);
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto box = [&](const std::string &name) {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == name) {
+				return e;
+			}
+		}
+		FAIL("no " << name);
+		return lab::a11y::Element{};
+	};
+	held(1000.0f, 130.0f, false, 60); // (over empty bench: a second's look)
+	REQUIRE(drawn(cup) == 6);
+	REQUIRE(drawn(dye) == 1);
+	const lab::a11y::Element from = box("item:c6"), tube = box("item:t12"), fifth = box("item:c5");
+	const float x = from.x + from.w / 2, y = from.y + from.h / 2, far = tube.x + tube.w / 2, to = x + (from.x - fifth.x) / 3.0f; // (out over the last tube; then down a square to the right of where it stood, the cups being three apart)
+	held(x, y, false, 20);
+	held(x, y, true, 6);
+	for (const auto &[a, b] : { std::pair{ x, far }, std::pair{ far, to } }) { // (out and back, a second and a half each)
+		for (int k = 1; k <= 90; ++k) {
+			held(a + (b - a) * static_cast<float>(k) / 90.0f, y, true, 1);
+			if (k % 10 == 0) {
+				CHECK_MESSAGE(drawn(dye) == 1, "on the way from " << a << " to " << b << ", frame " << k);
+			}
+		}
+	}
+	held(to, y, true, 20);
+	held(to, y, false, 30);
+	held(1000.0f, 130.0f, false, 180); // (the pointer away: a vessel under it says more)
+	const lab::a11y::Element now = box("item:c6"), label = box("label:c6:given");
+	CHECK_MESSAGE(now.x > from.x + 20.0f, "the cup was not put down where it was carried: it stands at " << now.x << ", and stood at " << from.x);
+	CHECK(drawn(cup) == 6);
+	CHECK(drawn(dye) == 1);
+	CHECK_MESSAGE((label.x < now.x + now.w && label.x + label.w > now.x && label.y + label.h > now.y + now.h), "the carried cup's label stands at " << label.x << "," << label.y << ", its cup at " << now.x << "," << now.y);
 }
 
 TEST_CASE("puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292)") {
-	for (const char *bench : BENCHES) {
-		const nlohmann::json j = nlohmann::json::parse(read(std::string("data/puzzles/") + bench + ".json"));
+	for (const std::string &bench : benches()) {
+		const nlohmann::json j = nlohmann::json::parse(read("data/puzzles/" + bench + ".json"));
 		for (const nlohmann::json &item : j.at("items")) {
 			for (const nlohmann::json &l : item.value("labels", nlohmann::json::array())) {
 				const std::string text = l.at("text").get<std::string>();

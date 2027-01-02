@@ -7,11 +7,6 @@
    "owner": "Year1",
    "until": "2027-01-07"
   },
-  "31": {
-   "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "49": {
    "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
@@ -38,11 +33,6 @@
    "until": "2027-01-12"
   },
   "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M69-identify-the-metal": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
@@ -179,31 +169,31 @@
   "17a": {
    "id": "same_room",
    "text": "b699bcc057209c03",
-   "bench": "cfc31f7d1b46517d",
+   "bench": "5198718891c15065",
    "says": "same"
   },
   "17b": {
    "id": "same_weight",
    "text": "be106917eacd799c",
-   "bench": "5169c5c0d4e87771",
+   "bench": "0adfe4fa4fb8c0a1",
    "says": "same"
   },
   "18": {
    "id": "heavier_for_size",
    "text": "ea136bb9885e13ed",
-   "bench": "fe33ba80c6a04ad4",
+   "bench": "6d21fbdb59176317",
    "says": "same"
   },
   "19": {
    "id": "bead_hangs",
    "text": "438ad22c1345e575",
-   "bench": "d01329e23ac76340",
+   "bench": "dc5bb923f22e9f44",
    "says": "same"
   },
   "19a": {
    "id": "heavier_water",
    "text": "d9490a191b493fe3",
-   "bench": "caf5df85e51a15cd",
+   "bench": "cc69cfe185b4408a",
    "says": "same"
   },
   "20": {
@@ -230,12 +220,6 @@
    "id": "filter_hot",
    "text": "7882c06e1321c304",
    "bench": "4625f02cba4aed1d",
-   "says": "same"
-  },
-  "23a": {
-   "id": "white_and_white",
-   "text": "6fa4817a24998197",
-   "bench": "d84466dec67b0e77",
    "says": "same"
   },
   "24": {
@@ -327,7 +311,7 @@
   "38": {
    "id": "acid_water_base",
    "text": "07982e06c73d44aa",
-   "bench": "b62cc99bf5006c9d",
+   "bench": "6e413d05227cf3b8",
    "says": "same"
   },
   "39": {
@@ -345,16 +329,10 @@
   "41": {
    "id": "four_clear_cups",
    "text": "36eab672c5e33e94",
-   "bench": "3518a50fc2ec01b2",
+   "bench": "301904c3f95150f0",
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
-  },
-  "42": {
-   "id": "clean_up_the_spill",
-   "text": "8493bc693c8be42f",
-   "bench": "aad8937bc73d26d7",
-   "says": "same"
   },
   "43": {
    "id": "blue_yellow_blue",
@@ -365,7 +343,7 @@
   "44": {
    "id": "two_dyes",
    "text": "191b1110880acbcb",
-   "bench": "2153ea4242216eb1",
+   "bench": "c2d4ce1087ca6d21",
    "says": "same"
   },
   "45": {
@@ -562,6 +540,12 @@
    "bench": "fe9163a36e360199",
    "says": "same"
   },
+  "69a": {
+   "id": "sooner_or_later",
+   "text": "c9d2ea7a16d920e0",
+   "bench": "48ac2c44fe188933",
+   "says": "same"
+  },
   "71": {
    "id": "base_leaves",
    "text": "83d8c455d315f191",
@@ -608,6 +592,26 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
+   "says": "same"
+  },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
+  },
+  "31": {
+   "id": "salt_from_beach",
+   "text": "cd3fc8c99cbc4ea2",
+   "bench": "8a5a5dbda25e79f6",
+   "says": "differs",
+   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
+   "allowed": "the Judge, 2027-01-02, request 2295"
+  },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }
