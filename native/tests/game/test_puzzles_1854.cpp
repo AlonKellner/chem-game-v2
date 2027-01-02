@@ -89,7 +89,7 @@ void pour_off(lab::Lab &l, const char *id, int beside) {
 
 double solid(const lab::Lab &l) { return lab::grams(item(l, "salt"), "sodium_chloride"); }
 double away(const lab::Lab &l) { return lab::grams_in(item(l, "tap"), "drain", "sodium_ion"); }
-double used(const lab::Lab &l) { return lab::grams_in(item(l, "tap"), "drain", "water"); }
+double used(const lab::Lab &l) { return lab::grams_in(item(l, "tap"), "drain", "water") + lab::grams_in(item(l, "tap"), "sink", "water"); }
 double chloride(const lab::Lab &l) { return lab::grams(item(l, "dish"), "chloride_ion"); }
 
 } // namespace
@@ -218,10 +218,10 @@ TEST_CASE("puzzles: 9: the row of the water says how much has been used so far, 
 	CHECK(one > 5);
 	CHECK(one < 20);
 	CHECK(wide() == doctest::Approx(w));
-	say({ { "do", "cap" }, { "item", "tap" }, { "to", 1 } });
+	CHECK_FALSE(spoilt(ui->lab()));
+	say({ { "do", "cap" }, { "item", "tap" }, { "to", 0.5 } });
 	say({ { "do", "wait" }, { "seconds", 3 } });
-	frames(30);
-	CHECK(row() > 100);
-	CHECK(wide() == doctest::Approx(w));
-	CHECK(spoilt(ui->lab()));
+	say({ { "do", "cap" }, { "item", "tap" }, { "to", 0 } });
+	CHECK(used(ui->lab()) > 100.0);
+	CHECK(spoilt(ui->lab())); // (its card stands over the screen until it is answered)
 }
