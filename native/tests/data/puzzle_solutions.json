@@ -636,6 +636,46 @@
 				"seconds": 10
 			}
 		],
+		"what_bubbles_held": [
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "cup"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.5
+			},
+			{
+				"do": "wait",
+				"seconds": 240
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "cup",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 180
+			}
+		],
 		"wrong_kept": [
 			{
 				"do": "stir",

@@ -852,6 +852,13 @@ the balance reads 133.55 g and 133.55 g; the chalk into the acid, 2.24 g lighter
 **Section summary:** a base undoes an acid, and they grow warm. pH says how sour: 7 is neither, below it acid, above it base. An acid is used
 up by what it eats. Count the acid, not its water. The fizz is a gas, and a gas has weight.
 
+### 36a. What the bubbles held (R) (the content ideas of 2027-01-02, idea 17)
+**Asked:** 80 mL of water with no more than 1 mg of calcium in it. *Bench: 100 mL of clear hard water, a burner, a funnel with paper, a flask. Nothing to add.*
+**First:** through the paper as it is. What is dissolved goes through (7).
+**Then:** chalk went into the water as its gas came (36). This water holds the gas, and the gas holds the chalk. If the gas goes?
+**Solved:** boil it for three or four minutes. It turns white. Through the paper: the chalk stays, the water is soft.
+*New: a solid that comes when a gas leaves. Uses 7 (paper) and 36 (a gas leaves).*
+
 ## A little of a cup tells about all of it
 
 ### 37. Acid or water? (I)

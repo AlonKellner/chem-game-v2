@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1965; puzzle 36a, what the bubbles held)
+
+- `docs/TDD_1965_WHAT_BUBBLES_HELD.md`. A new puzzle after "Lighter, with nothing poured away": clear hard water gives its chalk when it is boiled,
+  as the gas that kept it dissolved leaves. The places after it move up by one.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
