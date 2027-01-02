@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 7 (Stage 1255; PUZZLE_WALKTHROUGHS.md, iteration 3): catch it on the way (the title was The cloud that never settles till Stage 1608). 50 mL of water clouded with 0.2 g of fine clay (kaolinite of 1.5 um, Stage 1166: 4 g/kg, about 90 % still up after ten minutes), stirred up as the bench is set out; an empty cup and a funnel with paper over a flask: no wait of minutes clears it (about two hours do, Stage 1608), paper does in seconds.",
+	"note": "Puzzle 7 (Stage 1255; PUZZLE_WALKTHROUGHS.md, iteration 3): catch it on the way (the title was The cloud that never settles till Stage 1608). 50 mL of water clouded with 0.2 g of fine clay (kaolinite of 1.5 um, Stage 1166: 4 g/kg, about 90 % still up after ten minutes), stirred up as the bench is set out; an empty cup, a funnel, a flask and filter papers, the funnel bare since Stage 1926 (setting the paper is the player's step): no wait of minutes clears it (about two hours do, Stage 1608), paper does in seconds.",
 	"grid": [
 		56,
 		30
@@ -58,7 +58,7 @@
 		{
 			"id": "funnel",
 			"kind": "vessel",
-			"glassware": "filter_funnel",
+			"glassware": "funnel",
 			"volume_ml": 100,
 			"wall": "glass",
 			"wall_g": 40,
@@ -66,7 +66,41 @@
 				34,
 				15
 			],
-			"label": "funnel with paper"
+			"label": "funnel"
+		},
+		{
+			"id": "paper",
+			"kind": "vessel",
+			"glassware": "filter_paper",
+			"volume_ml": 35,
+			"wall": "cellulose",
+			"wall_g": 0.827,
+			"at": [
+				32,
+				26
+			],
+			"label": "filter paper",
+			"labels": [
+				{
+					"type": "given",
+					"text": "filter paper"
+				}
+			]
+		},
+		{
+			"id": "papers",
+			"kind": "vessel",
+			"glassware": "filter_paper",
+			"volume_ml": 35,
+			"wall": "cellulose",
+			"wall_g": 0.827,
+			"label": "filter paper",
+			"labels": [
+				{
+					"type": "given",
+					"text": "filter paper"
+				}
+			]
 		},
 		{
 			"id": "flask",

@@ -113,8 +113,8 @@
   },
   "5": {
    "id": "nothing_takes",
-   "text": "1155f6520505ee82",
-   "bench": "c59c6f776453fc43",
+   "text": "c37a5a95de99f7d9",
+   "bench": "bd056680de04dbe8",
    "says": "same"
   },
   "6": {
@@ -125,8 +125,8 @@
   },
   "7": {
    "id": "cloud",
-   "text": "6d61daaa0ceb7c5f",
-   "bench": "518d68bf2317ccb4",
+   "text": "ab03244990e1dc92",
+   "bench": "d3b37be258eccdbd",
    "says": "differs",
    "differs": "a flask stands under the funnel, which the text does not name: the filtered water needs one",
    "allowed": "the Judge, 2026-12-29, who tells the user"

@@ -324,6 +324,13 @@ TEST_CASE("paper: at a person's pace, in a puzzle the right button takes the pap
 	REQUIRE_MESSAGE(h.ui->puzzles(pupil::puzzles_from_one(), why, read), why);
 	REQUIRE_MESSAGE(h.ui->choose("nothing_takes", why), why);
 	h.rest(60);
+	// (Stage 1926: its funnel starts bare, a paper beside it: a click takes the paper, a click over the funnel sets it in)
+	CHECK(h.item("funnel").glassware == "funnel");
+	h.reach("item:paper");
+	h.click();
+	h.reach("item:funnel");
+	h.click();
+	REQUIRE(h.item("funnel").glassware == "filter_funnel");
 	h.reach("item:funnel");
 	float px = 0.0f, py = 0.0f;
 	CHECK_MESSAGE(h.ui->locate("hand:plate", px, py), "at rest on the funnel the mouse outline stands");
@@ -377,6 +384,7 @@ TEST_CASE("paper: sand on a funnel's paper is seen in its cone, and none of it d
 	REQUIRE_MESSAGE(h.ui != nullptr, why);
 	h.rest(20);
 	lab::Lab &l = h.ui->lab();
+	must(l, R"({"do": "line", "item": "paper", "in": "funnel"})");
 	must(l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
 	h.rest(120);
 	float x = 0.0f, y = 0.0f;

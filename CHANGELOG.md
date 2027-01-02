@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1926; in two puzzles the player sets the paper)
+
+- "Catch it on the way" and "What nothing takes" open with a bare funnel, a filter paper beside it and more in Supplies: setting the
+  paper is the player's step (`docs/TDD_1926_THE_PAPER_IS_THE_PLAYERS.md`). Their hints and explanations say so. Goals and amounts stay.
+
 ## Unreleased (2027-01-02, Stage 1858; a filter paper is a thing of its own)
 
 - A filter paper is taken from a supply, set in a funnel, and taken out again with the solid on it, to be poured from or into (GAME_SPEC

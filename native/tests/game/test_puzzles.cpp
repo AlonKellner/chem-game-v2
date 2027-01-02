@@ -710,6 +710,7 @@ TEST_CASE("puzzles: 8, the swap forgives a sloppy hand: two short pours a cup le
 
 TEST_CASE("puzzles: 7, the cloud that never settles: poured through the paper the water runs clear; waited for ten minutes and poured off, the cloud goes with it (Stage 1255)") {
 	auto good = bench_of("data/puzzles/cloud.json");
+	must(*good, nlohmann::json{ { "do", "line" }, { "item", "paper" }, { "in", "funnel" } }); // (Stage 1926: its funnel starts bare)
 	must(*good, attach("funnel", "flask"));
 	pour_by_hand(*good, "cloudy", "funnel", 10);
 	must(*good, wait_s(900));

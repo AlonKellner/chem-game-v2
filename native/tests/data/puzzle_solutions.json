@@ -166,6 +166,11 @@
 		],
 		"nothing_takes": [
 			{
+				"do": "line",
+				"item": "paper",
+				"in": "funnel"
+			},
+			{
 				"do": "tip",
 				"from": "salty",
 				"to": "water",
@@ -345,6 +350,11 @@
 			}
 		],
 		"cloud": [
+			{
+				"do": "line",
+				"item": "paper",
+				"in": "funnel"
+			},
 			{
 				"do": "attach",
 				"item": "funnel",

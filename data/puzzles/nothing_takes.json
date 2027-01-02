@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801; forgiving since Stage 1824, the user's note of 2027-01-01): what nothing takes. 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed into 1.5 g of chalk, 150 g of water, 70 g of 0.5 M acid (the chalk needs 60 of them), a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.2 g of salt, chalk and acid. Wet sand keeps about 3 mL of the last liquid: salt water, or what the chalk left of the acid, is thin enough, so the plain way wins unrinsed; the acid that took the salt too holds both and is over the limit by 1.5 times or more (the user, 2026-12-27), until water rinses it.",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801; forgiving since Stage 1824, the user's note of 2027-01-01): what nothing takes. 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed into 1.5 g of chalk, 150 g of water, 70 g of 0.5 M acid (the chalk needs 60 of them), a funnel (bare since Stage 1926: its player sets a paper in it), filter papers, a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.2 g of salt, chalk and acid. Wet sand keeps about 3 mL of the last liquid: salt water, or what the chalk left of the acid, is thin enough, so the plain way wins unrinsed; the acid that took the salt too holds both and is over the limit by 1.5 times or more (the user, 2026-12-27), until water rinses it.",
 	"grid": [
 		56,
 		30
@@ -121,7 +121,7 @@
 		{
 			"id": "funnel",
 			"kind": "vessel",
-			"glassware": "filter_funnel",
+			"glassware": "funnel",
 			"volume_ml": 100,
 			"wall": "glass",
 			"wall_g": 40,
@@ -129,11 +129,45 @@
 				30,
 				15
 			],
-			"label": "funnel with paper",
+			"label": "funnel",
 			"labels": [
 				{
 					"type": "given",
-					"text": "funnel with paper"
+					"text": "funnel"
+				}
+			]
+		},
+		{
+			"id": "paper",
+			"kind": "vessel",
+			"glassware": "filter_paper",
+			"volume_ml": 35,
+			"wall": "cellulose",
+			"wall_g": 0.827,
+			"at": [
+				34,
+				26
+			],
+			"label": "filter paper",
+			"labels": [
+				{
+					"type": "given",
+					"text": "filter paper"
+				}
+			]
+		},
+		{
+			"id": "papers",
+			"kind": "vessel",
+			"glassware": "filter_paper",
+			"volume_ml": 35,
+			"wall": "cellulose",
+			"wall_g": 0.827,
+			"label": "filter paper",
+			"labels": [
+				{
+					"type": "given",
+					"text": "filter paper"
 				}
 			]
 		},

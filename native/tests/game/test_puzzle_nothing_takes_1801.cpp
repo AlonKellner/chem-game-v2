@@ -21,6 +21,7 @@ std::unique_ptr<lab::Lab> played(const std::vector<J> &steps) {
 	std::string why;
 	auto l = lab::Lab::open(pupil::read("data/puzzles/nothing_takes.json"), why);
 	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "line", "item": "paper", "in": "funnel"})", why), why); // (Stage 1926: its funnel starts bare)
 	for (const J &c : steps) {
 		REQUIRE_MESSAGE(l->command(c.dump(), why), c.dump() << ": " << why);
 	}

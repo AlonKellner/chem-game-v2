@@ -226,9 +226,9 @@
 			"hints": [
 				"Try waiting a few minutes, then pouring gently into the empty cup. Does the cloud sink?",
 				"These grains are so fine that they hang all through the water, so no pour of minutes can leave them behind. Something has to catch them on the way.",
-				"Put the funnel with paper over the flask and pour the cloudy water through it."
+				"Set a filter paper in the funnel, put the funnel over the flask and pour the cloudy water through it."
 			],
-			"explain": "First: wait, then pour gently. Wait ten minutes, and the cloud still hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and sinks only over hours (about two), so it has to be caught on the way: no wait of minutes clears it, and the paper does in seconds. Solved: put the funnel with paper over the flask and pour the cloudy water through it. The clay stays on the paper, and clear water runs into the flask. Grains too fine to wait for can still be caught. Paper stops a solid, wherever it hangs."
+			"explain": "First: wait, then pour gently. Wait ten minutes, and the cloud still hangs all through the water, and every pour is cloudy. Then: the chalk sank because its grains were coarse. This clay is far finer and sinks only over hours (about two), so it has to be caught on the way: no wait of minutes clears it, and the paper does in seconds. Solved: set a filter paper in the funnel, put the funnel over the flask and pour the cloudy water through it. With no paper in it the funnel stops nothing. The clay stays on the paper, and clear water runs into the flask. Grains too fine to wait for can still be caught. Paper stops a solid, wherever it hangs."
 		},
 		{
 			"id": "swap",
@@ -274,7 +274,7 @@
 			"hints": [
 				"Pour a little water into each cup and stir. What goes, and what stays? Then ask the same of the acid.",
 				"Each cup is two solids: find the liquid that takes the sand's partner. One cup does not hold enough sand for the goal, so you need the sand of both.",
-				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask and pour both cups onto the one paper, with any sand left behind. Wet sand keeps some of the last liquid and what is in it, so use plenty of water for the salt; if the goal still says too much, rinse the sand with clean water."
+				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Set a filter paper in the funnel, put it over the flask and pour both cups onto the one paper, with any sand left behind. Wet sand keeps some of the last liquid and what is in it, so use plenty of water for the salt; if the goal still says too much, rinse the sand with clean water."
 			],
 			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper. The sand of both cups lies there together. Wet sand keeps a little of the liquid it lay in: salt water, or what the chalk left of the acid, is thin enough to pass. Acid alone is not, though it would take the salt too: then the sand keeps the acid and all that salt at once, until clean water rinses it. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
 		},

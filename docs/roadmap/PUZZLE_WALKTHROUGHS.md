@@ -231,7 +231,7 @@ falls back to a gentle one, turbulence that does not move the surface, like a we
 
 ### 5. What nothing takes (I)
 **Asked:** all of the sand on the paper, with under 0.2 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed
-into 1.5 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
+into 1.5 g of chalk; water; acid; a bare funnel, filter papers, a flask. No clean sand.*
 **First:** water into both cups. In one the salt goes and sand is left. In the other nothing goes at all.
 **Then:** acid into that one. It fizzes, the chalk goes, and sand is left again. One cup's sand is not enough for the goal (3.4 g).
 **Solved:** both cups through one paper. Wet sand keeps some of the last liquid, and what is in it: salt water, or the acid the chalk has used, is thin
@@ -269,7 +269,7 @@ gently and stop before the last drops: nearly all the water leaves, and all of t
 over a minute.
 
 ### 7. Catch it on the way (R) (the user's 7, second way)
-**Asked:** 40 mL of clear water. *Bench: 50 mL of water clouded with fine clay; an empty cup; a funnel with paper.*
+**Asked:** 40 mL of clear water. *Bench: 50 mL of water clouded with fine clay; an empty cup; a bare funnel, filter papers.*
 **First:** wait and pour, as in 6. A minute, ten minutes: the cloud is as thick as it was, all the way down. Every pour is cloudy. (No wait of minutes clears it; about two hours would, by the physics, and cost the player the time: measured in Stage 1608, 0.077 g of clay still carried over after one hour, none after two.)
 **Then:** the chalk in 6 sank because its grains were coarse. This clay hangs in the water everywhere, not in a layer at the bottom. No pour of minutes can
 leave it behind. Something has to catch it on the way.

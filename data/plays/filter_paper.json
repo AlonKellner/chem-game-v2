@@ -50,6 +50,14 @@
 		},
 		{
 			"do": {
+				"do": "line",
+				"item": "paper",
+				"in": "funnel"
+			},
+			"frames": 2
+		},
+		{
+			"do": {
 				"do": "attach",
 				"item": "funnel",
 				"to": "flask"
