@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1911; a tube's liquid goes to where the lab has it)
+
+- `docs/TDD_1911_TUBES_EASE.md`. The liquid in a tube goes to its new place over 0.3 s, where it was there in the next frame, and a
+  beaker lifted from under tubes that dip in it no longer hides what of them was in it for its first frames (SM1, capillary by
+  up to 103.1).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

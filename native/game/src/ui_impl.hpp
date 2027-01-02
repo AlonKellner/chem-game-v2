@@ -2104,6 +2104,18 @@ struct Ui::Impl {
 		std::vector<Change> changes;
 		// (Stage 1752, SM1) what floats in it as the lab packs it anew within a step (its last grains come to rest, a stirring
 		// takes it up): its span, and how much is held up, drawn going from as they were drawn to as they are, over ARRIVE_S
+		// (Stage 1911, SM1) a glass tube's liquid, by the tube's id: each column of it where the lab has it, and what of each
+		// change of its ends is still to be drawn, each going over ARRIVE_S of the screen's clock (a 2 mm tube left without its
+		// water drains 0.7 cm in one step of a sixtieth). `gone`: no longer the lab's, drawn closing
+		struct Column {
+			struct Way { double since = 0.0, from = 0.0, to = 0.0; };
+			TubingView::Slug holds;
+			double from = 0.0, to = 0.0; // cm along the tube
+			bool gone = false;
+			std::vector<Way> ways;
+		};
+		std::vector<Column> columns;
+		double tube_cm = -1.0; // (the tube's length, as last seen; under nought: not seen)
 		struct Span { Eased at; ItemView::Slab was; double over_ml = 0.0, suspended = 0.0, rise_held = 0.0; };
 		Span span;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
@@ -2185,6 +2197,8 @@ struct Ui::Impl {
 	// step has; never back
 	double eased_u(const Flowing::Eased &e) const;
 	void spans(ItemView &at, const Flowing::Span &from) const; // (Stage 1752)
+	void note_tubes(); // (Stage 1911)
+	std::vector<TubingView::Slug> tube_drawn(const TubingView &t) const;
 	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display

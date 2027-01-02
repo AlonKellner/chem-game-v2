@@ -2469,3 +2469,4 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1842, `docs/TDD_1842_LOOK_B_CONSTANTS.md`) `lab/look_b.hpp`: look B's numbers in one place (the 2 px corner, the icons' square, section and colours, the reactions' colours); every look-B painter reads it.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
+- (Stage 1911, `docs/TDD_1911_TUBES_EASE.md`, GAME_SPEC §13) `ui_impl.hpp`: `Flowing::columns`, a tube's liquid as it is drawn going to the lab's (`note_tubes`, `tube_drawn`, `ui_compose.cpp`). Test: `test_tube_eases_1911.cpp`

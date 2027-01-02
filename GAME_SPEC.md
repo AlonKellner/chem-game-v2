@@ -7925,7 +7925,9 @@ input to them, and a session script is a list of them.
   stood in, is in its glass or behind it at once. (Stage 588, `SM1`) Clicked and not yet moved, it stands where it stood,
   on the bench's layer and in its place among the rest: a burner picked up to reach its valve, under a tripod, kept its
   flame behind the gauze, where its flame had come before the gauze at once. (Stage 671) A supply taken from the cabinet
-  stood nowhere on the bench: it is the hand's at its click. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  stood nowhere on the bench: it is the hand's at its click. (Stage 1911) A vessel with tubing dipping in it is the hand's as
+  soon as it moves: the tubing stays on the bench, behind it. What lies in a tube goes to where the lab has it over 0.3 s, as
+  what comes into a vessel does. (Stage 646) It rises no lower for the pointer coming back, nor for the
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
