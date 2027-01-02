@@ -1156,7 +1156,7 @@ const Object &condition() {
 		self = Object{ .name = "a condition",
 		.keys = {
 			K("item", STRING).d("the item its keys test"),
-			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held" }).d("where the item is (Stage 468: held, in a centrifuge)"),
+			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held", "trash" }).d("where the item is (Stage 468: held, in a centrifuge; Stage 1913: trash, thrown out)"),
 			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
 			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
 			K("probe_in_flame", STRING).d("(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth"),
