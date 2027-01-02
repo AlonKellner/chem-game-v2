@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1931; a collar opened takes the flame to blue, not in one frame)
+
+- `docs/TDD_1931_COLLAR_EASED.md`. A burner's collar clicked open, its flame goes from sooty to blue over a quarter of a second of
+  the lab's clock; it was blue in the next frame (SM1, `demo` 15 by 91.5). So does the gas of a Meker and of a cartridge burner.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

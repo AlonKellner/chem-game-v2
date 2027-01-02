@@ -2237,6 +2237,7 @@ struct Ui::Impl {
 	static constexpr double FLAME_EASE_K = 1000.0;
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
+		double air = 0.0; // (Stage 1931) its air's opening as drawn: its collar's, or its valve's
 		double celsius = 0.0, screen_s = 0.0; // (Stage 1014) as drawn, and the screen's time it was last brought to
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
 		bool shows = false; // whether the lab had it burning then

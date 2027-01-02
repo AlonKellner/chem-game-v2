@@ -6558,7 +6558,8 @@ capped is smothered as its cap comes (Stage 1473, `docs/TDD_1473_A_CAP_COMES.md`
 0.3 s as a screw cap is (§13), grown from nothing over its wick, and the flame goes out over `FLAME_S` as any flame put
 out; before, the cap stood whole and the flame was gone in one frame (combustion_ideal's row 5). The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
 Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
-since it was last drawn, it goes from there: none of the lab's time before is its fade's.
+since it was last drawn, it goes from there: none of the lab's time before is its fade's. (Stage 1931) Its air, the collar's or
+the valve's, goes as its level does, and so does the gas of every make of burner: sooty to blue over those 0.25 s.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
