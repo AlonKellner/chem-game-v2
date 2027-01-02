@@ -117,18 +117,30 @@
 				},
 				{
 					"all_steps": 5906,
-					"most_steps": 1691,
+					"most_steps": 159,
 					"samples": 39,
-					"work_all": 197675061448,
-					"work_most": 72834323747,
+					"work_all": 112663299198,
+					"work_most": 4325841656,
 					"x100": {
-						"all_steps": 4069,
-						"most_steps": 1691,
+						"all_steps": 1370,
+						"most_steps": 155,
 						"samples": 39,
-						"work_all": 162271211548,
-						"work_most": 73014749566
+						"work_all": 30578680652,
+						"work_most": 4209115682
 					},
-					"points": "c4118ffb0399e6dc8eb890325ead1c5ccbd1"
+					"points": "c4118ffb0399e6dc8eb890325ead1c5ccbd1",
+					"owed": {
+						"why": "since Stage 773 (the inbox, q1310 and q1392): alum's carried acid film holds the guide; Stage 1376 (the guide judging a species by its components' share) owes the fix; and since Stage 773; Stage 1376 owes the fix (the inbox, q1310 and q1392): alum's carried acid film holds the guide; and since Stage 1626 (its cake drained before each wash and dried to 0.02 g of water: the same film, held longer), the same fix owed; and and since Stage 890 (its points cut again on 890's play: part 1 at 100x 24 steps in a sample over the 18 owed, 2.28 of its instructions), under the same debt; and since Stage 1752 (its points cut again on 1752's play, the ice bath's cups held a little otherwise: 1718 steps in a sample over the 1691 owed, main's own on that cut too; at 100x 4045 in all over the 3994 owed, of which 19 are the cut's, main's own being 4013, and 32, 0.8 %, Stage 1752's), the same fix owed; allowed by the inbox (2026-12-30)",
+						"most_steps": 1691,
+						"work_all": 197675061448,
+						"work_most": 72834323747,
+						"x100": {
+							"all_steps": 4069,
+							"most_steps": 1691,
+							"work_all": 162271211548,
+							"work_most": 73014749566
+						}
+					}
 				}
 			]
 		},

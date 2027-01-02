@@ -19,15 +19,12 @@
 
 - `docs/TDD_1878_SUPPLIES_STORAGE.md`. Supplies and Storage are white cards, their tabs, searches, goals and trash in look B's colours.
 
-## Unreleased (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
+## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
-- `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
+## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
 
-## Unreleased (2027-01-02, Stage 1953; GAME_SPEC §12.3)
-
-- The picture of one program no longer turns on where its vessels lie in memory: a body's shape tag is made of its vessel's
-  shape. `pass_limits` gave one of two digests by chance. A new test plays the sample plays in four processes and holds the
-  scene given to the optical pass equal in each (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md).
+- `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
+  foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
@@ -310,6 +307,93 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1955.1 (2027-01-02, Stage 1953; GAME_SPEC §12.3)
+
+- The picture of one program no longer turns on where its vessels lie in memory: a body's shape tag is made of its vessel's
+  shape. `pass_limits` gave one of two digests by chance. A new test plays the sample plays in four processes and holds the
+  scene given to the optical pass equal in each (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md).
+
+## 0.1955.0 (2027-01-02, Stage 1955; a test alone)
+
+- The test of a colour read aloud while the copper dissolves went by how busy the machine was; it is played under two held
+  clocks instead (docs/TDD_1955_TWO_HELD_CLOCKS.md).
+
+## 0.1950.13 (2027-01-02, Stage 1934; a stirring clicked on, its vortex held to deepen from nothing and not a step at a time)
+
+- `docs/TDD_1934_VORTEX_EASED.md`. A test alone: Stage 1906's vortex follows the lab's by the screen's clock, and a stirring clicked
+  on by the hand now holds it to that. No code.
+
+## 0.1950.12 (2027-01-02, Stage 1946; a vessel set down while its powder still falls waits over its place until it has landed)
+
+- `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a tip's falling powder on the hand's
+  layer, apart from the glass it had left. The glass now hovers over its place, a third of a second, and comes down then.
+
+## 0.1950.11 (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
+
+- `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
+
+## 0.1950.10 (2027-01-02, Stage 1914; the last puzzle sections split)
+
+- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
+  rest away" and "Every form of a metal". Nothing else moves.
+
+## 0.1950.9 (2027-01-02, Stage 1850; goals of the whole grid stand on a rectangle round it)
+
+- `docs/TDD_1850_WHOLE_GRID_GOALS.md`. A goal that hangs on no vessel (of what every vessel holds, of a slot, of the person) has its label: the
+  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 145 goals with no skip. The level's plate is also pushed clear of the help tab (request 2491).
+
+## 0.1950.8 (2027-01-02, Stage 1939; a drain's rate refused is never passed over)
+
+- `docs/TDD_1939_A_RATE_REFUSED.md`. A drain joined in a step under way is shut until it can be given its rate, where it let all there
+  is through in one step; and a rate the world refuses is always read. Nothing a player sees changes.
+
+## 0.1950.7 (2027-01-02, Stage 1911; a tube's liquid goes to where the lab has it)
+
+- `docs/TDD_1911_TUBES_EASE.md`. The liquid in a tube goes to its new place over 0.3 s, where it was there in the next frame, and a
+  beaker lifted from under tubes that dip in it no longer hides what of them was in it for its first frames (SM1, capillary by
+  up to 103.1).
+
+## 0.1950.6 (2027-01-02, Stage 1887; a powder's last grains clear as they thin)
+
+- `docs/TDD_1887_A_THINNING_POWDER.md`. A salt stirred to its last grain clears smoothly on every row of its vessel: the rows over
+  the liquid's surface no longer stay clouded until the last grain is gone and then clear at once (the user's play of "13 Full,
+  but not for that").
+
+## 0.1950.5 (2027-01-02, Stage 1935; GAME_SPEC §18)
+
+- Alum's last part owes its pace again (Stage 1376 mends it): a new cut of its play had dropped the debt. No limit is raised.
+
+## 0.1950.4 (2027-01-02, Stage 1942; the last ten games' journals stay)
+
+- `docs/TDD_1942_LAST_TEN_JOURNALS.md`. The journals of the last ten games stay on this computer without asking, so that a fault noticed late can be
+  played again. What you keep yourself is never counted nor touched, and "never kept" in the settings still keeps none.
+
+## 0.1950.3 (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
+
+- `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that
+  deepens no longer go in jumps. A stirred flask filled to its mark at once has the whirl of what it holds. Powder tipped out of a beaker keeps its shape
+  on its way, though salt dries out behind it.
+
+## 0.1950.2 (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
+
+- `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`. A kept beam's rows are two ranges, wide bodies' and narrow ones': a change of what
+  lies in one of Le Chatelier's tubes no longer traces again every pixel that looks through the bath beside it.
+
+## 0.1950.1 (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
+
+- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
+  it was down no longer knocks. The names' cases are held to their benches.
+
+## 0.1950.0 (2027-01-02, Stage 1950; what a gate left out is told)
+
+- `docs/TDD_1950_LEFT_OUT_IS_TOLD.md`. Tools alone. A gate that failed and was asked again under its own number is read anew, not as its first attempt; and a gate with no map of what each test
+  reaches lists every test that it left out for its time.
+
+## 0.1947.0 (2027-01-02, Stage 1947; a test left out of a gate runs by name before the ask)
+
+- `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`. A sign-off names the tests its gate left out for their time that the stage is about, and
+  waits until they have passed by name. Stage 1897 had broken one so, and every train after it failed.
 
 ## 0.1938.14 (2027-01-02, Stage 1868; a tap in "Ten times thinner")
 
