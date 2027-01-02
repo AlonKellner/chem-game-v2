@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1953; GAME_SPEC §12.3)
+
+- The picture of one program no longer turns on where its vessels lie in memory: a body's shape tag is made of its vessel's
+  shape. `pass_limits` gave one of two digests by chance. A new test plays the sample plays in four processes and holds the
+  scene given to the optical pass equal in each (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md).
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
