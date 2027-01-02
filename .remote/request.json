@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1875",
+ "kind": "check",
+ "lsf": "test_recorder.cpp,test_side_by_side.cpp,test_times.cpp",
+ "made": 1798860056,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_recorder.cpp,test_side_by_side.cpp,test_times.cpp",
+ "worktree": "stage-1875"
+}
