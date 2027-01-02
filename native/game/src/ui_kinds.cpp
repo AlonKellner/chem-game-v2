@@ -747,6 +747,8 @@ void readout_density_meter(Ui::Impl &ui, const KindReadout &o) {
 // pillar and its foot at the sink's back, behind what stands in it (a positive depth, as the black card's), down to the
 // bench 41 cm under its top (its old height, 11.75 pixels a cm, as the glass is drawn); its swan neck coming toward the eye, seen end on; its lever on
 // the pillar's side, out level shut, turned up as it opens
+// (Stage 1940) a sink's walls and its lips over the bench's top: a design (its maker's table gives its inside alone)
+constexpr float SINK_WALL_MM = 10, SINK_LIP_MM = 22;
 constexpr float TAP_W = 160, TAP_H = 80, TAP_STANDS_SQUARES = 12, TAP_BEHIND_MM = 150;
 
 // (Stage 1901) its pillar and its foot: of flat things on one layer the later given is in front, whatever its depth, and the
@@ -760,6 +762,19 @@ void behind_water_tap(Ui::Impl &, const KindBody &b) {
 		bodies.back().depth = behind;
 		thing(who, "foot", OpticsBody::Slab, Rect{ x - 24 * s, bench_y - 12 * s, 48 * s, 12 * s }, 4.0f * s, "powder_grey", nullptr, in_hand);
 		bodies.back().depth = behind;
+		// (Stage 1940) its sink, cut open at its front: its far wall behind what stands in it, before the pillar; its floor's
+		// outlet in the middle; its two side walls and their lips
+		const Rect in = tap_basin(r);
+		const float mm = square / static_cast<float>(10.0 * glass::square_cm()), wall = SINK_WALL_MM * mm, lip = SINK_LIP_MM * mm;
+		const auto slab = [&](const char *part, const Rect &at, float round, const char *of) {
+			thing(who, part, OpticsBody::Slab, at, round, of, nullptr, in_hand);
+			bodies.back().depth = 0.9f * behind;
+		};
+		slab("sink back", Rect{ in.x, in.y, in.w, in.h }, 0.0f, "sink_inside");
+		slab("sink left", Rect{ in.x - wall, in.y, wall, in.h }, 0.0f, "sink_resin");
+		slab("sink right", Rect{ in.x + in.w, in.y, wall, in.h }, 0.0f, "sink_resin");
+		slab("sink left lip", Rect{ in.x - lip, in.y, lip, wall }, 0.3f * wall, "sink_resin");
+		slab("sink right lip", Rect{ in.x + in.w, in.y, lip, wall }, 0.3f * wall, "sink_resin");
 	}
 }
 
@@ -779,8 +794,11 @@ void body_water_tap(Ui::Impl &, const KindBody &b) {
 	bar(who, "handle", px, py, px + length * static_cast<float>(chem::portable::cos(turn)), py - length * static_cast<float>(chem::portable::sin(turn)), 8.0f * s, "powder_dark", in_hand);
 	bodies.back().depth = 0.5f * behind;
 	// (Stage 1373) its sink's rim, set in the bench about its spout (its span, 40 pixels a square)
-	if (!in_hand) {
-		thing(who, "sink", OpticsBody::Slab, tap_sink(r), 2.0f * s, "powder_dark", nullptr, in_hand);
+	if (!in_hand) { // (Stage 1940: its floor, cut as its walls are, in the bench's top; its outlet's bore through its middle)
+		const Rect in = tap_basin(r);
+		const float mm = 0.25f * r.w / static_cast<float>(10.0 * glass::square_cm()), wall = SINK_WALL_MM * mm, bore = static_cast<float>(instruments::water_tap().drain_mm) * mm;
+		thing(who, "sink", OpticsBody::Slab, Rect{ in.x - wall, in.y + in.h, in.w + 2.0f * wall, wall }, 0.0f, "sink_resin", nullptr, in_hand);
+		thing(who, "sink outlet", OpticsBody::Slab, Rect{ mx - 0.5f * bore, in.y + in.h, bore, wall }, 0.0f, "powder_dark", nullptr, in_hand);
 	}
 }
 
@@ -881,6 +899,14 @@ Rect tap_sink(const Rect &r) {
 	float mx = 0, my = 0;
 	tap_mouth(r, mx, my);
 	return Rect{ mx - half, bench_y - 3 * s, 2 * half, 6 * s };
+}
+
+// (Stage 1940) the sink's inside, from its floor on the bench's line up to its rim
+Rect tap_basin(const Rect &r) {
+	const Rect floor = tap_sink(r);
+	const float square = r.w / 4.0f, deep = square * static_cast<float>(instruments::water_tap().sink_high_cm / glass::square_cm());
+	const float bench_y = r.y + TAP_STANDS_SQUARES * square;
+	return Rect{ floor.x, bench_y - deep, floor.w, deep };
 }
 
 void tap_mouth(const Rect &r, float &x, float &y) {

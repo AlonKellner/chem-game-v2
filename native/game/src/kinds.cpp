@@ -784,6 +784,9 @@ void view_tap(const Lab::Impl &m, const Item &x, ItemView &v) {
 	v.sink_ml = x.sink.index >= 0 ? m.liquid_m3(x.sink) * 1e6 : 0.0;
 	v.drained_ml = x.drain.index >= 0 ? m.liquid_m3(x.drain) * 1e6 : 0.0;
 	v.sink_contents = contents_of(m, x.sink); // (Stage 1682)
+	if (x.sink.index >= 0) {
+		v.sink_holds = m.cell_layer(x.sink); // (Stage 1940)
+	}
 	v.drain_contents = contents_of(m, x.drain);
 }
 

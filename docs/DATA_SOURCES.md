@@ -6969,3 +6969,10 @@ Read again (Stage 1720, `docs/reads/MIXTURES_SOURCES_READ.md`), fetched 2026-12-
 - Picard et al. 2008 (NIST-hosted copy), https://www.nist.gov/sites/default/files/documents/calibrations/CIPM-2007.pdf, sha256 `0266277b62e34253a36af817e70af4ffbe74f079ed7c35ce3770477c2ea822e3`, folder `mixtures_1720_cipm2007/`: all twelve fractions and the total 1 - 2.9e-6 are Table 1's and the text's.
 - NIST SRM 2193b certificate (23 December 2024), https://tsapps.nist.gov/srmext/certificates/2193b.pdf, sha256 `da4aef6b4faf3ecdbad35563ff7de7332429f2c9e659cd5eed063cf3e686bd45`, folder `mixtures_1720_srm2193b/`: 0.0203 mol kg-1 at 25 C, p. 2.
 No number differs; the table lists what could not be checked.
+
+## A laboratory sink (Stage 1940)
+
+`data/instruments.json` "water_tap": `sink_high_cm` 14.7, beside the floor it had (Stage 1373: 6 squares, 20 cm, along the bench by 30 cm) and its drain of 38 mm.
+
+- ChemTops, "Epoxy Resin Sinks, Product Types & Sizes" (2020), https://chemtops.com/wp-content/uploads/2020/08/ChemTops-Epoxy-Resin-Sinks-Product-Types-Sizes.pdf, sha256 `6622f185c541e4471d39ef461f8f5ab1a655922c9071801dee5a214f4f18b296`, read 2027-01-02. The tables are pictures in the file; read by eye. Page 6, "Product dimensions, epoxy resin sinks [metric]", DropIn sinks: model D03C, outlet at the centre, 7.3 kg, length 305 mm, width 203 mm, depth 147 mm, outlet at 152 and 102 mm. "Measurements are taken from sink bowl interior. All dimensions are nominal." Page 8, polypropylene parts: outlet PS03, 38 mm inside, 86 mm outside.
+- The sink stands with its 203 mm along the bench. The table gives no wall thickness and no corner radius: the walls (10 mm), their lips (22 mm) and the square corners are a design, as are the greys.

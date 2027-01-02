@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1940; the sink is a laboratory sink)
+
+- `docs/TDD_1940_SINK_BASIN.md`. A water tap's sink is a laboratory sink's basin at its maker's size, 203 mm along the bench and 147 mm
+  deep, cut open at its front, in place of a flat line; the water and the solids that lie in it are seen.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

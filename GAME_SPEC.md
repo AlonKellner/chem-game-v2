@@ -7113,6 +7113,12 @@ cabinet, unlimited). Items:
   depth over its floor) into a cell of its own, what has gone down its drain, counted; both with a puddle's heat to the
   room. The main's loss is what stands in the vessels, the sink and the drain. With nothing under it the tap's water now
   runs into its sink, not onto the floor.
+  (Stage 1940, the user's: "a real chemistry lab sink shape if you can find specifications for one") **Seen as a basin**: a
+  laboratory sink of epoxy resin, its inside 203 mm along the bench, 305 front to back and 147 deep (a maker's table,
+  `docs/DATA_SOURCES.md`), cut open at its front: its far wall behind what stands in it, its two walls with their lips, its floor on the
+  bench's line, where a vessel under the spout stands, and the outlet through its middle. What it holds is drawn: its
+  liquid from wall to wall at its depth, its solids a heap under the spout at a powder's angle of repose (35 degrees, half of it
+  powder, as a vessel's), no wider than the floor.
   (Stage 1682) **Read by species**: the tap's view holds what its sink and its drain hold (`sink_contents`,
   `drain_contents`, as a vessel's contents), read as a species' quantity by the measures `sink_g` and `drain_g` (g of the
   species there; a water tap's alone, a vessel reads nothing): a bench goal on the tap (`"item": "tap"`, a term

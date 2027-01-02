@@ -93,6 +93,7 @@ void tap_mouth(const Rect &r, float &x, float &y);
 // (Stage 1386) a water tap's pillar, drawn behind what stands in its sink, down to the bench: where a press takes the tap
 // that nothing drawn in front of it takes
 Rect tap_pillar(const Rect &r);
+Rect tap_basin(const Rect &r); // (Stage 1940) its sink's inside, its floor to its rim
 Rect tap_sink(const Rect &r); // (Stage 1844) its sink's rim, in the bench about its spout
 
 // a kind's screen entry, by its name; none for a kind not written as components

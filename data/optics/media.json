@@ -581,6 +581,12 @@
 		"enamel_black": {
 			"base": 0.04
 		},
+		"sink_inside": {
+			"base": 0.55
+		},
+		"sink_resin": {
+			"base": 0.3
+		},
 		"powder_grey": {
 			"base": 0.42
 		},
@@ -769,6 +775,8 @@
 			"rig": 0.95,
 			"cap_plastic": 0.95,
 			"viewer_case": 0.95,
+			"sink_inside": 0.95,
+			"sink_resin": 0.95,
 			"powder_grey": 0.95,
 			"powder_dark": 0.95,
 			"probe_head": 0.95,

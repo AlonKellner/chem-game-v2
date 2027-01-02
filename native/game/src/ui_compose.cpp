@@ -3727,6 +3727,11 @@ auto Ui::Impl::compose() -> void {
 		}
 		return d;
 	};
+	const auto sink_middle_cm = [&](const ItemView &v) { // (Stage 1940) a tap's spout's place along the bench
+		float mx = 0, my = 0;
+		tap_mouth(rect(static_cast<int>(&v - view.items.data())), mx, my);
+		return static_cast<double>(bench_cm_x(mx));
+	};
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) Each puddle a pancake on the plate at its true size: as long
 	// and as deep as its round, as thick as its liquid's puddle, of its own matter. A merge of the last half second is
 	// drawn in place of the puddle it made: the two it was made of, each going over from its own place, size and matter
@@ -3743,7 +3748,7 @@ auto Ui::Impl::compose() -> void {
 		// all across and closed at its rim (the user, 2026-12-08: as a vessel's pool, not a lens): a stream's shape along
 		// the floor, its section as deep as its round and as high as its thickness, drawn on at no narrowing (`draws`
 		// endless: a stream's thread never forms), its ends its own noses. No thinner than a pixel and a tenth.
-		const auto pancake = [&](const LabView::PuddleView &p, const std::string &id, const LayerView &made) {
+		const auto pancake = [&](const LabView::PuddleView &p, const std::string &id, const LayerView &made, double deep_cm = 0.0) { // (Stage 1940: `deep_cm`, half its depth where it is not as deep as it is wide)
 			if (stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity() || !(p.radius_cm > 0.0)) {
 				return;
 			}
@@ -3755,7 +3760,8 @@ auto Ui::Impl::compose() -> void {
 			const tubing::Point points[2] = { tubing::Point{ p.x_cm - p.radius_cm, half }, tubing::Point{ p.x_cm + p.radius_cm, half } };
 			OpticsTube tube;
 			tube.path = tubing::plane_path(points, 0.0);
-			tube.stream.a0 = p.radius_cm;
+			const double deep = deep_cm > 0.0 ? deep_cm : p.radius_cm;
+			tube.stream.a0 = deep;
 			tube.stream.b0 = half;
 			tube.stream.head = 1.0;
 			tube.stream.draws = 1.0e9;
@@ -3770,7 +3776,7 @@ auto Ui::Impl::compose() -> void {
 			all.liquid = true;
 			tube.slugs.push_back(all);
 			stream_tubes.push_back(std::move(tube));
-			streams.push_back(of_stream(v, id, false, STREAM_PI * p.radius_cm * p.radius_cm * 2.0 * half, &made));
+			streams.push_back(of_stream(v, id, false, STREAM_PI * p.radius_cm * deep * 2.0 * half, &made));
 			OpticsBody body;
 			body.item = &streams.back();
 			body.tubing = &stream_tubes.back();
@@ -3830,6 +3836,18 @@ auto Ui::Impl::compose() -> void {
 			if (gone.radius_cm * ppc > 0.5) {
 				pancake(gone, p.id + "~merging", gone.made);
 			}
+		}
+		// (Stage 1940, GAME_SPEC §13 water tap) what stands in a tap's sink: a puddle from wall to wall over its floor
+		for (const ItemView &v : view.items) {
+			if (v.kind != "water_tap" || v.place != "bench" || !(v.sink_holds.liquid_ml > 0.0)) {
+				continue;
+			}
+			const instruments::WaterTap tap = instruments::water_tap();
+			LabView::PuddleView p;
+			p.x_cm = sink_middle_cm(v);
+			p.radius_cm = 0.5 * tap.sink_squares * glass::square_cm();
+			p.thick_cm = v.sink_holds.liquid_ml / (2.0 * p.radius_cm * tap.sink_deep_cm);
+			pancake(p, v.id + "~sink", v.sink_holds, 0.5 * tap.sink_deep_cm);
 		}
 	}
 	// A stream's stretch: its path's shape from `begins` to `ends` along it (cm), in its form. (Stage 208) Of `made`'s
@@ -3950,7 +3968,34 @@ auto Ui::Impl::compose() -> void {
 		body.apart = apart;
 		bodies.push_back(body);
 		return true;
-	};
+	};	// (Stage 1940, GAME_SPEC §13 water tap) what lies in a tap's sink: a heap on its floor under the spout, a cone at a
+	// powder's angle of repose, as a vessel's (contents::REPOSE, PACKING), no wider than the floor. Its body is a run down
+	// its axis, its section's area there by its profile
+	for (const ItemView &v : view.items) {
+		if (v.kind != "water_tap" || v.place != "bench" || !(v.sink_holds.solid_ml > 1.0e-3)) {
+			continue;
+		}
+		ItemView lies = v;
+		lies.contents = v.sink_holds.contents;
+		lies.celsius = v.sink_holds.celsius;
+		const double bulk = v.sink_holds.solid_ml / contents::PACKING, half = 0.5 * instruments::water_tap().sink_squares * glass::square_cm();
+		double high = std::cbrt(3.0 * contents::REPOSE * contents::REPOSE * bulk / STREAM_PI), across = high / contents::REPOSE;
+		if (across > half) {
+			across = half;
+			high = 3.0 * bulk / (STREAM_PI * half * half);
+		}
+		const double x = sink_middle_cm(v);
+		const tubing::Point axis[2] = { tubing::Point{ x, high }, tubing::Point{ x, 0.0 } };
+		trace::Stream form;
+		form.a0 = form.b0 = across;
+		form.head = form.draws = 1.0e9; // (no stream: it does not narrow as it falls)
+		for (int n = 0; n < trace::STREAM_NODES; ++n) {
+			const double way = static_cast<double>(n) / (trace::STREAM_NODES - 1);
+			form.profile[n] = std::max(way * way, 1.0e-3);
+		}
+		run_of(lies, v.id + "~heap", tubing::plane_path(axis, 0.0), form, 0.0, high, 0, true, nullptr, nullptr, true);
+	}
+
 	// (GAME_SPEC §12.3, A drop) What a stream has broken into, from the row `row` where it breaks at the speed `fast`
 	// (cm/s): each drop one wavelength of the thread there (Rayleigh's: 2 pi a / 0.697 long, a drop 1.89 a in radius),
 	// one leaving every wavelength's time, as far on as its speed there and its fall since have brought it. The first
