@@ -227,7 +227,8 @@ TEST_CASE("goal share: at a person's pace: a percent eases IN from nothing and O
 namespace {
 std::unique_ptr<lab::Ui> puzzle(const std::string &name, const std::string &from = "", const std::string &to = "") {
 	std::string why;
-	std::string text = pupil::read("data/puzzles/" + name + ".json");
+	// (Stage 1854: "Too much salt" is a tap and its sink now; its bench before, two cups of water, kept for the rules this file holds)
+	std::string text = pupil::read(name == "too_much_salt" ? std::string("native/tests/data/too_much_salt_two_cups.json") : "data/puzzles/" + name + ".json");
 	if (!from.empty()) {
 		const size_t at = text.find(from, text.find("\"sodium_chloride\"", text.find("\"contents\"")));
 		REQUIRE_MESSAGE(at != std::string::npos, "the bench has no " << from);

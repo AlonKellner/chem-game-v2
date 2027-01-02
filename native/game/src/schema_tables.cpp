@@ -393,7 +393,7 @@ const Object &spoil() {
 			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
 			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
-			K("item", STRING).d("a vessel of the bench judged where it stands, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
+			K("item", STRING).d("a vessel of the bench judged where it stands, (Stage 1854) a water tap by what its sink and drain hold, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
 			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
