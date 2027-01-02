@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1952",
+ "kind": "check",
+ "lsf": "test_gear.cpp,test_gear_always_1957.cpp,test_gear_pill.cpp,test_goal_labels_seen.cpp,test_hazard_words_1952.cpp,test_hot_word_1883.cpp,test_hover_hot_1888.cpp,test_hover_outline.cpp,test_hovercard.cpp,test_puzzle_mysteries.cpp,test_puzzle_titles.cpp,test_titleonly_1838.cpp",
+ "made": 1798910264,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_gear.cpp,test_gear_always_1957.cpp,test_gear_pill.cpp,test_goal_labels_seen.cpp,test_hazard_words_1952.cpp,test_hot_word_1883.cpp,test_hover_hot_1888.cpp,test_hover_outline.cpp,test_hovercard.cpp,test_puzzle_mysteries.cpp,test_puzzle_titles.cpp,test_titleonly_1838.cpp",
+ "worktree": "mishap-warnall"
+}
