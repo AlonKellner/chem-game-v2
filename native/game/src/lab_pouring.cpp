@@ -4090,10 +4090,16 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	// (Stage 475, GAME_SPEC §13; the user, 2026-12-14: "they should pour last, after all liquid layers") the bed waits
 	// under its liquid while any runs over the lip (a film its tension holds there runs none)
 	// (Stage 554: a block stays where it grew)
-	if (l.solid && l.solid_head > 0.0 && !block(x) && !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s))) {
+	if (l.solid && (l.solid_head > 0.0 || x.plan_ml_s > 0.0) && !block(x) && !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s))) { // (Stage 1912: a hand's plan moves a bed that lies under the lip's level too)
 		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
 		p.solids = packed * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
+		// (Stage 1912, the user, 2026-12-30: "the time and target line restrictions are strictly enforced, regardless of the animation calculations") a hand's plan carries
+		// the bed as it carries a liquid: its flow, of the bar's measure (bed and liquid together), leaves in each step whatever the law lets over the lip at this tilt; the
+		// tilt is the one the law asks for that flow (Lab::pour_tilt), so the plan is the law's where it can be, and what the law lacks leaves all the same. Never beyond the line (below)
+		if (x.plan_ml_s > 0.0) {
+			p.solids = packed * x.plan_ml_s * 1e-6;
+		}
 		// (Stage 1754, the user: "target line strictly enforced") a hand given a line: the bed gives per step at most what of the
 		// contents stands over it (its liquid first, so that this is the bed's own, down to the line), however quick the flow
 		if (x.plan_keep_m3 > 0.0) {
