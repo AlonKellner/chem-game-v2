@@ -7,13 +7,10 @@ move <notebook:tab:reactions>
 click
 move <notebook:reaction:0>
 click
-wait 1
-says what it takes
+says region "now"
 move <page:back>
 click
-wait 1
-says reactions you have met
+says row "Malachite and acid"
 move <met:0>
 click
-wait 1
-says what it takes
+says region "now"
