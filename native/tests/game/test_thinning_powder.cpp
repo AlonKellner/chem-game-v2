@@ -96,14 +96,14 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 			step = std::max(step, drawn > 60 ? std::abs(now - was[static_cast<size_t>(k)]) : 0.0); // (its first frames gather their samples)
 			was[static_cast<size_t>(k)] = now;
 			// (each tenth frame, and from the single grains on every one) every row within 8 of the truth but two at the cup's
-			// foot, open (docs/TDD_1887, reported:1798862809, reported:1798862810), held to no worse than main's: row 16 while
+			// foot, open (docs/TDD_1887, reported:1798862809, reported:1798862810), held at 12 while grains drift and 9 after: row 16 while
 			// grains drift past it (read: 10.5 in one frame; after the last of them 0.05, and held as the others), and row 17
-			// (9.5 while they drift, 8.4 after). Main: 26.7 while they drift, 9 after
+			// (9.5 while they drift, 8.4 after). Main's worst row: 26.7 while they drift, 9 after
 			if (drawn > 60 && (drawn % 10 == 0 || singly > 0)) {
 				const double off = std::abs(now - static_cast<double>(lab::optics_picture(scene, x, y0 + k * apart, 1, 1)[1]));
 				const bool open = singly > 0 && (k == 17 || (k == 16 && grains));
 				(open ? foot_off : most_off) = std::max(open ? foot_off : most_off, off);
-				CHECK_MESSAGE(off <= (!open ? 8.0 : grains ? 26.7 : 9.0), "frame " << f << ", row " << k << ": drawn " << now << ", " << off << " from the truth, " << ml << " mL left");
+				CHECK_MESSAGE(off <= (!open ? 8.0 : grains ? 12.0 : 9.0), "frame " << f << ", row " << k << ": drawn " << now << ", " << off << " from the truth, " << ml << " mL left");
 			}
 		}
 		steps.push_back(step);
