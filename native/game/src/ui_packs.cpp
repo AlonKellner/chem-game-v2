@@ -80,14 +80,6 @@ auto Ui::Impl::packs_rect(std::string_view what, Rect &r) const -> bool {
 }
 
 auto Ui::Impl::packs_press(float x, float y) -> bool {
-	if (packs_button().has(x, y)) {
-		menu_packs = !menu_packs;
-		menu_settings = false;
-		menu_replays = false;
-		menu_models = false; // (Stage 1207)
-		pack_naming = false;
-		return true;
-	}
 	if (!menu_packs) {
 		return false;
 	}
