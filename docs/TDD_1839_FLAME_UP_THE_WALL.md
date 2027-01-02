@@ -166,16 +166,20 @@ the dish and in the funnel. Which of 1839's links tightens the first was not tak
 
 ## Numbers (18 mL tube, 50 and 250 mL beakers, 250 mL flask; valves 0.2, 0.65, 1; flame off at 60 and 90 C)
 
+The 49 rows and the times made again on the final law, main (55bd135a0) beside it, 2027-01-02; the spirit lamp's is its own test's.
+
 | | before | after |
 |---|---|---|
-| 18 rows, a tube with water | all crack (6 of them 4 to 9 s into the flame) | all whole |
+| 18 rows, a tube with water | all crack (8 of them 4 to 9 s into the flame) | all whole |
 | 24 rows, beakers and a flask with water | all whole | all whole |
 | 7 rows, dry, 2 min in the flame | 3 tubes, the 250 mL beaker and the flask crack in it (2.8 to 48.5 s) | all whole in it |
 | the same 7, cold water then poured in | crack | all crack ("a sudden cold on its hot glass") |
 | a spirit lamp under 100 g of water: its heat's share into the water (the Open University's 0.557; the case's floor 0.336) | 0.425 | 0.407 |
 
-- Times to 60 and 90 C, against before: a 250 mL beaker 4 to 11 % more, a 50 mL one 10 to 17 %, a flask 9 to 23 %, a tube about half.
-- Warned in the flame: the tubes at 1.7 to 2.4 s, the 250 mL beaker and the flask at 11 to 12 s. The two dry 50 mL beakers never
+- Times to 60 and 90 C, against main: a 250 mL beaker 2 to 10 % more, a 50 mL one 9 to 16 %, a flask 7 to 22 %. A tube of 3 g takes 28 to 41 % less, one of
+  8 g 52 to 85 % less: on main eight of these had cracked in the flame and were leaking as they heated, so those are no fair comparison.
+- Warned in the flame, dry: the tubes at 1.7 to 2.4 s, the 250 mL beaker at 11 s, the flask at 10 s. With water at the full flame: the 25 g tube alone, at 3.8 s
+  (3 g) and 8.9 s (8 g), half of what cracks it; it stays whole. The two dry 50 mL beakers never
   pass half of what cracks them, so nothing is said of them until the pour.
 
 ## Two wrong cuts on the way
