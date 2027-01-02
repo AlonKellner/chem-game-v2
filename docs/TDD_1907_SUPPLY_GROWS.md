@@ -14,3 +14,6 @@ appears at once. A person sees the copy come over its own picture, so on the scr
 **Not walked here.** `demo` 11, 20, 31 and 37 set out a vessel the same way and have rows of their own on main's walk.
 
 Tests: `test_supply_grows_1907.cpp`: the copy's width frame by frame at a person's pace, and `demo` walked from step 1 to 4.
+
+**An older test changed** (found by the gate): `test_booknotes.cpp`, "an open panel hides what of the bench it covers", read the
+beaker's pixel in the frame it was let go, 1 px wide there now. It waits 20 frames first; what it checks is as it was.
