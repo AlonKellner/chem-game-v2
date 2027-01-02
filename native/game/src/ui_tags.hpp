@@ -16,6 +16,7 @@ struct TagLook {
 	static constexpr float TAG_H = 31.0f, TAG_GAP = 2.0f, TAG_PAD = 5.0f; // a tag's box (as wide as its value, or its unit and the trend beside it), the gap between two
 	static constexpr float ROW_LEAST = 60.0f; // a row is no narrower than this (one tag), and no wider than its vessel
 	static constexpr float TITLE_H = 26.0f, TITLE_PAD = 10.0f, TITLE_SIZE = 15.0f;
+	static constexpr float HOT_H = 22.0f, HOT_SIZE = 14.0f; // (Stage 1888) the line under the title that says a hot thing burns bare hands
 	static constexpr float ABOVE = 8.0f; // the title's foot over the vessel's top
 	static constexpr float VALUE_SIZE = 13.0f, UNIT_SIZE = 10.0f;
 	static constexpr double MOVE_S = 0.2; // a title's step up and the tags' giving way ease over this
@@ -29,6 +30,9 @@ struct TagLook {
 	static constexpr double EPS_ML = 0.05, EPS_C = 0.2, EPS_PH = 0.02, EPS_G = 0.01;
 };
 
+// (Stage 1888; the inbox, q2307) what a hot thing says under its title while the pointer rests on it with bare hands
+inline constexpr const char *HOT_WORDS = "hot: it burns bare hands";
+
 struct Tags {
 	struct Reading {
 		double now = 0.0, before = 0.0, at = -1.0e9, moved = -1.0e9;
@@ -40,6 +44,8 @@ struct Tags {
 		float lift = 0.0f, row = 1.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
 		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
+		float hot = 0.0f; // (Stage 1888) how far "hot: it burns bare hands" is shown, 0 to 1 (any kind of thing, not a vessel alone)
+		double hot_seen = -1.0e9;
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
 	};
@@ -48,6 +54,7 @@ struct Tags {
 		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 	};
 	std::vector<Zone> zones;
+	std::vector<Zone> hot; // (Stage 1888) where that line stood this frame: what the mouse outline keeps clear of
 	std::map<std::string, One> of; // by the vessel's id
 	size_t from = 0, to = 0; // the draw commands of this frame's tags (the names read from drawn text skip them)
 	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)

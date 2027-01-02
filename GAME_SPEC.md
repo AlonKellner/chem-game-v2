@@ -11484,6 +11484,8 @@ limits and by how much of it is in the air.
   (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
 - **A hot thing says so** (Stage 1883, `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`): lifted where the bench puts out no gloves, a wall past the
   one-minute burn threshold is told at the lift ("is hot and burns your bare hands"), once; no temperature, no record.
+- **And before the lift** (Stage 1888, `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`): while the pointer rests on a thing with bare hands, a red line under
+  its title says "hot: it burns bare hands" where the burn law would take 1 % or more of the hands' bar in a carry of 3 s.
 - **The caution bar** (Stage 1874, `docs/TDD_1874_THE_CAUTION_BAR.md`; `LabView::caution`, state, the quantity `caution`; `safety:caution`
   on screen, under the air): no injury. One rule: what the hand holds asks a piece of gear (`hold_asks`), it is not worn,
   and caution falls, whole in `caution.empty_s` (30 s, a declared choice) for a corrosive, a hot wall by its burn and no

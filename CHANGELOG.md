@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1888; a hot thing says so before the lift)
+
+- `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`. Rest the pointer on a hot vessel with bare hands and a red line under its title says "hot: it burns bare
+  hands". It goes when the gloves are on.
+
 ## Unreleased (2027-01-02, Stage 1883; a hot thing in a bare hand says so)
 
 - `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`. A hot vessel lifted on a bench with no gloves says that it burns and to put it down. Before, the
