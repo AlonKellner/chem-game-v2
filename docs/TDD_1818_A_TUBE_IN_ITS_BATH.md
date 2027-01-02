@@ -68,3 +68,30 @@ The second range is carried wherever the first was, so the per-pixel source grew
 | `step_pixel` written out | 422,815 | 423,457 |
 
 `tools/pass_budget.json`, instructions: FINISH 7,990 to 8,164 (2.2 %, past its 2 % allowance); every other pass by less than 0.9 %, within its own.
+
+### On the GPU
+
+`make pass-times PLAY=data/plays/tubes.json SECONDS=2`, this Mac (M3 Pro), the governor off, each version its own whole build (main at
+`55bd135a0`), three runs each turn about. `BASE=` cannot make this comparison: it puts main's shader alone into this stage's build, where
+the host calls functions main's does not have. Milliseconds, the three runs' lowest to highest:
+
+| mark | all passes, main | all passes, here | mean frame, main | mean frame, here |
+|---|---|---|---|---|
+| settled | 4.83 to 5.24 | 4.73 to 5.21 | 15.07 to 17.62 | 14.99 to 15.84 |
+| close | 40.42 to 41.73 | 41.19 to 41.51 | 50.51 to 54.33 | 51.39 to 51.66 |
+| whole | 5.63 to 6.42 | 6.21 to 6.35 | 22.46 to 24.50 | 22.73 to 22.99 |
+| carried | 9.13 to 10.76 | 9.76 to 10.09 | 19.10 to 22.53 | 19.67 to 20.35 |
+| set down | 4.48 to 6.37 | 4.20 to 4.56 | 18.48 to 20.53 | 18.03 to 18.26 |
+
+Neither slower nor faster: at every mark the two ranges overlap. The fewer beams traced at a
+change are not seen in the frame time: the close view's worst frame is 130.5 to 141.1 ms on main and 135.7 to 139.4 here, and its jobs are
+some 2 % more here (124,739 to 124,939 a frame, main 122,238 to 122,254). Why more is not known.
+
+### On main without the stage
+
+The fault itself is shown by `rekey.2`, red on main. The new case fails there by its self-test alone (`fired > 100`): main keeps no range
+of the tubes' own to corrupt. Its pictures are right on main too: it guards the second range, and is no proof of a wrong picture before it.
+
+passes on base: kept: while a bottle pours into a flask and a flask is stirred, frame after frame, a beam kept through a change of what lies in a vessel is the beam traced afresh (O12), and the rays that pass the change by are not followed again (Stage 33): its picture is right on main and here; it was changed only to write a span's two packed ranges where its self-test says every row changed.
+
+passes on base: listed: what the pixels the lean pass leaves cost, Le Chatelier's bath seen close, printed where LAB_LISTED_STUDY is set (Stage 221): a study that prints and judges nothing unless LAB_LISTED_STUDY is set; it was changed only to read the packed rows.
