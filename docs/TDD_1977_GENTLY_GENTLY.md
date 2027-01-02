@@ -8,8 +8,9 @@ gently" is there already, and this is the first puzzle that needs it.
 
 ## The bench
 
-A 100 mL measuring cylinder with the nylon bead of puzzle 19, and cups of 30 g of water, 15 g of oil and some 29 mL of strong salt water. **Asked:** all three in the glass, and the bead
-at rest between 25 and 33 mL, for a minute. The bead sinks in water and in the two waters mixed (1.10 g/mL), and floats on the salt water (1.195 g/mL).
+A 100 mL measuring cylinder with the nylon bead of puzzle 19, and cups of 30 g of water, 15 g of oil and some 29 mL of strong salt water. **Asked:** all three in the glass (one goal), and the bead
+at rest between 25 and 33 mL, for a minute (the other, which counts only with all three in). The first draft had one goal whose label told of the bead alone: the bead on the salt water
+alone did not win, and the screen did not say why. The bead sinks in water and in the two waters mixed (1.10 g/mL), and floats on the salt water (1.195 g/mL).
 
 | Order | How | The bead at | |
 |---|---|---|---|

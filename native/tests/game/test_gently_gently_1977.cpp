@@ -52,8 +52,8 @@ double bead(const lab::Lab &l) {
 }
 bool won(const lab::Lab &l) {
 	const auto goals = l.view().goals;
-	REQUIRE(goals.size() == 1);
-	return goals[0].met;
+	REQUIRE(goals.size() == 2); // (all three in, and the bead)
+	return goals[0].met && goals[1].met;
 }
 bool told(const lab::Lab &l) {
 	for (const auto &s : l.view().spoils) {
@@ -127,6 +127,10 @@ TEST_CASE("gently: poured plainly, or the water before the salt water, the bead 
 TEST_CASE("gently: without the fresh water, or without the oil, the bead's place alone does not win (Stage 1977)") {
 	CHECK(!won(*played({ { "salt" }, { "oil" } })));
 	CHECK(!won(*played({ { "salt" }, { "fresh" } })));
+	const auto l = played({ { "salt" } }); // (the bead at its place: the other goal says what is missing)
+	CHECK(bead(*l) > 25.0);
+	CHECK(!l->view().goals[0].met);
+	CHECK(!l->view().goals[1].met);
 }
 
 TEST_CASE("gently: on the screen, by the mouse: the pour panel's \"pour gently\" for the water and the oil wins, its \"pour\" does not (Stage 1977)") {

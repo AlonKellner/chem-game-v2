@@ -151,10 +151,43 @@
 	],
 	"goals": [
 		{
-			"id": "hangs",
-			"name": "all three liquids in the glass, and the bead between 25 and 33 mL, for a minute",
-			"label": "bead rests 25-33 mL, 1 min",
+			"id": "all_in",
+			"name": "the water, the oil and the salt water, all in the glass",
+			"label": "all three liquids in",
 			"slot": 1,
+			"item": "glass",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 52
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.14
+				},
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 13
+				}
+			]
+		},
+		{
+			"id": "hangs",
+			"name": "the bead at rest between 25 and 33 mL, for a minute, with all three liquids in the glass",
+			"label": "bead rests 25-33 mL, 1 min",
+			"slot": 2,
 			"item": "glass",
 			"for_s": 60,
 			"terms": [
