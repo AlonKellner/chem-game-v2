@@ -23,7 +23,7 @@
 	"calls:tube_along": 2,
 	"calls:wall_at": 7,
 	"calls:wall_mean": 2,
-	"code_lines": 11115,
+	"code_lines": 11116,
 	"functions": 505,
 	"thread_globals": 77,
 	"written_out:corner_step": 55869,
