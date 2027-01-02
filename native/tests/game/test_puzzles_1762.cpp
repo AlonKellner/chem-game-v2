@@ -149,7 +149,7 @@ TEST_CASE("puzzles: 59, saltpetre from two salts: the rinsing water boiled down,
 	auto l = bench("saltpetre_from_two");
 	pour_all(*l, "cup", "flask");
 	pour_all(*l, "rinse", "cup");
-	boil(*l, 250);
+	boil(*l, 280); // (Stage 1839: 250; the cup's wall takes some of the flame, and it boils that much slower)
 	cooled_to(*l, 25);
 	tip(*l, "grain", "cup");
 	wait_s(*l, 600);

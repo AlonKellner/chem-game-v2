@@ -261,8 +261,8 @@
 		{
 			"part": "Heating",
 			"title": "Gently, 8 minutes",
-			"text": "Pick up the crucible and click a free square of the bench; pick up the burner and click the crucible to set it under it; right-click the burner, open its valve to about a quarter. Click 60x on the clock. Keep it so for 8 minutes of the lab's time.",
-			"why": "Heated gently first, the oxygen leaves slowly and nothing is thrown out of the crucible. The lid stays on, a little ajar (its hole), to keep the powder in and let the gas out.",
+			"text": "Pick up the crucible and click a free square of the bench; pick up the burner and click the crucible to set it under it; right-click the burner, open its valve to about a tenth. Click 60x on the clock. Keep it so for 8 minutes of the lab's time.",
+			"why": "Heated gently first, the oxygen leaves slowly and nothing is thrown out of the crucible; too hot, some of the chlorate turns to perchlorate, which keeps its oxygen. The lid stays on, a little ajar (its hole), to keep the powder in and let the gas out.",
 			"checks": [
 				{
 					"text": "the burner under the crucible, a low flame",
@@ -274,11 +274,11 @@
 							},
 							{
 								"item": "burner",
-								"valve_at_least": 0.15
+								"valve_at_least": 0.05
 							},
 							{
 								"item": "burner",
-								"valve_at_most": 0.4
+								"valve_at_most": 0.15
 							}
 						]
 					}
@@ -308,7 +308,7 @@
 					"click": "item:burner"
 				},
 				{
-					"click": "valve:burner@0.25"
+					"click": "valve:burner@0.1"
 				},
 				{
 					"click": "speed:60"

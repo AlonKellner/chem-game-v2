@@ -86,10 +86,14 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 		must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
 		run(*l, 240.0); // (Stage 514: the Bunsen's own heat takes it past 700 C in four minutes; before, in half of one)
 		if (lift) {
-			const double before = mol_in(item(*l, "crucible"), "magnesium");
 			must(*l, R"({"do": "detach", "item": "lid"})");
-			run(*l, 10.0);
-			flare_mg = (before - mol_in(item(*l, "crucible"), "magnesium")) * 24.305e3;
+			// (Stage 1839: open for a minute, not ten seconds: its floor no longer takes the whole flame, some 740 C and not 790, and
+			// the ribbon smoulders three quarters of it before it flares; the flare is the most burned in any ten seconds)
+			for (int k = 0; k < 6; ++k) {
+				const double before = mol_in(item(*l, "crucible"), "magnesium");
+				run(*l, 10.0);
+				flare_mg = std::max(flare_mg, (before - mol_in(item(*l, "crucible"), "magnesium")) * 24.305e3);
+			}
 			must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
 		}
 		for (int k = 0; k < 60; ++k) {
@@ -102,7 +106,7 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 	double flare = 0.0, nitride_shut = 0.0, nitride_lifted = 0.0;
 	const lab::ItemView shut = burn(false, flare, nitride_shut);
 	const lab::ItemView lifted = burn(true, flare, nitride_lifted);
-	MESSAGE("lifted for ten seconds, " << flare << " mg of magnesium burned; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
+	MESSAGE("lifted for a minute, " << flare << " mg of magnesium burned in ten seconds; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
 	CHECK(flare > 30.0); // (a flare: in ten seconds three times what the gap lets burn in a minute, 11 mg)
 	const double all = 0.25 / 24.305;
 	// (Stage 514, on Stage 533's cooler flare: lifted once, for ten seconds, the flare leaves some 11 mg of the 250, and shut
