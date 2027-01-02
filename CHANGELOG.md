@@ -290,6 +290,12 @@
   A wall in the flame's gas loses no heat to the room's air there. Hot porcelain radiates less, as its glaze does (a stand-in).
   The chlorate lesson's first flame is a tenth, and "Copper, there and back" burns its dust for half an hour.
 
+## 0.1925.3 (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
+
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
+
 ## 0.1925.2 (2027-01-02, Stage 1897; what falls stays before the glass it falls into)
 
 - `docs/TDD_1897_FALLS_NEAR.md`. A jar set down while its powder still falls no longer puts that powder behind the beaker's
