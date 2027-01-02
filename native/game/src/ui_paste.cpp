@@ -111,9 +111,9 @@ std::u32string number_in(const std::u32string &text, bool sign, bool exponent, s
 } // namespace
 
 // The field the next character typed goes to, in Impl::type's own order (a field added there is added here: test_paste.cpp).
-auto Ui::Impl::field_typed() const -> Field {
-	constexpr Field PLAIN{ Field::Plain }, WORDS{ Field::Words };
-	const auto number = [](size_t most, bool exponent, bool sign) { return Field{ Field::Number, sign, exponent, most }; };
+auto Ui::Impl::field_typed() const -> TypedField {
+	constexpr TypedField PLAIN{ TypedField::Plain }, WORDS{ TypedField::Words };
+	const auto number = [](size_t most, bool exponent, bool sign) { return TypedField{ TypedField::Number, sign, exponent, most }; };
 	if (Rect r; !relabel_of.empty() && relabel_rect(selected, r) && relabel_of == id(selected)) {
 		return PLAIN;
 	}
@@ -132,12 +132,12 @@ auto Ui::Impl::field_typed() const -> Field {
 			return {};
 		}
 		if (menu_packs) {
-			return pack_naming ? PLAIN : Field{};
+			return pack_naming ? PLAIN : TypedField{};
 		}
 		if (menu_settings) {
-			return laws_typing || settings_naming ? PLAIN : Field{};
+			return laws_typing || settings_naming ? PLAIN : TypedField{};
 		}
-		return menu_replays && !library_typing ? Field{} : PLAIN;
+		return menu_replays && !library_typing ? TypedField{} : PLAIN;
 	}
 	if (search_focus != 0) {
 		return PLAIN;
@@ -166,10 +166,10 @@ auto Ui::Impl::field_typed() const -> Field {
 		return note_focus == 1 ? PLAIN : number(16, true, true);
 	}
 	if (draft.edit != Draft::None) {
-		return focus < 0 ? Field{} : focus == 6 ? WORDS : focus == 2 ? PLAIN : number(16, false, focus < 2 || focus >= 10); // (2: a timer's m:ss)
+		return focus < 0 ? TypedField{} : focus == 6 ? WORDS : focus == 2 ? PLAIN : number(16, false, focus < 2 || focus >= 10); // (2: a timer's m:ss)
 	}
 	if (panel) {
-		return from >= 0 && (view.items[static_cast<size_t>(from)].kind == "burner" || has_chip("drop")) ? Field{} : number(9, false, false);
+		return from >= 0 && (view.items[static_cast<size_t>(from)].kind == "burner" || has_chip("drop")) ? TypedField{} : number(9, false, false);
 	}
 	if (Rect v, a; selected >= 0 && selected < static_cast<int>(view.items.size()) && (supply_rects(selected, v, a) || hold_rects(selected, v, a))) {
 		return number(7, false, false);
@@ -179,25 +179,25 @@ auto Ui::Impl::field_typed() const -> Field {
 
 // The text typed into the field: false, and why, where there is no field or nothing of it fits.
 auto Ui::Impl::paste(std::string_view utf8) -> void {
-	const Field field = field_typed();
-	if (field.kind == Field::None) {
+	const TypedField field = field_typed();
+	if (field.kind == TypedField::None) {
 		message = "click a text field first, then paste";
 		return;
 	}
 	const std::u32string line = one_line(utf8);
 	std::u32string fit;
-	if (field.kind == Field::Number) {
+	if (field.kind == TypedField::Number) {
 		fit = number_in(line, field.sign, field.exponent, field.most);
 	} else {
 		for (const char32_t c : line) {
-			const char32_t as = field.kind == Field::Plain ? keyed(c) : c;
-			if (as >= 32 && (field.kind == Field::Plain ? as < 127 : typeset::holds(as, typeset::Face::Regular)) && fit.size() < PASTE_MOST) {
+			const char32_t as = field.kind == TypedField::Plain ? keyed(c) : c;
+			if (as >= 32 && (field.kind == TypedField::Plain ? as < 127 : typeset::holds(as, typeset::Face::Regular)) && fit.size() < PASTE_MOST) {
 				fit += as;
 			}
 		}
 	}
 	if (fit.find_first_not_of(U' ') == std::u32string::npos) {
-		message = line.empty() ? "the clipboard holds no text" : field.kind == Field::Number ? "what was copied is no number this field takes" : "what was copied has no letters this field takes";
+		message = line.empty() ? "the clipboard holds no text" : field.kind == TypedField::Number ? "what was copied is no number this field takes" : "what was copied has no letters this field takes";
 		return;
 	}
 	for (const char32_t c : fit.substr(fit.find_first_not_of(U' '))) {

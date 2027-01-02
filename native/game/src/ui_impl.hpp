@@ -5098,12 +5098,12 @@ struct Ui::Impl {
 	void type(Ui::Key key, uint32_t codepoint);
 	// (Stage 1861, GAME_SPEC §13.3 Pasting; ui_paste.cpp) the field the next character typed goes to, and what it takes: letters of a
 	// keyboard, any the font draws, or a number (with a sign, a power of ten, of so many signs)
-	struct Field {
+	struct TypedField {
 		enum Kind { None, Plain, Words, Number } kind = None;
 		bool sign = false, exponent = false;
 		size_t most = 0;
 	};
-	Field field_typed() const;
+	TypedField field_typed() const;
 	static bool inspects_number(std::string_view field);
 	void paste(std::string_view utf8);
 
