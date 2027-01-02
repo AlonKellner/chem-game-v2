@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1928; what each reaction does to its vessel's pH a second)
+
+- `docs/TDD_1928_WHAT_A_SIGN_DOES_TO_THE_PH.md`. Each reaction sign carries its own part of its vessel's change of pH, against the
+  liquid's buffering. No screen shows it yet: it is for the rows of the reactions.
+
 ## Unreleased (2027-01-02, Stage 1923; what each reaction does to its vessel a second)
 
 - `docs/TDD_1923_WHAT_A_SIGN_DOES.md`. Each reaction sign carries its own part of its vessel's change of volume, mass and temperature

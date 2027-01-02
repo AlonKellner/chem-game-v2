@@ -75,6 +75,16 @@ TEST_CASE("sign effects: chalk in acid makes its open beaker lighter by its gas,
 	CHECK(r.used_g_s >= 100.0 * -change(r, "calcium_carbonate"));
 	CHECK(r.used_g_s == doctest::Approx(r.made_g_s).epsilon(1e-6));
 	CHECK(lab::check_RS4(flask).empty());
+	// (Stage 1928) chalk takes up the acid: two H+ a formula, of n mol of them, strong: by hand 2 r / (n ln 10) pH/s
+	REQUIRE(r.ph_s.has_value());
+	double left = 0.0; // mol of H+ in the beaker as it stands
+	for (const lab::SubstanceView &row : flask.contents) {
+		left += row.species == "hydrogen_ion" ? row.mol : 0.0;
+	}
+	REQUIRE(left > 0.05); // (0.1 put in, and 2 g of chalk takes 0.04 at the most)
+	MESSAGE("pH " << flask.ph.value_or(-1) << ", " << *r.ph_s << " a second");
+	CHECK(*r.ph_s > 0.0);
+	CHECK(*r.ph_s == doctest::Approx(2.0 * -change(r, "calcium_carbonate") / (left * std::log(10.0))).epsilon(0.1));
 }
 
 TEST_CASE("sign effects: a change too slight for any instrument there is nought, not empty; plain water has no sign (Stage 1923)") {

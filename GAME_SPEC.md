@@ -11401,8 +11401,12 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   there over the heat capacity of all the vessel holds). Beside them, the grams it uses up a second (§18 RS4). Empty is a
   number with no meaning there (a temperature where a heat is not known). Nought is no change, or one that ten minutes of
   would not show: under the last digit of the finest balance that carries the vessel (a millilitre as a gram) or of the
-  thermometer. They are no total: pouring, a burner and the room's cooling are no reaction. What it does to the pH needs
-  the liquid's buffering and is not told yet.
+  thermometer. They are no total: pouring, a burner and the room's cooling are no reaction.
+- **What it does to the pH** (Stage 1928; `lab/buffering.hpp`), units a second: the equilibria among the dissolved species
+  conserve some sums of them (§8, Components); what a sign adds to those sums is shared out again among the species, each at
+  its ideal slope, and the pH moves with the H+. So a buffer resists, and a sign that is itself one of those equilibria moves
+  none: neutralisation shows nought, for what moved the pH was the pour. Empty where the vessel has no pH to read; nought
+  under what ten minutes of would show on the pH meter.
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
 - **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
