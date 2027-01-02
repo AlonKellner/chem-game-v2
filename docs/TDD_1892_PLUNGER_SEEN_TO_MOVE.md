@@ -12,5 +12,7 @@ again from where it is seen at each step that moves it. It is grasped where it i
 
 **Not changed.** The lab: no digest, no reading. What it costs: a hand's push is seen up to 0.05 s late.
 
-Test: `test_sm1_rows.cpp`, `henry`'s first moments (three jumps before, none after). Walked again: `syringes` 3 and 4 and
+Tests: `test_syringe_lab.cpp`, by the hand at a person's pace: pushed in to 50 mL and let go, its plunger goes out by 2 px a frame at
+most (11 of its 21 without the easing), and is taken hold of on its way where it is seen. `test_sm1_rows.cpp`, `henry`'s first
+moments (three jumps before, none after). Walked again: `syringes` 3 and 4 and
 `effusion` 8, SM1 holds.
