@@ -873,6 +873,7 @@
 			"doc": ["Glass and stoppers under pressure"],
 			"refs": ["dwk2026pressure", "iso2016bottles"]
 		},
+		{"data": ["benches/lab.json/items/evaporating_dish/{volume_ml,wall_g}"], "design": "(Stage 1856) the shelf's porcelain evaporating dish, palette.json's: 93 mL (Marienfeld 6830408, glassware.json), 54 g, its shell's volume at 2.5 mm (22.3 cm3) times its porcelain's 2.40 g/cm3", "refs": []},
 		{"data": ["benches/lab.json/items/funnel/{volume_ml,wall_g}"], "design": "(Stage 1167) the shelf's filter funnel, the one the experiments' benches hold (yield, quota, separate, copper_cycle, ksp): 100 mL, about 40 g of glass, a round mass for a 75 mm one; its shape is glassware.json's filter_funnel", "refs": []},
 		{
 			"data": ["benches/lab.json/items/stopper/{hold_n,wall_g,loss}"],

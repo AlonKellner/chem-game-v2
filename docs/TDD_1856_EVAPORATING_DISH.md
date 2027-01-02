@@ -61,3 +61,9 @@ So the film's law mends what was wrong (a shock through a film of steam) and doe
 
 `test_evaporating_dish.cpp`: the maker's size; the limit, recomputed; the film's law by hand; cold water at 250, 350, 500
 and 650 °C; the wall's white. Trials by `chem_tool run`, above.
+
+## 5. The shader's budget
+
+Four lines more (`tools/shader_budget.json`): the row's place, the wall's white in `Warm`, read in `heat_place`, none in
+`spot_none`. `code_lines` 11115 to 11119; written out, `step_pixel` 422815 to 422897, `relay_step` 71840 to 71850,
+`corner_step` 55869 to 55875. No function, no thread global.
