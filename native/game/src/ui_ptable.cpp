@@ -29,7 +29,7 @@ bool starts(std::string_view s, std::string_view prefix) {
 
 // (Stage 1944) a tile is a family's pale tint in every look, its words look B's dark ink; an open one has the darker edge
 constexpr uint32_t TILE_EDGE = 0x6f7b86ffu, HIDDEN_EDGE = 0xcfd6dcffu, TREND_FILL = 0x8fc3eaffu, TILE_PLAIN = 0xffffffffu;
-constexpr float UNLIT = 0.62f; // how far what is not pointed at fades toward the card while a head is
+constexpr float UNLIT = 0.62f; // how far the tint of what is not pointed at fades toward the card while a head is
 
 uint32_t mixed(uint32_t a, uint32_t b, float t) {
 	uint32_t out = a & 0xffu;
@@ -383,7 +383,7 @@ auto Ui::Impl::pt_said(std::string_view name, std::string &label, std::string &v
 	value = ptable::said(all[static_cast<size_t>(z - 1)]);
 }
 
-// the columns' names and numbers, the periods' numbers: what is lit has an edge, the rest fades
+// the columns' names and numbers, the periods' numbers: what is lit has an edge, the rest's tints fade
 auto Ui::Impl::paint_pt_heads(std::span<const ptable::Slot> all, float most_lit) -> void {
 	const uint32_t ink = look_b::INK;
 	const auto fade = [&](int h) { return 1.0f - UNLIT * (most_lit - pt_lit[static_cast<size_t>(h)]); };
@@ -396,9 +396,9 @@ auto Ui::Impl::paint_pt_heads(std::span<const ptable::Slot> all, float most_lit)
 		}
 		const std::string n = std::to_string(h);
 		const float nw = static_cast<float>(typeset::width(n, 12.0f, typeset::Face::Bold));
-		text_in(r.cx() - nw / 2.0f, r.y + r.h - 6.0f, n, mixed(TILE_PLAIN, ink, keep), 12.0f, typeset::Face::Bold);
+		text_in(r.cx() - nw / 2.0f, r.y + r.h - 6.0f, n, ink, 12.0f, typeset::Face::Bold);
 		if (h < 3 || h > 12) {
-			bold(r.cx() + 4.5f, r.y + r.h - reflayout::PT_HEAD_NUMBER - 2.0f, ptable::group_name(h, all), mixed(TILE_PLAIN, ink, keep), 11.5f, true);
+			bold(r.cx() + 4.5f, r.y + r.h - reflayout::PT_HEAD_NUMBER - 2.0f, ptable::group_name(h, all), ink, 11.5f, true);
 		}
 	}
 	// groups 3 to 12: one name over their numbers
@@ -410,7 +410,7 @@ auto Ui::Impl::paint_pt_heads(std::span<const ptable::Slot> all, float most_lit)
 	const Rect over{ a.x, a.y - 22.0f, z.x + z.w - a.x, 20.0f };
 	rect_fill(over, mixed(TILE_PLAIN, ptable::tint_of(ptable::Family::Transition), band));
 	const std::string words = "transition elements";
-	text_in(over.cx() - static_cast<float>(typeset::width(words, 12.0f, typeset::Face::Bold)) / 2.0f, over.y + 14.5f, words, mixed(TILE_PLAIN, ink, band), 12.0f, typeset::Face::Bold);
+	text_in(over.cx() - static_cast<float>(typeset::width(words, 12.0f, typeset::Face::Bold)) / 2.0f, over.y + 14.5f, words, ink, 12.0f, typeset::Face::Bold);
 	for (int h = ptable::COLUMNS + 1; h <= PT_HEADS; ++h) {
 		const Rect r = pt_head_rect(h);
 		const std::string n = std::to_string(h - ptable::COLUMNS);
@@ -501,7 +501,7 @@ auto Ui::Impl::paint_ptable() -> void {
 		const size_t period = static_cast<size_t>(ptable::COLUMNS + 1 + (p.row >= 7 ? p.row - 2 : p.row));
 		const float lit = std::max(p.row < 7 ? pt_lit[static_cast<size_t>(p.column)] : 0.0f, pt_lit[period]), keep = 1.0f - UNLIT * (most_lit - lit);
 		rect_fill(r, mixed(TILE_PLAIN, ptable::tint_of(ptable::family_of(p)), keep * (1.0f - pt_trend_share)));
-		const uint32_t ink = mixed(TILE_PLAIN, look_b::INK, keep), quiet = mixed(TILE_PLAIN, look_b::INK_QUIET, keep);
+		constexpr uint32_t ink = look_b::INK, quiet = look_b::INK_QUIET; // (the words keep their ink while another head is lit: only the tints go)
 		if (open < 1.0f) { // hidden: its "?" and outline, nothing of its element (q1211, 1; PT1)
 			outline(r, faded(HIDDEN_EDGE, 1.0f - open), 1.0f);
 			const float qw = static_cast<float>(typeset::width("?", 14.0f));
