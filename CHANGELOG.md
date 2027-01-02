@@ -1,9 +1,9 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1946; a vessel set down while its tip still falls stays on its tip's layer)
+## Unreleased (2027-01-02, Stage 1946; a vessel set down while its powder still falls waits over its place until it has landed)
 
 - `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a tip's falling powder on the hand's
-  layer, apart from the glass it had left. The glass stays there with it until it has landed, a third of a second.
+  layer, apart from the glass it had left. The glass now hovers over its place, a third of a second, and comes down then.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
