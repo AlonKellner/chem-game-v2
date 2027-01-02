@@ -2371,6 +2371,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
 - (Stage 1919, `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`) `.gitattributes`: `docs/roadmap/PUZZLE_PLACES.md merge=budget`; written again by the train, the land and `make budgets`.
+- (Stage 1937, `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`) `tools/merge_sections.py` (the driver `sections`: the walk-throughs by puzzle, the tests' lists by row); `tools/merge_tables.py`: an entry moved by one
+  side stays moved; `tools/puzzle_goals.py` and `native/tests/data/puzzle_goals.txt`; `tests/support/puzzle_lists.hpp`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.
@@ -2492,13 +2494,17 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1842, `docs/TDD_1842_LOOK_B_CONSTANTS.md`) `lab/look_b.hpp`: look B's numbers in one place (the 2 px corner, the icons' square, section and colours, the reactions' colours); every look-B painter reads it.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
 - (Stage 1909, `docs/TDD_1909_TWO_AT_ONE_FOOT.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: of two stacks at one foot (`paired`) the second stands under the first (`straight`: first of all, in a rectangle) or `beside` it, and is not a failed one. Test: `test_label_pairs_1909.cpp`
+- (Stage 1921, `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: a plate's room is
+  bounded by the vessels of its own row alone, feet within `ROW` in height, and a neighbour is cut for it only there and within both widths.
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
+- (Stage 1934, `docs/TDD_1934_VORTEX_EASED.md`, GAME_SPEC §11) no header, no code: Stage 1906's vortex held by `test_vortex_eased_1934.cpp`
 - (Stage 1911, `docs/TDD_1911_TUBES_EASE.md`, GAME_SPEC §13) `ui_impl.hpp`: `Flowing::columns`, a tube's liquid as it is drawn going to the lab's (`note_tubes`, `tube_drawn`, `ui_compose.cpp`). Test: `test_tube_eases_1911.cpp`
 - (Stage 1931, `docs/TDD_1931_COLLAR_EASED.md`, GAME_SPEC §12.5) no header: `FlameShown::air` (`ui_impl.hpp`), in `flame_shown` (`ui_compose.cpp`). Test: `test_collar_eased_1931.cpp`
 - (Stage 1913, `docs/TDD_1913_THE_BATH_THROWN_OUT.md`) a condition's `place` may be `"trash"` (`conditions_json.cpp`, `schema_tables.cpp`), and a strict step's drag may end there (`Ui::Impl::guided_drop`).
 - (Stage 1907, `docs/TDD_1907_SUPPLY_GROWS.md`, GAME_SPEC §13) no header: the size a fresh copy begins from, in `Ui::Impl::drawn` (`ui_controls.cpp`). Test: `test_supply_grows_1907.cpp`
 - (Stage 1863, `docs/TDD_1863_OVEN_STAYS.md`, GAME_SPEC §13) no header: `heat` takes `onto` (`lab_commands.cpp`: the vessel to the burner); `sm1_walk.hpp` walks from a step's first frame whatever the hand does. Test: `test_oven_stays.cpp`
 - (Stage 1892, `docs/TDD_1892_PLUNGER_SEEN_TO_MOVE.md`, GAME_SPEC §13) `src/ui_impl.hpp`, `src/ui_compose.cpp`: `Flowing::Plunger`, `plunger_shown`: where a syringe's plunger is drawn and grasped, noted in `note_flows`. Test: in `test_sm1_rows.cpp`
+- (Stage 1946, `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`, GAME_SPEC §13.18) no header: `Landing::waits_s` in place of `falls_near` (`ui_compose.cpp`). Test: `test_stream.cpp` (Stage 1354's)
 - (Stage 1897, `docs/TDD_1897_FALLS_NEAR.md`, GAME_SPEC §13.18) `src/ui_impl.hpp`, `src/ui_compose.cpp`: `falls_near`, the vessels that were the hand's and what left them still falls, kept in `hand_follow`. Test: in `test_sm1_rows.cpp`
 - (Stage 1901, `docs/TDD_1901_STAND_BEHIND.md`, GAME_SPEC §13) no header: `stands_of` (`ui_compose.cpp`) puts every retort stand in the scene before the vessels (Stage 1752: a bath's alone); `UiKind::behind` (`ui_kinds.hpp`), what of a kind is given before them (a tap's pillar). Test: `test_stand_behind_1901.cpp`
 - (Stage 1904, `docs/TDD_1904_OVER_THE_RIM.md`, GAME_SPEC §13) no header: `Landing::over` (`ui_impl.hpp`), set in `hand_follow`, drawn in `landed` (`ui_compose.cpp`). Test: `test_into_pot_1904.cpp`

@@ -1,0 +1,88 @@
+# Each puzzle and its goals, written from data/puzzles.json and its benches: python3 -I tools/puzzle_goals.py --write
+acid_or_water acid water
+acid_water_base acid water base
+ammonia_keeps_copper rust copper
+balloon_full full cool
+base_leaves salt
+bead_hangs hangs
+blue_from_red crystals
+blue_into_brown clear
+blue_no_acid copper no_acid clear
+blue_no_base blue
+blue_out flakes clear
+blue_yellow_blue blue yellow blue_again
+both_alone saltpetre salt
+carry_safely gear_on empty_on_a acid_on_b hot_on_c bars_full
+chalk_off_rust rust
+chalk_with_acid chalk
+clean_chalk chalk
+clean_up_the_spill sand salt
+cloud clear
+cold_back solid
+cold_without_ice cold
+copper_from_blue copper
+copper_from_dust copper
+copper_round black flakes red
+count_the_acid small_gone big_gone
+empty_flask grown
+everything_back salt chalk rust
+filter_hot sand
+first_crystal grown crystals
+four_clear_cups acid soda salt saltpetre water
+four_salts nacl kcl nano3 kno3
+full_or_not full thin
+green green
+heavier_for_size al fe pb
+heavier_water salt water
+hold_salt salt water
+hot_without_fire dissolved
+lighter lighter
+make_solids chalk barium_white blue_flakes rust zinc_white
+no_cold_bath frozen
+no_room chalk_gone water_kept
+not_that_one magnesium
+nothing_takes sand_out
+one_burner salt_dissolved saltpetre_dissolved
+one_cup_short acid_in_a water_in_b oil_in_c
+one_dye_a_little_base acid water
+only_red copper
+own_helper copper
+pinch_of_each salt nitre chalk
+pink_saved pink_saved
+pink_washed pink_kept
+pour_apart acid_in_a water_in_b oil_in_c
+pure_water water
+red_out_of_black copper
+rust_clean rust
+rust_tells strong vinegar
+salt_fire solid
+salt_from_beach salt oil sand
+salt_from_two salt
+saltpetre_from_two saltpetre
+same_room al fe pb
+same_weight al fe pb
+sharp_or_deep dissolved
+small_jug sand little_water
+sooner_or_later aluminium zinc magnesium
+spend_the_acid chalk
+swap chalk_in salt_in
+ten_thousand_times thin
+ten_times thin
+three_metals brown blue white
+too_little_water all_saltpetre
+too_much rust white
+too_much_salt salt_away
+two_dyes acid water base
+two_in_one both_gone
+two_small_cups cup_1_clear cup_2_clear salt_used saltpetre_used
+up_to_the_mark mark
+wait_pour chalk_clean
+water_three_ways hot cold
+weak_base white
+what_a_balloon_weighs same
+what_bubbles_held soft
+white_and_white sand
+white_vanishes white
+who_goes_first left
+without_a_bubble whole
+wrong_kept dry_salt

@@ -38,6 +38,7 @@
 #include <chem/optics.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -116,6 +117,7 @@ struct Asked {
 	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
 	bool unkept = false; // (Stage 347) no beam kept: each traced at every read
 	bool truth = false; // (Stage 377) where a pixel is over `within` from `against`'s, which of the two is nearer the truth's
+	bool scenes = false; // (Stage 1953) each mark's scenes told as a number, nothing drawn
 	bool limits = false; // (Stage 465) the limits study's build in the single-precision one's place
 	// (Stage 484) with --limits: as this mark begins the limits are lifted to none, as lab::Detail's last level, the lifts'
 	// tag moved (`tagged`; --lift-untagged: not, the test's own: what was kept of the rays then holds)
@@ -184,8 +186,14 @@ bool played(const Sample &sample, const Asked &asked) {
 	std::string mark;
 	lab::OpticsScene last;
 	std::vector<lab::OpticsScene> scenes; // (--truth) each mark's last scene
+	uint64_t scene_told = 1469598103934665603ull; // (Stage 1953: --scenes) every frame's scene since the play began
 	const auto close = [&](std::string name) {
 		if (fed == 0) {
+			return;
+		}
+		if (asked.scenes) {
+			std::printf("scene %s %d %s %d %016llx\n", sample.name, marks++, name.empty() ? "-" : name.c_str(), fed, static_cast<unsigned long long>(scene_told));
+			fed = 0;
 			return;
 		}
 		if (asked.truth) {
@@ -266,6 +274,19 @@ bool played(const Sample &sample, const Asked &asked) {
 			lab::optics_limits_set(none.legs, none.wavelengths, none.turns, none.meetings, none.one_way, asked.tagged ? 1 : 0, double(lifting++) / asked.lift_turns);
 		}
 		last = ui->optics();
+		if (asked.scenes) { // (the scene as the pass is given it, nothing drawn of it)
+			const auto told = [&scene_told](const std::vector<float> &part) {
+				scene_told = (scene_told ^ part.size()) * 1099511628211ull;
+				for (const float x : part) {
+					scene_told = (scene_told ^ std::bit_cast<uint32_t>(x)) * 1099511628211ull;
+				}
+			};
+			told(last.table);
+			told(last.rows);
+			told(last.lines);
+			++fed;
+			continue;
+		}
 		for (Build &b : builds) {
 			if (!b.on) {
 				continue;
@@ -415,6 +436,8 @@ int pass_study(int argc, char **argv) {
 			asked.truth = true;
 		} else if (a == "--limits") {
 			asked.limits = true;
+		} else if (a == "--scenes") {
+			asked.scenes = true;
 		} else if (a == "--idle") {
 			asked.idle = true;
 		} else if (a == "--turns") {
@@ -439,7 +462,7 @@ int pass_study(int argc, char **argv) {
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--idle] [--turns] [--rays POINTS] [--region X,Y,W,H] [--limits [--level N] [--lift MARK [--lift-turns N]] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--scenes] [--fresh] [--unkept] [--build double|single] [--idle] [--turns] [--rays POINTS] [--region X,Y,W,H] [--limits [--level N] [--lift MARK [--lift-turns N]] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}
