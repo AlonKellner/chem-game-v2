@@ -304,36 +304,25 @@ auto Ui::Impl::in_front(int j) const -> bool {
 	return hand_has(j) || lands_in_hand(j, seen(j));
 }
 
-auto Ui::Impl::flame_gap_m(int i, const ItemView *as) const -> double {
-	if (i < 0 || i >= supply_base) { // (a supply's in the cabinet: nothing stands over it)
-		return 0.0;
+// (Stage 1803) what of thing J, drawn at A, is a floor for a flame whose free box is F: all of it on the flame's own layer,
+// none in the hand (Stage 557, the user: what is in the hand is before the flame), and between the two by how far its
+// body has come from the bench's plane to the hand's (Nearness); and by how much of the flame, or of itself where it is
+// the narrower, stands over the other, whole from a quarter on. Neither has an edge: a vessel lifted off, set down or
+// carried past a flame changes it as it moves, and never in one frame
+auto Ui::Impl::floor_share(int j, const Rect &a, const Rect &f) const -> float {
+	const float across = std::min(a.x + a.w, f.x + f.w) - std::max(a.x, f.x), least = std::min(a.w, f.w);
+	if (!(across > 0.0f) || !(least > 0.0f)) {
+		return 0.0f;
 	}
-	const Rect r = drawn(i);
-	const ItemView &v = as != nullptr ? *as : view.items[static_cast<size_t>(i)];
-	const Rect f = flame_rect(r, v);
-	const float base = f.y + f.h;
-	float lowest = f.y;
-	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
-		const ItemView &o = view.items[static_cast<size_t>(j)];
-		if (j == i || o.place != "bench" || !visible(j) || in_front(j)) { // (Stage 557: what is held before it is no floor)
-			continue;
-		}
-		const Rect a = drawn(j);
-		const float bottom = a.y + a.h;
-		if (bottom > lowest && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
-			lowest = bottom;
-		}
-	}
-	const double per_m = flame_px_m(r, v);
-	// (Stage 648) what stands over a flame on the bench stands at its one gap, where the flame is solved (lab_tests hold
-	// every glass over every burner to it); a vessel coming down onto its tripod higher, the flame between its free one and
-	// that; lower (a lit burner carried under a glass) the bench's
-	return lowest > f.y && per_m > 0.0 ? std::round((base - lowest) / per_m * 2e4) / 2e4 : 0.0;
+	const auto at = j < supply_base ? nearness.find(id(j)) : nearness.end();
+	const float behind = at != nearness.end() ? static_cast<float>(1.0 - at->second.share(clock)) : in_front(j) ? 0.0f : 1.0f;
+	return behind * std::min(across / (0.25f * least), 1.0f);
 }
 
-auto Ui::Impl::flame_over_m(int i, const ItemView *as) const -> double {
-	if (i < 0 || i >= supply_base) {
-		return 0.0;
+auto Ui::Impl::flame_floor(int i, const ItemView *as) const -> FlameFloor {
+	FlameFloor out;
+	if (i < 0 || i >= supply_base) { // (a supply's in the cabinet: nothing stands over it)
+		return out;
 	}
 	const Rect r = drawn(i);
 	const ItemView &v = as != nullptr ? *as : view.items[static_cast<size_t>(i)];
@@ -342,42 +331,42 @@ auto Ui::Impl::flame_over_m(int i, const ItemView *as) const -> double {
 	float lowest = f.y, wide = 0.0f;
 	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
 		const ItemView &o = view.items[static_cast<size_t>(j)];
-		if (j == i || o.place != "bench" || !visible(j) || in_front(j)) { // (Stage 557: what is held before it is no floor)
+		if (j == i || o.place != "bench" || !visible(j)) {
 			continue;
 		}
 		const Rect a = drawn(j);
 		const float bottom = a.y + a.h;
-		if (bottom > lowest && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
-			lowest = bottom;
-			wide = 0.5f * a.w;
+		if (!(bottom > f.y && bottom < base)) {
+			continue;
+		}
+		const float share = floor_share(j, a, f), met = f.y + share * (bottom - f.y); // (Stage 1803: a floor in part is one higher up)
+		if (met > lowest) {
+			lowest = met;
+			wide = 0.5f * a.w * share;
+			out.item = j;
 		}
 	}
 	const double per_m = flame_px_m(r, v);
-	return per_m > 0.0 ? wide / per_m : 0.0;
+	// (Stage 648) what stands over a flame on the bench stands at its one gap, where the flame is solved (lab_tests hold
+	// every glass over every burner to it); a vessel coming down onto its tripod higher, the flame between its free one and
+	// that; lower (a lit burner carried under a glass) the bench's
+	if (out.item >= 0 && per_m > 0.0) {
+		out.gap_m = std::round((base - lowest) / per_m * 2e4) / 2e4;
+		out.over_m = wide / per_m;
+	}
+	return out;
+}
+
+auto Ui::Impl::flame_gap_m(int i, const ItemView *as) const -> double {
+	return flame_floor(i, as).gap_m;
+}
+
+auto Ui::Impl::flame_over_m(int i, const ItemView *as) const -> double {
+	return flame_floor(i, as).over_m;
 }
 
 auto Ui::Impl::flame_floor_item(int i, const ItemView *as) const -> int {
-	if (i < 0 || i >= supply_base) {
-		return -1;
-	}
-	const Rect r = drawn(i);
-	const Rect f = flame_rect(r, as != nullptr ? *as : view.items[static_cast<size_t>(i)]);
-	const float base = f.y + f.h;
-	float lowest = f.y;
-	int floor = -1;
-	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
-		const ItemView &o = view.items[static_cast<size_t>(j)];
-		if (j == i || o.place != "bench" || !visible(j) || in_front(j)) { // (as flame_gap_m: what is held before it is no floor)
-			continue;
-		}
-		const Rect a = drawn(j);
-		const float bottom = a.y + a.h;
-		if (bottom > lowest && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
-			lowest = bottom;
-			floor = j;
-		}
-	}
-	return floor;
+	return flame_floor(i, as).item;
 }
 
 auto Ui::Impl::flame_over(int i, const ItemView *as) const -> int {
