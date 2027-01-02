@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/atom_tints.hpp"
 #include "lab/bar_monotone.hpp"
 #include "lab/pour_plan.hpp"
 #include "lab/pour_range.hpp"
@@ -889,7 +890,20 @@ struct Ui::Impl {
 	void paint_shown_text();
 	// (Stage 1173, §13.29) laid runs painted: a Text command a run with text, a mark (the reaction arrow) a Line and a
 	// Polygon; each colour's alpha times `fade` (0 to 1)
-	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f);
+	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f, const atoms::Glow &glow = {});
+	// (Stage 1846, §13.24) an equation's letters in the colours of the molecules their atoms came from: a sign's open panel's always,
+	// a list's row's while the pointer is on it
+	struct AtomGlow {
+		float from = 0.0f; // its share when it last turned, at `since`
+		double since = 0.0, began = 0.0;
+		bool on = false, painted = false;
+		float share(double now) const { return cards::share(from, on, since, now); }
+	};
+	std::map<std::string, AtomGlow> glows;
+	void paint_run(const typeset::Run &run, const typeset::Placed &at, const atoms::Glow &glow);
+	atoms::Glow glow_of(const std::string &name, bool on);
+	void forget_glows();
+	bool glows_moving() const;
 	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
 	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
@@ -1751,6 +1765,7 @@ struct Ui::Impl {
 		float size = 13.0f;
 		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
 		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases); (Stage 1488) 3, 4, 5 the reactions seen's (seen_dy)
+		Rect seen{}; // (Stage 1846) an equation's: its reaction's whole row, from this part's corner
 	};
 	struct PageKept {
 		std::string key;
@@ -3822,6 +3837,7 @@ struct Ui::Impl {
 		std::string said;
 		const MetalRow *metal = nullptr;
 		const AcidRow *acid = nullptr; // (Stage 1368) "acid:<its most acid form>"
+		int logged = -1; // (Stage 1846) a reaction's: its row in the log, the oldest 0
 		float fade = 1.0f; // 1 wholly in the list; fading as it leaves it, 0 with half of it out
 	};
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)

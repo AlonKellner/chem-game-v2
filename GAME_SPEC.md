@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1866.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1896.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10992,6 +10992,8 @@ takes one line for what a hand does and answers with what the screen then shows.
   `bar:pour` and `bar:into`, each a region where its bar stands: the mL in it, its liquids' boundaries, the target ("to be left: 51 mL", "after
   the pour: 28 mL", "the pour would spill 4 mL"), and its scale: what the foot and the top of its part on the screen read. Once a pour stops (at its target, emptied, or let
   go), it is said once: "The pour has stopped: 28 mL poured into cup c, 51 mL left in layers".
+  (Stage 1862, `docs/TDD_1862_LAYERS_TOLD.md`) Each bar tells its layers' titles too, from the top, but for a vessel whose
+  contents the bench keeps secret.
 - **What lies under a side panel is said to** (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`): by name, a press on a thing a pinned
   panel lies over answers which panel, as one under the notices does (Stage 1151).
 - **And by hand** (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`): `screen` says of a thing behind an open side panel, or
@@ -11325,7 +11327,7 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   its spelling. RS3 holds every term of a sign to the table's spelling by atoms (`lab::spelt_as_table`: a formula the table
   has stands, else the table's ionic species of its atoms): its known limit, a text knowing no ions, is that two ionic
   species of one set of atoms and different ions would be named by the first. The spellings are made once a table, by its serial.
-- **Atoms and where they came from** (Stage 1845, `lab/atom_sources.hpp`; the user's note 42; drawn from the next stage on).
+- **Atoms and where they came from** (Stage 1845, `lab/atom_sources.hpp`; the user's note 42).
   Each element's letter of an equation is told with the terms of the other side its atoms came from, or go to, by rule
   and never by a table made by hand. First the groups that stay whole (acetate, sulfate, phosphate, nitrate, carbonate, sulfite,
   thiocyanate, ammonium, ammonia, water, hydroxide), each shared among the terms that have it. Then a molecule keeps its
@@ -11333,6 +11335,13 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   they share an element other than hydrogen and oxygen, which pass between molecules. Then what is left, by element, in
   proportion. A letter may have two sources: of the water an acid and a base make, one hydrogen is each one's. Nothing is
   told of an equation with one term on each side, nor of one whose atoms do not balance. AT1 (§18).
+  **Its colours** (Stage 1846, `lab/atom_tints.hpp`): in a sign's open panel the equation's letters are coloured, in two
+  colourings by turns. In the first each molecule on the left has a colour and the right's letters take it; in the second each
+  on the right has one and the left's letters take it. Each stands 3 s and fades into the other in 1 s, by itself. A letter of
+  several sources is drawn in as many equal upright strips, in the order of the terms; a count has its letter's colour where
+  the letter has one source. In the reaction log and on a substance's page only the row under the pointer is coloured. The two
+  sides' colours differ, are apart to an eye without one of its cones, and are never the goals' green or red. Nothing is coloured
+  where anything of the equation is hidden. AT2 (§18).
 - **Its heat**: its reactions' heats (ΔH = Σ ν hf at 25 °C, §4.1) times their extents, as the watts it gives now
   (positive while it warms), and per mole of the equation shown. Where a species in them has no formation enthalpy, or
   one the build estimated (`SpeciesDef::hf_estimated`: a salt's from an entropy estimated by its volume, a phase made
@@ -12460,6 +12469,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; (Stage 1633) no formula the species table does not spell as written where it has a neutral species made of ions (a retired unit or an acid by its basis) of the same atoms (`HCH3COO`, `NaCH3COO`); the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, a "0.358 HCO3-", and an `HCH3COO` | exact | 1531, 1541, 1542, 1633 |
 | AT1 | Every atom of an equation is told once (Stage 1845; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT1`, `lab/atom_sources.hpp`): each letter's shares are over 0 and sum to 1, and for every element the atoms a term gives a term of the other side are those it is said to take from it; held for every reaction of `data/reactions.json`; the self-test loses a share, names no term, goes over the whole, halves a share and gives the chalk's carbon to the acid | 1e-5 of a letter's atoms | 1845 |
+| AT2 | An equation's colours never change at once (Stage 1846; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT2`, `lab/atom_tints.hpp`; SM1 on the screen's letters): frame by frame, the colours' share and the second colouring's part of it are within 0 and 1 and move by no more than a frame's part of the card's fade and of the turn's 1 s (a smoothstep's steepest), from none and the first before the first frame; the letters as painted are held by the person-paced tests `atom colours: at a person's pace, ...`; the self-test fires on colours come at once, turned at once, gone by half and past the whole | 1/100 of the share | 1846 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | TX2 | A text drawn is whole characters (Stage 1827; `lab::typeset::check_TX2`, `lab/text_metrics.hpp`): valid UTF-8, never cut inside a character, wherever it is shortened to its room (`start_of`, `end_of`, `drop_last`); held over every puzzle's and lesson's bench with its cards and panels open, and with the clock's menu open as the puzzles whose goals' names are not all ASCII are played; the self-test fires on a text cut inside a °, on a stray byte and on a character cut short | exact | 1827 |
