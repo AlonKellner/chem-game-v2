@@ -9,7 +9,7 @@ all 80 was taken by the Judge (request 2301); Stage 1854 is the first group.
 | Ten thousand times thinner (`ten_thousand_times`) | 300 g, 198 used | a drop in the fullest cup is pH 3.5: the steps stay the riddle |
 | Green (`green`) | 600 g, 99 used | the soda must be thinned before it goes into the cup |
 
-Data only. The cups and the measuring glass stand as they stood, the tap after them (in "Green" the glass and two cups move up into the jug's place). No goal, hint or amount changes.
+Data only. The cups and the measuring glass stand as they stood, the tap after them (in "Green" the glass and two cups move up into the jug's place, and the soda stands one square further right, so that its label is whole at the wider opening view). No goal, hint or amount changes.
 
 ## Tests
 
