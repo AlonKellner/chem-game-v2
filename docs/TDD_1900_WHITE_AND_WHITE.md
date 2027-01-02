@@ -34,7 +34,7 @@ Warmed 45 s, poured, the acid over the paper: won. The acid in and poured cold: 
 
 ## The sand keeps its colour
 
-The Judge wished for a white quartz powder. The tables have one silicon dioxide solid, the measured tan sand (Stage 1753); a white one is a new species. The goal asks for
+The Judge wished for a white quartz powder. The tables' silicon dioxide is the measured tan sand (Stage 1753) and the clear glass of a dish's wall; a white powder is a new species. The goal asks for
 the sand by name and the riddle is the white beside it, so the tan gives nothing away.
 
 ## Dropped, and dated
