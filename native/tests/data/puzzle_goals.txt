@@ -41,6 +41,7 @@ make_solids chalk barium_white blue_flakes rust zinc_white
 no_cold_bath frozen
 no_room chalk_gone water_kept
 not_that_one magnesium
+not_yet_now clear blue
 nothing_takes sand_out
 one_burner salt_dissolved saltpetre_dissolved
 one_cup_short acid_in_a water_in_b oil_in_c

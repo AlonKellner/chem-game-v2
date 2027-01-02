@@ -4906,6 +4906,30 @@
 				"seconds": 30
 			}
 		],
+		"not_yet_now": [
+			{
+				"do": "pour",
+				"from": "eater",
+				"to": "glass",
+				"ml": 6.8
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "a1",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "b1",
+				"to": "a1",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 950
+			}
+		],
 		"green": [
 			{
 				"do": "pour",

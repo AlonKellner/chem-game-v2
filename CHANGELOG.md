@@ -294,6 +294,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1974.0 (2027-01-02, Stage 1974; puzzle 47a, not yet, not yet, now)
+
+- `docs/TDD_1974_NOT_YET_NOW.md`. A puzzle of a wait that is set by an amount: two clear liquids make a blue, and a third eats it as it is made, until it is used up.
+
 ## 0.1973.4 (2027-01-02, Stage 1958; a vessel put down while the clock is paused comes down, what it poured still in the air)
 
 - `docs/TDD_1958_PUT_DOWN_IN_A_PAUSE.md`. Since Stage 1946 a vessel waits over its place for what it let go of to land. In a pause a
