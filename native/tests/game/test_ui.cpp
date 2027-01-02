@@ -4129,7 +4129,7 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 	std::string why;
 	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "bed", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
-			"contents": {")") + (water_g > 0.0 ? std::string(R"("water": {"g": )") + std::to_string(water_g) + "}, " : std::string()) + "\"" + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
+			"contents": {)") + (water_g > 0.0 ? std::string(R"("water": {"g": )") + std::to_string(water_g) + "}, " : std::string()) + "\"" + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
 		{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})";
 	Player p;
 	p.ui = lab::Ui::open(bench, why);
@@ -4220,6 +4220,7 @@ TEST_CASE("ui: at a person's pace, a line in the bed and a dry heap are poured b
 		CHECK_MESSAGE(dry.first >= 0, "a dry heap of quartz at ", fps, ": it poured");
 		CHECK_MESSAGE(dry.seconds < 1.7, "a dry heap of quartz at ", fps, ": ", dry.seconds, " s of the lab's");
 		CHECK_MESSAGE(dry.held <= 0.3, "a dry heap of quartz at ", fps, ": ", dry.held, " mL left in it");
+		MESSAGE("at " << fps << ": a line in the bed " << in_bed.seconds << " s, held " << in_bed.held << " of " << in_bed.line << " mL, over " << in_bed.over_g << " g; a dry heap " << dry.seconds << " s, " << dry.held << " mL left, " << dry.over_g << " g over");
 	}
 }
 
