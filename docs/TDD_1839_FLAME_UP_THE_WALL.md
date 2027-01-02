@@ -22,14 +22,26 @@ A wall the flame's gas covers does not touch the room's air: it loses no heat to
 (`outside_of`'s `covered`: what the gas has left of its heat along the ring, so it goes to nothing as a flame dies or has given
 all). Before, a washed wall paid its whole loss to a 20 C room through gas at some 1800 C.
 
+## Porcelain hot (the inbox, 2290: A, a declared stand-in)
+This search began because a lesson was lost: with the heat up the whole wall, `magnesium_oxide`'s crucible held 633 to 657 C, its
+magnesium no longer flared, and the lesson took 10584 s. As much heat went in as on main (some 125 W at a wall of 950 K); the
+floor was cooler and the brim hotter. What was wrong was how it cools: porcelain radiated at 0.92 at every temperature, a number
+measured at 20 C only. A silicate glaze is black in the far infrared and less so in the near, so its total emittance falls as it
+grows hot. Nothing was found that measures it for porcelain, so its glaze takes the game's glass's fall (Lienhard's Pyrex: 0.74 at
+540 C and above). The bare 30 mL crucible over the lesson's burner, full on, settled:
+
+| | its floor | its brim | the lesson |
+|---|---|---|---|
+| main | 800 C | 443 C | 2757 s, 6336 steps |
+| this stage, 0.92 | 678 C | 594 C | 10584 s |
+| **0.74 at 540 C, as the glass (taken)** | 718 C | 634 C | 2857 s, 6484 steps |
+| 0.60 at 600 C, tried to see the effect | 758 C | 674 C | 2664 s |
+| 0.50 at 600 C, the same | 793 C | 709 C | 2650 s |
+
+(The taken row's two temperatures were read with the fall ending at 600 C, not 540.) No measured temperature of a porcelain crucible
+over a burner was found: Kolthoff and Sandell say only that it is "considerably lower" than platinum's 1000 C.
+
 ## Open (2027-01-02)
-- `magnesium_oxide`: the crucible holds 633 to 657 C where main's went on to 725, and the magnesium no longer flares (it oxidises
-  slowly: 10584 s for 2757). Ignition in air is reported from 507 C (ribbon) to 650 C (commercial metal), by a search's summary
-  of a 1952 AIME paper (onemine.org, "Ignition Temperatures of Magnesium and Magnesium Alloys"): NOT READ yet. If so, the lab's
-  magnesium lights too late, and main's hotter crucible hid it. No measured temperature of a crucible over a Bunsen was found.
-- The crucible's temperature is set by what it radiates, and porcelain's emittance is its 20 C one, 0.92, "held at a burner's
-  temperatures" (DATA_SOURCES, "Porcelain": no measurement). A white ceramic's is usually less hot, which would leave it hotter.
-  Lead, not read: total emissivities of kiln materials, 200 to 1200 C (SPIE, Moldenhauer). Unchanged until a measured one is read.
 - Settings that no longer fitted before the cover was in (run 53216011801): puzzles 80, 62b, 59, 20; the quota lesson's crop;
   `layers_boil_user`. Read again with it in.
 

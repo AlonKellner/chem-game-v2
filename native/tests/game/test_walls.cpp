@@ -312,6 +312,9 @@ TEST_CASE("measured: a ring's loss to the room is its outside's convection and i
 	CHECK(lab::walls::emittance("glass", 293.15) == 0.94);
 	CHECK(lab::walls::emittance("glass", 673.15) == doctest::Approx(0.84)); // 400 C: half way along Pyrex's line
 	CHECK(lab::walls::emittance("glass", 1200.0) == 0.74);
+	CHECK(lab::walls::emittance("porcelain", 293.15) == 0.92); // (Stage 1839) glazed, measured at 20 C
+	CHECK(lab::walls::emittance("porcelain", 813.15) == lab::walls::emittance("glass", 813.15)); // its glaze hot, a stand-in: Pyrex's at 540 C
+	CHECK(lab::walls::emittance("porcelain", 1200.0) == 0.74);
 	CHECK(lab::walls::emittance("latex", 300.0) == 0.0); // (none sourced: its bench's loss)
 	const double sigma = 5.670374419e-8;
 	CHECK(lab::walls::radiation(0.94, 300.0, 300.0) / (0.94 * 4.0 * sigma * 300.0 * 300.0 * 300.0) == doctest::Approx(1.0).epsilon(1e-12)); // (2.31)

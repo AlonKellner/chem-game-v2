@@ -53,7 +53,7 @@
 	"dew": {"coverage_per_degree": 0.005, "slide_over_capillary": 0.3745, "contact_deg": {"water": 27}},
 	"crystals_note": "(Stage 441, GAME_SPEC §11 Drawn as drops) a deposit's crystals as the screen draws them, by the species: hexagonal, six-armed plates and dendrites (ice: frost on glass grows so between -10 and -22 C, Nakaya's diagram), translucent prisms (lab/coat.hpp); any other, needles (iodine's, Stage 425)",
 	"crystals": {"ice": "hexagonal"},
-	"emittance_note": "A wall's total hemispherical emittance, by its species, at its temperature (Stage 53: each ring radiates to the room at its own). Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. v6.00 (2024), Table 10.1, p. 546: glass, smooth, 0.94 at 40 C; Pyrex 0.94 to 0.74 over 260 to 540 C (read as linear between its ends).",
+	"emittance_note": "A wall's total hemispherical emittance, by its species, at its temperature (Stage 53: each ring radiates to the room at its own). Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. v6.00 (2024), Table 10.1, p. 546: glass, smooth, 0.94 at 40 C; Pyrex 0.94 to 0.74 over 260 to 540 C (read as linear between its ends). Porcelain: 0.92 measured cold, and hot its glaze falls as that glass does (a stand-in, Stage 1839).",
 	"emittance": {
 		"glass": [
 			{"kelvin": 313.15, "e": 0.94},
@@ -61,7 +61,9 @@
 			{"kelvin": 813.15, "e": 0.74}
 		],
 		"porcelain": [
-			{"kelvin": 293.15, "e": 0.92}
+			{"kelvin": 293.15, "e": 0.92},
+			{"kelvin": 533.15, "e": 0.92},
+			{"kelvin": 813.15, "e": 0.74}
 		],
 		"fused_silica": [
 			{"kelvin": 313.15, "e": 0.94},
