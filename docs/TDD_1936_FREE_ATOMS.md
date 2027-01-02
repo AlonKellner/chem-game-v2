@@ -47,7 +47,9 @@ Not matched: Saturday and Hieftje's richest flame (2.1 times its air's fuel), wh
 | 1e-6 mol, now | 0.684, 0.314 | reddish orange |
 
   Before, the 461 nm line, with too many free atoms, drew the colour off its bands toward violet, and the name "red" came of that. Now it
-  lies between the two measured lights at every load. The flames tutorial's card calls it "a crimson red": for the inbox's ruling.
+  lies between the two measured lights at every load. The flames tutorial's card calls it "a crimson red".
+  The inbox's ruling, 2027-01-02: test and card stay; the chlorides' share is to come from the same equilibrium as the atoms' before the
+  name is judged. **Not done yet: this stage is not finished.**
 
 ## Tests
 
