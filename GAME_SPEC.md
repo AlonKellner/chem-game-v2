@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1837.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1848.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6621,8 +6621,10 @@ gauze beside a beaker, its gas passing it:
   short of the bench's gap is read free.
 - **The floor** (`Ui::Impl::flame_gap_m`, `flame_over`): the lowest bottom of what stands on the bench over its free
   flame, to a 20th of a millimetre, and what it is (a crucible: CRUCIBLE; anything else: on a gauze). (Stage 557, the
-  user) Only what is on the flame's own layer: what is in hand, or on its way from the hand, is before the flame, not over
-  it. What stands over a flame stands at the bench's gap: `Ui::flame_floor` holds every glass the bench has over a Bunsen,
+  user) Only what is on the flame's own layer: what is in the hand is before the flame, not over it. (Stage 1803) On its
+  way between the two a vessel is a floor by how near the bench's plane it still is (its depth, 0 to 1 over the hand's
+  0.15 s), and by how much of the flame it covers, whole from a quarter of the narrower of the two: a floor in part is
+  one that much nearer the free flame's top, so no lift, landing or carry past a flame changes it in one frame. What stands over a flame stands at the bench's gap: `Ui::flame_floor` holds every glass the bench has over a Bunsen,
   and a beaker and a crucible over every other burner, to it (the tests; a lower floor, a lit burner carried under a
   glass, reads the bench's). The field is made again only where the
   parameter, the gap or what stands there moved.
@@ -7119,6 +7121,11 @@ cabinet, unlimited). Items:
   is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
   its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
   it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
+  (Stage 1844, the user's: "holding over the sink should trigger a pour interaction where the held object is pouring")
+  **Poured into its sink**: a pour's target may be the tap, for its sink: what is poured falls the vessel's own height
+  into the sink and goes down its drain, counted there. With the vessel in the hand, a press over the sink (its rim's
+  width, under what hangs, no vessel there) held a quarter of a second pours, by a pour's own hand and bar; a click puts
+  the vessel down under the spout, as before.
   (Stage 1398, the inbox's q1372: "follow the pour bar's gesture exactly") **Held under it**: `fill {tap, item, to_ml}`
   fills `item`, an open vessel a hand holds under the spout, wherever it stands on the bench, as one standing there is
   filled; it is what the tap runs into until the fill ends or the handle is turned (a hand shutting it), then let go
@@ -9303,7 +9310,10 @@ does not judge the player: it says what is wanted, and whether what is there mee
   element tree tells the card, its words and its two buttons, and nothing under it. Puzzle 2
   declares its walkthrough's mistake, the acid onto the water. (Stage 1372) A spoil is a state that no further move can
   bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
-  met) and more chloride than the water's goal allows (1 mmol), however little acid it took.
+  met) and more chloride than the water's goal allows (1 mmol), however little acid it took. (Stage 1840) A spoil with no
+  `item` reads a substance's grams in every vessel there is, Storage's too, what is thrown away alone left out; `"item": "any"` is some one vessel of which all the terms hold; a term's
+  quantity may name its own `"item"`. Ten more puzzles declare the mistake that loses them; where a further move still wins, none is declared.
+  (Stage 1848) One mistake may be declared more than one way, with one hint: **go on** counts all of them as told.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -11320,6 +11330,14 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   its spelling. RS3 holds every term of a sign to the table's spelling by atoms (`lab::spelt_as_table`: a formula the table
   has stands, else the table's ionic species of its atoms): its known limit, a text knowing no ions, is that two ionic
   species of one set of atoms and different ions would be named by the first. The spellings are made once a table, by its serial.
+- **Atoms and where they came from** (Stage 1845, `lab/atom_sources.hpp`; the user's note 42; drawn from the next stage on).
+  Each element's letter of an equation is told with the terms of the other side its atoms came from, or go to, by rule
+  and never by a table made by hand. First the groups that stay whole (acetate, sulfate, phosphate, nitrate, carbonate, sulfite,
+  thiocyanate, ammonium, ammonia, water, hydroxide), each shared among the terms that have it. Then a molecule keeps its
+  own atoms: the two molecules across the arrow that share the most are one and the same, then the next two, only where
+  they share an element other than hydrogen and oxygen, which pass between molecules. Then what is left, by element, in
+  proportion. A letter may have two sources: of the water an acid and a base make, one hydrogen is each one's. Nothing is
+  told of an equation with one term on each side, nor of one whose atoms do not balance. AT1 (§18).
 - **Its heat**: its reactions' heats (ΔH = Σ ν hf at 25 °C, §4.1) times their extents, as the watts it gives now
   (positive while it warms), and per mole of the equation shown. Where a species in them has no formation enthalpy, or
   one the build estimated (`SpeciesDef::hf_estimated`: a salt's from an entropy estimated by its volume, a phase made
@@ -11429,13 +11447,23 @@ limits and by how much of it is in the air.
     every item of a selection carried with it, picked up by a click or dragged; a lift is a lifting command (refused
     for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
     names what is in the trash too). `lift` and `set_down` are the journal's and no step of the procedure (the report, the replay
-    library's chapters, the run comparison). The hand is told only of what is lifted from the bench: a copy taken from Supplies, or a
-    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A thing let go with the pointer on a mark's
+    library's chapters, the run comparison). The hand is told only of what is lifted from the bench, or (Stage 1803) out of the vessel it
+    stands in: a copy taken from Supplies reads `in_hand` 0 while it is carried. A thing let go with the pointer on a mark's
     tape stands on the mark by its foot, however it was held (Stage 1612: a selection's by the one carrying it, the
     rest moved with it; and one let go on its own place over a tape it does not stand on is set on it). A mark
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
+  - **The hand is a place of its own** (Stage 1803, `docs/TDD_1803_THE_HAND_IS_A_PLACE.md`; the user, 2026-12-29 and
+    2026-12-31). A vessel standing in another is lifted as one on the bench is, once it is clear of that one's mouth, with
+    what stands in it. In the hand it is out of its bath and gets nothing from the burner it was over (the heat's path is
+    cut at the lift; the flame burns on), and it is poured from, stood in another vessel, set over a burner or put down as
+    any vessel in the hand is. Let go with no place given it meanwhile, it goes back where it was lifted from, in its bath
+    or over its burner, poured from or not; its old place taken, it is put down beside it and the bench says so. Put
+    somewhere else, the burner it was over stays standing and burning where it is seen, under nothing. The burner's record
+    of the vessel (`under`) is what the picture is drawn by, and goes only when the vessel is really somewhere else. A save
+    keeps the hand, and what it holds goes back from the loaded lab too: by the burner's record of it, or by the square it
+    is held over, which is its bath's. What a thing needs to rise to be clear is fixed the moment it is clear, for that hold.
   - (Stage 1551) the gloves have a cause in the burn table; the goggles and coat wait on the spill stage for any HARM, and
     until then they are asked, not needed, by the hold below.
   - **A hold asks the gear worn** (Stage 1708, `docs/TDD_1708_THE_GEAR_REQUIRED.md`; the user's note 3): a vessel in the hand
@@ -12436,6 +12464,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
 | RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; (Stage 1633) no formula the species table does not spell as written where it has a neutral species made of ions (a retired unit or an acid by its basis) of the same atoms (`HCH3COO`, `NaCH3COO`); the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, a "0.358 HCO3-", and an `HCH3COO` | exact | 1531, 1541, 1542, 1633 |
+| AT1 | Every atom of an equation is told once (Stage 1845; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT1`, `lab/atom_sources.hpp`): each letter's shares are over 0 and sum to 1, and for every element the atoms a term gives a term of the other side are those it is said to take from it; held for every reaction of `data/reactions.json`; the self-test loses a share, names no term, goes over the whole, halves a share and gives the chalk's carbon to the acid | 1e-5 of a letter's atoms | 1845 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 | TX1 | A run's width is the sum of its advances (Stage 1240; `lab/text_metrics.hpp`, §13.25): each character's advance the bundled font's units at its size on a 64th of a pixel (a drawn mark's, Stage 1173's arrow, its fixed width in em on the same 64th), a run laid where the one before ends and its gap, a line's width its gaps and runs' widths (`lab::typeset::check_TX1`); the host draws the same font with kerning off, its width within a pixel of it (the Godot suite's 1 px gate). It fires on a run laid a 64th of a pixel wider than its advances, on one moved off the end of the one before, and on a run's size not its level's; ctest `font_metrics_source_self_test` on an advance moved by a unit, a face's units per em, its file's hash | 1/64 px (the host's: 1 px) | 1240 |
 | TX2 | A text drawn is whole characters (Stage 1827; `lab::typeset::check_TX2`, `lab/text_metrics.hpp`): valid UTF-8, never cut inside a character, wherever it is shortened to its room (`start_of`, `end_of`, `drop_last`); held over every puzzle's and lesson's bench with its cards and panels open, and with the clock's menu open as the puzzles whose goals' names are not all ASCII are played; the self-test fires on a text cut inside a °, on a stray byte and on a character cut short | exact | 1827 |

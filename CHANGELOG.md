@@ -283,6 +283,74 @@
   test tube of water no longer cracks when its flame goes off, and empty glass is warned of and stands until something cold meets
   it. A tube heats about twice as fast; a beaker takes 4 to 17 % longer, a flask 9 to 23 %.
 
+## 0.1848.1 (2027-01-01, Stage 1803; the hand is a place of its own)
+
+- `docs/TDD_1803_THE_HAND_IS_A_PLACE.md`. A vessel standing in another -- a cup in an ice bath, a tube in a rack -- is a
+  thing the hand lifts, and in the hand it can be poured from, stood into a third vessel, carried anywhere a vessel goes
+  (the user, 2026-12-31). While it is held it is cut off from the burner it was over and from all it was rigged to, and
+  the flame it leaves goes on burning with nothing over it (the user, 2026-12-29): with the lamp lit the held cup rose
+  0.5440186967 C in 30 s, and with the same lamp snuffed at the moment of the lift, 0.5440182003 C -- a difference of
+  5e-7 C, so what warms it is its own hot wall and not the flame. Let go without a new place, it goes back where it was,
+  in its bath or over its burner, poured from or not; put somewhere else it stays there, and the burner stays burning where
+  it stood. Its old place filled meanwhile, the bench says "put down beside ..., its place is taken". A cup carries a
+  thermometer standing in it through a carry, a pour and a standing in the bath. A game saved with a full hand opens with
+  what it held back where it was lifted from. What the air holds down under a pumped bell jar is not lifted. A flame passes to its free shape as the vessel over it comes to the
+  hand, and back as it lands, where both were one frame; a beaker on a tripod clicked up and down stays where it stood.
+
+## 0.1848.0 (2027-01-01, Stage 1848; six more puzzles say when a mistake has lost them, and a mistake is told once)
+
+- `docs/TDD_1848_MISTAKE_HINTS_C.md`. All the clean water in one rinse, the baryta water into the soda's cup, acid past the white, soda into the acid, copper
+  burnt and its iron gone: the card names it and asks the next question. "Halves of a salt" no longer tells one wrong cup twice.
+
+## 0.1847.0 (2027-01-01, Stage 1847; two puzzles' words say what happens)
+
+- `docs/TDD_1847_PUZZLE_WORDS.md`. "Where a crystal starts" says how long the water waits without a seed: some three quarters of an hour, not for ever. The
+  first hint of "Salt from two that bite" says how much to boil: a few drops, no more than 2 mL.
+
+## 0.1845.4 (2027-01-01, Stage 1808; the empty hand's right button, in puzzles)
+
+In a puzzle the right button with an empty hand stirs a vessel, lights or snuffs a spirit burner, turns a gas burner's flame on or off; at rest, the outline's words say what left and right do, and "settings" opens the controls; the words are a white mouse outline (left word, right word, "settings" under it), clear of labels, chips and bars.
+
+## 0.1845.3 (2027-01-01, Stage 1838; the title alone at rest)
+
+- `docs/TDD_1838_TITLEONLY.md`. A vessel at rest wears its title alone; its readings and reaction signs open when it is pointed at, in the hand or in a
+  pour, eased in and out and drawn over the neighbours' titles.
+
+## 0.1845.2 (2027-01-01, Stage 1843; six more puzzles say when a mistake has lost them)
+
+- `docs/TDD_1843_MISTAKE_HINTS_B.md`. The red burnt black, the iron spent alone, the soda in all of the water, the flakes gone black, both portions
+  in the acid, two bases or two acids in one cup: each is said as it is past mending, with the next question.
+
+## 0.1845.1 (2027-01-01, Stage 1844; held over the sink it pours)
+
+- `docs/TDD_1844_SINK_IN_HAND.md`. A vessel in the hand, held with the button over a tap's sink, pours into it, by the pour's
+  own bar (the user, 2026-12-27); held over the tap it fills, as it did; a click over the sink stands it under the tap.
+  A script pours there too: `pour {from, to: <tap>}`.
+
+## 0.1845.0 (2027-01-01, Stage 1845; which atom came from which molecule)
+
+- `docs/TDD_1845_ATOM_SOURCES.md`. For every equation the game can tell which molecule each atom came from and where it goes: by rule,
+  checked over every reaction of the tables. Nothing on the screen changes yet; the coloured letters are the next stage.
+
+## 0.1842.1 (2027-01-01, Stage 1835; a press again reads within a tenth of a plain press)
+
+- `docs/TDD_1835_A_PRESS_AGAIN_READS_PLAIN.md`. A press in the let-go's way back keeps 0.92 of a plain press's peaks and takes at most 0.66 s: ui.81 is mended, with its limit (1.1 x plain) and its 45 frames untouched. No record moves.
+
+## 0.1842.0 (2027-01-01, Stage 1842; look B's numbers in one header)
+
+- `docs/TDD_1842_LOOK_B_CONSTANTS.md`. `lab/look_b.hpp` holds look B's one corner (2 px, a quarter of a height where that is less), the
+  icons' square, section and colours and the reactions' three colours (alike in lightness, within 0.01). Nothing on the screen reads it yet;
+  the painters of Stage 1836 and the menus' stage read it. No behaviour moves, no record.
+
+## 0.1841.0 (2027-01-01, Stage 1841; the goals under one vessel read down in the list's order)
+
+- `docs/TDD_1841_GOALS_READ_DOWN.md`. Several goals under one cup stand 1, 2, 3 downward, as in the list; they stood 3, 2, 1.
+
+## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
+
+- `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
+  again. Nothing is said while a further move can still win. A spoil may read every vessel there is, and a term its own.
+
 ## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
 
 - `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under

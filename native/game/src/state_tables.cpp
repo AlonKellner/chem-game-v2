@@ -425,6 +425,7 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(derived<Item>({ "was_in", "was_under", "was_col", "was_row" }, "(Stage 1803) the HAND's way back while it holds this vessel: what it stood in, the burner it was over, and the square it was taken from. The hand outlives a save (Stage 1559); its way back is read again at a load, from the burner's record of the vessel or from the square it is held over, its bath's. None of it is state to write or to digest, and an older game reads these saves unchanged."));
 	f.push_back(derived<Item>({ "hazard_hold", "hold_open", "unguarded", "guarded" }, "(Stage 1708) written and read by the one \"hold\" field above: its last hazardous hold, what was worn through it"));
 	f.push_back(hold_record()); // (Stage 1708) its last hazardous hold, what was worn through it
 	f.push_back(flame_bead()); // (Stage 1575) a dipped loop in its flame: what it holds, its temperature, its drop's water
@@ -1677,7 +1678,7 @@ Record<GoalTerm> make_term_record() {
 	using T = GoalTerm;
 	const auto two = [](const T &t) { return t.comparison.op == Comparison::Between || t.comparison.op == Comparison::Outside; };
 	return unread<T>("goal's term",
-		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)) }).always().req(),
+		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)), text<T>("item", IN(quantity.item)).when([](const T &t) { return !t.quantity.item.empty(); }).since(1840) }).always().req(),
 			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
 			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two),
 			truth<T>("started", &T::started, "started").when([](const T &t) { return t.started; }).since(1227),

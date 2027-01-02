@@ -729,6 +729,11 @@ struct Item : Air {
 	Place place = Place::Cabinet;
 	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	bool in_hand = false; // (Stage 1559, GAME_SPEC §13.24) in the person's hand: lifted, not yet set down (the screen says so: lift, set_down)
+	// (Stage 1803, GAME_SPEC §13.24) where the hand took it FROM, so that letting go over nothing valid puts it back as
+	// it was: the vessel it stood in, the burner that was under it (each an index; -1: none), and the square it was on.
+	// The hand is a place of its own, so while it is held none of these reaches it (the user, 2026-12-29: cut off from
+	// the burner and from all it was rigged to), and nothing here is a second home for the thing: it is only the way back.
+	int was_in = -1, was_under = -1, was_col = -1, was_row = -1;
 	// (Stage 1708, GAME_SPEC §13.24) the item's LAST HAZARDOUS HOLD: `hazard_hold` once it has had one (a hold of a vessel
 	// that was hot or corrosive), `hold_open` while that hold goes on, `unguarded` the pieces the hazard asked and the person
 	// did not wear at some step of it. A later hold of the item once harmless (an emptied beaker) never replaces it.
@@ -1375,7 +1380,9 @@ struct Lab::Impl {
 	// ------------------------------------------------------------- signals (§13.3)
 
 	// a monitor's reading of one item, from what the view would show of it
+	static constexpr const char *ANY_VESSEL = "any"; // (Stage 1840) a spoil's "item": whichever vessel its terms all hold of
 	std::optional<double> reading(const Quantity &q) const;
+	double level_grams(SpeciesId s, bool stored) const; // (Stage 1783) in every vessel but what is thrown away, and (Stage 1840) with what is put away or without
 	std::optional<double> watch_reading(const Quantity &q) const; // (Stage 404)
 	bool item_read_view(const Quantity &q) const;
 	// the view a monitor read last, and of what at which step (a command between steps does not change the step: it
@@ -1427,7 +1434,7 @@ struct Lab::Impl {
 	static std::string said_fell(const std::string &what, bool solved); // (Stage 1644) why a safety goal is lost, in one place
 	bool all_goals_met() const; // (Stage 1644) every game goal met, as the last detection left them
 	// a goal's terms, read: a quantity of what is handed in, compared
-	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
+	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why, bool own_items = false) const; // (`own_items`: a spoil's, Stage 1840)
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;
@@ -1806,6 +1813,8 @@ struct Lab::Impl {
 	double item_x_cm(const Item &x) const;
 	double spout_x_cm(const Item &tap) const; // (Stage 1164)
 	int under_tap(const Item &tap) const; // (Stage 1164) what its water runs into: the highest open vessel its spout stands over, or none
+	// (Stage 1844) where what is poured into a thing goes: a vessel's liquid, a water tap's sink (its own cell is its main)
+	static CellId poured_cell(const Item &t) { return t.kind == Kind::WaterTap ? t.sink : t.cell; }
 	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
 	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
 	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
@@ -2750,7 +2759,11 @@ struct Lab::Impl {
 	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
 	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
 	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
+	bool take_into_hand(int at, std::string &why); // (Stage 1803) the place it was in lets go of it, and it remembers it
+	auto off_burner(int at, const Item &was) -> void; // (Stage 1803) the burner recorded under it lets go of it: it is somewhere else (WAS: where it stood)
+	auto out_of_hand(int at) -> void; // (Stage 1803) let go over nothing valid: back where it was, as it was
 	bool cmd_hold(const json &c, std::string &why);
+	Kind poured_kind(const json &c, const char *key) const;
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);
 	bool cmd_pump(const json &c, std::string &why);

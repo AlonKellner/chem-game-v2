@@ -2261,6 +2261,8 @@ struct Ui::Impl {
 	// panel, the notebook), px and py are the screen's pixels there, and what is in hand, drawn in the room, was laid out
 	// from them as if they were the room's: the hand's point is the room's wherever the view is (hand_px, hand_py)
 	bool hand_held = false;
+	std::string home_in; // (Stage 1803) the vessel what is in hand was taken out of: no square of its own to wait on while the chips ask; let go with no place given, it goes down into it again
+	bool home_after = false; // (Stage 1803) held for chips its let-go opened: shut with nothing chosen, it goes back where it was
 	float held_x = 0, held_y = 0, hand_px = 0, hand_py = 0;
 	double held_since = -1.0e9; // (and over HAND_S from then, its foot to over the other's mouth)
 	float hand_x() const { return hand_held && drag >= 0 ? held_x : hand_px; }
@@ -2372,7 +2374,7 @@ struct Ui::Impl {
 	static constexpr double LETGO_TURN_ACCEL = 13.0;
 	static constexpr double LETGO_HAND_ACCEL = 24.0;
 	static constexpr double HOLD_BELOW = 5.0e-4; // (Stage 1754: the share of full tilt, under where the lip first lets anything go, at which a stopped pour is held: 0.07 of a degree)
-	static constexpr double POUR_AGAIN_SECONDS = 0.68; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
+	static constexpr double POUR_AGAIN_SECONDS = 0.66; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -2927,6 +2929,7 @@ struct Ui::Impl {
 	// it rises no lower for the pointer coming back
 	float risen = 0.0f;
 	float lift_need() const; // how far it rises before it is the hand's: 0, at once
+	float rose = 0.0f; // (Stage 1803) what it needed to get clear, as it was the moment it did: not asked again in this hold
 	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
 	// clock about its foot on the housing (the lab's is open or shut at once); by the item
@@ -3033,6 +3036,15 @@ struct Ui::Impl {
 	void chip_let_go();
 	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
+	// (Stage 1844, the user: "holding over the sink should trigger a pour interaction where the held object is pouring") the
+	// tap whose sink the place is over, under what hangs and with no vessel there, for what the hand carries; pressed
+	// there it is put down as ever, held SINK_HOLD_S it pours, by the one pour's hand and bar
+	int sink_under(float x, float y) const;
+	void sink_hold_frame();
+	Rect poured_at(int carried, int target) const; // the mouth a hand's pour comes down into: the target's, or over its sink
+	static constexpr double SINK_HOLD_S = 0.25; // (a click is shorter: it stands the vessel under the tap)
+	int sink_press = -1;
+	double sink_since = 0.0;
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
 	// a tutorial (§13.2), and real time for its pointer's pulse
@@ -4174,6 +4186,14 @@ struct Ui::Impl {
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	// (Stage 588: of its flame as drawn, where that is given: going down, its floor was lost while it was still tall)
 	double flame_gap_m(int i, const ItemView *as = nullptr) const;
+	// (Stage 1803) the one reading the four are of: what stands over its flame, its gap and its half width, each by the share
+	// of it that is a floor (floor_share: its nearness to the bench's plane, and what of the flame it covers)
+	struct FlameFloor {
+		double gap_m = 0.0, over_m = 0.0;
+		int item = -1;
+	};
+	FlameFloor flame_floor(int i, const ItemView *as = nullptr) const;
+	float floor_share(int j, const Rect &a, const Rect &f) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
 	double flame_over_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)
@@ -4371,6 +4391,15 @@ struct Ui::Impl {
 
 	// a vessel's stirring button, while it stands on the bench with liquid in it
 	bool stir_rect(int index, Rect &r) const;
+	// (Stage 1808 A) what the right button does on a thing with an empty hand: "stir", "light", "snuff", "flame on", "flame off" ("": it chooses it and opens its controls, as before)
+	std::string right_action(int index) const;
+	bool right_act(int index);
+	void paint_hand_words(int index);
+	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
+	int hand_settings_of = -1;
+	Rect hand_plate{};
+	Rect hand_keep{}; // (Stage 1808) the mouse outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
+	int hand_keep_of = -1; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;

@@ -1878,7 +1878,9 @@ auto Ui::Impl::lands() -> void {
 			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
 			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
 			Landing &l = landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
-			if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
+			if (i == drag && !home_in.empty() && view.items[static_cast<size_t>(i)].place != "in") {
+				l.out_of = home_in; // (Stage 1803) not put into the one it was held over: on its way home
+			} else if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
 				const Rect into = drawn(in);
 				const double down_cm = static_cast<double>(into.y + into.h - (from_r.y + from_r.h)) / static_cast<double>(glass_px_per_cm());
 				l.hand_s = std::max(HAND_S, down_cm / INTO_CM_S);
@@ -1994,6 +1996,9 @@ auto Ui::Impl::lift_need() const -> float {
 	if (drag < 0 || drag >= supply_base) {
 		return 0.0f;
 	}
+	if (lifted) {
+		return rose; // (Stage 1803: clear already. The lab takes it out of its bath at that moment, and by its new place it would need less: it fell back into the bath)
+	}
 	const ItemView &v = view.items[static_cast<size_t>(drag)];
 	const Rect &r = lift_place;
 	if (const int in = v.place == "in" ? holder_of(drag) : -1; in >= 0 && in != drag) {
@@ -2004,7 +2009,7 @@ auto Ui::Impl::lift_need() const -> float {
 
 auto Ui::Impl::taken(const Rect &r) const -> Rect {
 	const float need = lift_need();
-	if (drag < 0 || !(need > 0.0f) || !(moved || carrying)) {
+	if (drag < 0 || !(need > 0.0f)) { // (Stage 1803: it rises from the press itself. Followed by the pointer until that had moved 4 px, it then went to its rise at once)
 		return r;
 	}
 	Rect up = lift_place;
@@ -2052,6 +2057,7 @@ auto Ui::Impl::hand_follow() -> void {
 		// (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its
 		// valve, under a tripod, came before its gauze at once; Stage 671: a supply taken from the cabinet (its copy, fresh), at its click,
 		// as before 588: its change of layer and the hand's ease came in its carry's first frames, torn)
+		rose = static_cast<float>(need);
 		lifted = true;
 		lifted_at = clock;
 	} else if (!lifted && (moved || carrying)) {
@@ -2073,7 +2079,7 @@ auto Ui::Impl::hand_follow() -> void {
 	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (stand_kind(v.kind) == nullptr) {
+		if (stand_kind(v.kind) == nullptr && v.kind != "burner") { // (Stage 1803: a burner too, as what stood over it is put down elsewhere)
 			continue;
 		}
 		if (i == drag || (v.place != "bench" && v.place != "under") || (carrying_group() && chosen(i))) {
@@ -3942,7 +3948,7 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it;
 		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
 		// hand's and its stream the bench's, behind that glass, until the hand let go)
-		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
+		const Rect from_r = seen(i), to_r = into < 0 ? from_r : !tap && view.items[static_cast<size_t>(into)].kind == "water_tap" ? tap_sink(seen(into)) : seen(into); // (Stage 1844: a sink's rim)
 		const int layer = nearer_eye(i, from_r) ? 1 : 0;
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
@@ -3970,7 +3976,7 @@ auto Ui::Impl::compose() -> void {
 				tap_mouth(from_r, axis, tip_row);
 			}
 		}
-		const float land = into >= 0 ? lands_at(into, to_r, axis) : from_r.y + from_r.h; // (Stage 1190: on the surface where its axis meets it, a stirred one's cone; Stage 1164: a tap's with nothing under it, the floor)
+		const float land = into >= 0 && view.items[static_cast<size_t>(into)].kind == "water_tap" ? to_r.y + to_r.h : into >= 0 ? lands_at(into, to_r, axis) : from_r.y + from_r.h; // (Stage 1190: on the surface where its axis meets it, a stirred one's cone; Stage 1164: a tap's with nothing under it, the floor)
 		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
 		const double tip_bore = tap ? 0.1 * instruments::water_tap().bore_mm : v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;

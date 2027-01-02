@@ -38,7 +38,8 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	if (refuse_tied(x, why) || refuse_tied(t, why)) { // (Stage 900)
 		return false;
 	}
-	if (x.kind != Kind::Vessel || t.kind != Kind::Vessel || glass::find(x.glassware, x.nominal_ml) == nullptr) {
+	const bool away = t.kind == Kind::WaterTap && t.sink.index >= 0 && !inverted; // (Stage 1844) into a tap's sink: away, down its drain
+	if (x.kind != Kind::Vessel || (t.kind != Kind::Vessel && !away) || glass::find(x.glassware, x.nominal_ml) == nullptr) {
 		why = refuse("vessel_made_glassware_pours_into_vessel", "a vessel made as glassware pours, into a vessel");
 		return false;
 	}
@@ -51,7 +52,9 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		why = refuse("has_under_take_away_first", "\"{id}\" has \"{id2}\" on it or under it: take it away first", { { "id", x.id }, { "id2", items[static_cast<size_t>(x.holds >= 0 ? x.holds : x.drains_to)].id } });
 		return false;
 	}
-	if (has_standing(thing) || x.stands_in >= 0) { // (Stage 71) a bath with a tube in it, or a tube in a bath
+	// (Stage 71) a bath with a tube in it, or a tube in a bath; (Stage 1803) unless a HAND holds it, which holds what
+	// stands in it as well: a cup with a thermometer in it is poured from the hand as it is in a real lab (the Judge, 2179)
+	if ((has_standing(thing) && !x.in_hand) || x.stands_in >= 0) {
 		why = refuse("refused_3", "\"{id}\" {id2}", { { "id", x.id }, { "id2", (x.stands_in >= 0 ? "stands in \"" + items[static_cast<size_t>(x.stands_in)].id + "\": take it out first" : "has a vessel standing in it: take that out first") } });
 		return false;
 	}
@@ -77,7 +80,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		x.screwed = false;
 	}
 	EdgeId edge;
-	if (world().connect_drain(x.cell, t.cell, &edge) != Refusal::None) {
+	if (world().connect_drain(x.cell, poured_cell(t), &edge) != Refusal::None) {
 		why = refuse("cannot_pour_into", "\"{id}\" cannot pour into \"{id2}\"", { { "id", x.id }, { "id2", t.id } });
 		return false;
 	}
@@ -3502,7 +3505,7 @@ auto Lab::Impl::falling(const Air::Aloft &a, std::string into) -> Air::Fell {
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
 	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
 	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
-	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
+	return aired(x, x.id, x.cell, o, from, under >= 0 ? poured_cell(items[static_cast<size_t>(under)]) : CellId{}, under, -1.0);
 }
 
 auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outflow &o, CellId from, CellId into, int under, double drop_cm) -> bool {
@@ -3522,6 +3525,8 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 				const Fill held = fill(t);
 				const double level = held.defined ? std::max(shape_of(g).level(held.condensed * 1e6), g->floor) : g->floor;
 				under_cm += std::max(g->height - level, 0.0);
+			} else if (t.kind == Kind::WaterTap && o.lip != nullptr) {
+				under_cm += o.lip->height; // (Stage 1844) over a sink in the bench, held its own height up
 			}
 		}
 		const stream::Exit exit = lip && o.lip != nullptr ? stream::lip(*o.lip, 1, o.turn, o.head_cm, all_ml_s) : stream::tip(o.bore_cm, all_ml_s);
@@ -4315,6 +4320,9 @@ auto Lab::Impl::set_pours() -> void {
 		world().set_drain(x.pour, rate, solids, solids_rate);
 	}
 	for (const int t : lay) {
+		if (items[static_cast<size_t>(t)].kind != Kind::Vessel) {
+			continue; // (Stage 1844: a sink has no layers)
+		}
 		push_surface(items[static_cast<size_t>(t)]);
 	}
 	set_landings();

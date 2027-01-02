@@ -1143,6 +1143,54 @@ auto Ui::Impl::chip_hold_frame() -> void {
 	}
 }
 
+auto Ui::Impl::sink_under(float x, float y) const -> int {
+	if (drag < 0 || drag >= static_cast<int>(view.items.size()) || carrying_group() || guided()) {
+		return -1; // (a tutorial's step stands it there)
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const glass::Vessel *g = glass_of(v);
+	if (v.kind != "vessel" || v.place != "bench" || g == nullptr || g->outlet || !(v.held_ml() > 0.0)) {
+		return -1;
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &t = view.items[static_cast<size_t>(i)];
+		if (t.kind != "water_tap" || t.place != "bench" || !visible(i)) {
+			continue;
+		}
+		const Rect hangs = rect(i), rim = tap_sink(hangs);
+		if (x >= rim.x && x <= rim.x + rim.w && y >= hangs.y + hangs.h && y <= rim.y + rim.h + square()) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::sink_hold_frame() -> void {
+	if (sink_press < 0 || !down || !putting_down || !carrying || pouring) {
+		sink_press = -1;
+		return;
+	}
+	if (clock - sink_since < SINK_HOLD_S) {
+		return;
+	}
+	const int tap = std::exchange(sink_press, -1);
+	if (sink_under(px, py) == tap && begin_pour(tap)) {
+		putting_down = false;
+	}
+}
+
+auto Ui::Impl::poured_at(int carried, int target) const -> Rect {
+	const Rect r = rect(target);
+	if (view.items[static_cast<size_t>(target)].kind != "water_tap") {
+		return r;
+	}
+	float w = 0, h = 0;
+	size_of(view.items[static_cast<size_t>(carried)], w, h);
+	Rect rim = tap_sink(r);
+	rim.y -= h; // (its lip its own height over the sink: turned, no part of it is under the bench)
+	return rim;
+}
+
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 	if (from >= 0 && (view.items[static_cast<size_t>(from)].kind == "burner" || has_chip("drop"))) { // (Stage 783: no amount to type; Stage 1664: nor for a dropper's drops)
 		panel = key != Ui::KeyEscape;
@@ -1201,7 +1249,12 @@ auto Ui::Impl::tell_hand() -> void {
 	}
 	// what is carried, picked up by a click or dragged with the button held: the item in hand, and with it every item of a
 	// selection carried by it (§13.1)
-	const bool carried = (carrying || moved) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
+	// (Stage 1803) and while the PANEL is asking about what the hand just let go of over a vessel, the hand still holds
+	// it (Stage 647): told it was set down, the lab puts it back on its own square -- the one it was lifted from, since
+	// the screen moves it only when it is let go on the bench -- and the picture flashes it there for a frame before the
+	// chips' answer stands it in or pours it. That flash is an SM1 row of its own (charles 6, the syringe let down into
+	// its bath). The chips answered or shut, the hand lets go as before.
+	const bool carried = (carrying || moved || (hand_held && panel)) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
 	if (carried && !hand_carry_on) {
 		hand_refused.clear(); // (a new carry: what was refused in the last may be asked once again)
 	}
@@ -1212,9 +1265,20 @@ auto Ui::Impl::tell_hand() -> void {
 		const bool in = carried && (i == drag || (carrying_group_of(drag) && chosen(i)));
 		// (a part, a mark or a clamped thing is no thing a hand lifts: never asked; and a hand command the lab refused is not
 		// asked again until a new carry begins, so a refusal is one journal line, not one a frame)
-		if (v.in_hand != in && (!in || (v.place == "bench" && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
+		// (Stage 1803) a vessel STANDING IN another is a thing the hand lifts too: the lab takes it out of the bath, the
+		// rack or the clamp's vessel and holds it as any other (the user, 2026-12-31). Anything else the lab refuses, and
+		// the refusal is remembered for this carry.
+		// It is told when the hand is CLEAR OF THE MOUTH of what it stood in -- `lifted`, the screen's own "clear of
+		// where it stood, it is the hand's" (Stage 557), which for a thing standing in a vessel is the rise over its
+		// mouth (Stage 646). Told at the press instead, the lab had it out of the bath while the picture still showed it
+		// in: the flask never rose out, and the bath's level fell 2.94 cm in one frame of the 2.94 it falls in all
+		// (smooth_screen, Stage 646). Stage 646's own rise does the gliding, as it was built to; the hand takes it at
+		// the end of that rise, and from then on it pours and rigs like any other thing in a hand.
+		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel" && lifted);
+		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
-			if (lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why)) {
+			const json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
+			if (lab->command(hand_says.dump(), why)) {
 				told = true;
 			} else {
 				hand_refused.insert(v.id);
@@ -1224,6 +1288,7 @@ auto Ui::Impl::tell_hand() -> void {
 	hand_carry_on = carried;
 	if (told) {
 		refresh();
+		follow(); // (Stage 1803) a place is given up at the let-go, so a step that waits for it is read here, as after any command
 	}
 }
 
@@ -1332,6 +1397,19 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (v.place != "bench") {
 		return rect(index).has(x, y);
+	}
+	// (Stage 1803) what is raised over its squares, on a tripod or a pan, is on its own place where it is seen there again:
+	// by the square under the pointer a beaker clicked up and down went two squares up, and off its burner
+	if (lift_of(index) > STAND) {
+		// (and let go over what bears it, a balance's body, it is back on it; not over its burner: a cup held to a flame is a gesture
+		// of its own, a flame test or "it is not lit", Stage 1374)
+		for (const ItemView &stand : view.items) {
+			if (stand.under == index && stand.kind != "burner" && rect(static_cast<int>(&stand - view.items.data())).has(x, y)) {
+				return true;
+			}
+		}
+		const Rect own = rect(index);
+		return BENCH.has(x, y) && std::fabs(x - grab_x - own.x) < 0.5f * square() && std::fabs(y - grab_y - own.y) < 0.5f * square();
 	}
 	// (Stage 557) back where it was taken, it is seen as it was there: at an instrument's middle, by the same shift
 	const int col = std::clamp(static_cast<int>((x - anchor_shift - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
@@ -1616,10 +1694,10 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	move_long = MOVE_SECONDS * std::sqrt(way);
 	if (from_ease && !soft && goal == Hand::Approach) {
 		// (Stage 1739; Judge: one rule, from the speed at the press) an ordinary press in the let-go's way back: the shortest length for which the turn's and the hand's
-		// worst acceleration is at most a plain press's from rest (the whole way in MOVE_SECONDS) and a twentieth (the frames read a little over the curve's own peak; the bar is a tenth), no longer than POUR_AGAIN_SECONDS less the stream's start
+		// worst acceleration is at most 0.92 of a plain press's from rest (the whole way in MOVE_SECONDS): the turn's and the hand's peaks stand at the press together, so the frames' joint read is a tenth over the curve's own (Stage 1835; the bar is a tenth over a plain press), no longer than POUR_AGAIN_SECONDS less the stream's start
 		const double plain_turn = approach_peak(go_tilt, 0.0, MOVE_SECONDS), plain_hand = approach_peak(1.0, 0.0, MOVE_SECONDS);
 		double len = move_long;
-		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 1.05 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 1.05 * plain_hand)) {
+		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 0.92 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 0.92 * plain_hand)) {
 			len += 0.01;
 		}
 		move_long = len;
@@ -2006,7 +2084,7 @@ auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
 	const double gone = segment_ml - held, reads = bar_scale() > 0.0 ? bar_scale() : 1.0;
 	segment_ml = -1.0;
 	if (gone > BAR_NEAR_ML && drag >= 0 && pour_over >= 0) {
-		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + plain_name(pour_over) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
+		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + (view.items[static_cast<size_t>(pour_over)].kind == "water_tap" ? std::string("the sink") : plain_name(pour_over)) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
 	}
 }
 
@@ -2358,7 +2436,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		// coming down on the middle of what it pours into
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (lip_in(index, side_of(index), lx, ly, tx, ty)) {
-			const Rect over = rect(view.items[static_cast<size_t>(index)].pours_into);
+			const Rect over = poured_at(index, view.items[static_cast<size_t>(index)].pours_into);
 			r.x = over.cx() - stream_reach(index) - tx;
 			r.y = over.y - LIP_GAP - ty;
 		}
@@ -2391,7 +2469,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
 			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which
 			// comes down a little past its tip, on the middle)
-			const Rect over = rect(pour_over);
+			const Rect over = poured_at(index, pour_over);
 			const float e = static_cast<float>(eased); // (Stage 174: its move's own share of the way, eased already)
 			r.x += (over.cx() - stream_reach(index) - tx - r.x) * e;
 			r.y += (over.y - LIP_GAP - ty - r.y) * e;
@@ -2453,7 +2531,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 
 auto Ui::Impl::put_back() -> void {
 	lands(); // (Stage 547: from where it is held, over another vessel's mouth while it pours)
-	hand_held = false; // (Stage 647)
+	hand_held = home_after = false; // (Stage 647; Stage 1803)
 	stop_pouring();
 	carrying = false;
 	putting_down = false;

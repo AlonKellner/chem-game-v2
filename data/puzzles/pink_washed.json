@@ -144,5 +144,23 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "pink_gone",
+			"name": "the pink salt went with the washing water",
+			"hint": "Less than 5 g of the pink salt is left: what would make the water refuse more salt?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "pink_rock_salt",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 5
+				}
+			],
+			"for_s": 30
+		}
 	]
 }
