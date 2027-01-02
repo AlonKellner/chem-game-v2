@@ -25,7 +25,17 @@ each at the second a run named "shot" began in the worktree stage-1940:
   seen so at a read of the ledger, which comes every few minutes; or `make run` had just looked at its build.
 - `make minimise-probe` tests a window in front, so it takes the focus over and over: it is not run but with `GPU_WINDOW=front`.
 
+## Beside it: a branch stopped for main's failure
+
+The Judge, 2027-01-02. A branch's gate first runs what its last one failed (Stage 410), and stops there, before any shard, where it fails again. What main
+fails was left out already (Stage 762), but only as its finished runs say. Main's run took over an hour and a half that day, and a mark made by hand is on the
+Mac alone, so stage-1945 stopped for main's `lab_tests.gestures_2.1` (run 53301837870): one of the four of that day's 57 red gates that stopped there.
+Now what main's run under way has failed is main's too, and what the train that is main's tip had failed as it landed (`ci.py` `main_fails_already`). The
+verdict's own rule is as it was.
+
 ## Tests
+
+- `ci_self_test`: a branch's last gate failed A (main's) and B (its own): B alone is run first; A alone: nothing is, and the shards run; main not read: both.
 
 - `slots_self_test` (`self_test_1963`): a program that asks for the front as Godot does, run through gpu, run --kind gpu, run --kind test, and a door inside
   another, by its name and by its path: no window, not active, no key window. With `run` as it was, it fails at run --kind gpu. It first asks which Godot the
