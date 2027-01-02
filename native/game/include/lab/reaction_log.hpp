@@ -36,6 +36,10 @@ struct LoggedReaction {
 	std::vector<std::string> takes, makes;
 	// (Stage 1488) what its bench kept from view when it was seen; seen again on a bench that keeps less, lowered to that
 	Hidden hidden = Hidden::None;
+	// (Stage 1873, §13.28) the reaction that names its sign (ReactionSign::main) and whether it ran backward: what its page is opened
+	// by. Empty in a row of an older file
+	std::string main;
+	bool backward = false;
 	bool operator==(const LoggedReaction &) const = default;
 };
 
@@ -78,6 +82,9 @@ void species_in(const LoggedReaction &row, const chem::SpeciesTable &table, std:
 // the rows a substance's page lists, by their index in the log, newest first: each that takes or makes it, as it may be
 // shown (shown_as): All, on no page; Products, on the pages of what it takes only (a product's page would name it)
 std::vector<size_t> seen_with(const ReactionLog &log, std::string_view species, const std::set<std::string> &done, const chem::SpeciesTable &table);
+// (Stage 1873) what may be said of REACTION now: the least hidden row it names, as shown (shown_as); nullopt where it is on no row: a
+// page of a reaction never seen is not had
+std::optional<Hidden> reaction_shown_as(const ReactionLog &log, std::string_view reaction, const std::set<std::string> &done);
 // PG2 (§18): a page lists the reactions seen with its substance, and no secret: LISTED (the page's rows, by their index
 // in the log, in its order) is every row that takes or makes SPECIES and may be shown on its page (shown_as: a secret
 // row on none, a row hiding its products not on a product's), each once, newest first; "" where it holds, else what

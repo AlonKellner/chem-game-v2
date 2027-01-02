@@ -2,6 +2,7 @@
 // lab/metal_chart.hpp): its tabs 4 and 5, each a list of rows in text runs (§13.25), scrolled by the wheel and eased.
 // (Stage 1368, §13.30; lab/acid_chart.hpp) and its tab 6, the acid chart, a list of the same kind.
 #include "ui_impl.hpp"
+#include "lab/reaction_names.hpp"
 
 #include "lab/text_metrics.hpp"
 
@@ -128,6 +129,28 @@ auto Ui::Impl::list_height(int tab) const -> double {
 	return h;
 }
 
+auto Ui::Impl::log_row_name(const LoggedReaction &r) const -> std::string {
+	const Hidden hidden = lab::shown_as(r, done);
+	const ReactionName *named = hidden == Hidden::All ? nullptr : reaction_name_of(r.main);
+	return named == nullptr ? std::string() : hidden == Hidden::Products ? named->kind(r.backward).name : named->way(r.backward).name;
+}
+
+auto Ui::Impl::log_press(float x, float y) -> bool {
+	if (!notebook_open || notebook_tab != LOG_TAB || !list_area().has(x, y)) {
+		return false;
+	}
+	for (const ListRow &row : list_rows()) {
+		if (row.fade >= 1.0f && row.box.has(x, y) && row.name.starts_with("reaction:")) {
+			const size_t n = static_cast<size_t>(std::stoul(row.name.substr(9)));
+			if (n < reaction_log.rows.size()) {
+				open_page("reaction:" + reaction_log.rows[reaction_log.rows.size() - 1 - n].main);
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
 auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 	std::vector<ListRow> out;
 	if (!notebook_open || !list_tab(notebook_tab)) {
@@ -147,12 +170,13 @@ auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 			if (row.fade > 0.0f) {
 				row.laid = typeset::lay_block(log_row_runs(r), area.x, top + LOG_SIZE, LOG_SIZE, area.w);
 				const float note_y = top + h - LIST_GAP - 0.5f * typeset::LINE_EM * LOG_NOTE_SIZE + 0.35f * LOG_NOTE_SIZE;
-				std::vector<typeset::Run> note{ run_of("heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench), DIM) };
+				const std::string called = log_row_name(r);
+				std::vector<typeset::Run> note{ run_of((called.empty() ? std::string() : called + "  \u00b7  ") + "heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench), DIM) };
 				for (typeset::Laid &l : typeset::lay_block(note, area.x + 12, note_y, LOG_NOTE_SIZE, area.w - 12)) {
 					row.laid.push_back(std::move(l));
 				}
 			}
-			row.said = log_row_words(r) + "; heat " + heat_said(r) + "; first seen in " + r.vessel + " at " + when(r.ticks);
+			row.said = (log_row_name(r).empty() ? std::string() : log_row_name(r) + ": ") + log_row_words(r) + "; heat " + heat_said(r) + "; first seen in " + r.vessel + " at " + when(r.ticks);
 			out.push_back(std::move(row));
 			top += h;
 		}

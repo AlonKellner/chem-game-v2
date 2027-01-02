@@ -57,6 +57,10 @@ size_t ReactionLog::see(const LabView &view, const std::string &bench) {
 			}
 			if (const auto was = std::find_if(rows.begin(), rows.end(), [&](const LoggedReaction &r) { return r.equation == s.equation; }); was != rows.end()) {
 				was->hidden = std::min(was->hidden, keeps); // (seen where less is kept: lowered; first seen where and when it was)
+				if (was->main.empty()) { // (Stage 1873: an older file's row, seen again)
+					was->main = s.main;
+					was->backward = s.backward;
+				}
 				continue;
 			}
 			const std::optional<double> heat = s.heat_j_mol ? std::optional<double>(std::round(*s.heat_j_mol / 10.0) * 10.0) : std::nullopt; // (to 0.01 kJ/mol)
@@ -71,7 +75,7 @@ size_t ReactionLog::see(const LabView &view, const std::string &bench) {
 				}
 				return out;
 			};
-			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks, ids(consumed), ids(formed), keeps });
+			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks, ids(consumed), ids(formed), keeps, s.main, s.backward });
 			++added;
 		}
 	}
@@ -95,9 +99,25 @@ nlohmann::json log_json(const ReactionLog &log) {
 		if (r.hidden != Hidden::None) {
 			row["hidden"] = r.hidden == Hidden::All ? "all" : "products";
 		}
+		if (!r.main.empty()) { // (Stage 1873)
+			row["reaction"] = r.main;
+			if (r.backward) {
+				row["backward"] = true;
+			}
+		}
 		out.push_back(std::move(row));
 	}
 	return out;
+}
+
+std::optional<Hidden> reaction_shown_as(const ReactionLog &log, std::string_view reaction, const std::set<std::string> &done) {
+	std::optional<Hidden> least;
+	for (const LoggedReaction &r : log.rows) {
+		if (!reaction.empty() && r.main == reaction) {
+			least = std::min(least.value_or(Hidden::All), shown_as(r, done));
+		}
+	}
+	return least;
 }
 
 bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &why) {
@@ -127,8 +147,14 @@ bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &wh
 			to = r.at(key).get<std::string>();
 			return true;
 		};
-		if (!text("vessel", row.vessel) || !text("bench", row.bench)) {
+		if (!text("vessel", row.vessel) || !text("bench", row.bench) || !text("reaction", row.main)) {
 			return false;
+		}
+		if (r.contains("backward")) { // (Stage 1873)
+			if (!r.at("backward").is_boolean()) {
+				return false;
+			}
+			row.backward = r.at("backward").get<bool>();
 		}
 		if (r.contains("ticks")) {
 			if (!r.at("ticks").is_number_integer()) {

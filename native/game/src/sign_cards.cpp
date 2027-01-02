@@ -137,6 +137,35 @@ std::string heat_said(const ReactionSign &s) {
 	return out + ", " + value_of(s);
 }
 
+double used_g_s(const ReactionSign &s, const chem::SpeciesTable &table) {
+	double g = 0.0;
+	for (const ReactionSign::Change &c : s.changes) {
+		if (const chem::SpeciesId id{ c.species }; c.mol_s < 0.0 && table.has(id)) {
+			g -= c.mol_s * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+		}
+	}
+	return g;
+}
+
+std::string rate_said(double g_s) {
+	static const struct {
+		double g;
+		const char *unit;
+	} UNITS[] = { { 1e3, "kg/s" }, { 1.0, "g/s" }, { 1e-3, "mg/s" }, { 1e-6, "\u00b5g/s" }, { 1e-9, "ng/s" }, { 1e-12, "pg/s" } };
+	if (!(g_s > 0.0)) {
+		return "0 g/s";
+	}
+	for (const auto &u : UNITS) {
+		const double x = g_s / u.g;
+		if (x >= 0.9995 || u.g == 1e-12) { // (999.5 of a unit is said as 1 of the next)
+			char at[48];
+			std::snprintf(at, sizeof at, x >= 99.95 ? "%.0f %s" : x >= 9.995 ? "%.1f %s" : "%.2f %s", x, u.unit);
+			return at;
+		}
+	}
+	return "0 g/s";
+}
+
 std::string table_formula(std::string_view written, const chem::SpeciesTable &table) {
 	if (written.empty() || (written.back() != '+' && written.back() != '-')) {
 		return std::string(written);

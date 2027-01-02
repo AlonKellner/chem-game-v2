@@ -777,6 +777,9 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (list_tab(notebook_tab)) {
 		return NOTEBOOK.has(x, y); // (Stage 1173) rows to read: a press on them does nothing
 	}
+	if (log_press(x, y)) { // (Stage 1873)
+		return true;
+	}
 	if (notebook_tab == 2) {
 		for (int k = 0; k < PAGE_COUNT; ++k) {
 			if (Rect strip; ref_button(k, strip) && strip.has(x, y)) { // (Stage 1486: the pages the bench gives, in two rows)

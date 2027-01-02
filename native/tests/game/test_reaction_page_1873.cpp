@@ -1,0 +1,163 @@
+// A reaction's page (Stage 1873, GAME_SPEC §13.28; docs/TDD_1873_REACTION_PAGE.md): opened from a row of the log, it says the
+// name, the equation, how fast, what it does, why, its substances; and nothing its bench keeps to be found out.
+#include "lab/a11y.hpp"
+#include "lab/compendium_page.hpp"
+#include "lab/lab.hpp"
+#include "lab/reaction_log.hpp"
+#include "lab/reaction_names.hpp"
+#include "lab/sign_cards.hpp"
+#include "lab/tables.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string chalk(const std::string &more) {
+	return R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, )" + more + R"("items": [
+		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
+			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}, "calcium_carbonate": {"g": 6, "particles": 20000}}}]})";
+}
+
+struct Hand {
+	std::unique_ptr<lab::Ui> ui;
+	explicit Hand(const std::string &bench) {
+		std::string why;
+		ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		pause(2.0);
+	}
+	void pause(double seconds) {
+		for (int k = 0; k < static_cast<int>(seconds * 60.0); ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+		}
+	}
+	const lab::a11y::Element *element(const std::string &name) {
+		tree = ui->elements();
+		const auto it = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return e.name == name; });
+		return it == tree.end() ? nullptr : &*it;
+	}
+	// the notebook's log opened, its newest row pressed
+	void press_row() {
+		REQUIRE(ui->press("notebook"));
+		pause(1.0);
+		REQUIRE(ui->press("notebook:tab:reactions"));
+		pause(1.0);
+		REQUIRE(element("notebook:reaction:0") != nullptr);
+		row = element("notebook:reaction:0")->value + element("notebook:reaction:0")->label;
+		ui->press("notebook:reaction:0");
+		pause(1.5);
+	}
+	std::vector<lab::a11y::Element> tree;
+	std::string row;
+};
+
+bool has(const std::string &text, const std::string &part) {
+	return text.find(part) != std::string::npos;
+}
+
+} // namespace
+
+TEST_CASE("reaction page: every reaction of the tables has one, its facts sourced, its equation's two sides its substances (Stage 1873)") {
+	const lab::Tables tables = lab::builtin_tables();
+	const lab::page::Works works;
+	for (const chem::Reaction &r : tables.reactions) {
+		CAPTURE(std::string(r.id()));
+		lab::page::ReactionPage p;
+		REQUIRE(lab::page::reaction_page(*r.table(), tables.reactions, nullptr, works, r.id(), p));
+		CHECK(!p.takes.empty());
+		CHECK(!p.makes.empty());
+		CHECK(!p.why.empty());
+		CHECK(p.does.size() == 4);
+		CHECK(has(p.equation, " -> "));
+		CHECK(lab::page::check_PG1(p.facts, works) == "");
+	}
+	lab::page::ReactionPage none;
+	CHECK_FALSE(lab::page::reaction_page(lab::builtin_table(), tables.reactions, nullptr, works, "no_such", none));
+}
+
+TEST_CASE("reaction page: what it does to an open vessel, in words (Stage 1873)") {
+	const lab::Tables tables = lab::builtin_tables();
+	const auto does = [&](const char *id) {
+		lab::page::ReactionPage p;
+		REQUIRE(lab::page::reaction_page(lab::builtin_table(), tables.reactions, nullptr, lab::page::Works{}, id, p));
+		return p.does[1] + "; " + p.does[2] + "; " + p.does[3];
+	};
+	CHECK(does("zinc_in_acid") == "mass: it falls as the gas leaves; temperature: it rises; pH: it rises");
+	CHECK(does("water_vaporization") == "mass: it falls as the gas leaves; temperature: it falls; pH: no acid or base is made or taken up");
+	CHECK(does("iron_rusts") == "mass: as it was; temperature: it rises; pH: it rises");
+}
+
+TEST_CASE("reaction page: a mass a second is said in the unit that gives it 1 to 999 (Stage 1873)") {
+	CHECK(lab::signs::rate_said(2.4e-3) == "2.40 mg/s");
+	CHECK(lab::signs::rate_said(35.0e-6) == "35.0 \u00b5g/s");
+	CHECK(lab::signs::rate_said(1.25) == "1.25 g/s");
+	CHECK(lab::signs::rate_said(1200.0) == "1.20 kg/s");
+	CHECK(lab::signs::rate_said(0.9999) == "1.00 g/s");
+	CHECK(lab::signs::rate_said(999.0e-9) == "999 ng/s");
+	CHECK(lab::signs::rate_said(0.0) == "0 g/s");
+}
+
+TEST_CASE("reaction page: a row of the log pressed opens it, back closes it; how fast it goes now is the sign's own (Stage 1873)") {
+	Hand hand(chalk(""));
+	hand.press_row();
+	const lab::a11y::Element *page = hand.element("page:reaction:calcium_carbonate_dissolution");
+	REQUIRE_MESSAGE(page != nullptr, hand.row);
+	CHECK(has(hand.row, "Chalk and acid"));
+	CHECK(page->label == "Chalk and acid");
+	CHECK(has(page->value, "CaCO3(s)"));
+	const lab::a11y::Element *now = hand.element("page:now");
+	REQUIRE(now != nullptr);
+	CHECK_MESSAGE(has(now->value, "g/s used up"), now->value);
+	CHECK_MESSAGE(has(now->value, "mmol/s"), now->value);
+	CHECK_MESSAGE(has(now->value, "gives"), now->value);
+	REQUIRE(hand.ui->press("page:back"));
+	hand.pause(1.0);
+	CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") == nullptr);
+}
+
+TEST_CASE("reaction page: a bench that hides its products has a page that names none; a secret bench's has none (Stage 1873)") {
+	SUBCASE("products hidden") {
+		Hand hand(chalk(R"("products_hidden": true, )"));
+		hand.press_row();
+		const lab::a11y::Element *page = hand.element("page:reaction:calcium_carbonate_dissolution");
+		REQUIRE(page != nullptr);
+		CHECK(page->label == "Acid dissolves a solid");
+		CHECK(page->value.ends_with(" -> ?"));
+		for (const lab::a11y::Element &e : hand.tree) {
+			if (e.name.starts_with("page:")) {
+				CHECK_MESSAGE(!has(e.name + e.label + e.value, "bicarbonate"), e.name);
+				CHECK_MESSAGE(!has(e.name + e.label + e.value, "calcium_ion"), e.name);
+			}
+		}
+	}
+	SUBCASE("secret") {
+		Hand hand(chalk(R"("limits": {"secret": true}, )"));
+		hand.press_row();
+		CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") == nullptr);
+	}
+}
+
+TEST_CASE("reaction page: the log keeps which reaction names a row, and an older file's rows are read and written as they were (Stage 1873)") {
+	lab::ReactionLog log;
+	lab::LoggedReaction r;
+	r.equation = "CaCO3(s) + 2 H+(aq) -> Ca2+(aq) + CO2(g) + H2O(l)";
+	log.rows = { r };
+	CHECK_FALSE(lab::log_json(log)[0].contains("reaction"));
+	CHECK_FALSE(lab::reaction_shown_as(log, "", {}));
+	log.rows[0].main = "calcium_carbonate_dissolution";
+	log.rows[0].backward = true;
+	lab::ReactionLog again;
+	std::string why;
+	REQUIRE_MESSAGE(lab::log_from_json(lab::log_json(log), again, why), why);
+	CHECK(again.rows[0].main == log.rows[0].main);
+	CHECK(again.rows[0].backward);
+	CHECK(lab::reaction_shown_as(again, "calcium_carbonate_dissolution", {}) == lab::Hidden::None);
+	CHECK_FALSE(lab::reaction_shown_as(again, "iron_rusts", {}));
+}

@@ -1759,6 +1759,7 @@ struct Ui::Impl {
 		bool unmet = false; // (Stage 1691) a substance's page laid for a species not yet met: its names in the unmet look
 		page::SubstancePage sub;
 		page::ElementPage el;
+		page::ReactionPage rx; // (Stage 1873) a reaction's: `reaction` null on any other page
 		page::MixturePage mix; // (Stage 1730) a named mixture's: `mixture` null on any other page
 		std::vector<page::Fact> facts; // the page's, either kind
 		std::vector<std::string> sources;
@@ -1818,7 +1819,8 @@ struct Ui::Impl {
 	float page_part_shown(const Rect &r) const; // 1 within the view, fading to 0 COMP_FADE_PX past its edge
 	bool page_locate(std::string_view what, Rect &r) const; // a part all within the view; the page itself
 	std::vector<std::string> page_names() const;
-	void open_page(const std::string &which); // "<species>" or "element:<symbol>": the notebook on it (from a page shown: back comes to it)
+	std::string reaction_now(const std::string &id) const; // (Stage 1873) how fast it runs on the bench now, in words
+	void open_page(const std::string &which); // "<species>", "element:<symbol>", "mixture:<id>" or (Stage 1873) "reaction:<id>": the notebook on it (from a page shown: back comes to it)
 	void page_shut(); // no page open, its trail let go: the list behind it, at once
 	void mixtures_forgotten(); // another progress loaded: a page of a mixture it has not met, open or on the trail, is shut
 	void to_mixtures(); // (Stage 1730) the mixtures' list; a page of theirs open goes as it fades
@@ -3823,6 +3825,8 @@ struct Ui::Impl {
 		float fade = 1.0f; // 1 wholly in the list; fading as it leaves it, 0 with half of it out
 	};
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
+	std::string log_row_name(const LoggedReaction &r) const; // (Stage 1873) what a row is called, as it may be shown; "" for none
+	bool log_press(float x, float y); // (Stage 1873) a row of the log pressed: its reaction's page
 	float log_row_height(const LoggedReaction &r) const;
 	// (Stage 1488, SM1) each row's height as shown, oldest first: a row's height changes with what its words say (its bench
 	// solved), and eases from where it stood to there, the rows under it moving with it, the scroll limit with the total;

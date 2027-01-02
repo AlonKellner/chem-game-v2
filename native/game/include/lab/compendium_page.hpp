@@ -111,6 +111,21 @@ struct MixturePage {
 // false for an id data/mixtures.json has not
 bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view id, MixturePage &out);
 
+// ---- a reaction's page (Stage 1873, GAME_SPEC §13.28)
+struct ReactionPage {
+	const chem::Reaction *reaction = nullptr;
+	std::vector<std::string> takes, makes; // its species, by id, in the equation's order
+	std::string equation; // as §13.24 writes one: "CaCO3(s) + H+(aq) -> Ca2+(aq) + HCO3-(aq)"
+	std::string why; // why it happens (data/reactions.json's "explain")
+	std::vector<std::string> does; // what it does to the volume, the mass, the temperature and the pH of an open vessel it runs in, in words
+	int acid = 0; // the hydrogen ions it makes, less the hydroxide (pH falls where over 0)
+	// per mole of it as written: its heat, and what it does to what a bar reads. Only the sourced (PG1)
+	std::vector<Fact> facts;
+	std::vector<std::string> left_off; // "<id>: why"
+};
+// false for an id none of REACTIONS has
+bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view id, ReactionPage &out);
+
 // the works a page's facts cite, each once, in the order first cited; then the entries' own words where they cite none yet
 std::vector<std::string> sources_of(std::span<const Fact> facts, const Works &works);
 

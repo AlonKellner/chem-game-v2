@@ -292,6 +292,60 @@ bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 	return true;
 }
 
+bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view id, ReactionPage &out) {
+	out = ReactionPage{};
+	const auto it = std::find_if(reactions.begin(), reactions.end(), [&](const chem::Reaction &r) { return r.id() == id; });
+	if (it == reactions.end()) {
+		return false;
+	}
+	out.reaction = &*it;
+	out.why = it->texts() != nullptr ? std::string(it->texts()->note.explain) : std::string();
+	static const char *const PHASE[] = { "(s)", "(l)", "(g)", "(aq)" };
+	std::string left, right;
+	double heat = 0.0, ml = 0.0, gas_g = 0.0;
+	bool heat_known = true;
+	std::vector<std::string> heat_paths, volume_paths, weights;
+	for (const chem::Term &t : it->terms()) {
+		const chem::SpeciesDef &d = table.species(t.species);
+		const std::string species(d.id);
+		const int n = std::abs(t.nu);
+		std::string &side = t.nu < 0 ? left : right;
+		side += (side.empty() ? "" : " + ") + (n == 1 ? std::string() : std::to_string(n) + " ") + chem::written(d.formula) + PHASE[static_cast<int>(d.phase)];
+		(t.nu < 0 ? out.takes : out.makes).push_back(species);
+		heat_known = heat_known && d.has_thermo;
+		heat += t.nu * d.hf;
+		heat_paths.push_back(species_path(species, "thermo/hf_kj"));
+		out.acid += d.formula == "H+1" ? t.nu : d.formula == "OH-1" ? -t.nu : 0;
+		if (d.phase == chem::Phase::Gas) {
+			gas_g += t.nu * static_cast<double>(table.molar_mass_ug(t.species)) * 1e-6;
+			for (const std::string &e : elements_in(std::string(d.formula))) {
+				weights.push_back("elements.json/elements/" + e + "/mass");
+			}
+		} else {
+			ml += t.nu * d.molar_volume * 1e6;
+			volume_paths.push_back(species_path(species, d.phase == chem::Phase::Aqueous ? "volume_cm3" : "density"));
+		}
+	}
+	out.equation = left + " -> " + right;
+	const auto way = [](double x, double none, const char *up, const char *down, const char *still) { return std::string(x > none ? up : x < -none ? down : still); };
+	out.does.push_back("volume: " + way(ml, 0.05, "it grows", "it shrinks", "as it was"));
+	out.does.push_back("mass: " + way(gas_g, 0.0, "it falls as the gas leaves", "it rises by the gas taken up", "as it was"));
+	out.does.push_back("temperature: " + (heat_known ? way(-heat, 1.0, "it rises", "it falls", "as it was") : std::string("not known")));
+	out.does.push_back("pH: " + way(-static_cast<double>(out.acid), 0.0, "it rises", "it falls", "no acid or base is made or taken up"));
+	if (heat_known) {
+		keep(fact("heat", "heat", figures(std::fabs(heat) / 1000.0) + " kJ/mol" + way(-heat, 0.0, " given off", " taken up", ""), std::move(heat_paths), sources,
+				"the heats of formation of what it makes, less those of what it takes, at 25 \xC2\xB0" "C"),
+				works, out.facts, out.left_off);
+	}
+	if (!volume_paths.empty()) {
+		keep(fact("volume", "volume", (ml < 0.0 ? "\xE2\x88\x92" : "+") + figures(std::fabs(ml)) + " mL/mol", std::move(volume_paths), sources, "the room of what it makes, less that of what it takes, gases apart"), works, out.facts, out.left_off);
+	}
+	if (!weights.empty() && gas_g != 0.0) {
+		keep(fact("gas", gas_g > 0.0 ? "gas made" : "gas taken up", figures(std::fabs(gas_g)) + " g/mol", std::move(weights), sources, "from the formulas and the standard atomic weights"), works, out.facts, out.left_off);
+	}
+	return true;
+}
+
 bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sources, const Works &works, std::string_view id, MixturePage &out) {
 	out = MixturePage{};
 	const mixtures::Mixture *m = mixtures::find(id);

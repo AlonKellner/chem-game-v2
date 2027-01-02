@@ -64,6 +64,11 @@ std::string value_of(const ReactionSign &s);
 // its heat as the panel says it: "−17.8 kJ/mol, gives heat · 105 W now" (U+2212 for the minus), or "not known"
 std::string heat_said(const ReactionSign &s);
 
+// (Stage 1873, the user 2027-01-01) how fast it goes now: the mass of all it takes up, g a second; and a mass a second in the unit that
+// gives it 1 to 999: "2.4 mg/s", "35 \u00b5g/s", "1.2 kg/s"
+double used_g_s(const ReactionSign &s, const chem::SpeciesTable &table);
+std::string rate_said(double g_s);
+
 // an equation as §13.24 writes it ("CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)"; an ion's charge as chem::written
 // puts it, "Ca2+", "SO4 2-") as runs at the line's level: each formula's counts lowered and its charge raised
 // (typeset::formula_runs, the formula as the table spells it), its phase after it, a coefficient glued to its formula,

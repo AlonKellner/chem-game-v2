@@ -134,13 +134,13 @@ a11y::Role role_of(std::string_view name) {
 		return Role::Region; // (Stage 1404) its answer, in words
 	}
 	if (starts(name, "page:") && name != "page:back") { // (Stage 1295) the page itself ("page:<species>", "page:element:<symbol>"), its words
-		const std::string_view rest = starts(name, "page:element:") || starts(name, "page:mixture:") ? name.substr(13) : name.substr(5);
+		const std::string_view rest = starts(name, "page:element:") || starts(name, "page:mixture:") ? name.substr(13) : starts(name, "page:reaction:") && name.size() > 14 && !(name[14] >= '0' && name[14] <= '9') ? name.substr(14) : name.substr(5); // (Stage 1873: a reaction's page, by its id; by a number, a row)
 		if (rest.find(':') == std::string_view::npos) {
 			return Role::Region;
 		}
 	}
 	if (starts(name, "experiment:") || starts(name, "library:row:") || starts(name, "library:chapter:") || starts(name, "compare:row:") || starts(name, "slot:") ||
-			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:") || starts(name, "page:reaction:")) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids'; Stage 1488: a page's reactions seen)
+			starts(name, "notebook:reaction:") || starts(name, "notebook:metal:") || starts(name, "notebook:acid:") || (starts(name, "page:reaction:") && name.size() > 14 && name[14] >= '0' && name[14] <= '9')) { // (Stage 1173: the log's rows, the chart's; Stage 1368: the acids'; Stage 1488: a page's reactions seen)
 		return Role::Row;
 	}
 	if (starts(name, "item:") || starts(name, "drawer:") || (starts(name, "tubing:") && name != "tubing:new" && name.find(":off") == std::string_view::npos)) {
@@ -924,7 +924,18 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.value = page_cite_text(name.substr(12));
 			e.state |= page_cite_open && "page:source:" + page_cite == name ? a11y::On : 0u;
 		}
-		if (starts(name, "page:reaction:")) { // (Stage 1488, §13.28) a reaction seen with the page's substance, in words
+		if (name == "page:now") { // (Stage 1873) how fast a reaction's page's runs
+			e.label = "now";
+			e.value = reaction_now(page_open.substr(9));
+		}
+		if (starts(page_open, "reaction:") && name == "page:" + page_open) { // (Stage 1873) the page itself: its name, its equation
+			for (const PagePart &p : page_now().parts) {
+				e.label = p.kind == PagePart::Title ? p.text : e.label;
+			}
+			const std::optional<Hidden> hidden = reaction_shown_as(reaction_log, page_open.substr(9), done);
+			const std::string &whole = page_now().rx.equation;
+			e.value = hidden == Hidden::Products ? whole.substr(0, whole.find(" -> ")) + " -> ?" : whole;
+		} else if (starts(name, "page:reaction:")) { // (Stage 1488, §13.28) a reaction seen with the page's substance, in words
 			e.label = "reaction seen";
 			for (const PagePart &p : page_now().parts) {
 				if (p.name == name) {
