@@ -1066,6 +1066,16 @@ is 1 mL.*
 of 0.08 mL, not 1 mL: of an acid at pH 1, a drop in 80 mL is pH 4 at once, and there is no riddle. At pH 0 a drop in the fullest cup is pH 3.5,
 in all the bench's water 3.6, and two steps of a hundred read 4.00.
 
+### 47a. Not yet, not yet, now (R) (new, the user's ideas of 2027-01-02, 11)
+**Asked:** two clear liquids in one cup, clear for ten minutes, and then blue. *Bench: three cups of the first liquid and three of the second, one pair asked
+and two to try; a cup of a third, which keeps it clear; a small measuring glass.*
+**First:** the two together are blue in a second. With all of the third they stay clear for good.
+**Then:** the blue is being made all the time, and the third eats it until it is used up. How much there is of it is how long it lasts: 1 mL is a minute and a half.
+**Solved:** about 7 mL of the third measured into the cup, then the second liquid, and a wait: clear for 14 minutes, and blue at once.
+*Nothing seen is not nothing happening.*
+
+**Run** (Stage 1974): won with 5.7 to 8 mL. Less is blue too soon, more is never blue, and no push at the end wins.
+
 ### 48. Green (R) (the user's 32, made deliberate)
 **Asked:** make this yellow cup green. *Bench: 50 mL of a thin acid (pH 4) with the first dye in it; a bottle of strong caustic soda; a jug
 of water; a measuring glass; cups of 100 mL.*
