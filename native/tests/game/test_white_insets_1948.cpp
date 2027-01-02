@@ -75,7 +75,7 @@ TEST_CASE("white insets: a structure stands in a white box with a thin edge, its
 	int edges = 0, letters = 0, oxygens = 0;
 	for (size_t k = 0; k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
-		if (c.type == lab::DrawCommand::Outline && c.color == b::SECTION && std::fabs(c.x - at.x) < 1.0f && std::fabs(c.w - at.w) < 1.0f) {
+		if (c.type == lab::DrawCommand::Outline && c.color == b::SECTION && std::fabs(c.x - at.x) < 1.0f && std::fabs(c.y - at.y) < 1.0f && std::fabs(c.w - at.w) < 1.0f && std::fabs(c.h - at.h) < 1.0f) {
 			++edges;
 			CHECK(c.width <= 1.5f);
 		}
