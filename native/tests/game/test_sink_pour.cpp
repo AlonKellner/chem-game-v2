@@ -381,3 +381,31 @@ TEST_CASE("sink: what the notices say of a pour into it names the sink, not the 
 	}
 	CHECK(named);
 }
+
+TEST_CASE("sink: a mouse at rest, told of every frame, does not let go of the pour the keys hold; moved, it does (Stage 1930)") {
+	for (const float moved : { 0.0f, 3.0f, 60.0f }) {
+		Hand h(bench());
+		const auto rest = [&](float dx, int n) {
+			for (int k = 0; k < n; ++k) {
+				h.ui->pointer(900.0f + dx, 1000.0f, false);
+				h.frames(1);
+			}
+		};
+		rest(0.0f, 4);
+		h.ui->focus("square:41,18");
+		rest(0.0f, 4);
+		h.ui->key(lab::Ui::KeyEnter);
+		rest(0.0f, 10);
+		h.ui->focus("square:22,20");
+		rest(0.0f, 10);
+		h.ui->key(lab::Ui::KeyMenu);
+		rest(0.0f, 10);
+		float x = 0.0f, y = 0.0f;
+		CHECK(h.ui->locate("bar:pour", x, y));
+		rest(moved, 90);
+		const auto takers = h.ui->escape_takers();
+		const auto held = std::find_if(takers.begin(), takers.end(), [](const auto &t) { return t.first == "pour held by keys"; });
+		REQUIRE(held != takers.end());
+		CHECK_MESSAGE(held->second == (moved < 4.0f), moved << " px");
+	}
+}

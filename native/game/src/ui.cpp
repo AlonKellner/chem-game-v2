@@ -735,6 +735,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	if (!m.press_by_keys()) { // (Stage 1930) a mouse at rest, told of again, lets go of nothing the keys hold; moved or pressed, it has the hand
+		if (m.kb_pouring && m.pouring && !down && std::max(std::fabs(x - m.mouse_x), std::fabs(y - m.mouse_y)) <= Impl::MOUSE_RESTS_PX) {
+			return;
+		}
+		m.mouse_x = x;
+		m.mouse_y = y;
+	}
 	if (m.press_by_keys() && m.slot_card.open) {
 		m.slot_card.open = false; // (Stage 1798: a press by the keys goes straight to its place: a second card the pointer rested under holds no neighbour from it)
 		m.slot_pend_item = -1;

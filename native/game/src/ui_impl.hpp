@@ -3422,6 +3422,8 @@ struct Ui::Impl {
 	double kb_plunge_ml = 0.0;
 	bool kb_pouring = false; // (Stage 1930) a pour into a sink the menu key holds, at kb_pour_x, kb_pour_y, till a key lets go
 	float kb_pour_x = 0.0f, kb_pour_y = 0.0f;
+	static constexpr float MOUSE_RESTS_PX = 4.0f; // (a desk's shake)
+	float mouse_x = -1.0e6f, mouse_y = -1.0e6f; // (Stage 1930) where the mouse was last told of, in the window's pixels
 	float kb_plunge_x = 0.0f, kb_plunge_y = 0.0f; // (the screen's point the keys hold it at)
 	void plunger_step(Ui &ui, const std::string &name, int dir);
 	double plunger_graduation(int index) const;

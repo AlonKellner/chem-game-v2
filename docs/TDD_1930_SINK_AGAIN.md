@@ -35,3 +35,7 @@ passes on base: sink: an empty beaker held there pours nothing: it is stood unde
 A pour the keys hold over the sink takes Escape before anything under it, so it stands in the list of what does (`Impl::escape_takers`, "pour held by keys"), with its opener in
 `test_tables_round3.cpp`: its first Escape lets the pour go and nothing else, the next puts the beaker back. The first whole gate (run 53292666408) found it left out; nothing else failed
 there. Main's line changed: the places in `ui_a11y.cpp` that name Escape, 2, now 3.
+
+That opener, run by name (run 53300822070), failed: its hand tells the screen of the mouse at every frame, as a mouse does that lies still, and a mouse told of with its button up let go of the pour the keys held. A mouse at
+rest (within 4 pixels of where it was when the keys took the pour) now lets go of nothing; moved or pressed, it has the hand, as before. This stage's own case by keys had no mouse in it; one with a mouse at rest, shaken by 3 pixels, and moved
+by 60 stands beside it.
