@@ -4,6 +4,11 @@
 // a slip or two of spelling from its start. Every search of the game is this one (Supplies, Storage, the experiments'
 // list, the author's palette).
 #include "lab/lab.hpp"
+#include "lab/limits.hpp"
+
+#include "chem/species.hpp"
+
+#include <nlohmann/json.hpp>
 
 #include <string>
 #include <string_view>
@@ -30,6 +35,12 @@ bool room_air(const SubstanceView &substance, double gas_mol);
 // (Stage 78) a text's keywords, as a name's are: lowercase, the whole and each of its words apart (an experiment's id,
 // title and summary, for the experiments' list, GAME_SPEC §13.7)
 std::vector<std::string> words(std::string_view text);
+
+// (Stage 1860, GAME_SPEC §13.7) What stands on a bench as its file gives it, for the puzzles' list: each thing's label and what is
+// written on it, its kind and its glassware by the words a person looks for them with, what it holds by every name data/names.json
+// has for it and by its formula, the gear to wear, and the reference tables offered. What LIMITS keeps secret of a vessel (its
+// contents) is not told, nor is any thing's id, a goal, a hint or a name asked of the player.
+std::vector<std::string> bench_words(const nlohmann::json &bench, const Limits &limits, const chem::SpeciesTable &table);
 
 // true when every word of the query matches one of the keywords (`word_matches`); an empty query matches everything
 bool matches(std::string_view query, const std::vector<std::string> &keywords);
