@@ -4251,7 +4251,7 @@ TEST_CASE("ui: at a person's pace, the wet sand of the small jug and the chalk o
 		nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/small_jug.json"));
 		for (nlohmann::json &item : bench.at("items")) {
 			if (item.at("id") == "dish") {
-				item["contents"]["water"]["g"] = 21.0; // (filled at the tap to 21 mL, as the solution does)
+				item["contents"]["water"]["g"] = 13.5; // (filled at the tap to 21 mL of sand and water, as the solution does: 7.5 mL of sand, 13.5 of water)
 			}
 		}
 		bench.at("items").push_back(nlohmann::json::parse(R"({"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [30, 22]})"));
