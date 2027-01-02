@@ -225,6 +225,86 @@ TEST_CASE("head: water under a head boils hotter: at the room's boiling point it
 	CHECK(rise == doctest::Approx(GAS_CONSTANT * boils * boils / 40650.0 * std::log((P_ATMOSPHERE + 10000.0) / P_ATMOSPHERE)).epsilon(0.05));
 }
 
+TEST_CASE("head: in a sealed vessel, where the pressure moves with the gas, a layer's settling is judged by each species' share, not by a difference of totals (T1) (Stage 1853)") {
+	Bench b = beaker();
+	step(b);
+	const SpeciesTable &table = builtin_species();
+	const auto at_of = [](SpeciesId s) { return static_cast<size_t>(s.index); };
+	CellState cell = b.sim->world().snapshot_cell(b.layers[0]);
+	// a mole of water with a millimole or so of steam in it, tens of mL, and 10 mL of its vessel free: most of what gives is its own steam
+	cell.amount.assign(cell.amount.size());
+	cell.amount[at_of(builtin::water)] = amount_of(1.0).quanta;
+	cell.amount[at_of(builtin::steam)] = amount_of(1e-3).quanta;
+	const SpeciesDef &water = table.species(builtin::water), &steam = table.species(builtin::steam);
+	cell.energy = std::llround(1e9 * ((water.hf + water.cp * (375.0 - 298.15)) + 1e-3 * (steam.hf + steam.cp * (375.0 - 298.15))));
+	CellMeta meta = b.sim->world().meta(b.layers[0]);
+	meta.head = 2000.0;
+	meta.pressed = true;
+	meta.over = 0.0;
+	meta.volume = 5e-5;
+	meta.cushion = 1e-5;
+	EquilibriumSolver solver(equilibria());
+	const Settling first = solver.settle(table, cell, &meta);
+	REQUIRE_MESSAGE(first.solved, first.why);
+	// its balance at its volume, by its own affinity (the solve's is at a given pressure): halved to the quantum
+	const auto with = [&](const CellState &of, int64_t boiled) {
+		CellState c = of;
+		c.amount[at_of(builtin::water)] -= boiled;
+		c.amount[at_of(builtin::steam)] += boiled;
+		return c;
+	};
+	const auto boils = [&](const CellState &c) {
+		const Term terms[] = { { builtin::water, -1 }, { builtin::steam, 1 } };
+		const AffinityProbe probe(table, c, terms, thermal_state(table, c, &meta), &meta);
+		double a = 0.0;
+		REQUIRE(probe.at(0.0, a));
+		return a > 0.0;
+	};
+	int64_t less = 1000000 - first.after.amount[at_of(builtin::steam)], more = amount_of(5e-3).quanta;
+	REQUIRE(boils(with(first.after, less)));
+	REQUIRE(!boils(with(first.after, more)));
+	while (more - less > 1) {
+		const int64_t mid = less + (more - less) / 2;
+		(boils(with(first.after, mid)) ? less : more) = mid;
+	}
+	const CellState rest = with(first.after, less);
+	REQUIRE(rest.amount[at_of(builtin::steam)] > 100000000);
+	const auto moved = [&](int64_t boiled) {
+		CellState c = rest;
+		c.amount[at_of(builtin::water)] -= boiled;
+		c.amount[at_of(builtin::steam)] += boiled;
+		return c;
+	};
+	const auto told = [&](const CellState &from, const CellState &to) {
+		StepTrace t;
+		t.thermal = true;
+		t.before.cells = { from };
+		t.after.cells = { to };
+		t.meta = { meta };
+		const int64_t boiled = to.amount[at_of(builtin::steam)] - from.amount[at_of(builtin::steam)];
+		t.ledger = { LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, CellId{ 0 }, CellId{}, { { builtin::water, Amount{ -boiled } }, { builtin::steam, Amount{ boiled } } }, Energy{}, 0 } };
+		return check_T1(table, t);
+	};
+	CellState none = rest;
+	none.amount.assign(none.amount.size());
+	int wrong = 0; // what a difference of totals would call a loss
+	for (const int64_t from : { int64_t{ 1000000 }, int64_t{ -1000000 } }) {
+		CAPTURE(from);
+		const CellState off = moved(from);
+		CHECK(told(off, rest).empty());
+		CHECK(!told(rest, off).empty());
+		CHECK(!told(off, moved(-2 * from)).empty());
+		const double t0 = thermal_state(table, off, &meta).temperature, t1 = thermal_state(table, rest, &meta).temperature;
+		const double gained = entropy(table, rest, t1, &meta) - entropy(table, off, t0, &meta);
+		CAPTURE(gained);
+		CAPTURE(head_potential(table, off, rest, t1, &meta) / t1);
+		const double totals = (head_potential(table, none, rest, t1, &meta) - head_potential(table, none, off, t1, &meta)) / t1;
+		CAPTURE(totals);
+		wrong += gained - totals < -1e-9 ? 1 : 0;
+	}
+	CHECK(wrong == 1);
+}
+
 TEST_CASE("head: P3 holds a column's heads rising down it, and fires on one under the layer over it or under nought (Stage 428)") {
 	Bench b = beaker();
 	step(b);
@@ -302,5 +382,5 @@ TEST_CASE("head: a layer's water settles at its own pressure, and T1 reads it th
 	}
 	// with no head the measure is the entropy's own
 	meta.head = 0.0;
-	CHECK(head_potential(table, rest, kelvin, &meta) == 0.0);
+	CHECK(head_potential(table, rest, moved(part), kelvin, &meta) == 0.0);
 }

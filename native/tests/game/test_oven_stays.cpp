@@ -75,3 +75,42 @@ TEST_CASE("oven: without \"onto\" the oven goes under the dish where that stands
 	CHECK(seen(*l, "dish").col == dish.col);
 	CHECK(seen(*l, "dish").row == dish.row);
 }
+
+TEST_CASE("oven: by the hand at a person's pace, the dish picked up and the oven clicked, and the dish taken out again, the oven keeps its squares in every frame (Stage 1863)") {
+	// (main: `heat` without `onto`, so the oven goes to the dish, gliding since Stage 1803: nothing changes at once, and it moves.
+	// An oven under a dish is said to be on its own squares wherever the dish is: what fails there is that the dish is not on them)
+	const std::string tutorial = R"({"format": "chem-tutorial/1", "title": "Into the oven and out", "bench": "../benches/separate.json", "steps": [
+		{"title": "In", "text": "Pick up the dish and click the oven.", "checks": [{"text": "in the oven", "when": {"item": "oven", "under": "dish"}}], "play": [{"drag": ["item:dish", "item:oven"]}]},
+		{"title": "Out", "text": "Pick up the dish and click a free square.", "checks": [{"text": "out of the oven", "when": {"not": {"item": "oven", "under": "dish"}}}], "play": [{"drag": ["item:dish", "square:33,22"]}]}]})";
+	std::string why;
+	auto p = lab::Pupil::open(pupil::read("data/benches/separate.json"), tutorial, true, why);
+	REQUIRE_MESSAGE(p != nullptr, why);
+	const lab::ItemView stood = seen(p->ui->lab(), "oven"), dish = seen(p->ui->lab(), "dish");
+	REQUIRE(stood.place == "bench");
+	int frames = 0, in = 0, moved = 0, dish_off = 0;
+	std::string first;
+	p->on_frame = [&](double seconds) {
+		p->ui->frame(seconds);
+		++frames;
+		const lab::ItemView oven = seen(p->ui->lab(), "oven"), held = seen(p->ui->lab(), "dish");
+		const bool has = oven.place == "under";
+		in += has ? 1 : 0;
+		if (oven.col != stood.col || oven.row != stood.row) {
+			++moved;
+			first = first.empty() ? "frame " + std::to_string(frames) + ", " + oven.place + ": at " + std::to_string(oven.col) + "," + std::to_string(oven.row) : first;
+		}
+		if (has && (held.col != stood.col + (stood.w - dish.w) / 2 || held.row + held.h != stood.row + stood.h)) {
+			++dish_off;
+		}
+	};
+	const bool done = lab::play_as_person(*p, 120.0, why);
+	CHECK_MESSAGE(done, why);
+	MESSAGE(frames << " frames, the dish in the oven in " << in << " of them; the oven off its squares in " << moved << ", the dish off the oven in " << dish_off);
+	CHECK(in > 0);
+	CHECK_MESSAGE(moved == 0, first);
+	CHECK(dish_off == 0);
+	CHECK(seen(p->ui->lab(), "oven").place == "bench");
+	const lab::ItemView out = seen(p->ui->lab(), "dish");
+	CHECK(out.place == "bench");
+	CHECK(out.col + out.w <= stood.col);
+}
