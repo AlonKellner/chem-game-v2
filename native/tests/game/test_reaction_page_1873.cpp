@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -331,4 +332,49 @@ TEST_CASE("reaction page: the log keeps which reaction names a row, and an older
 	CHECK(again.rows[0].ionic == r.equation);
 	CHECK(lab::reaction_shown_as(again, "calcium_carbonate_dissolution", {}) == lab::Hidden::None);
 	CHECK_FALSE(lab::reaction_shown_as(again, "iron_rusts", {}));
+}
+
+TEST_CASE("reaction page: in a puzzle it keeps what its bench keeps, no other list's button is lit, and back is to the reactions met alone (Stage 1873)") {
+	Hand hand(R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": []})");
+	std::string why;
+	const auto file = [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); };
+	REQUIRE_MESSAGE(hand.ui->experiments(pupil::read("data/experiments.json"), why, file), why);
+	REQUIRE_MESSAGE(hand.ui->puzzles(pupil::read("data/puzzles.json"), why, file), why);
+	hand.pause(0.2);
+	REQUIRE_MESSAGE(hand.ui->choose("four_salts", why), why);
+	hand.pause(0.5);
+	for (const char *from : { "hcl", "naoh" }) {
+		REQUIRE_MESSAGE(hand.ui->lab().command(std::string(R"({"do": "pour", "from": ")") + from + R"(", "to": "cup_nacl", "ml": 20})", why), why);
+	}
+	hand.pause(1.5);
+	REQUIRE(hand.ui->press("notebook"));
+	hand.pause(1.0);
+	REQUIRE(hand.ui->press("notebook:tab:reactions"));
+	hand.pause(1.0);
+	REQUIRE(hand.ui->press("notebook:reaction:0"));
+	hand.pause(1.5);
+	hand.element("");
+	const auto page = std::find_if(hand.tree.begin(), hand.tree.end(), [](const lab::a11y::Element &e) { return e.name.starts_with("page:reaction:"); });
+	REQUIRE(page != hand.tree.end());
+	CHECK_MESSAGE(page->value.ends_with(" -> ?"), page->value);
+	const auto lit = [&](const char *name) {
+		const lab::a11y::Element *e = hand.element(name);
+		return e != nullptr && (e->state & lab::a11y::On) != 0u;
+	};
+	REQUIRE(hand.element("tables:compounds") != nullptr);
+	CHECK(hand.element("tables:reactions") == nullptr);
+	CHECK_FALSE(lit("tables:compounds"));
+	REQUIRE(hand.ui->press("page:back"));
+	hand.pause(1.0);
+	CHECK_FALSE(lit("tables:compounds"));
+	hand.element("");
+	int met = 0;
+	for (const lab::a11y::Element &e : hand.tree) {
+		met += e.name.starts_with("met:");
+		CHECK_FALSE(e.name.starts_with("compendium:"));
+		if (e.name.starts_with("met:")) {
+			CHECK_MESSAGE(e.value.ends_with(" -> ?"), e.value);
+		}
+	}
+	CHECK(met > 0);
 }

@@ -1664,7 +1664,7 @@ struct Ui::Impl {
 	// from where it is (SM1) where GENTLY, else at once (from another page, as the reference's pages swap)
 	void comp_choose(bool table, bool gently);
 	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
-	// (Stage 1873) a reaction's page is under "reactions", where the bench gives those (a puzzle does not)
+	// (Stage 1873) a reaction's page is under "reactions"; in a puzzle, which has no such button, none is lit: back is to the reactions met
 	// A page open is "reaction:<id>@<row>", the log's row it is of (its equation, the way it ran, its heat); its name to a reader "page:reaction:<id>"
 	static std::string reaction_of(std::string_view page) { return std::string(page.substr(9, page.find('@') == std::string_view::npos ? std::string_view::npos : page.find('@') - 9)); }
 	const LoggedReaction *row_of(std::string_view page) const; // none: no such row, or one a secret bench keeps
@@ -1680,7 +1680,7 @@ struct Ui::Impl {
 	bool met_rect(size_t n, Rect &r) const; // the log's row N there, all of it in the window
 	bool reactions_shown() const;
 	bool reactions_press(float x, float y);
-	bool reaction_page_open() const { return reference_page == 1 && page_open.starts_with("reaction:") && ref_given(2); }
+	bool reaction_page_open() const { return reference_page == 1 && page_open.starts_with("reaction:"); }
 	bool ref_chosen(int k) const { return k == MIXTURES_PAGE ? reference_page == k || mixture_page_open() : k <= 1 ? reference_page == 1 && !mixture_page_open() && !reaction_page_open() && comp_table == (k == 0) : reference_page == k || (k == 2 && reaction_page_open()); }
 	void paint_comp_views(); // the list and the table, the one going faded out as the other fades in
 	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`

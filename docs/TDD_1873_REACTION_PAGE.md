@@ -25,7 +25,7 @@ A row of the notebook's reactions, or a reaction on a substance's page. The one 
   isopropanol, whose heat of melting the build estimates. PG1 is unchanged.
 - **Back is to the reactions (the Judge)**, whose tab is lit, from wherever the page was opened. That list begins with "reactions you
   have met (n)", each a press to its page; then every reaction the lab knows, as before. A puzzle has no "reactions" tab: there, back
-  shows those met alone.
+  shows those met alone, and no other list's button is lit meanwhile.
 - **The other way's name is a name (the Judge).** All were read: 48 of `data/reaction_names.json`'s changed ("Malachite forming").
 - **How fast is the sign's.** The mass used up is the sum of what the sign takes, by molar mass; the moles are the equation's as
   written there; the watts are the sign's. Nothing is solved again. The line's words change each second, its place never.
@@ -40,3 +40,9 @@ A row of the notebook's reactions, or a reaction on a substance's page. The one 
 `test_reaction_page_1873.cpp`: every reaction of the tables has a page, its facts sourced; the words for three known ones; the units;
 a row pressed opens it with the row's equation and heat, and "back" goes to the reactions met, where a press opens it again; which
 heats have no source; a row's page is of every term of the row, the way it ran; products hidden name none; a secret bench opens none; the log's file both ways.
+
+## Left for later
+
+- "Why it happens" has one text a reaction, told of it as the table has it: the page of crystals dissolving tells mostly how they grow. A text
+  for each way is written by hand.
+- Each sign's share of its vessel's volume, mass, temperature and pH a second, with Screen's rows.
