@@ -39,6 +39,8 @@ const Material *material(std::string_view id);
 const std::vector<Material> &materials();
 // the water's temperature a maker's quench is rated at (K)
 double rated_kelvin();
+// (Stage 1856) the hottest liquid water can be at 1 atm (K): over it, it is steam at once
+double superheat_limit_k();
 // a crack: its slit's width and length (m), its discharge coefficient, the time it is drawn growing over (s); and the
 // share of its strength a wall is warned at
 struct Crack {
@@ -68,6 +70,9 @@ double stiffness(const Material &m);
 // what a body of effusivity `other` takes a surface of effusivity `own` to at once: the share of their difference
 // (0 for nothing condensed, 1/2 for two alike)
 double contact_share(double own, double other);
+// (Stage 1856) the hottest a surface of effusivity `own` may be for water of effusivity `water` at `water_k` to wet it, K:
+// there the two would meet at water's superheat limit T*, T* + (T* - water_k) water / own; hotter, steam holds it off
+double wets_under_k(double own, double water, double water_k);
 // the strength a maker's rated step gives (Pa): the stiffness times the step times the water's contact share
 double rated_strength(const Material &m, double own_e, double water_e);
 

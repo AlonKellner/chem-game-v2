@@ -22,6 +22,7 @@ constexpr double PI = 3.14159265358979323846;
 
 struct Data {
 	double rated_kelvin = 293.15;
+	double superheat_limit_k = 0.0;
 	std::vector<Material> materials;
 	Crack crack;
 	double warn = 0.5;
@@ -32,6 +33,7 @@ const Data &data() {
 		Data d;
 		const nlohmann::json j = nlohmann::json::parse(walls::WALLS_JSON).at("shock");
 		d.rated_kelvin = j.at("rated_kelvin").get<double>();
+		d.superheat_limit_k = j.at("superheat_limit_k").get<double>();
 		for (const auto &[id, m] : j.at("materials").items()) {
 			Material x;
 			x.id = id;
@@ -68,6 +70,7 @@ const Material *material(std::string_view id) {
 }
 
 double rated_kelvin() { return data().rated_kelvin; }
+double superheat_limit_k() { return data().superheat_limit_k; }
 const Crack &crack() { return data().crack; }
 double warn_share() { return data().warn; }
 
@@ -118,6 +121,11 @@ double stiffness(const Material &m) {
 
 double contact_share(double own, double other) {
 	return own + other > 0.0 ? std::max(other, 0.0) / (own + other) : 0.0;
+}
+
+double wets_under_k(double own, double water, double water_k) {
+	const double limit = superheat_limit_k();
+	return own > 0.0 ? limit + std::max(limit - water_k, 0.0) * std::max(water, 0.0) / own : limit;
 }
 
 double rated_strength(const Material &m, double own_e, double water_e) {

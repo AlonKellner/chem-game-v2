@@ -237,6 +237,17 @@
 			"burst_kpa": 150
 		},
 		{
+			"name": "evaporating_dish",
+			"standard": "a porcelain evaporating dish, flat-bottomed, with a spout, glazed inside (Marienfeld 6830408: 86 mm across, 33 mm high, 93 mL; to 1100 C) (Stage 1856)",
+			"sizes": [
+				{"ml": 93, "diameter_mm": 86, "height_mm": 33, "base_mm": 45, "wall_mm": 2.5, "corner": 0.15}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 15,
+			"cap_bore_mm": 4,
+			"burst_kpa": 150
+		},
+		{
 			"name": "test_tube",
 			"standard": "ISO 4142, a heavy-wall tube (PYREX 1624/12M: 16 x 150 mm, 18 mL, 1.8 mm wall)",
 			"sizes": [

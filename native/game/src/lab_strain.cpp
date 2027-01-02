@@ -22,10 +22,11 @@ namespace {
 struct Effusivities {
 	double liquid = 0.0, solid = 0.0, solid_cm2 = 0.0;
 	double liquid_m3 = 0.0, solid_m3 = 0.0, condensed_m3 = 0.0;
+	bool watery = false; // (Stage 1856) its liquid mostly the solvent and what is dissolved in it
 };
 Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::CellState &cell, double kelvin) {
 	Effusivities out;
-	double liquid_heat = 0.0, liquid_m3 = 0.0, solid_m3 = 0.0;
+	double liquid_heat = 0.0, liquid_m3 = 0.0, solid_m3 = 0.0, water_m3 = 0.0;
 	const chem::SpeciesDef *solid = nullptr;
 	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ static_cast<int32_t>(s) });
@@ -37,12 +38,14 @@ Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::Cel
 		if (d.phase == chem::Phase::Liquid || d.phase == chem::Phase::Aqueous) {
 			liquid_heat += mol * d.cp;
 			liquid_m3 += mol * std::max(d.molar_volume, 0.0);
+			water_m3 += d.phase == chem::Phase::Aqueous || d.id == "water" ? mol * std::max(d.molar_volume, 0.0) : 0.0;
 		} else if (d.conductivity > 0.0 && d.molar_volume > 0.0 && mol * d.molar_volume > solid_m3) {
 			solid_m3 = mol * d.molar_volume;
 			solid = &d;
 		}
 	}
 	out.liquid_m3 = liquid_m3;
+	out.watery = water_m3 > 0.5 * liquid_m3;
 	out.solid_m3 = solid_m3;
 	if (liquid_heat > 0.0) {
 		const chem::SolventPoint w = chem::solvent_at(table, kelvin);
@@ -145,12 +148,14 @@ auto Lab::Impl::strain_walls() -> void {
 					const Effusivities eff = contact_effusivity(table(), world().snapshot_cell(other), to);
 					const int f = inside ? 0 : 1;
 					const double step = std::max(tw - to, 0.0);
+					// (Stage 1856) too hot to be wetted: steam holds the water off, and it meets the glass once that has cooled
+					const bool wets = !eff.watery || tw < shock::wets_under_k(own_e, eff.liquid, to);
 					// (a solid takes the face it covers alone: a lump dropped on a hot floor shocks a spot, not the floor; its liquid
 					// the rest)
 					const double face_cm2 = inside ? r.inside_cm2 : r.outside_cm2;
 					const double cover = face_cm2 > 0.0 ? std::min(eff.solid_cm2 / face_cm2, 1.0) : 0.0;
 					for (int c = 0; c < 2; ++c) {
-						const double share = c == 0 ? (eff.liquid > 0.0 ? (1.0 - cover) * shock::contact_share(own_e, eff.liquid) : 0.0)
+						const double share = c == 0 ? (eff.liquid > 0.0 && wets ? (1.0 - cover) * shock::contact_share(own_e, eff.liquid) : 0.0)
 													: (eff.solid > 0.0 ? cover * shock::contact_share(own_e, eff.solid) : 0.0);
 						if (share * step > share_now[f][c] * step_now[f][c] || (share > share_now[f][c] && !(step > 0.0))) {
 							share_now[f][c] = share;
@@ -282,8 +287,10 @@ auto Lab::Impl::warn_pour_shock(const Item &from, const Item &into) -> void {
 	if (sim->temperature(into.rings[1], wet)) {
 		glass_k = std::max(glass_k, wet);
 	}
-	const double e = contact_effusivity(table(), world().snapshot_cell(from.cell), poured).liquid;
-	const double ratio = shock::stiffness(*m) * shock::contact_share(shock::effusivity(p), e) * (glass_k - poured) / strength;
+	const Effusivities contact = contact_effusivity(table(), world().snapshot_cell(from.cell), poured);
+	// (Stage 1856) hotter than it can wet, it strains the glass once that has cooled to where it can
+	const double own_e = shock::effusivity(p), met_k = contact.watery ? std::min(glass_k, shock::wets_under_k(own_e, contact.liquid, poured)) : glass_k;
+	const double ratio = shock::stiffness(*m) * shock::contact_share(own_e, contact.liquid) * (met_k - poured) / strength;
 	if (ratio >= shock::warn_share()) {
 		note(Notice::Warning, into.id,
 			text_of("pouring %.0f C ", poured - 273.15) + from.id + " into the " + text_of("%.0f C ", glass_k - 273.15) + into.id + " can crack its glass" +

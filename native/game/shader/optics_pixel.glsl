@@ -72,6 +72,7 @@ const int GAS_ROW = 9; // (Stage 382) what the gas over its contents takes from 
 const int TEMPS_ROW = 10; // a vessel's temperatures by height, its wall's and its contents' (Stage 53)
 const int TEMPS_CONTENTS = 49; // where its contents' begin in that row (after its wall's, at most 24 points)
 const int TEMPS_HOTTEST = 399; // its hottest
+const int WALL_WHITE_AT = 398; // (Stage 1856) what its wall, where it scatters, turns back of the light it stops
 const int HELD_AT = 336; // (Stage 316) where its held-up solids by height begin in its BANDS_ROW
 const int HELD_SAMPLES = 64;
 const int SEDIMENT_AT = 160; // (Stage 476) where a vessel's strata's table begins in its TEMPS_ROW: its sets, the first, its bands' tops
@@ -3003,6 +3004,7 @@ struct Warm {
 	int kind;
 	float k_in;
 	float k_wall;
+	float white; // (Stage 1856) what its wall turns back of the light it stops, in the room's light
 };
 
 Warm heat_place(int body, int start, vec2 p, bool long_wave) {
@@ -3011,6 +3013,7 @@ Warm heat_place(int body, int start, vec2 p, bool long_wave) {
 	h.k_in = body_kelvin(body);
 	h.k_wall = h.k_in;
 	int temps = start + TEMPS_ROW * ROW;
+	h.white = long_wave ? 0.0 : row_value(temps + WALL_WHITE_AT) * room_front();
 	float walls = row_value(temps);
 	float held = row_value(temps + TEMPS_CONTENTS);
 	int contents = temps + TEMPS_CONTENTS; // (Stage 112: a split vessel's, its side's there)
@@ -3046,12 +3049,12 @@ Warm heat_place(int body, int start, vec2 p, bool long_wave) {
 vec2 heat_read(Warm h, float nm) {
 	if (h.kind == 0) {
 		float t = theta_of(nm, h.k_in);
-		return vec2(t, t);
+		return vec2(t, t + h.white);
 	}
 	if (h.kind == 1 || (h.kind == 3 && nm < 7000.0)) {
-		return vec2(0.0, 0.0);
+		return vec2(0.0, h.white);
 	}
-	return vec2(theta_of(nm, h.k_in), theta_of(nm, h.k_wall));
+	return vec2(theta_of(nm, h.k_in), theta_of(nm, h.k_wall) + h.white);
 }
 
 vec2 heat_of(int body, int start, vec2 p, float nm) {
@@ -3084,6 +3087,7 @@ Spot spot_none() {
 	s.warm.kind = 0;
 	s.warm.k_in = 0.0;
 	s.warm.k_wall = 0.0;
+	s.warm.white = 0.0;
 	s.solids = 0.0;
 	s.haze = 0;
 	return s;

@@ -26,6 +26,7 @@
 #include <cstring>
 #include <cmath>
 #include <map>
+#include <numeric>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -2097,6 +2098,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const double per = body.shaped != nullptr ? 1.0 / balloon::curve_cm() : 1.0;
 					for (size_t i = 0; i < tr.size(); ++i) {
 						wall[i] = static_cast<float>(-std::log(tr[i]) * per);
+					}
+					if (const Spectrum *white = lit.surface(s.species); white != nullptr) { // (Stage 1856) it scatters: grey, its mean
+						rows[static_cast<size_t>((set * ROWS_PER_SET + TEMPS_ROW) * ROW + WALL_WHITE_AT)] = static_cast<float>(std::accumulate(white->begin(), white->end(), 0.0) / static_cast<double>(white->size()));
 					}
 				}
 				// its long-wave rows (Stage 46): glass's absorption and index; a membrane's depth

@@ -240,6 +240,8 @@ inline constexpr int LWIR_ROW = 301;
 inline constexpr int ROWS_PER_SET = 11;
 inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, GAS_ROW = 9, TEMPS_ROW = 10;
 inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
+// (Stage 1856) in the same row, what a wall that scatters (porcelain) turns back of the light it stops, a share (0: none)
+inline constexpr int WALL_WHITE_AT = TEMPS_HOTTEST - 1;
 // (Stage 455, GAME_SPEC §12.1 "A column drawn graded") a band's entry: its set, its bottom and its top, its middle, and
 // the shares of the differences to the band's under it and over it its colour runs on into, from its middle to theirs
 // (0: a step; across liquids that do not mix, a slug's, a column's ends); (Stage 537) then those its index runs on by: a
@@ -262,7 +264,7 @@ static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_FLOOR && HELD_AT + HELD_SAMPLE
 // is not its sediment is coloured by that set. (Stage 485) From SEDIMENT_SLABS each slab's key (SLABS_LIE's), its own
 // solids'. The table is written where any key is not 0
 inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9, SEDIMENT_KEYS = 2 + SEDIMENT_SETS - 1, SEDIMENT_CLOUD = SEDIMENT_KEYS + SEDIMENT_SETS, SEDIMENT_SLABS = SEDIMENT_CLOUD + 1, SEDIMENT_TABLE = SEDIMENT_SLABS + SLABS_MOST;
-static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + SEDIMENT_TABLE <= TEMPS_HOTTEST);
+static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + SEDIMENT_TABLE <= WALL_WHITE_AT);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)
