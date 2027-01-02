@@ -1,0 +1,262 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 1858 (GAME_SPEC S13.36 The filter paper): puzzle \"nothing_takes\"'s own bench. Sand and salt water filtered, the paper taken out of its funnel by the right button, set down with its sand, water poured into it seeping through, and set back. What the built screen shows (LAB_SHOTS).",
+	"steps": [
+		{
+			"frames": 20
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "menu:puzzles",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:nothing_takes",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "view:whole",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": [
+				960,
+				640
+			],
+			"frames": 5
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "settled",
+			"shot": "paper-1-in-its-funnel"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "water",
+				"to": "salty",
+				"ml": 60
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "stir",
+				"vessel": "salty",
+				"on": true
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 60
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "salty",
+				"to": "funnel",
+				"all": true
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "tip",
+				"from": "salty",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			"frames": 2
+		},
+		{
+			"frames": 30
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "filter",
+			"shot": "paper-2-filtering"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 600
+			},
+			"frames": 2
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:funnel",
+			"frames": 20
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "filter",
+			"shot": "paper-3-drained-the-funnel-pointed-at"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:funnel",
+			"frames": 5,
+			"button": "right"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "square:22,14",
+			"frames": 40
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "out",
+			"shot": "paper-4-the-paper-in-the-hand"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "square:22,14",
+			"frames": 5,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": [
+				960,
+				900
+			],
+			"frames": 10
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "out",
+			"shot": "paper-5-set-down-with-its-sand-the-funnel-bare"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "water",
+				"to": "paper",
+				"ml": 20
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			},
+			"frames": 2
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "out",
+			"shot": "paper-6-water-seeping-through-it"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 300
+			},
+			"frames": 2
+		},
+		{
+			"to": "item:paper",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "item:funnel",
+			"frames": 40
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "back",
+			"shot": "paper-7-held-over-the-funnel"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:funnel",
+			"frames": 5,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": [
+				960,
+				900
+			],
+			"frames": 10
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "back",
+			"shot": "paper-8-back-in-the-funnel"
+		},
+		{
+			"frames": 30
+		}
+	]
+}
