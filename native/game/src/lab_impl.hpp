@@ -1811,6 +1811,7 @@ struct Lab::Impl {
 	static CellId poured_cell(const Item &t) { return t.kind == Kind::WaterTap ? t.sink : t.cell; }
 	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
 	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
+	void make_sink(Item &tap); // (Stage 1373, 1930) its sink's and its drain's cells, where it has none yet
 	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
 	static int tap_shift_squares(); // (Stage 1386) how far an older bench's tap moves along the bench, its spout kept
 	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)

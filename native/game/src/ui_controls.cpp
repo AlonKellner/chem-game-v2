@@ -783,6 +783,9 @@ auto Ui::Impl::chip_names() const -> std::vector<std::string> {
 		return names;
 	}
 	const ItemView &a = view.items[static_cast<size_t>(a_at)], &b = view.items[static_cast<size_t>(b_at)];
+	if (b.kind == "water_tap") { // (Stage 1930) its sink, asked of by the menu alone: an amount poured away, or not
+		return { "pour", "cancel" };
+	}
 	// (Stage 256) nothing liquid in it, and the step asks for a pour: the hand tips it over the other, nothing comes
 	if (!(a.liquid_ml > 0.0) && lab::pours_into(a, b) && tutorial) {
 		for (const char *n : { "pour", "gentle" }) {
@@ -1149,7 +1152,7 @@ auto Ui::Impl::sink_under(float x, float y) const -> int {
 	}
 	const ItemView &v = view.items[static_cast<size_t>(drag)];
 	const glass::Vessel *g = glass_of(v);
-	if (v.kind != "vessel" || v.place != "bench" || g == nullptr || g->outlet || !(v.held_ml() > 0.0)) {
+	if (v.kind != "vessel" || drag >= supply_base || (v.place != "bench" && v.place != "outbox") || g == nullptr || g->outlet || !(v.held_ml() > 0.0)) {
 		return -1;
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -1163,6 +1166,11 @@ auto Ui::Impl::sink_under(float x, float y) const -> int {
 		}
 	}
 	return -1;
+}
+
+// (Stage 1930) what a pour's target is called: a water tap's is its sink
+auto Ui::Impl::poured_name(int target, const std::string &otherwise) const -> std::string {
+	return view.items[static_cast<size_t>(target)].kind == "water_tap" ? "the sink" : otherwise;
 }
 
 auto Ui::Impl::sink_hold_frame() -> void {
@@ -2084,7 +2092,7 @@ auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
 	const double gone = segment_ml - held, reads = bar_scale() > 0.0 ? bar_scale() : 1.0;
 	segment_ml = -1.0;
 	if (gone > BAR_NEAR_ML && drag >= 0 && pour_over >= 0) {
-		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + (view.items[static_cast<size_t>(pour_over)].kind == "water_tap" ? std::string("the sink") : plain_name(pour_over)) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
+		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + poured_name(pour_over, plain_name(pour_over)) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
 	}
 }
 

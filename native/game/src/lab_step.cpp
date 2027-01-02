@@ -296,7 +296,8 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			}
 			const double left_ml = liquid_m3(x) * 1e6;
 			const bool runs = x.pours_into >= 0 && rate > 0.0 && left_ml > 0.05;
-			const std::string into = x.pours_into >= 0 ? items[static_cast<size_t>(x.pours_into)].id : std::string("it");
+			const Item *const under = x.pours_into >= 0 ? &items[static_cast<size_t>(x.pours_into)] : nullptr;
+			const std::string into = under == nullptr ? std::string("it") : under->kind == Kind::WaterTap ? std::string("the sink") : under->id; // (Stage 1930: a tap's, its sink)
 			if (!flowing[i] && runs) {
 				flowing[i] = 1;
 				if (!quiet) {

@@ -669,21 +669,7 @@ bool build_tap(Lab::Impl &, const json &, Item &x, KindBuild &k, std::string &) 
 void drain_sink(Lab::Impl &m, Item &x) {
 	const instruments::WaterTap t = instruments::water_tap();
 	const double floor_m2 = Lab::Impl::sink_floor_cm2() * 1e-4;
-	if (x.sink.index < 0 && x.place == Place::Bench && !m.world().mid_step()) {
-		// made as a puddle's cell is, with its first step on the bench: open to the room, its heat to the room's as a
-		// puddle's to the plate under it, over the sink's floor; and where its drain goes
-		Refusal why = Refusal::None;
-		x.sink = m.world().add_cell(x.id + "~sink", m.world().open_meta(), &why);
-		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
-		x.drain = m.world().add_cell(x.id + "~drain", m.world().open_meta(), &why);
-		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
-		for (const CellId c : { x.sink, x.drain }) {
-			why = m.world().connect(c, m.room, PHASES_NONE, nullptr, Lab::Impl::PUDDLE_W_M2K * floor_m2);
-			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
-		}
-		why = m.world().connect_drain(x.sink, x.drain);
-		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
-	}
+	m.make_sink(x);
 	if (x.sink.index < 0) {
 		return;
 	}
@@ -1005,6 +991,27 @@ bool Lab::Impl::fill_from_tap(const json &c, std::string &why) {
 	t.fill_into = under;
 	t.held_under = held;
 	return true;
+}
+
+// (Stage 1373) a tap's sink and where its drain goes; (Stage 1930) made with its first step on the bench, or by a pour
+// that asks for it before one
+auto Lab::Impl::make_sink(Item &x) -> void {
+	const double floor_m2 = sink_floor_cm2() * 1e-4;
+	if (x.sink.index < 0 && x.place == Place::Bench && !world().mid_step()) {
+		// made as a puddle's cell is, with its first step on the bench: open to the room, its heat to the room's as a
+		// puddle's to the plate under it, over the sink's floor; and where its drain goes
+		Refusal why = Refusal::None;
+		x.sink = world().add_cell(x.id + "~sink", world().open_meta(), &why);
+		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+		x.drain = world().add_cell(x.id + "~drain", world().open_meta(), &why);
+		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+		for (const CellId c : { x.sink, x.drain }) {
+			why = world().connect(c, room, PHASES_NONE, nullptr, PUDDLE_W_M2K * floor_m2);
+			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+		}
+		why = world().connect_drain(x.sink, x.drain);
+		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+	}
 }
 
 CellId Lab::Impl::sink_at(double x_cm) const {

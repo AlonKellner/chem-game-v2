@@ -813,6 +813,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 			// 1338, Playtest) over another it can pour into, it comes back first and pours there from the hand, never on
 			// into the one it left
 			pour_next = target != pour_over && !own && !(mods & Ui::ModRight) && !guided() && pours_into(drag, target) ? target : -1;
+			if (const int tap = target < 0 && !(mods & Ui::ModRight) ? sink_under(x, y) : -1; tap >= 0 && tap != pour_over) {
+				pour_next = tap; // (Stage 1930) over a tap's sink: there next, as over another vessel
+			}
 			// (Stage 1830, Fl-3) pressed on the pair that is still drawn as it goes, in the hand's way back: at the height pressed, as a press on the faint pair is, never the whole vessel
 			faint_aim_y = -1.0f;
 			faint_kept = false;
@@ -829,7 +832,11 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 		// (Stage 783) a spirit burner over a vessel has chips and pours nothing: the right button pins them, its plain drop heats
-		const bool asks = (mods & Ui::ModRight) != 0 && offers_chips(drag, target);
+		bool asks = (mods & Ui::ModRight) != 0 && offers_chips(drag, target);
+		if (const int tap = (mods & Ui::ModRight) != 0 && target < 0 ? sink_under(x, y) : -1; tap >= 0) {
+			target = tap; // (Stage 1930) the menu over a tap's sink: an amount poured away, the keys' way too
+			asks = true;
+		}
 		if (!own && (asks || pours_into(drag, target))) {
 			if (mods & Ui::ModRight) {
 				if (guided() && !guided_drop(drag, target, x, y)) {

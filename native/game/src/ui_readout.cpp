@@ -1144,7 +1144,7 @@ auto Ui::Impl::paint_panel() -> void {
 	if (head) {
 		rect_fill(p, PANEL_FILL);
 		outline(p, GLASS, 1);
-		text(p.x + 10, p.y + 26, source.id + (source.kind == "burner" ? " and " : " into ") + id(b_at), INK, 17);
+		text(p.x + 10, p.y + 26, source.id + (source.kind == "burner" ? " and " : " into ") + poured_name(b_at, id(b_at)), INK, 17);
 	}
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();

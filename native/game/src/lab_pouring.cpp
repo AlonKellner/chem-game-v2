@@ -38,6 +38,9 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	if (refuse_tied(x, why) || refuse_tied(t, why)) { // (Stage 900)
 		return false;
 	}
+	if (t.kind == Kind::WaterTap && !inverted) {
+		make_sink(items[static_cast<size_t>(over)]); // (Stage 1930: a tap no step has run for yet)
+	}
 	const bool away = t.kind == Kind::WaterTap && t.sink.index >= 0 && !inverted; // (Stage 1844) into a tap's sink: away, down its drain
 	if (x.kind != Kind::Vessel || (t.kind != Kind::Vessel && !away) || glass::find(x.glassware, x.nominal_ml) == nullptr) {
 		why = refuse("vessel_made_glassware_pours_into_vessel", "a vessel made as glassware pours, into a vessel");

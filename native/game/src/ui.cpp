@@ -1479,7 +1479,7 @@ void Ui::frame(double seconds) {
 				}
 				m.mids.clear();
 				m.stop_pouring();
-				if (next >= 0 && m.down && m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) {
+				if (next >= 0 && m.down && ((m.item_at(m.px, m.py, m.drag, true) == next && m.pours_into(m.drag, next)) || m.sink_under(m.px, m.py) == next)) { // (Stage 1930: or over the sink)
 					m.begin_pour(next);
 				}
 			}

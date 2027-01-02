@@ -3084,6 +3084,7 @@ struct Ui::Impl {
 	// tap whose sink the place is over, under what hangs and with no vessel there, for what the hand carries; pressed
 	// there it is put down as ever, held SINK_HOLD_S it pours, by the one pour's hand and bar
 	int sink_under(float x, float y) const;
+	std::string poured_name(int target, const std::string &otherwise) const;
 	void sink_hold_frame();
 	Rect poured_at(int carried, int target) const; // the mouth a hand's pour comes down into: the target's, or over its sink
 	static constexpr double SINK_HOLD_S = 0.25; // (a click is shorter: it stands the vessel under the tap)
