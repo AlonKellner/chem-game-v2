@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1858",
+ "kind": "check",
+ "lsf": "test_filter_paper.cpp,test_schema.cpp",
+ "ltc": "*",
+ "made": 1798855316,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=* lsf=test_filter_paper.cpp,test_schema.cpp",
+ "worktree": "filter-paper"
+}
