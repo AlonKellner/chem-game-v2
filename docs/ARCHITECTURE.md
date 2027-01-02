@@ -122,7 +122,7 @@ header. The clauses stage by stage follow, a section a layer.
   its cells with a span its slugs, sealed, each its own pressure), an interface's row in the trace (`StepTrace::slid`) (Stage 63: a transfer moves ions only as neutral matter, `neutral_part`;
   a world is built neutral), refusals, the ledger and `StepTrace`;
   a rigid cell with no gas path to an elastic one is sealed (`CellMeta::sealed`, kept by the world);
-  a drain's rate, the share of the solids its liquid carries and the solids' own rate (`set_drain`);
+  a drain's rate, the share of the solids its liquid carries and the solids' own rate (`set_drain`) (Stage 1939: `[[nodiscard]]`, the lab reads it through `drain_set`; joined mid-step, a drain is shut);
   work along an edge (`set_power`: its source a reservoir so hot its energy carries no entropy).
   Gas exchanged by diffusion along an edge (`set_exchange`, Stage 50: an open vessel's mouth, its area over length;
   each gas down its mole fraction at its diffusion in air, `gas_diffusion`).

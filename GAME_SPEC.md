@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1950.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1950.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -882,7 +882,8 @@ conductance. Each step, after the reactions and the heat:
 
 **Drains.** A drain is a liquid edge with a direction (a condenser's outlet over a beaker). Each
 step all of the upper cell's liquid, with what is dissolved in it, runs into the lower cell,
-carrying its enthalpy. A drain may have a **rate** (Stage 27: a pour, §13): then each step at most
+carrying its enthalpy. (Stage 1939) One joined in a step under way takes no rate until the step has closed, and is shut
+until then; a rate refused is said, never run as "all there is". A drain may have a **rate** (Stage 27: a pour, §13): then each step at most
 that volume of the upper cell's liquid runs down, with what is dissolved in it in proportion. Of
 the upper cell's solids the liquid takes with it its own share of what it **carries** (Stage 31: a
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
