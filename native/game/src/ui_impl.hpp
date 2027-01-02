@@ -941,6 +941,16 @@ struct Ui::Impl {
 	mutable std::map<std::string, double> sound_held_g;
 	mutable int64_t sound_spent_ticks = -1;
 	mutable std::map<std::string, bool> sound_striking, sound_broke;
+	// (Stage 1893) where each thing was the frame before, by the lab (its place, its square, what it stands in; in the hand),
+	// and those moved since whose way down the picture has not ended: the energy of it is theirs as they stop
+	struct Whereabouts {
+		std::string place, in;
+		int col = 0, row = 0;
+		bool in_hand = false;
+		bool operator==(const Whereabouts &) const = default;
+	};
+	mutable std::map<std::string, Whereabouts> sound_where;
+	mutable std::set<std::string> sound_moved;
 	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
 	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid

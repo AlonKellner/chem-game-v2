@@ -7,11 +7,6 @@
    "owner": "Year1",
    "until": "2027-01-07"
   },
-  "31": {
-   "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "49": {
    "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
@@ -31,11 +26,6 @@
    "reason": "it waits on the fume hood (Stage 1329) and on tongs or a hot glove",
    "owner": "Year1",
    "until": "2027-01-19"
-  },
-  "M69-identify-the-metal": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
   },
   "M72-replicate-the-gas": {
    "reason": "the sharp gas needs the fume hood, as puzzle 70 does (the Judge, request 2318)",
@@ -334,12 +324,6 @@
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
   },
-  "42": {
-   "id": "clean_up_the_spill",
-   "text": "8493bc693c8be42f",
-   "bench": "aad8937bc73d26d7",
-   "says": "same"
-  },
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
@@ -554,6 +538,12 @@
    "bench": "fe9163a36e360199",
    "says": "same"
   },
+  "69a": {
+   "id": "sooner_or_later",
+   "text": "c9d2ea7a16d920e0",
+   "bench": "48ac2c44fe188933",
+   "says": "same"
+  },
   "71": {
    "id": "base_leaves",
    "text": "83d8c455d315f191",
@@ -601,6 +591,20 @@
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
    "says": "same"
+  },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
+  },
+  "31": {
+   "id": "salt_from_beach",
+   "text": "cd3fc8c99cbc4ea2",
+   "bench": "8a5a5dbda25e79f6",
+   "says": "differs",
+   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
+   "allowed": "the Judge, 2027-01-02, request 2295"
   },
   "23a": {
    "id": "white_and_white",

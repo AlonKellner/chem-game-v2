@@ -10,6 +10,23 @@
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
   rectangle and judged once.
 
+## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
+
+- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
+  rest away" and "Every form of a metal". Nothing else moves.
+
+## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
+
+## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
+
+- `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
+  foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
+
+## Unreleased (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
+
+- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
+  it was down no longer knocks. The names' cases are held to their benches.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

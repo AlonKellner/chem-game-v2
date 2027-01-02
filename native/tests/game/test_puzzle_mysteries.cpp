@@ -94,6 +94,7 @@ const std::vector<Mystery> &mysteries() {
 		{ "sharp_and_deep", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak", "thick", "thin" } },
 		{ "white_and_white", { "cloudy" }, { "quartz", "sio2", "potassium", "nitrate", "kno3", "saltpet", "calcium", "carbonate", "caco3", "chalk" } }, // (Stage 1900; the goal asks for the sand by name)
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
+		{ "sooner_or_later", { "cup_1", "cup_2", "cup_3" }, { "aluminium", "zinc", "magnesium", "hydroxide", "chloride", "nitrate" } }, // (Stage 1916)
 		{ "what_a_balloon_weighs", { "full", "empty", "flask" }, { "carbon", "dioxide", "co2", "nitrogen", "oxygen" } }, // (Stage 1895: the flask too, which a balloon on it breathes into)
 	};
 	return all;
