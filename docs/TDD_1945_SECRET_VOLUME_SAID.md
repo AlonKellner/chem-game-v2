@@ -16,3 +16,5 @@ Watch's review round of what landed (`make review-landed`). Each finding, and wh
 
 ## Tests
 `test_secret_volume_1945.cpp`: every puzzle with a secret bench, each vessel keeping its volume picked up and carried over another with the pour panel pinned: its liquid's mL (whole or tenths) is in no drawn word and no element's label or value. Red on main (the slider's "N mL of M mL").
+
+passes on base: puzzle labels: no vessel's plate is cut at the opening view or the whole view (Stage 1815): its loop now reads the drawn plate's text (the first of `labels`, else `label`) and its `cut_at_open` list is empty (F15, F17); on main no plate is cut at either view, so it stays green there, and what the stage mends in it is what the test reads, not what it finds.
