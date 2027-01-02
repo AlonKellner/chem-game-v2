@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
-
-- `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that
-  deepens no longer go in jumps. A stirred flask filled to its mark at once has the whirl of what it holds. Powder tipped out of a beaker keeps its shape
-  on its way, though salt dries out behind it.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -287,6 +281,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1950.3 (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
+
+- `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that
+  deepens no longer go in jumps. A stirred flask filled to its mark at once has the whirl of what it holds. Powder tipped out of a beaker keeps its shape
+  on its way, though salt dries out behind it.
 
 ## 0.1950.2 (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
 
