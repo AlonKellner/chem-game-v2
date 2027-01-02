@@ -11,6 +11,16 @@
   its own depth's pressure, and the check that a settling loses no entropy (T1) read it at the surface's. T1 reads it at its depth now. The
   check alone is changed: nothing in the simulation moves, and no record.
 
+## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
+
+- `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
+  judged once. A sorting goal's "too little left" now goes by all a vessel holds, by mass, so that it holds for a jar of powder too.
+
+## Unreleased (2027-01-02, Stage 1895; puzzle 62c, what a balloon weighs)
+
+- `docs/TDD_1895_WHAT_A_BALLOON_WEIGHS.md`. A mystery puzzle: a shut balloon of an unnamed gas, and acid to make one of two. On the flask, on the scale, it is heavier than an
+  empty one, so it is heavier than air.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -287,6 +297,36 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
+
+- `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after
+  3 s, where each goes, fading from one to the other. A letter with atoms of two molecules is half and half. In the notebook's
+  log and on a substance's page, the row under the pointer does the same.
+
+## 0.1866.0 (2027-01-02, Stage 1866; the meter fits each side of 2027-01-04 apart)
+
+- `docs/TDD_1866_THE_METER_SPLIT.md`. Tools only: what 1 % of the week costs is fitted before and after 2027-01-04 apart; until then's readings
+  are enough, the old weights count twice and it says so. Opus 5 has its own list price.
+
+## 0.1848.1 (2027-01-01, Stage 1803; the hand is a place of its own)
+
+- `docs/TDD_1803_THE_HAND_IS_A_PLACE.md`. A vessel standing in another -- a cup in an ice bath, a tube in a rack -- is a
+  thing the hand lifts, and in the hand it can be poured from, stood into a third vessel, carried anywhere a vessel goes
+  (the user, 2026-12-31). While it is held it is cut off from the burner it was over and from all it was rigged to, and
+  the flame it leaves goes on burning with nothing over it (the user, 2026-12-29): with the lamp lit the held cup rose
+  0.5440186967 C in 30 s, and with the same lamp snuffed at the moment of the lift, 0.5440182003 C -- a difference of
+  5e-7 C, so what warms it is its own hot wall and not the flame. Let go without a new place, it goes back where it was,
+  in its bath or over its burner, poured from or not; put somewhere else it stays there, and the burner stays burning where
+  it stood. Its old place filled meanwhile, the bench says "put down beside ..., its place is taken". A cup carries a
+  thermometer standing in it through a carry, a pour and a standing in the bath. A game saved with a full hand opens with
+  what it held back where it was lifted from. What the air holds down under a pumped bell jar is not lifted. A flame passes to its free shape as the vessel over it comes to the
+  hand, and back as it lands, where both were one frame; a beaker on a tripod clicked up and down stays where it stood.
+
+## 0.1848.0 (2027-01-01, Stage 1848; six more puzzles say when a mistake has lost them, and a mistake is told once)
+
+- `docs/TDD_1848_MISTAKE_HINTS_C.md`. All the clean water in one rinse, the baryta water into the soda's cup, acid past the white, soda into the acid, copper
+  burnt and its iron gone: the card names it and asks the next question. "Halves of a salt" no longer tells one wrong cup twice.
 
 ## 0.1847.0 (2027-01-01, Stage 1847; two puzzles' words say what happens)
 
