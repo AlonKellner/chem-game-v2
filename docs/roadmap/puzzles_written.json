@@ -12,11 +12,6 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "42": {
-   "reason": "it waits on calcium chloride (Stage 1200, Chem) and on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "49": {
    "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
@@ -36,11 +31,6 @@
    "reason": "it waits on the fume hood (Stage 1329) and on tongs or a hot glove",
    "owner": "Year1",
    "until": "2027-01-19"
-  },
-  "M14-identify-the-powder": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
   },
   "M23-isolate-from-the-liquid": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
@@ -96,7 +86,7 @@
   "2a": {
    "id": "carry_safely",
    "text": "9eef71d654c7cddc",
-   "bench": "38eb334b8bf2e72e",
+   "bench": "4642a94a3d4dd156",
    "says": "same"
   },
   "3": {
@@ -140,10 +130,10 @@
   "9": {
    "id": "small_jug",
    "text": "5d41a695da1f194c",
-   "bench": "53afff23e5168bda",
+   "bench": "c047d3811e252d0e",
    "says": "differs",
-   "differs": "a jug of 75 mL and not the tap: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
-   "allowed": "the Judge, 2026-12-30"
+   "differs": "a second goal, no more than 100 mL of water used: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
+   "allowed": "the Judge, request 2301, 2027-01-02"
   },
   "10": {
    "id": "wrong_kept",
@@ -154,8 +144,10 @@
   "11": {
    "id": "too_much_salt",
    "text": "c86a5a71299629fb",
-   "bench": "e5a1f9e8938ec5ab",
-   "says": "same"
+   "bench": "7659a120b7d0897c",
+   "says": "differs",
+   "differs": "a 50 mL beaker nine tenths full of salt, a tap and its sink; 45 g down the sink, dissolved, not two cups of water",
+   "allowed": "the user, 2026-12-29"
   },
   "12": {
    "id": "two_small_cups",
@@ -173,6 +165,12 @@
    "id": "pink_saved",
    "text": "61b388b31d8b47a4",
    "bench": "310d52f8326fc96a",
+   "says": "same"
+  },
+  "14a": {
+   "id": "pinch_of_each",
+   "text": "3e51fcb67e41fa4a",
+   "bench": "45cfcbde2a98fcb6",
    "says": "same"
   },
   "15": {
@@ -358,6 +356,12 @@
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
+  },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
   },
   "43": {
    "id": "blue_yellow_blue",
