@@ -829,7 +829,9 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 		// (Stage 1167) and its filter funnel: crystals poured off are wet
 		{ "funnel", "filter_funnel" },
 		// (Stage 773) the demo's suction flask and filter crucible, its ice bath and wash water
-		{ "suction", "conical_flask" }, { "crucible", "filter_crucible" }, { "bath", "beaker" }, { "wash", "beaker" } };
+		{ "suction", "conical_flask" }, { "crucible", "filter_crucible" }, { "bath", "beaker" }, { "wash", "beaker" },
+		// (Stage 1856) the porcelain evaporating dish
+		{ "evaporating_dish", "evaporating_dish" } };
 	int vessels = 0;
 	std::set<std::string> met;
 	for (const char *bench : { "data/benches/demo.json", "data/benches/lab.json" }) {
