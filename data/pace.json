@@ -71,64 +71,68 @@
 			},
 			"parts": [
 				{
-					"all_steps": 4916,
+					"all_steps": 5156,
 					"most_steps": 217,
-					"samples": 74,
-					"work_all": 79478649980,
-					"work_most": 3600323059,
+					"samples": 78,
+					"work_all": 83675855758,
+					"work_most": 3584252079,
 					"x100": {
-						"all_steps": 1530,
+						"all_steps": 1571,
 						"most_steps": 204,
-						"samples": 74,
-						"work_all": 23152283164,
-						"work_most": 3175844396
+						"samples": 78,
+						"work_all": 23780162347,
+						"work_most": 3158770994
 					},
-					"points": "c4118ffb0399e6dc8eb890325ead1c5ccbd1"
+					"points": "32de5b2e4130c08fb03ff8a14a73fbcd9579",
+					"work_why": "Stage 1839: its points are chosen again on its own play; judged by its total, its parts held to main on the same cut (the user's re-cut rule, 2026-12-23, q529) (Stage 1910: main's part 3 is the whole play's (resumed 1093 s in 6434 steps, whole 1785 s in 7126 steps))"
 				},
 				{
-					"all_steps": 3364,
+					"all_steps": 3300,
+					"most_steps": 60,
+					"samples": 55,
+					"work_all": 61119566411,
+					"work_most": 1155648229,
+					"x100": {
+						"all_steps": 711,
+						"most_steps": 18,
+						"samples": 55,
+						"work_all": 12555925909,
+						"work_most": 312313268
+					},
+					"points": "32de5b2e4130c08fb03ff8a14a73fbcd9579",
+					"work_why": "Stage 1839: its points are chosen again on its own play; judged by its total, its parts held to main on the same cut (the user's re-cut rule, 2026-12-23, q529) (Stage 1910: main's part 3 is the whole play's (resumed 1093 s in 6434 steps, whole 1785 s in 7126 steps))"
+				},
+				{
+					"all_steps": 5045,
+					"most_steps": 1072,
+					"samples": 50,
+					"work_all": 130529749207,
+					"work_most": 37103300924,
+					"x100": {
+						"all_steps": 2692,
+						"most_steps": 1072,
+						"samples": 50,
+						"work_all": 87057364827,
+						"work_most": 37114697962
+					},
+					"points": "32de5b2e4130c08fb03ff8a14a73fbcd9579",
+					"work_why": "Stage 1839: its points are chosen again on its own play; judged by its total, its parts held to main on the same cut (the user's re-cut rule, 2026-12-23, q529) (Stage 1910: main's part 3 is the whole play's (resumed 1093 s in 6434 steps, whole 1785 s in 7126 steps))"
+				},
+				{
+					"all_steps": 2055,
 					"most_steps": 64,
-					"samples": 56,
-					"work_all": 63256451341,
-					"work_most": 1169379979,
+					"samples": 34,
+					"work_all": 41139270394,
+					"work_most": 1447408915,
 					"x100": {
-						"all_steps": 697,
-						"most_steps": 20,
-						"samples": 56,
-						"work_all": 12442885069,
-						"work_most": 336374751
+						"all_steps": 422,
+						"most_steps": 52,
+						"samples": 34,
+						"work_all": 11623676838,
+						"work_most": 1240274982
 					},
-					"points": "c4118ffb0399e6dc8eb890325ead1c5ccbd1"
-				},
-				{
-					"all_steps": 2583,
-					"most_steps": 63,
-					"samples": 43,
-					"work_all": 47021346017,
-					"work_most": 1385027778,
-					"x100": {
-						"all_steps": 496,
-						"most_steps": 28,
-						"samples": 43,
-						"work_all": 10166469026,
-						"work_most": 473593117
-					},
-					"points": "c4118ffb0399e6dc8eb890325ead1c5ccbd1"
-				},
-				{
-					"all_steps": 5906,
-					"most_steps": 1691,
-					"samples": 39,
-					"work_all": 197675061448,
-					"work_most": 72834323747,
-					"x100": {
-						"all_steps": 4069,
-						"most_steps": 1691,
-						"samples": 39,
-						"work_all": 162271211548,
-						"work_most": 73014749566
-					},
-					"points": "c4118ffb0399e6dc8eb890325ead1c5ccbd1"
+					"points": "32de5b2e4130c08fb03ff8a14a73fbcd9579",
+					"work_why": "Stage 1839: its points are chosen again on its own play; judged by its total, its parts held to main on the same cut (the user's re-cut rule, 2026-12-23, q529) (Stage 1910: main's part 3 is the whole play's (resumed 1093 s in 6434 steps, whole 1785 s in 7126 steps))"
 				}
 			]
 		},

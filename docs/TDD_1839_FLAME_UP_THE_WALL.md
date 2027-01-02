@@ -217,3 +217,13 @@ flame, and, ten minutes after the flame is off, cooler than it again. That secon
   It reads 157 under this law (116 before). At the goal, 90 C, its line is as it was.
 - `test_walls.cpp`, Stage 53's beaker: the dry wall at the brim is cooler than the water once the flame has been off for ten minutes; while the flame burns,
   its gas washes that wall and it is the hotter.
+
+## Run on main without the stage
+
+The two cases of the dry beaker and the tube, the rim's line and the porcelain's loss fail there. These five are main's own, changed in when they are read:
+
+passes on base: crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111): main's own case; its lid is off for a minute where it was ten seconds, as the crucible's floor is cooler with this stage, and main's hotter one meets the same limits in the longer time
+passes on base: puzzles: 62b, only the red: burnt dry first, most of the red turns black too, and too little is left (Stage 1760): main's own case; it waits 1800 s where it waited 900, as the porcelain is cooler with this stage; on main the red has turned black sooner and stays so
+passes on base: puzzles: 59, saltpetre from two salts: the rinsing water boiled down, with the pinch, holds less than is asked (Stage 1762): main's own case; its rinse is poured before it is tipped, as it boils slower with this stage; on main the pour finds less to pour and the yield is the same
+passes on base: puzzles: 20, the balloon on the empty flask: the air in it swells past the goal well before the glass or the balloon is at risk, and falls back (Stage 1763): main's own case; the user's word moved its limit from 150 to 167 mL (2027-01-02), and main's balloon, under 150, is under 167 too
+passes on base: soot: a blue flame burns the black off an empty crucible, its carbon to the room's air as carbon dioxide; a beaker of water keeps its own (Stage 538): main's own case; its rings are read at minute three where they were read at ten, as its rim burns clean too with this stage; the order it holds is there on main at three minutes as well
