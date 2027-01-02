@@ -41,9 +41,24 @@ grows hot. Nothing was found that measures it for porcelain, so its glaze takes 
 (The taken row's two temperatures were read with the fall ending at 600 C, not 540.) No measured temperature of a porcelain crucible
 over a burner was found: Kolthoff and Sandell say only that it is "considerably lower" than platinum's 1000 C.
 
-## Open (2027-01-02)
-- Settings that no longer fitted before the cover was in (run 53216011801): puzzles 80, 62b, 59, 20; the quota lesson's crop;
-  `layers_boil_user`. Read again with it in.
+## One link from a ring to its flame
+A wall's ring had two edges to the gas under it once the flame washed it: this stage's, and the one soot lies on. A lab saved and
+loaded took them in another order and went on to another digest. A ring has one now, heat and soot both, and a vessel taken off
+its flame keeps none.
+
+## What was set to the floor's real heat
+A limit moved nowhere here; a time, a valve or a place did. The floor is cooler than it was and the wall hotter.
+
+| | was | now | why |
+|---|---|---|---|
+| lesson `oxygen_chlorate`, its gentle flame | a quarter | a tenth | the bed is hotter for the same valve: part of the chlorate went to perchlorate, which keeps its oxygen. At a tenth 38.89 % found, main 38.90, truth 39.17 |
+| lesson `quota`, its boil watched | at 600x | at 60x, its cooling at 600x | the free player looks each 200 s at 600x: the slower boil went from 13 g to dry between two looks, and a beaker boiled dry cracks, on main too |
+| puzzle 80 `copper_round`, its dust burned | 15 min | 30 min, its words too | 1.28 g of oxide at 15 min, 1.48 at 30; main 1.50 at 15 |
+| `test_puzzles_1760` (62b), dry burning | 900 s | 1800 s | its floor some 590 C, not 660 |
+| `test_puzzles_1762` (59), the boiled rinse | tipped | poured, then tipped | it boils slower; grains in liquid are poured |
+| `test_soot`, its rings read | minute 10 | minute 3 | the flame heats its side: the rim burns clean too, in time |
+| `test_crucible_lab`, the lid off | 10 s | a minute, the most burned in any 10 s | its floor some 740 C, not 790: the ribbon smoulders before it flares (134 mg; the limit 30) |
+| `test_layers_boil_user`, the surface | from the first frame | from the third second | a save made under main's flame settles in two |
 
 ## Limits, set before the numbers
 - no crack at flame-off, at any valve, for every tube and beaker of the palette with water in it;
@@ -76,6 +91,8 @@ over a burner was found: Kolthoff and Sandell say only that it is "considerably 
 ## Not shown by these
 - A ring is read at its mean flux. A wet wall is one ring (about 7 cm of a tube); its foot takes more than its mean, and the model's
   three wall cells do not hold what the glass and a film spread there. For finer wall cells, later.
+- Water boiled almost away cracks its glass, as on main: a 250 mL beaker at some 4 to 11 mL left (main 5 to 8), a tube at 1.6 mL
+  (main 1.2), a 50 mL beaker never (on main at the full valve, at 1.1 mL). The dry glass over the water is hot and the wet is not.
 - No source was read for how long an empty beaker lasts on a Bunsen.
 - The share into the water is a little further from the Open University's than it was (0.407 of 0.557; 0.425 before).
 

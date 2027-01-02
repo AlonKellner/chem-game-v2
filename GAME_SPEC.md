@@ -1798,6 +1798,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   (Stage 1839, `docs/TDD_1839_FLAME_UP_THE_WALL.md`) A burner's or a spirit lamp's gas washes the floor and the wall: each of
   them takes its part of what the flame gives, along the way the gas goes and cooling as it gives (`e^(−n)` to its foot less
   `e^(−n)` to its top, `n = h m² / C`; `flame::reached_shares`, their sum `taken_share`), where the floor alone took it all.
+  Where that gas covers the wall (what it has left of its heat there) the wall loses nothing by convection to the room's air;
+  it radiates as it did, porcelain's emittance falling as its glaze's from 0.92 to 0.74 at 540 °C (a stand-in).
   The profile of a heat through the glass (a) comes in over the same `τ` as an onset's goes. Empty glass on a flame is warned
   of and stands; it cracks when something cold meets it.
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
