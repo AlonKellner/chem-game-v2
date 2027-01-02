@@ -801,6 +801,8 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 			ref_press(x, y); // (Stage 1486, §13.35) a table's why, a marker, a row
 		} else if (reference_page == MIXTURES_PAGE) {
 			mixtures_press(x, y); // (Stage 1730)
+		} else if (reference_page == 2) {
+			reactions_press(x, y); // (Stage 1873)
 		} else if (nb_body() && page_shown()) { // (Stage 1649: the notebook's own: not what the reference tab shows under another page)
 			page_press(x, y); // (Stage 1295, §13.28) a page's parts
 		} else if (nb_body() && compendium_shown()) {

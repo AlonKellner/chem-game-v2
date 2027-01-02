@@ -16,6 +16,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace lab {
@@ -40,6 +41,9 @@ struct LoggedReaction {
 	// by. Empty in a row of an older file
 	std::string main = {};
 	bool backward = false;
+	// (Stage 1873) the same reaction in ions, as its sign had it (ReactionSign::ionic): every term a species of the table, where
+	// `equation` may write formula units. Empty in a row of an older file
+	std::string ionic = {};
 	bool operator==(const LoggedReaction &) const = default;
 };
 
@@ -79,6 +83,9 @@ Hidden shown_as(const LoggedReaction &row, const std::set<std::string> &done);
 // the species a row takes and makes: its own lists; a row of an older file (none), its equation's terms each read back
 // to the table's species of that formula and phase (table_formula), a term the table has not left out
 void species_in(const LoggedReaction &row, const chem::SpeciesTable &table, std::vector<std::string> &takes, std::vector<std::string> &makes);
+// (Stage 1873) the row's reaction term by term, by its `ionic`: what it takes below nought, what it makes over it. Empty where the row
+// has none, or a term of it is no species of the table or stands on both sides
+std::vector<std::pair<std::string, int>> terms_in(const LoggedReaction &row, const chem::SpeciesTable &table);
 // the rows a substance's page lists, by their index in the log, newest first: each that takes or makes it, as it may be
 // shown (shown_as): All, on no page; Products, on the pages of what it takes only (a product's page would name it)
 std::vector<size_t> seen_with(const ReactionLog &log, std::string_view species, const std::set<std::string> &done, const chem::SpeciesTable &table);

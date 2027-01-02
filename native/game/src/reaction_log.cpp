@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 
 namespace lab {
@@ -61,6 +62,9 @@ size_t ReactionLog::see(const LabView &view, const std::string &bench) {
 					was->main = s.main;
 					was->backward = s.backward;
 				}
+				if (was->ionic.empty()) {
+					was->ionic = s.ionic;
+				}
 				continue;
 			}
 			const std::optional<double> heat = s.heat_j_mol ? std::optional<double>(std::round(*s.heat_j_mol / 10.0) * 10.0) : std::nullopt; // (to 0.01 kJ/mol)
@@ -75,7 +79,7 @@ size_t ReactionLog::see(const LabView &view, const std::string &bench) {
 				}
 				return out;
 			};
-			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks, ids(consumed), ids(formed), keeps, s.main, s.backward });
+			rows.push_back(LoggedReaction{ s.equation, heat, v.label.empty() ? v.id : v.label, bench, view.ticks, ids(consumed), ids(formed), keeps, s.main, s.backward, s.ionic });
 			++added;
 		}
 	}
@@ -104,6 +108,9 @@ nlohmann::json log_json(const ReactionLog &log) {
 			if (r.backward) {
 				row["backward"] = true;
 			}
+		}
+		if (!r.ionic.empty()) {
+			row["ionic"] = r.ionic;
 		}
 		out.push_back(std::move(row));
 	}
@@ -147,9 +154,10 @@ bool log_from_json(const nlohmann::json &rows, ReactionLog &out, std::string &wh
 			to = r.at(key).get<std::string>();
 			return true;
 		};
-		if (!text("vessel", row.vessel) || !text("bench", row.bench) || !text("reaction", row.main)) {
+		if (!text("vessel", row.vessel) || !text("bench", row.bench) || !text("reaction", row.main) || !text("ionic", row.ionic)) {
 			return false;
 		}
+		row.ionic = row.ionic.empty() ? row.ionic : respelt_equation(builtin_table(), row.ionic);
 		if (r.contains("backward")) { // (Stage 1873)
 			if (!r.at("backward").is_boolean()) {
 				return false;
@@ -319,6 +327,7 @@ namespace {
 // a term of an equation: its formula as written and its phase ("(s)", "(aq)"; "" none)
 struct Term {
 	std::string_view formula, phase;
+	int n = 1; // its coefficient, where it is a whole number (a logged row's is)
 };
 
 // an equation's terms, each side's in its order (as equation_runs reads them: a phase at a term's end, a coefficient
@@ -340,6 +349,7 @@ void terms_of(std::string_view equation, std::vector<Term> &left, std::vector<Te
 			if (const size_t space = term.find(' '); space != std::string_view::npos && space > 0 && space + 1 < term.size()) {
 				const std::string_view first = term.substr(0, space);
 				if (std::all_of(first.begin(), first.end(), [](char c) { return digit(c) || c == '.'; })) {
+					t.n = std::atoi(std::string(first).c_str());
 					term = term.substr(space + 1);
 				}
 			}
@@ -384,6 +394,27 @@ void species_in(const LoggedReaction &row, const chem::SpeciesTable &table, std:
 	};
 	read(left, takes);
 	read(right, makes);
+}
+
+std::vector<std::pair<std::string, int>> terms_in(const LoggedReaction &row, const chem::SpeciesTable &table) {
+	std::vector<Term> sides[2];
+	terms_of(row.ionic, sides[0], sides[1]);
+	std::vector<std::pair<std::string, int>> out;
+	for (int side = 0; side < 2; ++side) {
+		if (sides[side].empty()) {
+			return {};
+		}
+		for (const Term &t : sides[side]) {
+			const std::string formula = table_formula(t.formula, table);
+			const auto &all = table.all_species();
+			const auto of = std::find_if(all.begin(), all.end(), [&](const chem::SpeciesDef &d) { return !d.retired && !d.wall && d.formula == formula && d.phase == phase_of(t.phase); });
+			if (of == all.end() || t.n <= 0 || std::any_of(out.begin(), out.end(), [&](const auto &o) { return o.first == of->id; })) {
+				return {};
+			}
+			out.emplace_back(of->id, side == 0 ? -t.n : t.n);
+		}
+	}
+	return out;
 }
 
 std::vector<size_t> seen_with(const ReactionLog &log, std::string_view species, const std::set<std::string> &done, const chem::SpeciesTable &table) {

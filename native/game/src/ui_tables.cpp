@@ -142,6 +142,8 @@ auto Ui::Impl::tables_press(float x, float y) -> bool {
 		const RefScope scope(*this, &host);
 		if (reference_page == MIXTURES_PAGE) {
 			mixtures_press(host.ux(x), host.uy(y)); // (Stage 1730)
+		} else if (reference_page == 2) {
+			reactions_press(host.ux(x), host.uy(y)); // (Stage 1873)
 		} else {
 			ref_press(host.ux(x), host.uy(y));
 		}
@@ -259,13 +261,13 @@ auto Ui::Impl::paint_tables_pages() -> void {
 	if (!tab_live()) {
 		return;
 	}
-	if (!ref_given(reference_page)) {
+	if (!ref_had(reference_page)) {
 		reference_page = 1;
 	}
 	ref_settle();
 	for (int k = 1; k < PAGE_COUNT; ++k) { // (Stage 1712 review: the compendium's body, page 1, fades by its share as every page does: a page change is no frame's jump, SM1)
 		const float share = ref_share(k);
-		if (share <= 0.0f || !ref_given(k)) {
+		if (share <= 0.0f || !ref_had(k)) {
 			continue;
 		}
 		const size_t c0 = list.commands.size(), s0 = name_spots.size();

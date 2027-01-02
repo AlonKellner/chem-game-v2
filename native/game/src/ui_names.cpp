@@ -154,6 +154,14 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			add("mixtures:" + id);
 		}
 	}
+	if (reactions_shown()) { // (Stage 1873) the reactions met, a row each
+		Rect r;
+		for (const size_t n : reactions_met()) {
+			if (met_rect(n, r)) {
+				add("met:" + std::to_string(n));
+			}
+		}
+	}
 	for (std::string &n : ref_names()) { // (Stage 1486, §13.35) a reference table's rows, markers, "why", while its page is shown
 		add(std::move(n));
 	}

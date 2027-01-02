@@ -3978,10 +3978,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		return false;
 	}
-	if (what.starts_with("ptable:") || what.starts_with("compendium:") || what.starts_with("mixtures:") || what.starts_with("page:")) {
+	if (what.starts_with("ptable:") || what.starts_with("compendium:") || what.starts_with("mixtures:") || what.starts_with("met:") || what.starts_with("page:")) {
 		// (Stage 1649) the compendium's body, in the host that shows it (the notebook's first, then the reference tab): where it is shown on the screen
 		std::vector<RefMap> hosts = m.ref_hosts();
-		if (what.starts_with("mixtures:") && m.notebook_open && m.notebook_tab == 2) { // (Stage 1730: the notebook shows that list too, its body or not)
+		if ((what.starts_with("mixtures:") || what.starts_with("met:")) && m.notebook_open && m.notebook_tab == 2) { // (Stage 1730: the notebook shows that list too, its body or not)
 			hosts.insert(hosts.begin(), ref_map_of(REF_DESIGN, true));
 		}
 		for (const RefMap &host : hosts) {

@@ -194,6 +194,9 @@ auto Ui::Impl::body_locate(std::string_view what, Rect &r) const -> bool {
 	if (what.starts_with("mixtures:")) { // (Stage 1730) a named mixture's row
 		return mixtures_locate(what, r);
 	}
+	if (what.starts_with("met:")) { // (Stage 1873) a reaction met
+		return reactions_shown() && met_rect(static_cast<size_t>(std::atoi(std::string(what.substr(4)).c_str())), r);
+	}
 	if (what.starts_with("page:")) { // (Stage 1295) a page's part, all within its view; the page itself
 		return page_locate(what, r);
 	}

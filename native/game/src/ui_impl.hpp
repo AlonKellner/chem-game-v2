@@ -1665,6 +1665,21 @@ struct Ui::Impl {
 	void comp_choose(bool table, bool gently);
 	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
 	// (Stage 1873) a reaction's page is under "reactions", where the bench gives those (a puzzle does not)
+	// A page open is "reaction:<id>@<row>", the log's row it is of (its equation, the way it ran, its heat); its name to a reader "page:reaction:<id>"
+	static std::string reaction_of(std::string_view page) { return std::string(page.substr(9, page.find('@') == std::string_view::npos ? std::string_view::npos : page.find('@') - 9)); }
+	const LoggedReaction *row_of(std::string_view page) const; // none: no such row, or one a secret bench keeps
+	std::string reaction_title(std::string_view page) const; // its name as it may be said, the way its row ran
+	void open_row(size_t n); // the page of the log's row N
+	std::string page_name() const { return "page:" + page_open.substr(0, page_open.find('@')); }
+	// the reactions met, atop the "reactions" page: where a reaction's page goes back to. In a puzzle, which gives no such page, that list alone
+	mutable bool reactions_back = false; // (come back to in a puzzle, until the bench changes)
+	bool ref_had(int k) const { return ref_given(k) || (k == 2 && reactions_back); }
+	std::vector<size_t> reactions_met() const; // the log's rows that have a page, newest first
+	float reactions_top() const; // the height of the list and its two headings (nought: none met)
+	float reactions_scroll() const;
+	bool met_rect(size_t n, Rect &r) const; // the log's row N there, all of it in the window
+	bool reactions_shown() const;
+	bool reactions_press(float x, float y);
 	bool reaction_page_open() const { return reference_page == 1 && page_open.starts_with("reaction:") && ref_given(2); }
 	bool ref_chosen(int k) const { return k == MIXTURES_PAGE ? reference_page == k || mixture_page_open() : k <= 1 ? reference_page == 1 && !mixture_page_open() && !reaction_page_open() && comp_table == (k == 0) : reference_page == k || (k == 2 && reaction_page_open()); }
 	void paint_comp_views(); // the list and the table, the one going faded out as the other fades in

@@ -11,6 +11,8 @@
 
 #include <doctest/doctest.h>
 
+#include "pupil.hpp"
+
 #include <algorithm>
 #include <memory>
 #include <string>
@@ -97,7 +99,7 @@ TEST_CASE("reaction page: what it does to an open vessel, in words (Stage 1873)"
 	const auto does = [&](const char *id) {
 		lab::page::ReactionPage p;
 		REQUIRE(lab::page::reaction_page(lab::builtin_table(), tables.reactions, nullptr, lab::page::Works{}, id, p));
-		CHECK(has(p.does[2], " kJ/mol ")); // (its heat always told, whether or not a fact below can cite it)
+		CHECK(has(p.estimate, " kJ/mol")); // (its heat always told, whether or not a fact can cite it: here no sources are given)
 		return p.does[1] + "; " + p.does[2].substr(0, p.does[2].find(',')) + "; " + p.does[3];
 	};
 	const auto volume = [&](const char *id) {
@@ -131,15 +133,96 @@ TEST_CASE("reaction page: a row of the log pressed opens it, back closes it; how
 	REQUIRE_MESSAGE(page != nullptr, hand.row);
 	CHECK(has(hand.row, "Chalk and acid"));
 	CHECK(page->label == "Chalk and acid");
-	CHECK(has(page->value, "CaCO3(s)"));
+	const std::string equation = hand.row.substr(0, hand.row.find(';'));
+	CHECK_MESSAGE(page->value == equation, page->value); // (the row's own equation, as the sign writes it)
 	const lab::a11y::Element *now = hand.element("page:now");
 	REQUIRE(now != nullptr);
 	CHECK_MESSAGE(has(now->value, "g/s used up"), now->value);
 	CHECK_MESSAGE(has(now->value, "mmol/s"), now->value);
 	CHECK_MESSAGE(has(now->value, "gives"), now->value);
+	// its heat is the row's own number
+	const std::string heat = hand.row.substr(hand.row.find("heat ") + 5, hand.row.find(" kJ/mol") - hand.row.find("heat ") - 5);
+	const auto drawn = [&](const std::string &part) {
+		const lab::DrawList &list = hand.ui->draw();
+		return std::any_of(list.commands.begin(), list.commands.end(), [&](const lab::DrawCommand &c) { return c.type == lab::DrawCommand::Text && has(list.text.c_str() + c.first, part); });
+	};
+	CAPTURE(heat);
+	CHECK(drawn(heat + " kJ/mol, given off"));
+	CHECK(drawn("in ions:"));
+	CHECK(drawn("the other way: Chalk from bicarbonate"));
+	CHECK_FALSE(drawn("run backward"));
+	CHECK(drawn(": reactions you have met ("));
+	// back is to the reactions met, never to the compounds; a row there opens the page again
 	REQUIRE(hand.ui->press("page:back"));
 	hand.pause(1.0);
 	CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") == nullptr);
+	CHECK(drawn("reactions you have met ("));
+	CHECK_FALSE(drawn("compounds you have met"));
+	REQUIRE(hand.element("tables:reactions") != nullptr);
+	CHECK((hand.element("tables:reactions")->state & lab::a11y::On) != 0u);
+	std::string met;
+	hand.element("");
+	for (const lab::a11y::Element &e : hand.tree) {
+		met = e.name.starts_with("met:") && e.value == equation ? e.name : met;
+	}
+	REQUIRE(!met.empty());
+	REQUIRE(hand.ui->press(met));
+	hand.pause(1.0);
+	CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") != nullptr);
+}
+
+TEST_CASE("reaction page: its heat has its source, or is said to be estimated: only the dyes' is (Stage 1873)") {
+	std::string why;
+	const auto sources = chemdata::read_sources(pupil::read("data/sources.json"), chemdata::OFFICIAL, why);
+	REQUIRE_MESSAGE(sources, why);
+	lab::page::Works works;
+	REQUIRE_MESSAGE(lab::page::read_works(pupil::read("data/references.json"), works, why), why);
+	const lab::Tables tables = lab::builtin_tables();
+	std::vector<std::string> estimated;
+	for (const chem::Reaction &r : tables.reactions) {
+		lab::page::ReactionPage p;
+		REQUIRE(lab::page::reaction_page(*r.table(), tables.reactions, &*sources, works, r.id(), p));
+		CHECK(lab::page::check_PG1(p.facts, works) == "");
+		const bool given = std::any_of(p.facts.begin(), p.facts.end(), [](const lab::page::Fact &f) { return f.id == "heat"; });
+		CHECK_MESSAGE(given != !p.estimate.empty(), std::string(r.id()));
+		if (!given) {
+			estimated.emplace_back(r.id());
+			MESSAGE(std::string(r.id()) << ": " << p.estimate << (p.left_off.empty() ? std::string() : " (" + p.left_off[0] + ")"));
+			CHECK(has(p.estimate, "estimated"));
+		}
+	}
+	MESSAGE(estimated.size() << " of " << tables.reactions.size() << " have a heat with no source");
+	CHECK(estimated.size() <= 12);
+}
+
+TEST_CASE("reaction page: a row's page is of the row's reaction, every term of it, the way it ran (Stage 1873)") {
+	const lab::Tables tables = lab::builtin_tables();
+	const auto page = [&](const lab::LoggedReaction &row) {
+		lab::page::ReactionPage p;
+		REQUIRE(lab::page::reaction_page(lab::builtin_table(), tables.reactions, nullptr, lab::page::Works{}, row.main, p, &row));
+		return p;
+	};
+	lab::LoggedReaction row;
+	row.equation = "CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)";
+	row.ionic = "CaCO3(s) + 2 H+(aq) -> Ca2+(aq) + CO2(g) + H2O(l)";
+	row.main = "calcium_carbonate_dissolution"; // (to bicarbonate: no gas in it)
+	row.heat_j_mol = -15400.0;
+	lab::page::ReactionPage p = page(row);
+	CHECK(p.as_seen == row.equation);
+	CHECK(p.equation == row.ionic);
+	CHECK(p.whole);
+	CHECK(has(p.does[0], "24.1 L of gas made a mole")); // (the gas its equation shows)
+	CHECK(p.does[1] == "mass: it falls as the gas leaves");
+	CHECK(p.acid == -2);
+	CHECK(p.estimate == "\xE2\x88\x92" "15.4 kJ/mol, given off");
+	row.ionic.clear(); // (an older file's row: the step that names it, and not said to be the whole)
+	p = page(row);
+	CHECK_FALSE(p.whole);
+	CHECK(has(p.equation, "HCO3-"));
+	row.backward = true; // (and the way it ran)
+	p = page(row);
+	CHECK(has(p.equation.substr(p.equation.find(" -> ")), "CaCO3(s)"));
+	CHECK(p.acid == 1);
 }
 
 TEST_CASE("reaction page: a log's row whose second line wraps keeps its height: no row runs into the next (Stage 1873)") {
@@ -207,11 +290,13 @@ TEST_CASE("reaction page: the log keeps which reaction names a row, and an older
 	CHECK_FALSE(lab::reaction_shown_as(log, "", {}));
 	log.rows[0].main = "calcium_carbonate_dissolution";
 	log.rows[0].backward = true;
+	log.rows[0].ionic = r.equation;
 	lab::ReactionLog again;
 	std::string why;
 	REQUIRE_MESSAGE(lab::log_from_json(lab::log_json(log), again, why), why);
 	CHECK(again.rows[0].main == log.rows[0].main);
 	CHECK(again.rows[0].backward);
+	CHECK(again.rows[0].ionic == r.equation);
 	CHECK(lab::reaction_shown_as(again, "calcium_carbonate_dissolution", {}) == lab::Hidden::None);
 	CHECK_FALSE(lab::reaction_shown_as(again, "iron_rusts", {}));
 }

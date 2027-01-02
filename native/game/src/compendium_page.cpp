@@ -1,6 +1,7 @@
 // A substance's page and an element's page (Stage 1295, GAME_SPEC §13.28): lab/compendium_page.hpp.
 #include "lab/compendium_page.hpp"
 
+#include "lab/reaction_log.hpp"
 #include "lab/tables.hpp"
 
 #include "lab/calculator.hpp"
@@ -72,6 +73,24 @@ bool keep(Fact f, const Works &works, std::vector<Fact> &facts, std::vector<std:
 
 std::string species_path(std::string_view species, std::string_view key) {
 	return "species.json/species/" + std::string(species) + "/" + std::string(key);
+}
+
+// (Stage 1873) a value that is nought by a convention every table shares (H+(aq)'s heat of formation and volume, an element's, an ion's whose
+// own cancels): it has no source to ask for, and adds nothing to a sum
+bool by_convention(const chemdata::Sources *sources, const std::string &path, double value) {
+	const chemdata::SourceEntry *e = sources != nullptr && value == 0.0 ? sources->of(path) : nullptr;
+	return e != nullptr && e->kind == chemdata::ValueClass::Design;
+}
+
+// (Stage 1873) where a substance's heat of formation comes from: its own, or for a salt the build makes it from, its heat of dissolving
+// (its constant's, where that gives it)
+std::string heat_path(const chemdata::Sources *sources, const std::string &species) {
+	for (const char *of : { "thermo/hf_kj", "dissolves/kj", "dissolves/log_k", "from_acid/kj" }) {
+		if (sources != nullptr && sources->of(species_path(species, of)) != nullptr) {
+			return species_path(species, of);
+		}
+	}
+	return species_path(species, "thermo/hf_kj");
 }
 
 std::vector<std::string> dissolving_paths(const chem::SpeciesTable &table, const chem::Reaction &reaction, const chemdata::Sources *sources) {
@@ -294,7 +313,7 @@ bool element_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 	return true;
 }
 
-bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view id, ReactionPage &out) {
+bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view id, ReactionPage &out, const LoggedReaction *seen) {
 	out = ReactionPage{};
 	const auto it = std::find_if(reactions.begin(), reactions.end(), [&](const chem::Reaction &r) { return r.id() == id; });
 	if (it == reactions.end()) {
@@ -308,7 +327,21 @@ bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reacti
 	double heat = 0.0, ml = 0.0, gas_g = 0.0, gas_mol = 0.0;
 	bool heat_known = true;
 	std::vector<std::string> heat_paths, volume_paths, weights;
-	for (const chem::Term &t : it->terms()) {
+	// the row's own reaction, each of its terms (the step that names it may be a part of it: chalk to bicarbonate, where the row makes
+	// the gas), else that step, the way it ran
+	std::vector<chem::Term> terms;
+	if (seen != nullptr) {
+		for (const auto &[species, n] : terms_in(*seen, table)) {
+			terms.push_back(chem::Term{ table.find(species), n });
+		}
+	}
+	out.whole = !terms.empty();
+	if (!out.whole) {
+		for (const chem::Term &t : it->terms()) {
+			terms.push_back(chem::Term{ t.species, seen != nullptr && seen->backward ? -t.nu : t.nu });
+		}
+	}
+	for (const chem::Term &t : terms) {
 		const chem::SpeciesDef &d = table.species(t.species);
 		const std::string species(d.id);
 		const int n = std::abs(t.nu);
@@ -317,7 +350,9 @@ bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reacti
 		(t.nu < 0 ? out.takes : out.makes).push_back(species);
 		heat_known = heat_known && d.has_thermo;
 		heat += t.nu * d.hf;
-		heat_paths.push_back(species_path(species, "thermo/hf_kj"));
+		if (!by_convention(sources, species_path(species, "thermo/hf_kj"), d.hf)) {
+			heat_paths.push_back(heat_path(sources, species));
+		}
 		out.acid += d.formula == "H+1" ? t.nu : d.formula == "OH-1" ? -t.nu : 0;
 		if (d.phase == chem::Phase::Gas) {
 			gas_mol += t.nu;
@@ -327,22 +362,37 @@ bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reacti
 			}
 		} else {
 			ml += t.nu * d.molar_volume * 1e6;
-			volume_paths.push_back(species_path(species, d.phase == chem::Phase::Aqueous ? "volume_cm3" : "density"));
+			if (const std::string path = species_path(species, d.phase == chem::Phase::Aqueous ? "volume_cm3" : "density"); !by_convention(sources, path, d.molar_volume)) {
+				volume_paths.push_back(path);
+			}
 		}
 	}
 	out.equation = left + " -> " + right;
+	out.as_seen = seen != nullptr && seen->equation != out.equation ? seen->equation : std::string();
+	if (seen != nullptr && seen->heat_j_mol) { // (the sign's own number, at its vessel's temperature: one reaction, one heat)
+		heat = *seen->heat_j_mol;
+		heat_known = true;
+	} else if (seen != nullptr && out.whole) {
+		heat_known = false; // (its sign said "not known")
+	}
 	const auto way = [](double x, double none, const char *up, const char *down, const char *still) { return std::string(x > none ? up : x < -none ? down : still); };
 	// (a mole of gas is 24 L, a thousand times what the rest gains or loses: said first, and apart)
 	constexpr double ROOM_L_MOL = chem::GAS_CONSTANT * 293.15 / 101325.0 * 1e3;
 	out.does.push_back("volume: " + (gas_mol == 0.0 ? way(ml, 0.05, "it grows", "it shrinks", "as it was") :
 			figures(std::fabs(gas_mol) * ROOM_L_MOL) + " L of gas " + (gas_mol > 0.0 ? "made" : "taken up") + " a mole, at 20 \xC2\xB0" "C; " + way(ml, 0.05, "the rest grows", "the rest shrinks", "the rest as it was")));
 	out.does.push_back("mass: " + way(gas_g, 0.0, "it falls as the gas leaves", "it rises by the gas taken up", "as it was"));
-	out.does.push_back("temperature: " + (heat_known ? way(-heat, 1.0, "it rises", "it falls", "as it was") + (std::fabs(heat) > 1.0 ? ", " + figures(std::fabs(heat) / 1000.0) + (heat < 0.0 ? " kJ/mol given off" : " kJ/mol taken up") : std::string()) : std::string("not known"))); // (the number here too: below it stands only where each of its parts has a source of its own)
+	out.does.push_back("temperature: " + (heat_known ? way(-heat, 1.0, "it rises", "it falls", "as it was") : std::string("not known")));
 	out.does.push_back("pH: " + way(-static_cast<double>(out.acid), 0.0, "it rises", "it falls", "no acid or base is made or taken up"));
 	if (heat_known) {
-		keep(fact("heat", "heat", figures(std::fabs(heat) / 1000.0) + " kJ/mol" + way(-heat, 0.0, " given off", " taken up", ""), std::move(heat_paths), sources,
-				"the heats of formation of what it makes, less those of what it takes, at 25 \xC2\xB0" "C"),
-				works, out.facts, out.left_off);
+		LoggedReaction said;
+		said.heat_j_mol = heat;
+		const std::string value = heat_said(said) + way(-heat, 50.0, ", given off", ", taken up", "");
+		const std::string how = seen != nullptr && seen->heat_j_mol ? "as its sign gave it: the heats of formation of what it makes, less those of what it takes, in its vessel as it was"
+																	: "the heats of formation of what it makes, less those of what it takes, at 25 \xC2\xB0" "C";
+		const bool none = heat_paths.empty(); // (every part nought by convention: a dye's forms, whose heat none measured)
+		if (none || !keep(fact("heat", "heat", value, std::move(heat_paths), sources, how), works, out.facts, out.left_off)) {
+			out.estimate = value + (sources != nullptr ? "; estimated" : ""); // (no value of it is shown as measured: PG1 holds of `facts`)
+		}
 	}
 	if (!volume_paths.empty()) {
 		keep(fact("volume", gas_g != 0.0 ? "volume, gas apart" : "volume", (ml < 0.0 ? "\xE2\x88\x92" : "+") + figures(std::fabs(ml)) + " mL/mol", std::move(volume_paths), sources, "the room of what it makes, less that of what it takes, gases apart"), works, out.facts, out.left_off);

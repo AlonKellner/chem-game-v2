@@ -117,6 +117,7 @@ auto Ui::Impl::ref_pages() const -> std::vector<std::string> {
 		return ref_pages_kept;
 	}
 	ref_pages_key = now;
+	reactions_back = false; // (Stage 1873: another bench)
 	const reftab::Given g = reftab::given(bench, in_puzzle ? reftab::Where::puzzle : tutorial ? reftab::Where::tutorial : reftab::Where::free_lab);
 	std::vector<std::string> out;
 	if (!in_puzzle) { // (Stage 58's pages: the free lab's and the tutorials'; in a puzzle the compendium alone of them)
@@ -217,7 +218,7 @@ auto Ui::Impl::ref_row_rect(const reftab::RefTable &t, size_t k, float scroll) c
 
 auto Ui::Impl::ref_most() const -> float {
 	if (reference_page == 2 && tables_hosting) { // (Stage 1712) the reactions, in the panel: 40 px a reaction
-		return std::max(0.0f, static_cast<float>(lab_reactions().size()) * 40.0f - (ref_dh() - 164.0f) + 6.0f); // (+6: the last line stands in the fade's edge)
+		return std::max(0.0f, reactions_top() + (reactions_back ? 0.0f : static_cast<float>(lab_reactions().size()) * 40.0f) - (ref_dh() - 164.0f) + 6.0f); // (+6: the last line stands in the fade's edge)
 	}
 	const reftab::RefTable *t = ref_table(reference_page);
 	return t == nullptr ? 0.0f : std::max(0.0f, static_cast<float>(t->rows.size()) * ref_row_h(*t) - ref_list().h);

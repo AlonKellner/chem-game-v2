@@ -1,6 +1,7 @@
 // search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
 
+#include "lab/reaction_names.hpp"
 #include "lab/text_metrics.hpp"
 #include "chem/builtin_ids.hpp"
 
@@ -306,13 +307,114 @@ auto Ui::Impl::paint_calculator() -> void {
 	text_in(link.x + link.w - 2.0f, link.y + 17.0f, ")", DIM, 13.0f, typeset::Face::Regular);
 }
 
+// ---- (Stage 1873, §13.28) the reactions met, atop the "reactions" page
+
+namespace {
+constexpr float MET_HEAD = 30.0f, MET_ROW = 44.0f; // (a heading's height; a row's pitch)
+}
+
+auto Ui::Impl::reactions_met() const -> std::vector<size_t> {
+	std::vector<size_t> out;
+	for (size_t n = reaction_log.rows.size(); n-- > 0;) {
+		const LoggedReaction &r = reaction_log.rows[n];
+		if (reaction_name_of(r.main) != nullptr && lab::shown_as(r, done) != Hidden::All) {
+			out.push_back(n);
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::reactions_top() const -> float {
+	const size_t met = reactions_met().size();
+	return met == 0 ? 0.0f : 2.0f * MET_HEAD + static_cast<float>(met) * MET_ROW;
+}
+
+auto Ui::Impl::reactions_scroll() const -> float {
+	return ref_cur == nullptr || ref_cur->notebook ? 0.0f : reference_page == 2 && ref_target == 2 ? ref_scroll() : ref_gone_scroll; // (the notebook's runs on, unscrolled)
+}
+
+auto Ui::Impl::reactions_shown() const -> bool {
+	return reference_page == 2 && ref_target == 2 && ((notebook_open && notebook_tab == 2) || (tables_hosting && tab_live()));
+}
+
+auto Ui::Impl::met_rect(size_t n, Rect &r) const -> bool {
+	const std::vector<size_t> met = reactions_met();
+	const auto at = std::find(met.begin(), met.end(), n);
+	if (at == met.end()) {
+		return false;
+	}
+	const float top = NOTEBOOK.y + 110.0f, foot = NOTEBOOK.y + ref_dh() - 54.0f;
+	r = Rect{ NOTEBOOK.x + 20.0f, top + MET_HEAD + static_cast<float>(at - met.begin()) * MET_ROW - reactions_scroll(), NOTEBOOK.w - 40.0f, MET_ROW - 4.0f };
+	return r.y >= top - 0.5f && r.y + r.h <= foot + 0.5f;
+}
+
+auto Ui::Impl::reactions_press(float x, float y) -> bool {
+	if (!reactions_shown()) {
+		return false;
+	}
+	for (const size_t n : reactions_met()) {
+		if (Rect r; met_rect(n, r) && r.has(x, y)) {
+			open_row(n);
+			return true;
+		}
+	}
+	return false;
+}
+
 auto Ui::Impl::paint_reactions() -> void {
 	const chem::SpeciesTable &table = lab_table();
 	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
-	float y = y0;
+	float y = y0 + reactions_top();
 	// (Stage 1712) in the panel host the list is a window of the host's height, scrolled by its wheel (the notebook's runs on as it did)
 	const bool hosted = ref_cur != nullptr && !ref_cur->notebook;
-	const float scroll = hosted ? (reference_page == 2 && ref_target == 2 ? ref_scroll() : ref_gone_scroll) : 0.0f, top = NOTEBOOK.y + 110.0f, foot = NOTEBOOK.y + ref_dh() - 54.0f;
+	const float scroll = reactions_scroll(), top = NOTEBOOK.y + 110.0f, foot = NOTEBOOK.y + ref_dh() - 54.0f;
+	// (a line at the window's edge fades: never cut)
+	const auto edge = [&](float above, float below) { return hosted ? std::clamp(1.0f - std::max({ 0.0f, top - above, below - foot }) / 14.0f, 0.0f, 1.0f) : 1.0f; };
+	const std::vector<size_t> met = reactions_met();
+	const auto heading = [&](const std::string &words, float at) {
+		if (const float a = edge(at, at + MET_HEAD - 6.0f); a > 0.0f) {
+			text_in(x0, at + 17.0f, words, (INK & 0xffffff00u) | static_cast<uint32_t>(std::lround(255.0f * a)), 15.0f, typeset::Face::Bold);
+		}
+	};
+	if (!met.empty()) {
+		heading(text_of("reactions you have met (%.0f)", static_cast<double>(met.size())), y0 - scroll);
+	}
+	for (size_t k = 0; k < met.size(); ++k) {
+		const float at = y0 + MET_HEAD + static_cast<float>(k) * MET_ROW - scroll, a = edge(at, at + MET_ROW - 4.0f);
+		if (a <= 0.0f) {
+			continue;
+		}
+		const LoggedReaction &row = reaction_log.rows[met[k]];
+		const auto of = [&](uint32_t c) { return (c & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(c & 0xffu) * a)); };
+		const float w = NOTEBOOK.w - 40.0f;
+		if (kb_shown && kb_focus == "met:" + std::to_string(met[k])) {
+			rect_fill(Rect{ x0, at, w, MET_ROW - 4.0f }, of(0x2c4a55ffu));
+		}
+		text_in(x0 + 8.0f, at + 16.0f, log_row_name(row), of(cards::ACCENT), 14.0f, typeset::Face::Bold);
+		const std::vector<std::vector<typeset::Run>> lines = typeset::wrap(log_row_runs(row), 12.0f, w - 40.0f); // (one line here: the page has it whole)
+		if (!lines.empty()) {
+			std::vector<typeset::Run> first = lines.front();
+			if (lines.size() > 1) {
+				typeset::Run more;
+				more.text = " \xE2\x80\xA6";
+				more.color = DIM;
+				more.glued = true;
+				first.push_back(more);
+			}
+			for (const typeset::Placed &q : typeset::lay(first, x0 + 8.0f, at + 33.0f, 12.0f)) { // (no name of it a name to open: the row is)
+				const typeset::Run &run = first[q.run];
+				text_in(q.x, q.y, run.text, of(run.color), q.size, run.face);
+			}
+		}
+		text_in(x0 + w - 18.0f, at + 24.0f, "\xE2\x80\xBA", of(cards::ACCENT), 18.0f, typeset::Face::Bold);
+		line(x0, at + MET_ROW - 3.0f, x0 + w, at + MET_ROW - 3.0f, of(GRID), 1);
+	}
+	if (reactions_back) {
+		return; // (a puzzle gives no list of them all)
+	}
+	if (!met.empty()) {
+		heading("every reaction the lab knows", y - MET_HEAD - scroll);
+	}
 	for (const chem::Reaction &r : lab_reactions()) {
 		y += 22;
 		float alpha = 1.0f;
@@ -347,7 +449,7 @@ auto Ui::Impl::paint_reference() -> void {
 			button(strip, page_word(k), ref_chosen(k), 13); // (Stage 1487: "elements" the compendium's table)
 		}
 	}
-	if (!ref_given(reference_page)) {
+	if (!ref_had(reference_page)) {
 		reference_page = 1; // (a page this bench does not give: the compendium, always given)
 	}
 	ref_settle();

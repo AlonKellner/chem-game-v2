@@ -150,7 +150,7 @@ auto Ui::Impl::log_press(float x, float y) -> bool {
 		if (row.fade >= 1.0f && row.box.has(x, y) && row.name.starts_with("reaction:")) {
 			const size_t n = static_cast<size_t>(std::stoul(row.name.substr(9)));
 			if (n < reaction_log.rows.size()) {
-				open_page("reaction:" + reaction_log.rows[reaction_log.rows.size() - 1 - n].main);
+				open_row(reaction_log.rows.size() - 1 - n);
 			}
 			return true;
 		}

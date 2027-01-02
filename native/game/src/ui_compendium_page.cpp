@@ -107,14 +107,19 @@ struct Lay {
 		}
 	}
 	// PROPERTIES: the facts as rows, each with its source's marker (a page's; a hover shows none: Stage 1699)
-	void facts(const std::vector<page::Fact> &all, const char *title = "PROPERTIES") {
+	void facts(const std::vector<page::Fact> &all, const char *title = "PROPERTIES", const std::string &heat = {}) {
 		heading(title);
+		if (!heat.empty()) { // (Stage 1873) a reaction's heat, a part of it with no source: said to be estimated, no source's marker by it
+			add(PagePart::Words, "", Rect{ x0, y + 4.0f, FACT_VALUE_X, 20.0f }, "heat", 0, DIM, 13.0f);
+			add(PagePart::Words, "", Rect{ x0 + FACT_VALUE_X, y + 4.0f, W - FACT_VALUE_X, 20.0f }, heat, 0, INK, 14.0f);
+			y += ROW_H;
+		}
 		for (size_t i = 0; i < all.size(); ++i) {
 			add(PagePart::FactRow, "", Rect{ x0, y, W, ROW_H }, all[i].id, i);
 			add(PagePart::Marker, "page:source:" + all[i].id, Rect{ x0 + W - 66.0f, y + 4.0f, 64.0f, 20.0f }, all[i].id, i);
 			y += ROW_H;
 		}
-		if (all.empty()) {
+		if (all.empty() && heat.empty()) {
 			words("no property here has its source given yet", DIM, 13.0f, 60);
 		}
 	}
@@ -348,15 +353,14 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		return k;
 	}
 	if (starts(page_open, "reaction:")) { // (Stage 1873, §13.28) a reaction's page
-		const std::string id = page_open.substr(9);
-		const std::optional<Hidden> hidden = reaction_shown_as(reaction_log, id, done);
-		if (!hidden || *hidden == Hidden::All || !page::reaction_page(table, lab_reactions(), known, w, id, k.rx)) {
+		const LoggedReaction *row = row_of(page_open);
+		if (row == nullptr || !page::reaction_page(table, lab_reactions(), known, w, row->main, k.rx, row)) {
 			k.rx = page::ReactionPage{};
 			return k;
 		}
-		const bool hides = *hidden == Hidden::Products; // (what its bench keeps to be found out: what it makes, and all that would tell it)
-		const ReactionName *named = reaction_name_of(id);
-		const ReactionWay ahead = named == nullptr ? ReactionWay{} : hides ? named->kind_forward : named->forward, back = named == nullptr ? ReactionWay{} : hides ? named->kind_back : named->back;
+		const bool hides = lab::shown_as(*row, done) == Hidden::Products; // (what its bench keeps to be found out: what it makes, and all that would tell it)
+		const ReactionName *named = reaction_name_of(row->main);
+		const ReactionWay ahead = named == nullptr ? ReactionWay{} : hides ? named->kind(row->backward) : named->way(row->backward), back = named == nullptr ? ReactionWay{} : hides ? named->kind(!row->backward) : named->way(!row->backward);
 		k.facts = hides ? std::vector<page::Fact>{} : k.rx.facts;
 		const std::string title = ahead.name.empty() ? "a reaction" : ahead.name;
 		const float width = static_cast<float>(typeset::width(title, 26.0f, typeset::Face::Bold));
@@ -365,12 +369,26 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		if (!ahead.term.empty()) {
 			words(ahead.term, DIM, 15.0f, 60);
 		}
-		for (const std::vector<typeset::Run> &l : typeset::wrap(hides ? signs::equation_runs(k.rx.equation, true, INK, table) : equation_runs(k.rx.equation, INK, table), 18.0f, W)) {
-			k.parts.push_back(PagePart{ PagePart::Runs, "", Rect{ x0, y, W, 28.0f }, {}, 0, INK, 18.0f, l, 0 });
-			y += 28.0f;
+		// the row's own equation, as the log and the sign write it; under it, smaller and grey, the same in ions
+		const auto equation = [&](const std::string &of, uint32_t ink, float size, float line_h, const char *told) {
+			std::vector<typeset::Run> runs = hides ? signs::equation_runs(of, true, ink, table) : equation_runs(of, ink, table);
+			if (*told != '\0') {
+				typeset::Run first;
+				first.text = told;
+				first.color = ink;
+				runs.insert(runs.begin(), first);
+			}
+			for (const std::vector<typeset::Run> &l : typeset::wrap(runs, size, W)) {
+				k.parts.push_back(PagePart{ PagePart::Runs, "", Rect{ x0, y, W, line_h }, {}, 0, ink, size, l, 0 });
+				y += line_h;
+			}
+		};
+		equation(k.rx.as_seen.empty() ? k.rx.equation : k.rx.as_seen, INK, 18.0f, 28.0f, "");
+		if (!k.rx.as_seen.empty()) {
+			equation(k.rx.equation, DIM, 13.0f, 20.0f, k.rx.whole ? "in ions:  " : "its main step, in ions:  ");
 		}
 		if (!back.name.empty()) {
-			words("run backward: " + back.name + " (" + back.term + ")", DIM, 13.0f, 76);
+			words("the other way: " + back.name, DIM, 13.0f, 76);
 		}
 		heading("NOW");
 		add(PagePart::Words, "page:now", Rect{ x0, y, W, 20.0f }, {}, 1, INK, 13.0f); // (its words made as it is drawn: they change each second, its place never)
@@ -380,7 +398,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 			for (const std::string &d : k.rx.does) {
 				words(d, INK, 13.0f, 76);
 			}
-			L.facts(k.facts, "FOR EACH MOLE AS WRITTEN");
+			L.facts(k.facts, "FOR EACH MOLE AS WRITTEN", k.rx.estimate);
 			if (!k.rx.why.empty()) {
 				heading("WHY IT HAPPENS");
 				words(k.rx.why, INK, 13.0f, 76);
@@ -643,7 +661,7 @@ auto Ui::Impl::page_locate(std::string_view what, Rect &r) const -> bool {
 		r = page_back();
 		return true;
 	}
-	if (what == "page:" + page_open) {
+	if (what == page_name()) {
 		r = page_view(); // (the page itself)
 		return true;
 	}
@@ -704,7 +722,7 @@ auto Ui::Impl::page_names() const -> std::vector<std::string> {
 		return out;
 	}
 	out.push_back("page:back");
-	out.push_back("page:" + page_open);
+	out.push_back(page_name());
 	for (const PagePart &p : page_now().parts) {
 		if (!p.name.empty()) {
 			out.push_back(p.name);
@@ -726,7 +744,7 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	const chem::SpeciesTable &table = table_of(view.table);
 	const bool element = starts(which, "element:"), mixture = starts(which, "mixture:"), reaction = starts(which, "reaction:");
 	if (reaction) { // (Stage 1873: one seen alone has a page, and none a secret bench keeps)
-		if (const std::optional<Hidden> hidden = reaction_shown_as(reaction_log, which.substr(9), done); !hidden || *hidden == Hidden::All) {
+		if (row_of(which) == nullptr) {
 			return;
 		}
 	} else if (mixture ? memory.met_mixtures.count(which.substr(8)) == 0 || mixtures::find(which.substr(8)) == nullptr : element ? element_of(which.substr(8)) == nullptr : !table.has(table.find(which))) {
@@ -774,7 +792,36 @@ auto Ui::Impl::open_page(const std::string &which) -> void {
 	page_since = a11y_clock;
 }
 
-auto Ui::Impl::reaction_now(const std::string &id) const -> std::string {
+auto Ui::Impl::row_of(std::string_view page) const -> const LoggedReaction * {
+	if (!page.starts_with("reaction:")) {
+		return nullptr;
+	}
+	const std::string id = reaction_of(page);
+	const auto told = [&](const LoggedReaction &r) { return !id.empty() && r.main == id && lab::shown_as(r, done) != Hidden::All; };
+	if (const size_t at = page.find('@'); at != std::string_view::npos) {
+		const size_t n = static_cast<size_t>(std::atoi(std::string(page.substr(at + 1)).c_str()));
+		return n < reaction_log.rows.size() && told(reaction_log.rows[n]) ? &reaction_log.rows[n] : nullptr;
+	}
+	const auto newest = std::find_if(reaction_log.rows.rbegin(), reaction_log.rows.rend(), told);
+	return newest == reaction_log.rows.rend() ? nullptr : &*newest;
+}
+
+auto Ui::Impl::reaction_title(std::string_view page) const -> std::string {
+	const LoggedReaction *row = row_of(page);
+	return row == nullptr ? std::string() : log_row_name(*row);
+}
+
+auto Ui::Impl::open_row(size_t n) -> void {
+	if (n < reaction_log.rows.size()) {
+		open_page("reaction:" + reaction_log.rows[n].main + "@" + std::to_string(n));
+	}
+}
+
+auto Ui::Impl::reaction_now(const std::string &page) const -> std::string {
+	const LoggedReaction *row = row_of(page);
+	if (row == nullptr) {
+		return "it runs nowhere on the bench";
+	}
 	const ReactionSign *most = nullptr;
 	const ItemView *in = nullptr;
 	int others = 0;
@@ -785,7 +832,7 @@ auto Ui::Impl::reaction_now(const std::string &id) const -> std::string {
 			continue;
 		}
 		for (const ReactionSign &s : v.reactions) {
-			if (s.main != id || !s.running) {
+			if (s.main != row->main || s.backward != row->backward || !s.running) {
 				continue;
 			}
 			++others;
@@ -836,6 +883,11 @@ auto Ui::Impl::page_back_to() -> void {
 	if (page_trail.empty()) {
 		if (from_mixture()) {
 			to_mixtures();
+		} else if (starts(page_open, "reaction:")) { // (Stage 1873: to the reactions, wherever it was opened from)
+			reactions_back = !ref_given(2);
+			page_leaving = true; // (it fades out as the list comes, and is then shut: to_mixtures')
+			page_focus.clear();
+			reference_page = 2;
 		} else {
 			page_shut();
 		}
@@ -1025,7 +1077,7 @@ auto Ui::Impl::page_press(float x, float y) -> bool {
 		}
 		if (p.kind == PagePart::Seen) { // (Stage 1873) a reaction seen: its page
 			if (p.index < reaction_log.rows.size()) {
-				open_page("reaction:" + reaction_log.rows[p.index].main);
+				open_row(p.index);
 			}
 			return true;
 		}
@@ -1264,7 +1316,7 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		break;
 	}
 	case PagePart::Words:
-		if (const std::string said = p.name == "page:now" ? reaction_now(page_open.substr(9)) : p.text; !said.empty()) { // (Stage 1873: how fast, as it is now)
+		if (const std::string said = p.name == "page:now" ? reaction_now(page_open) : p.text; !said.empty()) { // (Stage 1873: how fast, as it is now)
 			const float width = static_cast<float>(typeset::width(said, p.size, p.index == 1 ? typeset::Face::Bold : typeset::Face::Regular));
 			text_in(r.x, r.y + p.size, said, faded(p.color, a), !p.name.empty() && width > r.w ? p.size * r.w / width : p.size, p.index == 1 ? typeset::Face::Bold : typeset::Face::Regular);
 		}
@@ -1380,10 +1432,10 @@ auto Ui::Impl::paint_page() -> void {
 	if (!page_trail.empty()) {
 		const std::string &last = page_trail.back().page;
 		cards::Content content;
-		const ReactionName *named = starts(last, "reaction:") ? reaction_name_of(last.substr(9)) : nullptr; // (Stage 1873)
-		came_from = named != nullptr ? (reaction_shown_as(reaction_log, last.substr(9), done) == Hidden::Products ? named->kind_forward.name : named->forward.name) : cards::content_of(last.find(':') != std::string::npos ? last : "name:" + last, table_of(view.table), content) ? content.label : last;
+		const std::string named = reaction_title(last); // (Stage 1873)
+		came_from = !named.empty() ? named : cards::content_of(last.find(':') != std::string::npos ? last : "name:" + last, table_of(view.table), content) ? content.label : last;
 	}
-	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(!came_from.empty() ? ": " + came_from : k.mix.mixture != nullptr ? ": mixtures you have met (" + std::to_string(compendium::mixtures_met(memory).size()) + ")" : comp_table ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
+	text_in(page_back().x + page_back().w + 14.0f, page_back().y + 19.0f, "Compendium" + std::string(!came_from.empty() ? ": " + came_from : starts(page_open, "reaction:") ? ": reactions you have met (" + std::to_string(reactions_met().size()) + ")" : k.mix.mixture != nullptr ? ": mixtures you have met (" + std::to_string(compendium::mixtures_met(memory).size()) + ")" : comp_table ? ": elements" : ": compounds you have met (" + where + ")"), DIM, 13.0f, typeset::Face::Regular);
 	const float foot = pred_area_bottom();
 	for (const PagePart &p : k.parts) {
 		Rect r = page_rect(p);

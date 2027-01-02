@@ -23,6 +23,7 @@ class Reaction;
 
 namespace lab {
 struct ElementFacts;
+struct LoggedReaction;
 namespace mixtures {
 struct Mixture;
 }
@@ -115,7 +116,10 @@ bool mixture_page(const chem::SpeciesTable &table, const chemdata::Sources *sour
 struct ReactionPage {
 	const chem::Reaction *reaction = nullptr;
 	std::vector<std::string> takes, makes; // its species, by id, in the equation's order
-	std::string equation; // as §13.24 writes one: "CaCO3(s) + H+(aq) -> Ca2+(aq) + HCO3-(aq)"
+	std::string equation; // in ions, as §13.24 writes one: "CaCO3(s) + H+(aq) -> Ca2+(aq) + HCO3-(aq)"
+	std::string as_seen; // the log's row's own, as the sign over the vessel wrote it; empty where that is `equation`, or none was given
+	bool whole = false; // `equation` is the row's own reaction, its every term; else the one step of it that names it
+	std::string estimate; // its heat in words where a part of it has no source ("\u221257.3 kJ/mol, given off; estimated"): else empty, and in `facts`
 	std::string why; // why it happens (data/reactions.json's "explain")
 	std::vector<std::string> does; // what it does to the volume, the mass, the temperature and the pH of an open vessel it runs in, in words
 	int acid = 0; // the hydrogen ions it makes, less the hydroxide (pH falls where over 0)
@@ -123,8 +127,10 @@ struct ReactionPage {
 	std::vector<Fact> facts;
 	std::vector<std::string> left_off; // "<id>: why"
 };
-// false for an id none of REACTIONS has
-bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view id, ReactionPage &out);
+// false for an id none of REACTIONS has. SEEN: the log's row it is opened from: the page is of that row's reaction, the way it ran, with
+// the heat its sign said; none: of the table's reaction, forward
+bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, const chemdata::Sources *sources, const Works &works, std::string_view id, ReactionPage &out,
+	const LoggedReaction *seen = nullptr);
 
 // the works a page's facts cite, each once, in the order first cited; then the entries' own words where they cite none yet
 std::vector<std::string> sources_of(std::span<const Fact> facts, const Works &works);

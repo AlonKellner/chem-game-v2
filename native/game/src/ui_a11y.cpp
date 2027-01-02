@@ -95,8 +95,8 @@ a11y::Role role_of(std::string_view name) {
 			return Role::TextField;
 		}
 	}
-	if (starts(name, "mixtures:")) {
-		return Role::Row; // (Stage 1730) a named mixture met
+	if (starts(name, "mixtures:") || starts(name, "met:")) {
+		return Role::Row; // (Stage 1730) a named mixture met; (Stage 1873) a reaction met
 	}
 	if (name == "compendium:ptable") {
 		return Role::Button; // (Stage 1581) the "periodic table" button atop the compounds' list
@@ -490,6 +490,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	}
 	if (role_of(name) == a11y::Role::Row && starts(name, "compendium:")) {
 		return "compendium rows"; // (Stage 1277, §13.27) its rows: one stop of Tab, the arrows between them
+	}
+	if (starts(name, "met:")) {
+		return "reactions met rows"; // (Stage 1873)
 	}
 	if (starts(name, "mixtures:")) {
 		return "mixtures rows"; // (Stage 1730)
@@ -926,15 +929,16 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (name == "page:now") { // (Stage 1873) how fast a reaction's page's runs
 			e.label = "now";
-			e.value = reaction_now(page_open.substr(9));
+			e.value = reaction_now(page_open);
 		}
-		if (starts(page_open, "reaction:") && name == "page:" + page_open) { // (Stage 1873) the page itself: its name, its equation
+		if (starts(page_open, "reaction:") && name == page_name()) { // (Stage 1873) the page itself: its name, its equation
 			for (const PagePart &p : page_now().parts) {
 				e.label = p.kind == PagePart::Title ? p.text : e.label;
 			}
-			const std::optional<Hidden> hidden = reaction_shown_as(reaction_log, page_open.substr(9), done);
-			const std::string &whole = page_now().rx.equation;
-			e.value = hidden == Hidden::Products ? whole.substr(0, whole.find(" -> ")) + " -> ?" : whole;
+			const LoggedReaction *row = row_of(page_open);
+			const page::ReactionPage &rx = page_now().rx;
+			const std::string said = rx.as_seen.empty() ? rx.equation : rx.as_seen;
+			e.value = row != nullptr && lab::shown_as(*row, done) == Hidden::Products ? said.substr(0, said.find(" -> ")) + " -> ?" : said;
 		} else if (starts(name, "page:reaction:")) { // (Stage 1488, §13.28) a reaction seen with the page's substance, in words
 			e.label = "reaction seen";
 			for (const PagePart &p : page_now().parts) {
@@ -997,6 +1001,12 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		if (starts(name, "mixtures:")) { // (Stage 1730) a named mixture's row, in words
 			mixtures_said(name, e.label, e.value);
+		}
+		if (starts(name, "met:")) { // (Stage 1873) a reaction met: its name, its equation as it may be told
+			if (const size_t n = static_cast<size_t>(std::atoi(name.c_str() + 4)); n < reaction_log.rows.size()) {
+				e.label = log_row_name(reaction_log.rows[n]);
+				e.value = log_row_words(reaction_log.rows[n]);
+			}
 		}
 		if (starts(name, "reference:")) { // (Stage 1486) a reference table's row, marker or "why": in words
 			ref_said(name, e.label, e.value, e.state);
