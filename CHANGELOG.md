@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1963; no run of a tool takes the focus)
+
+- `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`. Tools alone. A Godot that a tool or a session starts on this Mac no longer comes to the front, whichever way it is
+  started; one that does is told in the error ledger by the run it was in. `make run` is as it was.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

@@ -1008,6 +1008,10 @@ which the train does (main's verification runs it as ever).
   `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
   `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
   it takes the focus from whoever is at the machine.
+  (Stage 1963, `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`) `slots.py run`, of every kind, quiets its Godot too, and where the quiet
+  one cannot be built a window is refused, never shown. A session's command that starts one by hand, or through `slots.py run`, is
+  refused with how to run it (`tools/session_hooks.py`). One that came to the front all the same is told within the hour, by the run
+  it was in: `python3 -I tools/fronts.py`, and `make errors` (`focus_taken`).
   (Stage 1211, `docs/TDD_1211_SHOWN_BEHIND.md`; the user, 2026-12-24: "I don't want routine tests which pop up windows
   into focus") **A shown window opens behind and out of focus**: `GPU_WINDOW=1` puts it on the screen behind every
   other window, never key, the game never bringing itself to the front (Godot's macOS host always does, whatever
