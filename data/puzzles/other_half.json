@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 61a (Stage 1889; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3: identify the salt, which two halves?): three clear cups alike, 20.8 g each: 5 mmol of sodium sulfate, 5 mmol of washing soda, 10 mmol of table salt. All three have sodium for their base half. The dye turns blue in washing soda alone; barium water stays clear in table salt alone; it takes both to name all three. What the cups hold is told by nothing (a secret bench, no pH meter). A rectangle for each, judged once, as its cup is put down.",
+	"note": "Puzzle 61a (Stage 1889; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3: identify the salt, which two halves?): three clear cups alike, 20.8 g each: 5 mmol of sodium sulfate, 5 mmol of washing soda, 10 mmol of table salt. All three have sodium for their base half. The dye turns blue in washing soda alone; barium stays clear in table salt alone; it takes both to name all three. What the cups hold is told by nothing (a secret bench, no pH meter). A rectangle for each, judged once, as its cup is put down.",
 	"grid": [
 		56,
 		30

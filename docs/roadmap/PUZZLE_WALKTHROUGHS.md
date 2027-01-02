@@ -371,6 +371,16 @@ refuses the salt. Filter: 5.6 of 6 g.
 
 **Run:** both, with plain salt (iteration 2's B). Only written: the last filtering.
 
+### 14a. A pinch of each (I) (new, the user's round 3)
+**Asked:** each jar in its rectangle: table salt, saltpetre, chalk. *Bench: three jars of 4 g of white powder, alike; three cups of 20 mL of water. Nothing
+on the bench tells what a jar holds.* A rectangle is judged once, as its jar is put down; a jar with under half of its powder left is wrong there.
+**First:** look at them. They are the same.
+**Then:** water treats them differently, and a little is enough to see it.
+**Solved:** 1 g of each stirred into its own cup. One stays cloudy: chalk. Two vanish, and one of those makes its water much colder: saltpetre.
+*Uses 3 and 5. What a thing does tells what it is.*
+
+**Run** (Stage 1864): 1 g in 20 mL after a minute: 19.3 °C (salt), 16.7 °C (saltpetre), 20 °C and white (chalk).
+
 **Section summary:** a liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.
 
 ## Ice, water and steam
@@ -1340,6 +1350,18 @@ burner.*
 **Run:** built (Year1's Stage 1760, 2026-12-30): 20 mmol of sulfuric acid in 60 g of water, warmed to 88 °C and left ten minutes: no black left,
 1.00 g of red on the paper. The goal asks for 0.8 g, with at most 0.05 g of black.
 
+### 62c. What a balloon weighs (T) (new, the user's round 3)
+**Asked:** the second balloon full of the same gas as the first. *Bench: a full, shut balloon; an empty one; a flask; one cup of acid; chalk; iron dust; a
+burner; a scale. Nothing on the bench tells what the full balloon holds.* There is acid for one gas.
+**First:** look at it. A gas with no colour. Iron gave the last one (62): iron into the acid, and it is the wrong one.
+**Then:** chalk and iron each give a gas with acid, and a gas has weight (36). The scale takes no balloon, but it takes the flask with a balloon on it.
+**Solved:** the flask with the empty balloon, 81.97 g; with the full one, 82.28 g. Heavier than air: the gas from chalk. The second balloon onto the flask, the
+acid in, then the chalk.
+*Uses 35, 36 and 62. The air carries a balloon as water carries a boat; what it does not carry tells the gases apart.*
+
+**Run** (Stage 1895): the scale reads 81.97 g with a balloon of air too, and 81.41 g with one of hydrogen. Chalk and acid put 0.33 g of carbon dioxide (390 mL with the
+flask's air) in the balloon within a minute. Chalk in before the balloon is on: the gas is gone. The iron's gas comes only warm, as in 62.
+
 ### 63. Blue from red copper (R) (the user's 44)
 **Asked:** blue crystals, at least 2 g. *Bench: 1 g of fine copper powder (20 µm); thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
 grain of blue crystals.*
@@ -1661,22 +1683,22 @@ and bring nothing in, give it more than it can eat of what you want. Plan with t
 
 The user: puzzles of the forms "Identify the mysterious powder", "Isolate X from the mysterious liquid", "Replicate this mysterious gas",
 which ask for open testing, as real chemistry does. Each is a test (T) placed where its tools are known; the unknown wears a mystery tag
-("?"), and the answer is written on its label or handed in. Built: "Identify the salt", as 61a (Stage 1889). Proposed:
+("?"), and the answer is written on its label or handed in. Built: "Identify the powder", as 14a (Stage 1864); "Identify the salt", as 61a (Stage 1889). Proposed:
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 14 | Identify the powder | a white powder: salt, saltpetre, chalk or sand? (Stage 1753: sand is tan, so its colour gives it away: a white quartz powder, or another white powder, before this is built) | water (3), the cold (3), acid (4), nothing takes it (5) |
 | 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
 | 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
-| 36 | Replicate the gas | fill this balloon with the same gas as the sealed one | its weight on the scale (36), chalk and acid (35) |
-| 42 | Identify the liquid | one cup: acid, base, salt water or water? | chalk (37), acid added (38), the dish (27) |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
-| 62 | Replicate the gas | the balloon that rises: the same gas | acid on iron (62): hydrogen, lighter than air |
 | 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
 | 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
 
 Each is only written; the forms are the user's, the benches mine.
+
+"Replicate the gas" stood after 36 and after 62. At 36 the player has made one gas only, so there is nothing to find out; it is built once, as 62c, where chalk's gas and
+iron's are both possible (Stage 1895; the Judge, request 2312). "Identify the liquid" stood after 42 (one cup: acid, base, salt water or water?): dropped, for 41 asks the same
+four names by the same tests (the Judge, request 2311). The forms are the user's, who may ask it back.
 
 ---
 

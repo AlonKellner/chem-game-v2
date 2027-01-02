@@ -2,8 +2,18 @@
 
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
-- `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium water, each cup put in its
+- `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
   rectangle and judged once.
+
+## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
+
+- `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
+  judged once. A sorting goal's "too little left" now goes by all a vessel holds, by mass, so that it holds for a jar of powder too.
+
+## Unreleased (2027-01-02, Stage 1895; puzzle 62c, what a balloon weighs)
+
+- `docs/TDD_1895_WHAT_A_BALLOON_WEIGHS.md`. A mystery puzzle: a shut balloon of an unnamed gas, and acid to make one of two. On the flask, on the scale, it is heavier than an
+  empty one, so it is heavier than air.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
@@ -281,6 +291,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
+
+- `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after
+  3 s, where each goes, fading from one to the other. A letter with atoms of two molecules is half and half. In the notebook's
+  log and on a substance's page, the row under the pointer does the same.
 
 ## 0.1866.0 (2027-01-02, Stage 1866; the meter fits each side of 2027-01-04 apart)
 

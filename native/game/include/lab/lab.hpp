@@ -809,7 +809,7 @@ struct GoalTerm {
 struct GoalSort {
 	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
 	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
-	double left = 0.0; // a vessel holding under this share of its first liquid does not belong, whatever it was (Stage 1837: it counts, and is wrong)
+	double left = 0.0; // a vessel holding under this share, by mass, of what it first held does not belong, whatever it was (Stage 1837: it counts, and is wrong)
 	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
 	bool judged = false; // for good, until the bench is begun again
 	std::vector<std::string> in{}; // the vessels it was judged by

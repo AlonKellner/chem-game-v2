@@ -22,7 +22,7 @@ has "barium water": that is the name of barium hydroxide's solution, the bottle 
 ## Tests
 
 `test_other_half_1889.cpp`: the table above; one of six ways solves it; a cup under half is told and wrong; the three cups say the same when pointed at, whatever they hold. PZ1 plays the
-solution. Counts of main's tests go up by this puzzle and become floors (the Judge, 2027-01-02: stages that add puzzles stop each other no more): `test_labelwords_1815.cpp` 80 to at least 81, `test_goal_labels_seen.cpp` 139 to at least 142 goals; its name joins the lists of `test_puzzle_labels.cpp`,
+solution. Counts of main's tests, floors since Stage 1864 (merged here), go up by this puzzle: `test_labelwords_1815.cpp` 82 to 83, `test_goal_labels_seen.cpp` 143 to 146 goals; its name joins the lists of `test_puzzle_labels.cpp`,
 `test_puzzle_mysteries.cpp` and `test_secret_walkthroughs.cpp`.
 
 ## Not covered

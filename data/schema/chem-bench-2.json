@@ -1982,7 +1982,7 @@
           }
         },
         "left": {
-          "description": "a vessel holding under this share of its first liquid is wrong there, whatever it was, 0 to 1 (none: no vessel is)",
+          "description": "a vessel holding under this share of what it first held, by mass, is wrong there, whatever it was, 0 to 1 (none: no vessel is)",
           "type": "number"
         }
       },
