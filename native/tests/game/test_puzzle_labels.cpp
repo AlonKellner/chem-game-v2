@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <tuple>
@@ -23,16 +24,24 @@ std::string read(const std::string &relative) {
 	return out.str();
 }
 
+// (Stage 1921) a bench opened from the puzzles' list, as a player does, TEXT in its file's place: opened by itself it is an experiment,
+// and writes no plain name under its glass (Stage 1790)
+auto opened(const std::string &text, const std::string &bench) {
+	std::string why;
+	auto ui = lab::Ui::open(read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, bench << ": " << why);
+	REQUIRE_MESSAGE(ui->puzzles(read("data/puzzles.json"), why, [&](const std::string &q) -> std::optional<std::string> { return q == "puzzles/" + bench + ".json" ? text : read("data/" + q); }), why);
+	REQUIRE_MESSAGE(ui->choose(bench, why), bench << ": " << why);
+	for (int k = 0; k < 120; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	return ui;
+}
+
 // (Stage 1508) a bench's labels from its text; VESSELS: the vessels that hold anything, liquid or solid (an empty one, or
 // one of gas alone, is told by its own name: Puzzle's rule, beside Stage 1247's "an empty cup is not said to hold anything")
 std::map<std::string, std::string> labels_from(const std::string &text, const std::string &bench, std::vector<std::string> *vessels = nullptr) {
-	std::string why;
-	auto ui = lab::Ui::open(text, why);
-	REQUIRE_MESSAGE(ui != nullptr, bench << ": " << why);
-	ui->whole_view();
-	for (int k = 0; k < 30; ++k) {
-		ui->frame(1.0 / 60.0);
-	}
+	const auto ui = opened(text, bench);
 	ui->draw();
 	if (vessels != nullptr) {
 		for (const lab::ItemView &v : ui->lab().view().items) {
@@ -96,8 +105,12 @@ TEST_CASE("puzzle labels: puzzle 2's cups say what they hold, and none says what
 std::vector<std::string> unlabelled(const std::map<std::string, std::string> &l, const std::vector<std::string> &vessels) {
 	std::vector<std::string> out;
 	for (const std::string &v : vessels) {
-		const auto own = l.lower_bound("label:" + v + ":");
-		if (own == l.end() || own->first.rfind("label:" + v + ":", 0) != 0) {
+		const std::string mine = "label:" + v + ":";
+		bool says = false; // (Stage 1921) a goal's label says what is wanted, not what is there
+		for (auto own = l.lower_bound(mine); own != l.end() && own->first.rfind(mine, 0) == 0; ++own) {
+			says = says || own->first.rfind(mine + "goal", 0) != 0;
+		}
+		if (!says) {
 			out.push_back(v);
 		}
 	}
@@ -125,9 +138,54 @@ TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that
 		}
 	}
 	std::vector<std::string> vessels;
-	const auto l = labels_from(cloud.dump(), "cloud (corrupted)", &vessels);
+	const auto l = labels_from(cloud.dump(), "cloud", &vessels);
 	CHECK(std::find(vessels.begin(), vessels.end(), "cloudy") != vessels.end());
 	CHECK(unlabelled(l, vessels) == std::vector<std::string>{ "cloudy" });
+}
+
+// (Stage 1921) Stage 1815's rule of the cut reads a vessel's name alone; this one reads what its `labels` say. (The layout is one
+// 1920 x 1080 plane scaled to the window, so what is whole here is whole at 1280 wide)
+TEST_CASE("puzzle labels: at the opening view what a vessel is given to say is written whole (Stage 1921)") {
+	size_t seen = 0;
+	for (const std::string &bench : benches()) {
+		const nlohmann::json j = nlohmann::json::parse(read("data/puzzles/" + bench + ".json"));
+		std::map<std::string, int> wanted;
+		for (const nlohmann::json &item : j.at("items")) {
+			for (const nlohmann::json &l : item.value("labels", nlohmann::json::array())) {
+				if (l.at("type") == "given") {
+					std::string says = l.at("text").get<std::string>();
+					std::erase(says, '*'); // (the mark of bold words)
+					++wanted[says];
+				}
+			}
+		}
+		if (wanted.empty()) {
+			continue;
+		}
+		const auto ui = opened(read("data/puzzles/" + bench + ".json"), bench);
+		const lab::DrawList &d = ui->draw();
+		std::vector<std::string> lines;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				lines.push_back(std::string(&d.text[static_cast<size_t>(c.first)]));
+				lines.back().erase(lines.back().find_last_not_of(' ') + 1); // (words before bold ones end in a space)
+			}
+		}
+		std::map<std::string, int> drawn; // each text, and two or three that follow one another: a plate set in lines (Stage 1826)
+		for (size_t k = 0; k < lines.size(); ++k) {
+			std::string all = lines[k];
+			++drawn[all];
+			for (size_t more = k + 1; more < std::min(k + 3, lines.size()); ++more) {
+				all += " " + lines[more];
+				++drawn[all];
+			}
+		}
+		for (const auto &[text, n] : wanted) {
+			++seen;
+			CHECK_MESSAGE(drawn[text] >= n, bench << ": \"" << text << "\" is written whole " << drawn[text] << " of " << n << " times");
+		}
+	}
+	CHECK(seen > 80);
 }
 
 TEST_CASE("puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292)") {
