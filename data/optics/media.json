@@ -112,6 +112,8 @@
 		"calcium_chloride_hexahydrate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"calcium_chloride_tetrahydrate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"calcium_chloride_dihydrate": {"kind": "reflect", "base": 0.85, "bands": []},
+		"calcium_chloride_monohydrate": {"kind": "reflect", "base": 0.85, "bands": []},
+		"calcium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
 		"barium_chloride_dihydrate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"strontium_chloride_hexahydrate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"strontium_chloride_dihydrate": {"kind": "reflect", "base": 0.85, "bands": []},

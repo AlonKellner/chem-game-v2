@@ -10519,6 +10519,157 @@
 				"licence": "us_gov",
 				"checked": "the report's own suggested citation (ds1035.pdf)"
 			}
+		},
+		{
+			"id": "staples1977calcium",
+			"type": "article-journal",
+			"title": "The activity and osmotic coefficients of aqueous calcium chloride at 298.15 K",
+			"author": [
+				{
+					"family": "Staples",
+					"given": "Bert R."
+				},
+				{
+					"family": "Nuttall",
+					"given": "Ralph L."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1977
+					]
+				]
+			},
+			"container-title": "Journal of Physical and Chemical Reference Data",
+			"volume": "6",
+			"page": "385",
+			"custom": {
+				"access": "open copy (NIST's Standard Reference Data)",
+				"licence": "facts"
+			},
+			"URL": "https://srd.nist.gov/jpcrdreprint/1.555551.pdf",
+			"DOI": "10.1063/1.555551"
+		},
+		{
+			"id": "pitzer1993calcium",
+			"type": "article-journal",
+			"title": "Thermodynamics of calcium chloride in highly concentrated aqueous solution and in hydrated crystals",
+			"author": [
+				{
+					"family": "Pitzer",
+					"given": "Kenneth S."
+				},
+				{
+					"family": "Shi",
+					"given": "Y."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1993
+					]
+				]
+			},
+			"container-title": "Journal of Solution Chemistry",
+			"volume": "22",
+			"page": "99",
+			"custom": {
+				"access": "abstract only (OSTI 6709122)",
+				"licence": "facts"
+			},
+			"URL": "https://www.osti.gov/biblio/6709122",
+			"DOI": "10.1007/BF00650677"
+		},
+		{
+			"id": "kato2024calcium",
+			"type": "article-journal",
+			"title": "The physico-geometrical reaction pathway and kinetics of multistep thermal dehydration of calcium chloride dihydrate in a dry nitrogen stream",
+			"author": [
+				{
+					"family": "Kato",
+					"given": "Kazuki"
+				},
+				{
+					"family": "Koga",
+					"given": "Nobuyoshi"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2024
+					]
+				]
+			},
+			"container-title": "Physical Chemistry Chemical Physics",
+			"volume": "26",
+			"page": "12358",
+			"custom": {
+				"access": "open copy (CC BY-NC 4.0): its numbers alone are used, no text, table or figure",
+				"licence": "facts"
+			},
+			"DOI": "10.1039/d4cp00790e"
+		},
+		{
+			"id": "eberbach2025path",
+			"type": "article-journal",
+			"title": "Path-Dependent Hydration and Dehydration of CaCl2",
+			"author": [
+				{
+					"family": "Eberbach",
+					"given": "Michaela C."
+				},
+				{
+					"literal": "others"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2025
+					]
+				]
+			},
+			"container-title": "Crystal Growth & Design",
+			"volume": "25",
+			"page": "5679",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			},
+			"URL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12333002/"
+		},
+		{
+			"id": "vanbever1935calcium",
+			"type": "article-journal",
+			"title": "[The crystal structure of calcium chloride (COD 1011280)]",
+			"author": [
+				{
+					"family": "van Bever",
+					"given": "A. K."
+				},
+				{
+					"family": "Nieuwenkamp",
+					"given": "W."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						1935
+					]
+				]
+			},
+			"container-title": "Zeitschrift für Kristallographie",
+			"volume": "90",
+			"page": "374",
+			"custom": {
+				"access": "second-hand: its cell, as the Crystallography Open Database gives it",
+				"licence": "facts"
+			},
+			"URL": "https://www.crystallography.net/cod/1011280.html"
 		}
 	]
 }

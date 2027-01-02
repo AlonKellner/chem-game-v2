@@ -48,7 +48,7 @@
 		{"name": "potassium hydrogen phthalate", "species": ["potassium_hydrogen_phthalate_aq", "potassium_hydrogen_phthalate"], "cid": 23676735, "smiles": "C1=CC=C(C(=C1)C(=O)O)C(=O)[O-].[K+]"},
 		{"name": "sodium carbonate decahydrate", "species": ["sodium_carbonate_decahydrate"], "cid": 151402, "smiles": "C(=O)([O-])[O-].O.O.O.O.O.O.O.O.O.O.[Na+].[Na+]"},
 		{"name": "nitrate ion", "species": ["nitrate_ion"], "cid": 943, "smiles": "[N+](=O)([O-])[O-]"},
-		{"name": "calcium chloride", "species": ["calcium_chloride_aq"], "cid": 5284359, "smiles": "[Cl-].[Cl-].[Ca+2]"},
+		{"name": "calcium chloride", "species": ["calcium_chloride_aq", "calcium_chloride"], "cid": 5284359, "smiles": "[Cl-].[Cl-].[Ca+2]"},
 		{"name": "calcium nitrate", "species": ["calcium_nitrate_aq"], "cid": 24963, "smiles": "[N+](=O)([O-])[O-].[N+](=O)([O-])[O-].[Ca+2]"},
 		{"name": "calcium hydroxide", "species": ["calcium_hydroxide_aq", "calcium_hydroxide"], "cid": 6093208, "smiles": "[OH-].[OH-].[Ca+2]"},
 		{"name": "magnesium chloride", "species": ["magnesium_chloride_aq"], "cid": 5360315, "smiles": "[Mg+2].[Cl-].[Cl-]"},

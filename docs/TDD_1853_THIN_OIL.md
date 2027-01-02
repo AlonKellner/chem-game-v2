@@ -46,3 +46,13 @@ and 60 s. None stopped. The step's own settling takes over, by the new test, in 
 
 In lessons, 15 minutes at a full flame: "boiling" 0 of 2,808 solves; "boiling_point" 3,426 of 42,722 (8 %). With the new test turned off it has
 42,723 solves, and its time is within what two runs of one build differ by (9.2 and 7.8 s with it, 10.1 and 8.3 s without).
+
+## After the land: alum's 63 steps (traced 2027-01-02; `reported:1798881866`)
+
+Alum's third part takes 4,108 steps at 100x with this stage, 4,045 before it. It is the dish drying whole. Before, a charged film of some 700 quanta of liquid stayed in the dish at 440 C, so the lab
+held it for a wet vessel and its mouth gave no warm air but by diffusion (the rule of Stages 548 and 721). Now no liquid is left, and the hot dish's air turns over by buoyancy. The room's trace of
+ethanol, 1e-5 of its air as before, then comes in some 70 times faster and burns there: 0.17 W at the median step, 0.0025 W before. What enters in a step is about a quarter of what the cell would hold at the
+room's fraction, and that holds the step (Stage 515's measure, E1). In both plays that figure is the less of the measure's two, so a trial change of the other (a trace by a gas's own share)
+moved no step: 4,108. Nothing is to be mended here. The mouth's flow was not printed; it is reckoned from the inflow, 3.2 of a cell a second against 0.045.
+The burning has a rate in the model, Westbrook and Dryer's for flames (order 0.15 in ethanol): at 1e-5 of the air it takes 3 ms at 440 C and 0.13 s at 327 C, less than the mouth's 0.3 s, so all that comes in
+burns. That law is of percents of fuel above 1000 K, and its low order hurries a trace (1 % would last 45 s at 327 C): the 0.17 W is the most it can be, and how much of it is real is not known.

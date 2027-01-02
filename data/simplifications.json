@@ -2142,6 +2142,13 @@
 			"error": "Near those temperatures some tens of degrees; at room temperature the rate is not known. The monohydrate's heat 4 kJ/mol (a standard deviation). No independent measurement checks it"
 		},
 		{
+			"id": "calcium_chloride_dries_by_two_steps",
+			"about": "model",
+			"touches": ["reaction:calcium_dihydrate_dehydration", "reaction:calcium_monohydrate_dehydration"],
+			"text": "(Stage 1932) Calcium chloride's dihydrate dries in two first-order steps by rates measured in dry nitrogen. The heat of the monohydrate between them is an estimate, set where the first step was seen. Left out: the third-hydrate, the dihydrate's outermost layer drying straight to the dry salt, and the hexahydrate and tetrahydrate drying as solids (warmed, they melt in their own water first)",
+			"error": "The temperature of each step under a room's moisture about 8 C; in dry air the rates are the source's, for grains of 300 to 500 um"
+		},
+		{
 			"id": "effusion_unmeasured_gases",
 			"about": "model",
 			"touches": [["species:helium", "glassware:gas_syringe"], ["species:methane", "glassware:gas_syringe"]],
