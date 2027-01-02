@@ -14,6 +14,12 @@ row until a session walked main and bisected by hand.
   - **collect**: every experiment's rows together (blame.json, the step summary). tools/alarms.py reads the newest and
     puts each owner's rows to the Inbox as an alarm (Stage 628).
 
+  - (Stage 1896) **judged** (smooth.yml's last job but one, after its walks): the run's shards read as one walk and held to the record, each
+    row over it said to have stood in main's earlier walks or to be new since them. **fresh** (its last job): red only where something is new.
+
+  smooth_blame.py judged --run RUN [--out judged.json] [--summary FILE]   # 1: anything over the record, or not seen to its end
+  smooth_blame.py fresh judged.json                                       # 1: anything main's earlier walks had not
+  smooth_blame.py seconds judged.json...                                  # what those walks took, written to tools/ci/walk_seconds.json
   smooth_blame.py plan [--run RUN] [--ids A,B] [--out plan.json]   # (no run: main's newest failed walk)
   smooth_blame.py bisect --plan plan.json (--share K | --id A,B) [--out OUT.json] [--build DIR]
   smooth_blame.py collect --plan plan.json OUT.json... [--out blame.json] [--summary FILE]
@@ -194,6 +200,105 @@ def carry(rows, placed, at_or_after):
         was = next((p for p in placed if (p["id"], p["key"]) == (r["id"], r["key"])
                     and (r["good"] is None or at_or_after(p["first"], r["good"]))), None)
         out.append({**r, **{k: was[k] for k in ("first", "stage", "subject", "carried")}} if was else r)
+    return out
+
+
+def apart(now_walks, earlier, record):
+    """(Stage 1896) Each row of NOW_WALKS ({id: halves}) over RECORD(id), against main's EARLIER walks ([(commit, {id: halves})]): "stood" where one
+    of them had it as large, by the record's own measure of worse (smooth_record.more_rows), else "new since". A walk cut short counts for
+    what it saw, then and now. An experiment that no earlier walk saw has nothing to stand on: its rows are new. [{id, kind, said, stood}]."""
+    def rows(halves):
+        return smooth_record.record_of(smooth_record.seams(halves))["rows"]
+    seen = {}
+    for _, walks in earlier:
+        for name, halves in walks.items():
+            for r in rows(halves):
+                was = seen.setdefault(name, {}).setdefault((r["step"], r["thing"]), dict(r))
+                was.update(eye=max(was["eye"], r["eye"]), tiles=max(was["tiles"], r["tiles"]))
+    out = []
+    for name, halves in sorted(now_walks.items()):
+        over = smooth_record.more_rows({"rows": rows(halves)}, record(name) or {"rows": []})
+        more = {key_of(r) for _, r, _ in smooth_record.more_rows({"rows": [r for _, r, _ in over]}, {"rows": list(seen.get(name, {}).values())})}
+        out += [{"id": name, "kind": kind, "said": smooth_record.said(r), "stood": key_of(r) not in more} for kind, r, _ in over]
+    return out
+
+
+def unended(paths, wants):
+    """(Stage 1896) Of the items WANTED ({experiment: [its items]}), the experiments not seen to their end in the walk files PATHS: no file (a
+    shard that ended early left none, and nothing said so), none that reads, not played, no picture, or cut by its limit. {id: why}."""
+    have, out = {}, {}
+    for p in paths:
+        try:
+            have[smooth_record.item_at(p)] = smooth_record.walks(p)
+        except (OSError, ValueError):
+            continue
+    for name, items in wants.items():
+        lost = [i for i in items if i not in have]
+        each = [w for i in items for w in have.get(i, [])]
+        if lost:
+            out[name] = "no walk of " + ", ".join(lost)
+        elif any(not w.get("played") or not w.get("shown") for w in each):
+            out[name] = "not played to its end, or no picture seen"
+        elif any(w.get("cut") for w in each):
+            out[name] = smooth_record.cut_of(each)[1]
+    return out
+
+
+def judged(now, before, wants, record, kept_dir, say=print):
+    """(Stage 1896) A walk judged whole. NOW: its files; BEFORE: main's earlier walks, [(run, commit, files)], newest first; WANTS: `unended`'s.
+    {"red": over the record or not seen to its end, "rows": `apart`'s, "unended": {id: why}, "fresh": [what is new since], "before": [...]}."""
+    red = smooth_record.run(sorted(now), False, False, kept_dir, out=say)
+    rows = apart(walks_by_id(now), [(sha, walks_by_id(paths)) for _, sha, paths in before], record)
+    off = unended(now, wants)
+    was = [unended(paths, wants) for _, _, paths in before if paths]
+    fresh = [f"{r['id']}: {r['kind'].upper()} {r['said']}" for r in rows if not r["stood"]]
+    fresh += [f"{name}: {why}" for name, why in sorted(off.items()) if not any(name in w for w in was)]
+    doc = {"red": bool(red or off), "rows": rows, "unended": off, "fresh": fresh, "before": [{"run": run, "commit": sha} for run, sha, paths in before if paths], "took": took(now)}
+    late = drifted(doc["took"], smooth_record.measured())
+    if late:
+        say(f"{len(late)} walks took over {DRIFT_X:g} times what tools/ci/walk_seconds.json says, or were cut: {', '.join(late)}. Where they are many, "
+            "measure again: python3 -I tools/smooth_blame.py seconds judged.json...")
+    for name, why in sorted(off.items()):
+        say(f"{name}: NOT SEEN TO THE END: {why}")
+    against = ", ".join(f"{b['commit'][:9]} (run {b['run']})" for b in doc["before"]) or "none kept: everything is new"
+    say(f"main's earlier walks read: {against}")
+    for r in rows:
+        say(f"  {'stood before' if r['stood'] else 'NEW SINCE   '} {r['id']}: {r['kind']} {r['said']}")
+    say(f"{len(rows)} rows over the record, {sum(r['stood'] for r in rows)} of them in main's earlier walks; {len(off)} experiments not seen to the end; "
+        f"{len(fresh)} things new since those walks")
+    return doc
+
+
+DRIFT_X = 1.3  # a walk that took this many times its measure: a runner's pace varies by a third, so several of them are no slow runner
+
+
+def took(paths):
+    """(Stage 1896) {item: [its walk's seconds, whether its limit cut it]} of walk files."""
+    out = {}
+    for p in paths:
+        try:
+            each = smooth_record.walks(p)
+        except (OSError, ValueError):
+            continue
+        s = sum(w.get("seconds") or 0 for w in each)
+        if s > 0:
+            out[smooth_record.item_at(p)] = [round(s), any(w.get("cut") for w in each)]
+    return out
+
+
+def drifted(taken, measured):
+    """(Stage 1896) The items that took over DRIFT_X times their measure, or were cut: by old measures a shard was dealt more than its
+    time, and was stopped with walks under way, each time others (shard 4, 12-31 to 01-02)."""
+    return sorted(i for i, (s, cut) in taken.items() if cut or s > DRIFT_X * measured.get(i, 0))
+
+
+def measures(takens, was):
+    """(Stage 1896) The seconds to deal by, of several walks' TAKEN: the mean of those that ended; where one was cut, LIMIT_X times what it
+    was let at the least (it takes longer than that, by how much nobody saw); an item none of them has keeps what it WAS."""
+    out = dict(was)
+    for i in {i for t in takens for i in t}:
+        whole, cut = ([t[i][0] for t in takens if i in t and t[i][1] is c] for c in (False, True))
+        out[i] = round(max(sum(whole) / len(whole) if whole else 0, smooth_record.LIMIT_X * max(cut) if cut else 0))
     return out
 
 
@@ -430,6 +535,57 @@ def self_test():
     many = [{"id": f"e{i}", "key": "A", "good": "g", "standing": False} for i in range(3)]
     assert to_search(many, 3) == ["e0", "e1", "e2"] and to_search(many, 2) == [] and "3 experiments" in many[0]["why"]
     assert to_search([{"id": "x", "key": "A", "good": None}, {"id": "y", "key": "A", "good": "g", "carried": 9}]) == []
+    # (Stage 1896) a walk judged whole: its parts joined over the shards, what stood apart from what is new, and what left no file named
+    with tempfile.TemporaryDirectory() as d:
+        def walked(run, **files):
+            os.makedirs(os.path.join(d, run), exist_ok=True)
+            paths = []
+            for item, each in files.items():
+                paths.append(os.path.join(d, run, item.replace("_to_", "-").replace("_at_", "@") + ".json"))
+                with open(paths[-1], "w") as h:
+                    h.write(each if isinstance(each, str) else json.dumps(each))
+            return paths
+        os.makedirs(os.path.join(d, "kept"))
+        for name in ("x", "y"):
+            with open(os.path.join(d, "kept", name + ".json"), "w") as h:
+                json.dump(kept, h)
+        rec = lambda name: kept if name in ("x", "y") else None
+        wants = {"x": ["x"], "y": ["y"]}
+        def go(now, *before, wants=wants):
+            said = []
+            return judged(now, [(k, f"c{k}" * 5, p) for k, p in enumerate(before)], wants, rec, os.path.join(d, "kept"), said.append), "\n".join(said)
+        clean = walked("clean", x=[w("x", f(2, "jar", 10.0, 4))], y=[w("y")])
+        lid = walked("lid", x=[w("x", f(3, "lid"))], y=[w("y")])
+        bigger = walked("bigger", x=[w("x", f(3, "lid", 90.0))], y=[w("y")])
+        doc, text = go(clean, lid)
+        assert not doc["red"] and not doc["fresh"] and not doc["rows"], doc
+        doc, text = go(lid, clean)
+        assert doc["red"] and doc["fresh"] == ["x: NEW step 3 (t), lid: by 50, 5 tiles, 1 frames"] and "NEW SINCE" in text, (doc, text)
+        doc, text = go(lid, clean, lid)  # (any of the earlier walks: a row that comes and goes is no news)
+        assert doc["red"] and not doc["fresh"] and doc["rows"][0]["stood"] and "stood before x" in text, (doc, text)
+        assert go(bigger, lid)[0]["fresh"] and go(lid)[0]["fresh"] and go(lid, [])[0]["before"] == [], "larger than it stood; no walk to stand on"
+        # what was not seen to its end: no file at all, an empty one, cut; new once, and no news where the walk before had it so
+        none, empty = walked("none", y=[w("y")]), walked("empty", x="", y=[w("y")])
+        cut = walked("cut", x=[dict(w("x", f(3, "lid")), cut={"step": 4, "steps": 5, "walked_s": 9.0}, seconds=99.0)], y=[w("y")])
+        for bad in (none, empty, cut):
+            doc, text = go(bad, lid)
+            assert doc["red"] and list(doc["unended"]) == ["x"] and len(doc["fresh"]) == 1 and "NOT SEEN TO THE END" in text, (doc, text)
+            assert go(bad, bad)[0]["red"] and (bad is not cut or not go(bad, bad)[0]["fresh"]), bad
+        assert not go(none, none, lid)[0]["fresh"] and go([], lid)[0]["red"] and len(go([], lid)[0]["fresh"]) == 2
+        # two shards' parts of one experiment are one walk
+        part = lambda a, b, *found: [dict(w("x", *found), part=[a, b])]
+        parts = {"x": ["x@1-2", "x@3-1000"]}
+        both = walked("both", x_at_1_to_2=part(1, 2, f(2, "jar", 10.0, 4)), x_at_3_to_1000=part(3, 1000))
+        assert not unended(both, parts) and unended(both[:1], parts) == {"x": "no walk of x@3-1000"}
+        # what the walks took: a cut one takes longer than it was let
+        t = took(walked("took", x=[dict(w("x"), seconds=100.0)], y=[dict(w("y"), seconds=300.0, cut={"step": 1, "steps": 2, "walked_s": 1.0})], z=""))
+        assert t == {"x": [100, False], "y": [300, True]} and drifted(t, {"x": 80, "y": 300}) == ["y"] and drifted(t, {"x": 70}) == ["x", "y"], t
+        assert measures([t, {"x": [200, False], "y": [350, False]}], {"x": 1, "q": 7}) == {"x": 150, "y": 405, "q": 7}
+        file = os.path.join(d, "judged.json")
+        for doc, code in ((go(lid, clean)[0], 1), (go(lid, lid)[0], 0)):
+            with open(file, "w") as h:
+                json.dump(doc, h)
+            assert main(["fresh", file]) == code
     # the search: rows apart, a probe shared by two experiments' rows, a skip of one experiment
     commits = [f"c{i}" for i in range(9)]  # c0 good for all; x's A made at c3, x's B at c6, y's C at c3 (y skips c5)
     probes = []
@@ -514,6 +670,39 @@ def main(argv):
         else:
             rest.append(argv[i])
             i += 1
+    if argv and argv[0] == "judged" and args.get("run"):
+        dest = tempfile.mkdtemp(prefix="smooth-judged-")
+        bad, before = earlier_walks(args["run"])
+        ids = smooth_record.experiments()
+        said = []
+        doc = judged(run_walks(args["run"], dest), [(r, sha, run_walks(r, dest)) for r, sha in before], {i: smooth_record.items_of([i]) for i in ids},
+                     lambda name: record_at("HEAD", name), smooth_record.KEPT, lambda line: (said.append(line), print(line, flush=True)))
+        with open(args.get("out", "judged.json"), "w") as f:
+            json.dump({"run": args["run"], "commit": bad, **doc}, f, indent=1)
+        if args.get("summary"):
+            with open(args["summary"], "a") as f:
+                f.write("\n".join(["```", *[x for x in said if ": ok" not in x], "```", ""]))
+        return 1 if doc["red"] else 0
+    if argv and argv[0] == "seconds" and len(argv) > 1:
+        takens, runs = [], []
+        for p in argv[1:]:
+            with open(p) as f:
+                doc = json.load(f)
+            takens.append(doc["took"])
+            runs.append(str(doc.get("run", p)))
+        with open(smooth_record.SECONDS_SEED) as f:
+            seed = json.load(f)
+        seed["seconds"] = dict(sorted(measures(takens, seed["seconds"]).items()))
+        seed["of"] = "main's walks " + ", ".join(runs)
+        with open(smooth_record.SECONDS_SEED, "w") as f:
+            f.write(json.dumps(seed, indent=1, ensure_ascii=False) + "\n")
+        print(f"{smooth_record.SECONDS_SEED}: written of {', '.join(runs)}")
+        return 0
+    if argv and argv[0] == "fresh" and len(argv) == 2:
+        with open(argv[1]) as f:
+            doc = json.load(f)
+        print("\n".join(doc["fresh"]) or f"nothing that main's earlier walks had not ({len(doc['rows'])} rows over the record stood in them)")
+        return 1 if doc["fresh"] else 0
     if argv and argv[0] == "plan":
         ids = [i for i in (args.get("ids") or "").split(",") if i and i != "all"]
         plan(args.get("run") or None, args.get("out", "plan.json"), ids=ids or None)
