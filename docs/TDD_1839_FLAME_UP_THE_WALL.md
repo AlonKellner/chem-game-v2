@@ -22,6 +22,9 @@ A wall the flame's gas covers does not touch the room's air: it loses no heat to
 (`outside_of`'s `covered`: what the gas has left of its heat along the ring, so it goes to nothing as a flame dies or has given
 all). Before, a washed wall paid its whole loss to a 20 C room through gas at some 1800 C.
 
+Stage 946 (`stage-946`, never landed) had the same two: the heat shared over the rings, and no convective loss where the flame stands. It stood on Stage 924's
+round floors, which are not in this one: a round floor's own loss from its underside is to be read again after the land.
+
 ## Porcelain hot (the inbox, 2290: A, a declared stand-in)
 This search began because a lesson was lost: with the heat up the whole wall, `magnesium_oxide`'s crucible held 633 to 657 C, its
 magnesium no longer flared, and the lesson took 10584 s. As much heat went in as on main (some 125 W at a wall of 950 K); the
