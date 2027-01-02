@@ -217,25 +217,32 @@ TEST_CASE("help top: the tags of the goals handed in to Storage leave Supplies' 
 		return static_cast<int>(most);
 	};
 	REQUIRE(seen() == 255);
-	for (const bool opens : { true, false }) {
-		float x = 0.0f, y = 0.0f;
-		REQUIRE(h.seen("booknote:supplies", x, y));
-		h.glide(x, y, 0.4);
-		int was = seen(), step = 0;
-		h.held = true;
-		h.frame();
-		h.held = false;
-		for (int k = 0; k < 90; ++k) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(h.seen("booknote:supplies", x, y));
+	// rested on, the panel slides in, and out once the pointer leaves it: the tags fade with it
+	int was = 255, step = 0, between = 0;
+	const auto watch = [&](double seconds) {
+		for (int k = 0; k < static_cast<int>(std::lround(seconds * 60.0)); ++k) {
 			h.frame();
 			const int now = seen();
 			step = std::max(step, std::abs(now - was));
+			between += now > 0 && now < 255 ? 1 : 0;
 			was = now;
 		}
-		if (!opens) {
-			h.glide(960.0f, 600.0f, 0.4);
-			h.pause(1.0);
-		}
-		CHECK(seen() == (opens ? 0 : 255));
-		CHECK(step <= 80); // (never there in one frame and gone in the next)
-	}
+	};
+	h.x = x;
+	h.y = y;
+	watch(1.5);
+	CHECK(seen() == 0);
+	CHECK(between >= 5);
+	between = 0;
+	h.x = 1200.0f;
+	h.y = 600.0f;
+	watch(1.5);
+	CHECK(seen() == 255);
+	CHECK(between >= 5);
+	CHECK(step <= 80); // (never there in one frame and gone in the next)
+	// pressed, the panel stands open at once (Stage 1326), and no tag is left on it
+	h.press("booknote:supplies");
+	CHECK(seen() == 0);
 }
