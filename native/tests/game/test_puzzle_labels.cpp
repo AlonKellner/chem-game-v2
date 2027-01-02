@@ -12,6 +12,7 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -193,6 +194,59 @@ TEST_CASE("puzzle labels: at the opening view what a vessel is given to say is w
 		}
 	}
 	CHECK(seen > 80);
+}
+
+// (Stage 1921) the two things this stage put right, as a player sees them while working: every cup says what is in it, and a long label of the
+// shelf keeps its words though labelled cups stand below it
+TEST_CASE("puzzle labels: at a person's pace: a cup of Two questions, one answer carried out over the tubes and put down a square further keeps its label under it, and the shelf's long label stays whole all the way (Stage 1921)") {
+	const auto ui = opened_puzzle(read("data/puzzles/two_dyes.json"), "two_dyes");
+	const std::string dye = "second dye: red in acid, yellow in base", cup = "clear liquid";
+	const auto drawn = [&](const std::string &text) {
+		int n = 0;
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			n += c.type == lab::DrawCommand::Text && text == &d.text[static_cast<size_t>(c.first)];
+		}
+		return n;
+	};
+	const auto held = [&](float x, float y, bool down, int frames) {
+		for (int k = 0; k < frames; ++k) {
+			ui->pointer(x, y, down);
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto box = [&](const std::string &name) {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == name) {
+				return e;
+			}
+		}
+		FAIL("no " << name);
+		return lab::a11y::Element{};
+	};
+	held(1000.0f, 130.0f, false, 60); // (over empty bench: a second's look)
+	REQUIRE(drawn(cup) == 6);
+	REQUIRE(drawn(dye) == 1);
+	const lab::a11y::Element from = box("item:c6"), tube = box("item:t12"), fifth = box("item:c5");
+	const float x = from.x + from.w / 2, y = from.y + from.h / 2, far = tube.x + tube.w / 2, to = x + (from.x - fifth.x) / 3.0f; // (out over the last tube; then down a square to the right of where it stood, the cups being three apart)
+	held(x, y, false, 20);
+	held(x, y, true, 6);
+	for (const auto &[a, b] : { std::pair{ x, far }, std::pair{ far, to } }) { // (out and back, a second and a half each)
+		for (int k = 1; k <= 90; ++k) {
+			held(a + (b - a) * static_cast<float>(k) / 90.0f, y, true, 1);
+			if (k % 10 == 0) {
+				CHECK_MESSAGE(drawn(dye) == 1, "on the way from " << a << " to " << b << ", frame " << k);
+			}
+		}
+	}
+	held(to, y, true, 20);
+	held(to, y, false, 30);
+	held(1000.0f, 130.0f, false, 180); // (the pointer away: a vessel under it says more)
+	const lab::a11y::Element now = box("item:c6"), label = box("label:c6:given");
+	CHECK_MESSAGE(now.x > from.x + 20.0f, "the cup was not put down where it was carried: it stands at " << now.x << ", and stood at " << from.x);
+	CHECK(drawn(cup) == 6);
+	CHECK(drawn(dye) == 1);
+	CHECK_MESSAGE((label.x < now.x + now.w && label.x + label.w > now.x && label.y + label.h > now.y + now.h), "the carried cup's label stands at " << label.x << "," << label.y << ", its cup at " << now.x << "," << now.y);
 }
 
 TEST_CASE("puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292)") {
