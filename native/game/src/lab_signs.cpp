@@ -828,6 +828,45 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		}
 		return std::fabs(watts) * read_s < instruments::thermometer().resolution * capacity;
 	};
+	// (Stage 1923) what a sign does to its vessel a second, from its own changes: nothing is solved again
+	double capacity = -1.0, readability_g = 0.0; // the contents' J/K; the finest balance's that carries the vessel (made at the first sign)
+	const auto effects = [&](ReactionSign &sign, bool heat_known) {
+		if (capacity < 0.0) {
+			capacity = 0.0;
+			for (const CellId c : cells) {
+				const chem::Thermal t = chem::thermal_state(table, world().snapshot_cell(c), &world().meta(c));
+				capacity += t.defined ? t.heat_capacity : 0.0;
+			}
+			double load_g = 0.0, load_cm3 = 0.0;
+			for (const SubstanceView &row : v.contents) {
+				load_g += row.g;
+			}
+			if (v.holds >= 0) {
+				load_of(v.holds, load_g, load_cm3);
+			}
+			const instruments::Balance *scale = instruments::finest_balance(load_g);
+			readability_g = (scale != nullptr ? *scale : instruments::balances().front()).readability_g;
+		}
+		const double kelvin = v.celsius + 273.15, read_s = ReactionSign::READ_MINUTES * 60.0;
+		double ml = 0.0, gas_g = 0.0, watts = 0.0;
+		for (const ReactionSign::Change &c : sign.changes) {
+			const SpeciesDef &def = table.species(SpeciesId{ c.species });
+			const double grams = c.mol_s * static_cast<double>(table.molar_mass_ug(SpeciesId{ c.species })) * 1e-6;
+			(grams < 0.0 ? sign.used_g_s : sign.made_g_s) += std::fabs(grams);
+			if (def.phase == Phase::Gas) {
+				gas_g += grams;
+			} else {
+				ml += c.mol_s * chem::molar_volume_at(table, def, kelvin) * 1e6;
+			}
+			watts -= c.mol_s * (def.hf + def.cp * (kelvin - chem::T0));
+		}
+		const auto read = [&](double rate, double least) { return std::fabs(rate) * read_s < least ? 0.0 : rate; };
+		sign.volume_ml_s = read(ml, readability_g); // (a millilitre of water to a gram)
+		sign.mass_g_s = v.sealed ? 0.0 : read(-gas_g, readability_g);
+		if (heat_known && capacity > 0.0) {
+			sign.kelvin_s = read(watts / capacity, instruments::thermometer().resolution);
+		}
+	};
 	struct Told {
 		ReactionSign sign;
 		double size = 0.0; // its largest term's change, mol/s
@@ -927,6 +966,7 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			sign.watts = g.watts;
 			sign.heat_j_mol = -g.watts / sign.rate_mol_s;
 		}
+		effects(sign, g.known);
 		// running: its scarcer consumed species turned at least RUNNING_SHARE of itself a lab minute, and LEAST_MOL_MINUTE
 		double share = -1.0, turns = 0.0, has = 0.0;
 		for (const Shown &t : kept) {
@@ -1018,6 +1058,15 @@ Lab::Kept Lab::kept(std::span<const std::string> items) const {
 	out.untold = std::move(v.untold);
 	out.seconds = impl_->sign_total->seconds;
 	return out;
+}
+
+std::string check_RS4(const ItemView &v) {
+	for (const ReactionSign &s : v.reactions) {
+		if (std::fabs(s.used_g_s - s.made_g_s) > 1e-6 * std::max(s.used_g_s, s.made_g_s)) {
+			return "RS4: " + v.id + "'s sign " + s.equation + " uses up " + std::to_string(s.used_g_s * 1e3) + " mg/s and makes " + std::to_string(s.made_g_s * 1e3);
+		}
+	}
+	return {};
 }
 
 std::string check_RS1(const ItemView &v) {
