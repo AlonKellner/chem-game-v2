@@ -282,6 +282,77 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1898.0 (2027-01-02, Stage 1898; the planner takes a name)
+
+- `docs/TDD_1898_PLAN_BY_NAME.md`. A target may be typed as its name ("copper oxide") or its formula in any case ("cuo"); where it could be several, they are told.
+
+## 0.1896.9 (2027-01-02, Stage 1882; "start again" under an open panel)
+
+- `docs/TDD_1882_UNDER_A_PANEL.md`. A click on a panel that lies over a failed rectangle's "start again" is the panel's: it no longer begins the bench again.
+  A replay's words and the readout's message are cut at a character, never inside one.
+
+## 0.1896.8 (2027-01-02, Stage 1895; puzzle 62c, what a balloon weighs)
+
+- `docs/TDD_1895_WHAT_A_BALLOON_WEIGHS.md`. A mystery puzzle: a shut balloon of an unnamed gas, and acid to make one of two. On the flask, on the scale, it is heavier than an
+  empty one, so it is heavier than air.
+
+## 0.1896.7 (2027-01-02, Stage 1894; a tap used again lets out only what it should)
+
+- `docs/TDD_1894_A_TAP_USED_AGAIN.md`. A repair: a tap used a second time right after a powder was tipped let out its whole main, 90 L, in one step, and
+  the lab stopped. It now begins to run one step later.
+
+## 0.1896.6 (2027-01-02, Stage 1885; main's own checks spaced for two days)
+
+- `docs/TDD_1885_MAIN_SPACED.md`. Tools alone. Until 2027-01-03 11:00Z main's full run begins 2 h after the last at the soonest and its walks
+  8 h, none dropped; a land of the kernel or a shader is run at once. By its dates the spacing ends itself.
+
+## 0.1896.5 (2027-01-02, Stage 1857; liquid seen down the stem)
+
+- `docs/TDD_1857_STEM_LIQUID.md`. A filter funnel's and a separating funnel's liquid is seen all the way down the stem to the
+  drop: it runs down as the outlet begins, and falls out to a short plug as it ends. No drop starts from thin air.
+
+## 0.1896.4 (2027-01-02, Stage 1881; the trust page tells sand's colour and the pink salt's as they are)
+
+- `docs/TDD_1881_SAND_AND_SALT_TOLD_TRULY.md`. Words and classes only: sand is told as the quartz sand it is drawn as, and the pink
+  salt's colour as estimated from another mixture's, not measured.
+
+## 0.1896.3 (2027-01-02, Stage 1869; the reaction-sign gesture rests on its vessel first)
+
+- The reaction-sign gesture script rests on the vessel before going to its sign (signs stand only while pointed at, Stage 1838); its `since` is 1869.
+
+## 0.1896.2 (2027-01-02, Stage 1852; oil on water over a flame no longer stops the lab)
+
+- `docs/TDD_1852_T1_AT_ITS_HEAD.md`. A cup of water with oil on it, heated, stopped the lab within two minutes: the water boils at
+  its own depth's pressure, and the check that a settling loses no entropy (T1) read it at the surface's. T1 reads it at its depth now. The
+  check alone is changed: nothing in the simulation moves, and no record.
+
+## 0.1896.1 (2027-01-02, Stage 1871; the review's own gaps closed)
+
+- `docs/TDD_1871_WHAT_THE_REVIEW_FOUND_IN_ITS_OWN_TOOLS.md`. Tools alone. An early return behind a statement, a test row out of a CMake
+  table, a raised shader budget and a check later taken away again are listed for the Judge; a test put aside is the user's alone.
+  `make claim` asks for open blockers, which it had not done when run by make.
+
+## 0.1896.0 (2027-01-02, Stage 1896; main's walk is judged whole)
+
+- `docs/TDD_1896_A_WALK_JUDGED_WHOLE.md`. Tools only. The walk's shards are judged together, and each row over the record is said to stand in
+  main's earlier walks or to be new since; experiments no walk saw to the end are named. The shares are dealt by what walks take now: one
+  shard was stopped at its limit in every walk, with two to five experiments unseen.
+
+## 0.1884.2 (2027-01-02, Stage 1872; four repairs from the review after landing)
+
+- `docs/TDD_1872_REPAIRS.md`. "Two ways back" says about 5 g of salt, as its solution gives, not 7. The amounts Stage 1785 changed stand in their source
+  entries and walk-throughs. The daily pace hold judges nothing when a sleeping game woke beside it, so it raises no false alarm.
+
+## 0.1884.1 (2027-01-02, Stage 1862; the text screen tells a pour's layers)
+
+- `docs/TDD_1862_LAYERS_TOLD.md`. A player by text, and a screen reader, hear which liquid lies over which on a pour's bars, but for what a
+  secret bench keeps.
+
+## 0.1884.0 (2027-01-02, Stage 1884; gates before wide checks)
+
+- `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`. Tools alone. While a branch's own gate waits for a runner, wide remote checks and commands
+  wait on this Mac, 15 minutes at most. Checks by file or by case go at once.
+
 ## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
 
 - `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after

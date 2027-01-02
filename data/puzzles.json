@@ -548,7 +548,7 @@
 				"You have got each of them back before, by different roads. Which one leaves its water in the cold, and which one only when the water goes?",
 				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir the cup, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
 			],
-			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 5 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
 			"id": "up_to_the_mark",
@@ -1141,6 +1141,22 @@
 				"Pour the thin acid onto the powder, stir, warm it on the burner turned low (a full flame can crack the glass) until the black has gone and the water is blue, take the burner away, then stir it up and pour it all through the paper."
 			],
 			"explain": "First: the paper keeps both, dry or with water. Then: acid left copper alone, but the black is not copper any more. Solved: in warm acid the black goes and the water turns blue, while the red lies untouched. Filter: 1.0 g of red copper. Burn the dry powder first, and most of the red turns black too: too little is left. The black is not copper any more: acid takes it, and leaves the metal."
+		},
+		{
+			"id": "what_a_balloon_weighs",
+			"title": "What a balloon weighs",
+			"number": "62c",
+			"summary": "Fill the second balloon with the same gas as the first. There is acid for one try.",
+			"kind": "T",
+			"section": "metals",
+			"bench": "puzzles/what_a_balloon_weighs.json",
+			"tutorial": null,
+			"hints": [
+				"You have made two gases with acid by now. Which two, and from what? There is acid here for one of them, so find out first which one the full balloon holds.",
+				"A gas has weight. The scale does not take a balloon, but it takes the flask, with a balloon on its mouth. Weigh it with the empty balloon, then with the full one.",
+				"The full balloon is heavier than the empty one. The gas that metal gives would make it lighter, and air would change nothing. Put the second balloon on the flask, pour in the acid, then tip in all of the chalk."
+			],
+			"explain": "First: look. Two balloons, and a gas with no colour. Chalk and iron each give a gas with acid, and there is acid for one. Then: a gas has weight, but the air carries part of it, as water carries a boat. Solved: weigh the flask with the empty balloon on it, 81.97 g, then with the full one, 82.28 g. A balloon of air would weigh the same as an empty one, for the air carries all of it. Hydrogen, the gas from iron, is lighter than air: it would read 81.41 g. This one is heavier than air, as the gas from chalk is: carbon dioxide. Put the second balloon on the flask, pour in the acid and tip in the chalk. Weigh before you spend."
 		},
 		{
 			"id": "blue_from_red",
