@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1972; a little too much acid is said too)
-
-- `docs/TDD_1972_A_LITTLE_TOO_MUCH_ACID.md`. In "The white that vanishes" and "Past the white" the card that says the white is lost comes as soon as it is, and not
-  several millilitres of acid later (finding F90).
-
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
@@ -298,6 +293,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1973.1 (2027-01-02, Stage 1972; a little too much acid is said too)
+
+- `docs/TDD_1972_A_LITTLE_TOO_MUCH_ACID.md`. In "The white that vanishes" and "Past the white" the card that says the white is lost comes as soon as it is, and not
+  several millilitres of acid later (finding F90).
 
 ## 0.1973.0 (2027-01-02, Stage 1973; the list of changed tests tells a line that names a skip from one that puts it in)
 
