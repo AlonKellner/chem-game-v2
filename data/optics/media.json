@@ -585,7 +585,10 @@
 			"base": 0.55
 		},
 		"sink_resin": {
-			"base": 0.3
+			"base": 0.16
+		},
+		"sink_outlet": {
+			"base": 0.02
 		},
 		"powder_grey": {
 			"base": 0.42
@@ -777,6 +780,7 @@
 			"viewer_case": 0.95,
 			"sink_inside": 0.95,
 			"sink_resin": 0.95,
+			"sink_outlet": 0.95,
 			"powder_grey": 0.95,
 			"powder_dark": 0.95,
 			"probe_head": 0.95,

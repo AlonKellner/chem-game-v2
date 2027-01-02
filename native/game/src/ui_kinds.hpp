@@ -9,6 +9,7 @@
 #include "lab/coat.hpp"
 #include "ui_impl.hpp"
 
+#include <array>
 #include <functional>
 #include <span>
 #include <string_view>
@@ -94,7 +95,8 @@ void tap_mouth(const Rect &r, float &x, float &y);
 // that nothing drawn in front of it takes
 Rect tap_pillar(const Rect &r);
 Rect tap_basin(const Rect &r); // (Stage 1940) its sink's inside, its floor to its rim
-constexpr float SINK_ROUND_MM = 18, SINK_LEAN_MM = 6.4f, SINK_COLLAR_MM = 5; // (Stage 1940) a design: how round it is at its foot, how far in each wall leans from rim to foot (2.5 degrees), its outlet's collar
+std::array<Rect, 3> tap_bottom(const Rect &r); // (Stage 1940) its bottom at the left and the right of its outlet, and its outlet
+constexpr float SINK_ROUND_MM = 18, SINK_LEAN_MM = 6.4f; // (Stage 1940) a design: how round it is at its foot, how far in each wall leans from rim to foot (2.5 degrees)
 Rect tap_sink(const Rect &r); // (Stage 1844) its sink's rim, in the bench about its spout
 
 // a kind's screen entry, by its name; none for a kind not written as components

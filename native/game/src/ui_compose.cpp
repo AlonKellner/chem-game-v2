@@ -3768,6 +3768,17 @@ auto Ui::Impl::compose() -> void {
 	// lowest place of the lab, which everything on the bench stands on (Stage 779, the mockup: its front down to the room's
 	// foot, so no wall shows under the bench)
 	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), std::max(ROOM.y + ROOM.h, BENCH.y + static_cast<float>(view.rows) * square()) - bench_foot }, 0.0f, "bench_plate", nullptr, false);
+	// (Stage 1940) the bottom of each tap's sink and its outlet, cut into the bench's top, so given after it
+	for (int i = 0; i < supply_base; ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind != "water_tap" || v.place != "bench" || hand_has(i) || !visible(i)) {
+			continue;
+		}
+		const std::array<Rect, 3> bottom = tap_bottom(rect(i));
+		thing(v.id, "sink floor left", OpticsBody::Slab, bottom[0], 0.0f, "sink_resin", nullptr, false);
+		thing(v.id, "sink floor right", OpticsBody::Slab, bottom[1], 0.0f, "sink_resin", nullptr, false);
+		thing(v.id, "sink outlet", OpticsBody::Slab, bottom[2], 0.0f, "sink_outlet", nullptr, false);
+	}
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).
@@ -3994,7 +4005,11 @@ auto Ui::Impl::compose() -> void {
 			// (as wide as the sink is at its surface: its walls lean, its foot is round)
 			const double round = 0.1 * static_cast<double>(SINK_ROUND_MM), up = std::min(p.thick_cm, round);
 			p.radius_cm -= 0.1 * static_cast<double>(SINK_LEAN_MM) * std::max(1.0 - p.thick_cm / tap.sink_high_cm, 0.0) + round - std::sqrt(round * round - (round - up) * (round - up));
+			const size_t had = bodies.size();
 			pancake(p, v.id + "~sink", v.sink_holds, 0.5 * tap.sink_deep_cm, floor.z);
+			if (bodies.size() > had) { // (the sink is cut open at its front: its water is seen through a flat face, straight to the far wall, where a puddle's round edge is a lens)
+				bodies.back().bends = 0.01f; // (not 0: with no bend at all its surface is not seen)
+			}
 		}
 	}
 	// A stream's stretch: its path's shape from `begins` to `ends` along it (cm), in its form. (Stage 208) Of `made`'s
@@ -4126,7 +4141,7 @@ auto Ui::Impl::compose() -> void {
 		lies.contents = v.sink_holds.contents;
 		lies.celsius = v.sink_holds.celsius;
 		const double bulk = v.sink_holds.solid_ml / contents::PACKING, half = 0.5 * instruments::water_tap().sink_squares * glass::square_cm() - 0.1 * static_cast<double>(SINK_LEAN_MM + SINK_ROUND_MM); // (the level of its floor, between its round edges)
-		double high = std::cbrt(3.0 * contents::REPOSE * contents::REPOSE * bulk / STREAM_PI), across = high / contents::REPOSE;
+		double high = chem::portable::cbrt(3.0 * contents::REPOSE * contents::REPOSE * bulk / STREAM_PI), across = high / contents::REPOSE;
 		if (across > half) {
 			across = half;
 			high = 3.0 * bulk / (STREAM_PI * half * half);
