@@ -3504,7 +3504,7 @@ auto Lab::Impl::falling(const Air::Aloft &a, std::string into) -> Air::Fell {
 
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
 	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
-	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
+	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3 > 0.0 ? x.plan_keep_m3 - solid_m3(x) : 0.0, 0.0), 0.0); // (Stage 1849: the line counts what the vessel holds, its solid too, as the bar does: the liquid over a bed has the line less the bed)
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? poured_cell(items[static_cast<size_t>(under)]) : CellId{}, under, -1.0);
 }
 
@@ -3652,7 +3652,13 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	// (Stage 1279, GAME_SPEC §4.3) the air's cell is made, and its drains joined, at a step's boundary only: after a
 	// command's transfers (already the next step's, in its ledger) a vessel that has no air cell yet lets nothing leave
 	// in this step; what would have left is owed, and leaves in the next, its cell made at that step's boundary
-	const bool waits = into.index >= 0 && x.aloft_cell.index < 0 && world().mid_step();
+	// (Stage 1894) and where its drains are to be joined again (a tap's second use): a drain joined once the step has begun takes no
+	// rate (World::set_drain refuses), and stood at "all there is": a tap's 90 L went in one step
+	const auto joined_as = [&](EdgeId e, CellId a, CellId b) {
+		const std::span<const Edge> all = world().edges();
+		return e.index >= 0 && all[static_cast<size_t>(e.index)].open && (a.index < 0 || all[static_cast<size_t>(e.index)].a == a) && (b.index < 0 || all[static_cast<size_t>(e.index)].b == b);
+	};
+	const bool waits = into.index >= 0 && world().mid_step() && (x.aloft_cell.index < 0 || !joined_as(x.exits, from, CellId{}) || !joined_as(x.lands, CellId{}, into));
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
@@ -4034,7 +4040,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		}
 		// (Stage 1754) a hand's pour is told the line: a step moves at most what is above it, however long the step, so that none goes beyond
 		if (x.plan_keep_m3 >= 0.0 && p.liquid > 0.0) {
-			const double most = std::max(liquid_m3(x) - x.plan_keep_m3 - x.owed_m3, 0.0) / sim->step_seconds(); // (what a drop in the making is owed is still in the vessel: it leaves with the drop)
+			const double most = std::max(liquid_m3(x) - std::max(x.plan_keep_m3 - solid_m3(x), 0.0) - x.owed_m3, 0.0) / sim->step_seconds(); // (what a drop in the making is owed is still in the vessel: it leaves with the drop)
 			if (p.liquid > most) {
 				p.runs_ml_s *= most / p.liquid;
 				p.liquid = most;
@@ -4097,7 +4103,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		// (Stage 1754, the user: "target line strictly enforced") a hand given a line: the bed gives per step at most what of the
 		// contents stands over it (its liquid first, so that this is the bed's own, down to the line), however quick the flow
 		if (x.plan_keep_m3 > 0.0) {
-			if (liquid_m3(x) <= x.plan_keep_m3 + x.owed_m3) { // (the liquid is down to the line, as the line counts it: the bed's own volume, its pores' liquid in it)
+			if (liquid_m3(x) <= std::max(x.plan_keep_m3 - solid_m3(x), 0.0) + x.owed_m3) { // (the liquid is down to the line, as the line counts it: the bed's own volume, its pores' liquid in it)
 				p.solids = std::min(p.solids, std::max(sediment - x.plan_keep_m3 * 1e6, 0.0) * 1e-6 / sim->step_seconds());
 			}
 		}
