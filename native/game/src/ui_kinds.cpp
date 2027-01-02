@@ -749,19 +749,26 @@ void readout_density_meter(Ui::Impl &ui, const KindReadout &o) {
 // the pillar's side, out level shut, turned up as it opens
 constexpr float TAP_W = 160, TAP_H = 80, TAP_STANDS_SQUARES = 12, TAP_BEHIND_MM = 150;
 
-void body_water_tap(Ui::Impl &, const KindBody &b) {
-	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
-	const Rect &r = at;
+// (Stage 1901) its pillar and its foot: of flat things on one layer the later given is in front, whatever its depth, and the
+// pillar was over the salt in a cup before it
+void behind_water_tap(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
 	const float s = r.w / TAP_W, square = 40.0f * s, x = r.x + 0.5f * r.w;
 	const float behind = TAP_BEHIND_MM * 1.175f * s, bench_y = r.y + TAP_STANDS_SQUARES * square;
-	float mx = 0, my = 0;
-	tap_mouth(r, mx, my);
 	if (!in_hand) { // (carried, it is what hangs alone: its pillar and foot stay with it only on the bench)
 		thing(who, "pillar", OpticsBody::Slab, tap_pillar(r), 6.0f * s, "powder_grey", nullptr, in_hand);
 		bodies.back().depth = behind;
 		thing(who, "foot", OpticsBody::Slab, Rect{ x - 24 * s, bench_y - 12 * s, 48 * s, 12 * s }, 4.0f * s, "powder_grey", nullptr, in_hand);
 		bodies.back().depth = behind;
 	}
+}
+
+void body_water_tap(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
+	const Rect &r = at;
+	const float s = r.w / TAP_W, x = r.x + 0.5f * r.w, behind = TAP_BEHIND_MM * 1.175f * s;
+	float mx = 0, my = 0;
+	tap_mouth(r, mx, my);
 	// its neck, end on: the bend over the top of its pillar, nearer the eye than the pillar, behind its nozzle
 	thing(who, "arm", OpticsBody::Slab, Rect{ x - 16 * s, r.y + 2 * s, 32 * s, 24 * s }, 12.0f * s, "powder_grey", nullptr, in_hand);
 	bodies.back().depth = 0.5f * behind;
@@ -845,7 +852,7 @@ const UiKind KINDS[] = {
 	{ .name = "analytical_ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge }, // (Stage 546: each of its readings recorded)
 	{ .name = "refractometer", .w = REFRACTOMETER_W, .h = REFRACTOMETER_H, .body = body_refractometer, .readout = readout_refractometer, .record = "nd" }, // (Stage 474)
 	{ .name = "density_meter", .w = DENSITY_W, .h = DENSITY_H, .body = body_density_meter, .readout = readout_density_meter, .drop = drop_density_meter, .record = "g_cm3" },
-	{ .name = "water_tap", .w = TAP_W, .h = TAP_H, .body = body_water_tap, .readout = readout_water_tap }, // (Stage 1164)
+	{ .name = "water_tap", .w = TAP_W, .h = TAP_H, .body = body_water_tap, .behind = behind_water_tap, .readout = readout_water_tap }, // (Stage 1164)
 	{ .name = "mark", .w = MARK_W, .h = MARK_H, .body = body_mark, .readout = readout_mark, .bare = true }, // (Stage 1559)
 };
 

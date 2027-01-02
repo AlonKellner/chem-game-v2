@@ -2865,7 +2865,8 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
             return None
         tool = os.path.join(where, "native", "build-core", "chem_tool")
         step = "check_pace.py --parts-figures"
-        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
+        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool,
+                          *(["--whole"] if cut_from else []), *sorted(ids)], where)  # (Stage 1910: another build's cut, so main's whole play beside it)
     lines = [l for l in (said or "").splitlines() if l.startswith("{")]
     L.git("checkout", "-q", "--force", "--", "bench", cwd=where, check=False)  # (the cut put back)
     if code != 0 or not lines:
@@ -3060,7 +3061,9 @@ BUDGET_WRITER_OF = {"tools/shader_budget.json": ("tools/check_shader_budget.py",
                     "tools/pass_budget.json": ("tools/pass_compile.py", "--write"),
                     "data/CREDITS.md": ("tools/credits.py", "--write"),
                     # (Stage 1111) §20, marked by merge_tables.py where data/simplifications.json merged from both sides
-                    "GAME_SPEC.md": ("tools/simplifications.py", "--write")}
+                    "GAME_SPEC.md": ("tools/simplifications.py", "--write"),
+                    # (Stage 1919) each puzzle's place, written from data/puzzles.json
+                    "docs/roadmap/PUZZLE_PLACES.md": ("tools/puzzle_places.py", "--write")}
 BUDGET_WRITERS = tuple(dict.fromkeys(BUDGET_WRITER_OF.values()))
 BUDGET_FILES = tuple(BUDGET_WRITER_OF)
 
@@ -10858,6 +10861,7 @@ def self_test_358():
             assert writers_of(["data/CREDITS.md"]) == (("tools/credits.py", "--write"),)
             assert writers_of(["tools/pass_budget.json", "data/CREDITS.md"]) == (("tools/pass_compile.py", "--write"),
                                                                                  ("tools/credits.py", "--write"))
+            assert writers_of(["docs/roadmap/PUZZLE_PLACES.md"]) == (("tools/puzzle_places.py", "--write"),)  # (Stage 1919)
             assert writers_of(["tools/new.json"]) == BUDGET_WRITERS
             # (Stage 1097) the credits among them: written on the merged data and committed with the budgets
             open(os.path.join(d, "tools", "c.py"), "w").write(
