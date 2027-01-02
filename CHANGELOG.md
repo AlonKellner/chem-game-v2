@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1925; saving the situation has its gesture rows)
+
+- `docs/TDD_1925_SITUATION_GESTURES.md`. Main was red: Stage 1870's line in the clock's menu stood in no row of the gestures' list. The line and
+  F5 have a row and a script each, and the player by hand knows the key (`key report`) and is told that the situation was handed over.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
