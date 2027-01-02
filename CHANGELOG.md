@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.10 (2027-01-02, Stage 1863; the oven stays where it stands)
+
+- `docs/TDD_1863_OVEN_STAYS.md`. A dish put onto the drying oven goes into it where it stands. Before, the oven went across the
+  bench to the dish, and back as the dish was taken out (at once until Stage 1803, sliding since).
+
 ## 0.1919.9 (2027-01-02, Stage 1901; a retort stand stands behind the glass)
 
 - `docs/TDD_1901_STAND_BEHIND.md`. A beaker put down beside a funnel's stand no longer goes behind its clamp at once: the rod and

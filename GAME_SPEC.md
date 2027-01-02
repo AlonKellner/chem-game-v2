@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1919.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1919.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6919,7 +6919,9 @@ cabinet, unlimited). Items:
   its gas's lines its light, its valve its power. Refused as a vessel's heat and as a flame test's flame.
 - **oven** (Stage 85): a drying oven, a burner with no flame: a reservoir at its temperature (110 C) and its conductance
   (0.3 W/K) to what stands in it. A vessel carried onto it goes in (`heat`); moved off it, the oven stays on its own
-  square; carried into it from a balance's pan, the balance stays on its own.
+  square; carried into it from a balance's pan, the balance stays on its own. (Stage 1863) The vessel goes to the oven and
+  not the oven to the vessel (`heat` with `"onto"`), as onto a balance; a spirit burner, which is carried about, goes to the vessel. Where there is no room
+  for it there, or it is joined to something, the burner goes under it where it stands.
 - **A filter crucible** (Stage 85, glassware `filter_crucible`): a sintered glass crucible, its flat frit draining by
   Darcy's law under a water pump's suction and its liquid's own head; drained, it keeps its frit's water and its
   cake's pores' (a wet cake, its porosity 0.5), which only drying takes: (Stage 508) its last step draws what is left over
@@ -7922,7 +7924,7 @@ input to them, and a session script is a list of them.
   pan or in its well is drawn at its middle (the lab sets it by whole squares, so half a square from it where the two
   widths differ by an odd number), and the hand holds it by the square of its footprint where it is drawn. Taken off, the
   instrument stays where it stands where its squares are free (the lab: where what was on it stood, or beside it,
-  otherwise). One moved for another reason goes to its new place over 0.15 s. **A pour from the panel** is seen as one by hand: the
+  otherwise). One moved for another reason goes to its new place over 0.15 s (Stage 1803: a burner and an oven too). **A pour from the panel** is seen as one by hand: the
   vessel goes to the other's mouth over 0.15 s, and only then the pour begins; it turns over 0.15 s as it does, and turns
   back on its way to its own place. So does one put back while it pours by hand. Drawn alone: the pour's steps are its own.
 - **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
