@@ -664,7 +664,6 @@ struct Ui::Impl {
 				of->landings.clear();
 				of->instruments_at.clear();
 				of->nearness.clear();
-				of->falls_near.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -1023,6 +1022,7 @@ struct Ui::Impl {
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
 	void paint_flat(bool only_rays = false); // (Stage 244; Stage 349: only the bodies read by their own rays, over the pass)
+	void flat_cut(DrawList &drawn, size_t since, const Rect &gap) const; // (Stage 1967) what of them lies within an open panel, cut away
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
@@ -2977,6 +2977,9 @@ struct Ui::Impl {
 		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
 		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
 		double hand_s = HAND_S;
+		// (Stage 1946, SM1) and how long it waits over its place for what it let go of to land; `down`: on its way down from there
+		double waits_s = 0.0;
+		bool down = false;
 		// (Stage 1904, SM1) let go straight into a vessel, nothing asked: first over its mouth (HAND_S), then down into it
 		bool over = false;
 	};
@@ -2991,7 +2994,6 @@ struct Ui::Impl {
 		bool up = false;
 		double share(double now) const;
 	};
-	std::set<std::string> falls_near; // (Stage 1897, SM1) what was the hand's, and what left it then still falling: that stays on the hand's layer until it lands
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
@@ -3641,6 +3643,7 @@ struct Ui::Impl {
 	float menu_pan = 0.0f;
 	double clock = 0.0;
 	double paused_s = 0.0; // (Stage 764) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
+	bool stands_still = false; // (Stage 1958) whether the lab stood in the last frame (paused, failed, held), read before its steps began: painting does not wait for them
 	int selected = -1; // the last item chosen
 	// signals (§13.3): the part editor, a part being made or wired, what rang
 	Draft draft;

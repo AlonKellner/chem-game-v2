@@ -92,7 +92,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				8,
+				7,
 				23
 			],
 			"label": "powder",
@@ -117,7 +117,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				13,
+				11,
 				23
 			],
 			"label": "powder",
@@ -142,7 +142,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				18,
+				15,
 				23
 			],
 			"label": "water",
@@ -166,7 +166,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				23,
+				19,
 				23
 			],
 			"label": "water",
@@ -190,7 +190,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				28,
+				23,
 				23
 			],
 			"label": "water",
@@ -210,12 +210,12 @@
 			"id": "place_salt",
 			"kind": "mark",
 			"at": [
-				3,
-				14
+				4,
+				17
 			],
 			"size": [
-				8,
-				7
+				6,
+				6
 			],
 			"label": "table salt"
 		},
@@ -223,12 +223,12 @@
 			"id": "place_nitre",
 			"kind": "mark",
 			"at": [
-				12,
-				14
+				11,
+				17
 			],
 			"size": [
-				8,
-				7
+				6,
+				6
 			],
 			"label": "saltpetre"
 		},
@@ -236,12 +236,12 @@
 			"id": "place_chalk",
 			"kind": "mark",
 			"at": [
-				21,
-				14
+				18,
+				17
 			],
 			"size": [
-				8,
-				7
+				6,
+				6
 			],
 			"label": "chalk"
 		}
