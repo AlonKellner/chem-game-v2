@@ -7,7 +7,8 @@ law in this stage; the puzzles keep their quartz dish until the porcelain one ho
 ## 1. What there is
 
 - `evaporating_dish`: Marienfeld 6830408, 86 mm by 33 mm, 93 mL, 2.5 mm of porcelain, 54 g; in the supplies and the free lab.
-- Its wall is white: it gives back 0.90 of the light it stops, in the room's light.
+- Its wall is white: it gives back 0.90 of the light it stops, lit as a powder is. (First built times
+  the dim room in front that glass mirrors, 0.3: the still showed a dark grey dish.)
 - A wall hotter than `T* + (T* − T_w) e_w / e_m` (T* 586.4 K) is not wetted by water: no sudden contact until it has cooled
   to there, when it counts in full.
 - Water so held off takes a steam film's heat (Bromley's law with a plate's length), not a pool's.
@@ -24,6 +25,9 @@ Before the film's law (the contact's limit alone), cold portions at 20 °C:
 | 10 min at full flame, off for 0, 30, 60 s, then 5 mL | cracks (683, 516, 428 °C) |
 | the same, off for 120, 180, 300 s | holds, at 99 %, 76 %, 50 % |
 | the Judge's s1, s2, s3 | cracks (636, 684, 636 °C) |
+
+Those ran with the burner's air as it came, a sooty yellow flame at a small valve. With its air open, at the same pace:
+valve 0.15 and 0.20 crack at the third portion (346 and 375 °C), 0.10 strikes back. So no small flame keeps the dish.
 
 The burner's heat is calibrated with its wire gauze (GAME_SPEC §13, the tripod), so these are on a gauze.
 

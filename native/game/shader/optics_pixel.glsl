@@ -3004,7 +3004,7 @@ struct Warm {
 	int kind;
 	float k_in;
 	float k_wall;
-	float white; // (Stage 1856) what its wall turns back of the light it stops, in the room's light
+	float white; // (Stage 1856) what its wall turns back of the light it stops, lit as a solid is
 };
 
 Warm heat_place(int body, int start, vec2 p, bool long_wave) {
@@ -3013,7 +3013,7 @@ Warm heat_place(int body, int start, vec2 p, bool long_wave) {
 	h.k_in = body_kelvin(body);
 	h.k_wall = h.k_in;
 	int temps = start + TEMPS_ROW * ROW;
-	h.white = long_wave ? 0.0 : row_value(temps + WALL_WHITE_AT) * room_front();
+	h.white = long_wave ? 0.0 : row_value(temps + WALL_WHITE_AT); // (lit as the solids are: its share of white)
 	float walls = row_value(temps);
 	float held = row_value(temps + TEMPS_CONTENTS);
 	int contents = temps + TEMPS_CONTENTS; // (Stage 112: a split vessel's, its side's there)

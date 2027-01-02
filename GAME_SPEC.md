@@ -7972,7 +7972,7 @@ input to them, and a session script is a list of them.
   kernel: the bag stays a slack cell at the room's pressure (§20).
 - **An evaporating dish** (Stage 1856; glassware `evaporating_dish`, 93 mL): white porcelain, wide and low, the vessel a
   solution is boiled dry in. It stands on a gauze over a burner. Its wall is white: of the light it stops it gives back 0.90
-  (a white tile's), in the room's light, before and behind what it holds.
+  (a white tile's), lit as a powder is, before and behind what it holds.
 - **A crucible** (Stage 111; glassware `crucible`, 30 mL, a porcelain wall): over a burner it stands in a pipeclay
   triangle; its **lid** a stopper with `lid_mm`, which rests on any mouth up to its width rather than sealing a neck,
   with a gap (`bore_mm`, `bore_length_mm`) its air exchanges through. A thermometer's `caught_up` condition: its
