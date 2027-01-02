@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1969.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1973.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5792,6 +5792,8 @@ of every ray through its area, and its colour is their average (a box filter).
       is left of the way goes at one pace, the whole of it in 0.3 s (a pile's height goes as that root). So does the last of a
       heap that dissolves. A colour that a step turns by 1 to 4 % of the light, and what is held up by height, follow too, by the same share of
       what is left in each moment. A heap tipped out goes as it lay, beside whatever comes out of the vessel's last film meanwhile.
+      (Stage 1943) What is held up begins to follow at a step that moves its bed's height by a 128th, or whose haze takes 1 % more or
+      less of the light through 3 cm.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -6816,6 +6818,8 @@ instruments read on the CPU as everywhere else.
 - Once the passes are ready, none is painted flat.
 - The host says which passes are ready (`cg_ui_set_passes_ready`); the screen decides it by the scene's own
   rectangles, as the host's pass does. O38 holds it.
+- **Under an open panel (Stage 1967).** What the room's bodies paint is cut at an open Supplies or Storage, as the passes leave it to the
+  screen; only what stands in the panel and what is in hand lie over it.
 - (Stage 352) A rectangle's passes are ready once its parts' passes (the corrections', and the one that finishes
   them) are compiled as well: the full passes trace no correction of their own.
 
@@ -8281,7 +8285,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   game goal ticked once met; **the clock's pill** at the top right (running or paused, the time, the speed) is a
   booknote: its **menu**, a card under it, holds the experiments, pause, reset, the notebook, the speed, check every
   step, the lights, debug and the notices. The booknotes are narrow rounded tabs, their names upright. Supplies, Storage
-  and the menu are dark floating cards with soft shadows, a margin from the screen's edges. **Supplies' tiles**: four
+  and the menu are white floating cards (look B: Stages 1878, 1918; the clock, the bars and a puzzle's help too) with soft shadows, clear of the side tabs. **Supplies' tiles**: four
   columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
   optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
   empty vessel or a thing its picture. **What the pointer (or the keys) is over is told on a card beside it** (Stage 1749: a vessel chosen and not hovered has none),
@@ -8301,6 +8305,10 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
+- **Its name** *(Stage 1917)* stands in the box, whole, in the middle, in two lines where one is too short (three for the longest): the first words of its label by
+  their everyday name (`data/names.json`: "sodium carbonate, anhydrous" is "washing soda"); with no label, what it holds where the bench
+  tells that; else its id in words ("beaker 250 mL"). Two that would say the same each add their label's strength ("caustic soda, 2 M").
+  A stock's count stands at the box's top.
 - As many rows as fit over the trash are shown, scrolled a whole row at a time: by the wheel over Supplies
   (a notch a row; over the bench the wheel zooms: Stage 290, at any view), or by its bar, dragged.
 - What is scrolled out of sight is not on the screen.
@@ -9564,8 +9572,8 @@ stand on.
   floating card's look, outside the help card (which is a tab until a hand rests on it): the order switch only locks, so
   it is shown with the switch off or on. It stands in the strip above the panels (y 66 to 100), at x 860, or 16 px right
   of the goal strip's chips where these stand further right (Supplies open moves them to x 584: the button follows their
-  real extent, eased with them), so it is over no chip; over the help card's blank tab row (the card pinned open) it is
-  painted over the card. It fades in over 0.25 s (SM1); a panel that really lies over its rect (the debug view, the
+  real extent, eased with them), so it is over no chip; the help card, where it is open, stands
+  under it (Stage 1941: it goes down by 34 px as the button fades in). It fades in over 0.25 s (SM1); a panel that really lies over its rect (the debug view, the
   editor, the notices, the details, a chip ring) fades it out over 0.15 s as the goal strip fades, by the rects' intersection, one rule;
   Storage and a circuit lie elsewhere and do not. A menu, the notebook, a scene, a replay or a question is another screen
   and covers it outright. Pressed (or by the keys), it opens the next puzzle in the catalogue's order and says its title and
@@ -9586,6 +9594,9 @@ stand on.
   its tab and the gap between them folds it unless pinned (one rule with the booknotes, `fold_keeps`). It comes and goes
   over 0.2 s (SM1), from where it had got to when it turns back midway. What was revealed stays revealed. A section's
   summary card does not fold.
+  (Stage 1941, `docs/TDD_1941_HELP_TOP.md`; the user, 2027-01-02T09:47:24Z: "somewhere with the rest of the top menus, the clock and
+  the health bars. Maybe as just a question mark icon") The tab is a 52 px square with a question mark, left of the room's air
+  in the top row, blue while the card is open; the card stands under it, with the same contents. Its name and its use are the tab's.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and

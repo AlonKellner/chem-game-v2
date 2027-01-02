@@ -222,14 +222,14 @@ constexpr float INSET_RADIUS = 6;
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 // (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
 // puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
-// Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the
+// Its home is NEXT_SOLVED, right of the strip's chips in their corner (x 12 to 332); where the
 // goal strip stands further right (Supplies open: from x 584, two columns to 1248) it stands 16 px right of the strip's real
-// extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
-// it is painted over the card, as a floating card is
+// extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. The open help card stands
+// under it (Stage 1941: it moves down as the button fades in, `help_layout_as`)
 constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
 constexpr float NEXT_LABEL_CLEAR = 24.0f; // (Stage 1669: what a vessel's label rises over its top, kept under the opening view's room)
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
-constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
+constexpr Rect MENU_CARD{ MENU_X, 62, 320, 400 }; // (Stage 1918: 24 px narrower, 8 px clear of the side tabs, which lay over its right edge)
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
 constexpr float PANEL_SPACE = 4000; // Supplies' space from 1 of it, Storage's from 2, the details' from 3, an opened circuit's from 4
 constexpr float DETAILS_X = RIGHT_OPEN - 520; // the details' left edge on the screen, open
@@ -248,7 +248,7 @@ constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the
 // within a few pixels of it (each power of ten, 60x and 600x)
 constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
 constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
-constexpr Rect SPEED_TRACK{ MENU_X + 16, 172, 312, 36 }; // (Stage 779: in the clock's menu)
+constexpr Rect SPEED_TRACK{ MENU_X + 4, 172, 312, 36 }; // (Stage 779: in the clock's menu; as long as it was: its stops are aimed at)
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
 // (Stage 1421, the user's yes to q1415) The keys step the clock 1, 2, 5 a decade (1x, 2x, 5x, 10x, 20x ...; 0.5x,
 // 0.2x, 0.1x ...), so the sound's tape is heard between 1x and 10x without the slider: the next of them above
@@ -749,7 +749,7 @@ struct Ui::Impl {
 	bool menu_list_on() const { return !menu_replays && !menu_settings && !menu_packs && !menu_models; } // one of the two lists, not a panel
 	void menu_to_list(bool puzzles_too);
 	void paint_menu_tabs();
-	void look_b_from(size_t at); // what is painted from the command `at` on, its dark look's colours turned to look B's
+	void look_b_from(size_t at, const Rect *only = nullptr); // what is painted from the command `at` on, its dark look's colours turned to look B's
 	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
 	// (Stage 1435, §13.7 "In sequence") the puzzles in order: one opens once the one before it is solved (or the player was
 	// let in so far: `reached`, chem_tool play's start); next and previous on the puzzle's card. Kept in chem-progress/1
@@ -1022,6 +1022,7 @@ struct Ui::Impl {
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
 	void paint_flat(bool only_rays = false); // (Stage 244; Stage 349: only the bodies read by their own rays, over the pass)
+	void flat_cut(DrawList &drawn, size_t since, const Rect &gap) const; // (Stage 1967) what of them lies within an open panel, cut away
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
@@ -3338,7 +3339,7 @@ struct Ui::Impl {
 	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
 	static Rect recorder_button(int k) { // its bar while recording: end step, stop, discard
 		// (Stage 1570) left of the room's pill, so a step may record a piece of gear worn (the pills stay the player's)
-		const float x = ROOM_PILL.x - 12 - (120 + 6 + 84 + 6 + 96);
+		const float x = HELP_BUTTON.x - 12 - (120 + 6 + 84 + 6 + 96); // (Stage 1941: and of the help's button)
 		return k == 0 ? Rect{ x, 14, 120, 36 } : k == 1 ? Rect{ x + 126, 14, 84, 36 } : Rect{ x + 216, 14, 96, 36 };
 	}
 	bool recorder_locate(std::string_view what, Rect &r) const;
@@ -3738,8 +3739,8 @@ struct Ui::Impl {
 	bool circuit_press(float x, float y);
 
 	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
-	static Rect situation_button() { return Rect{ MENU_X + 16, 392, 312, 36 }; } // (Stage 1870: the clock's menu, above the newest notice)
-	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 312, 36 }; } // (Stage 779: the clock's menu)
+	static Rect situation_button() { return Rect{ MENU_X + 16, 392, 288, 36 }; } // (Stage 1870: the clock's menu, above the newest notice)
+	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 288, 36 }; } // (Stage 779: the clock's menu)
 	static Rect notices_close() { return Rect{ NOTICES.x + NOTICES.w - 106, NOTICES.y + 12, 90, 30 }; }
 	static Rect hear_rect(int k) { return Rect{ NOTICES.x + 20 + static_cast<float>(k) * 122, NOTICES.y + 56, 114, 30 }; }
 	static uint32_t level_colour(lab::Notice::Level level) {
@@ -3753,7 +3754,7 @@ struct Ui::Impl {
 	void paint_notices();
 
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
-	static Rect notebook_button() { return Rect{ MENU_X + 208, 122, 120, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
+	static Rect notebook_button() { return Rect{ MENU_X + 192, 122, 112, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner", "tab:reactions", "tab:metals", "tab:acids" }; // (Stage 1173: the log, the chart; Stage 1368: the acids)
 	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
 	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals", "mixtures" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
@@ -4019,9 +4020,9 @@ struct Ui::Impl {
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
-	static Rect debug_button() { return Rect{ MENU_X + 174, 304, 154, 36 }; } // (Stage 779: the clock's menu)
+	static Rect debug_button() { return Rect{ MENU_X + 162, 304, 142, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 90) the room's lights: a click dims them a step, from the last back to full
-	static Rect lights_button() { return Rect{ MENU_X + 16, 304, 154, 36 }; } // (Stage 779: the clock's menu)
+	static Rect lights_button() { return Rect{ MENU_X + 16, 304, 142, 36 }; } // (Stage 779: the clock's menu)
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
 	// (Stage 1222) the lights a dimmer: where they are set (`room_set`, 1 % to 100 %), the room drawn at `room_level`, which
@@ -4070,7 +4071,7 @@ struct Ui::Impl {
 	static constexpr size_t FAILURE_RECORDS = 200; // (Stage 822) a stopped lab's export: at least its journal's last 200 records
 	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
-	static Rect menu_button() { return Rect{ MENU_X + 16, 78, 312, 36 }; } // (Stage 779: the clock's menu)
+	static Rect menu_button() { return Rect{ MENU_X + 16, 78, 288, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a
 	// time (the wheel or a trackpad's two fingers anywhere while it is open, or its bar held), as Supplies' cabinet is;
 	// a row the search leaves, or out of sight, is not drawn and takes no press
@@ -4440,6 +4441,15 @@ struct Ui::Impl {
 	// (Stage 779, the mockup) a Supplies tile's picture: inside its light tile, over its name; a supply drawn live by the pass
 	// stands in it, and its picture is captured of it and painted there, so the two are one
 	static Rect tile_picture(const Rect &b) { return Rect{ b.x + 12, b.y + 6, b.w - 24, b.h - 30 }; }
+	// (Stage 1917) the supplies' names by id, as their tiles say them (lab/names.hpp, tile_names), made again where what they
+	// are made of (`of`) has changed; and a tile's name in it: whole, its lines in the middle, as large as two lines of it fit
+	struct TileNames {
+		std::string of;
+		std::map<std::string, std::string> names;
+	};
+	TileNames tile_said;
+	void name_tiles();
+	void paint_tile_name(const Rect &box, const std::string &name);
 
 	// a vessel's mouth across, in pixels as it is drawn (its glassware's inside at the mouth, or a third of it)
 	float mouth_px(int index) const;
@@ -4593,9 +4603,9 @@ struct Ui::Impl {
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
-	static Rect pause_rect() { return Rect{ MENU_X + 16, 122, 96, 36 }; } // (Stage 779: the clock's menu)
-	static Rect check_rect() { return Rect{ MENU_X + 16, 260, 312, 36 }; } // (Stage 779: the clock's menu)
-	static Rect reset_rect() { return Rect{ MENU_X + 118, 122, 84, 36 }; } // (Stage 779: the clock's menu) // (Stage 55: narrower, for the notebook's button)
+	static Rect pause_rect() { return Rect{ MENU_X + 16, 122, 88, 36 }; } // (Stage 779: the clock's menu)
+	static Rect check_rect() { return Rect{ MENU_X + 16, 260, 288, 36 }; } // (Stage 779: the clock's menu)
+	static Rect reset_rect() { return Rect{ MENU_X + 108, 122, 80, 36 }; } // (Stage 779: the clock's menu) // (Stage 55: narrower, for the notebook's button)
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person's two bars, in the top bar past the reset button: their lungs'
 	// health and what the room's air is worth, each full at 1 and empty at 0
 	// (Stage 1220) the person's two bars: where they stand is this one rect, and the bars, what the screen says is
@@ -4616,6 +4626,7 @@ struct Ui::Impl {
 	static constexpr float GEAR_ICON = 20, PERSON_CELL = 186, PERSON_BAR = 108; // (Stage 1773: 108, not 128: the word "hands" (39 px at 13) ended past the pill and "eyes" ran into the next gear)
 	static constexpr Rect SAFETY_PILL{ CLOCK_PILL.x - 12 - (16 + 2 * PERSON_CELL + 8), 10, 16 + 2 * PERSON_CELL + 8, 52 };
 	static constexpr Rect ROOM_PILL{ SAFETY_PILL.x - 12 - 186, 10, 186, 52 };
+	static constexpr Rect HELP_BUTTON{ ROOM_PILL.x - 12 - 52, 10, 52, 52 }; // (Stage 1941; the user, 2027-01-02T09:47:24Z) a puzzle's help: a question mark in the top row, its card under it
 	static Rect safety_rect() { return Rect{ SAFETY_PILL.x + 12, SAFETY_PILL.y, SAFETY_PILL.w - 20, 52 }; }
 	static Rect gear_rect(int k) { // the piece's icon: its column, its row
 		return Rect{ SAFETY_PILL.x + 12 + static_cast<float>(k / 2) * PERSON_CELL, SAFETY_PILL.y + 4 + static_cast<float>(k % 2) * 24, GEAR_ICON, GEAR_ICON };
@@ -5027,6 +5038,7 @@ struct Ui::Impl {
 		Kind kind;
 	};
 	std::vector<GoalPlate> goal_plates() const;
+	float supplies_over() const; // (Stage 1941)
 	const Goal *goal_plate_of(const std::string &name, Rect &r) const;
 	GoalLook look_of_plate(const GoalPlate &p) const;
 	Rect goal_grid_rect() const;

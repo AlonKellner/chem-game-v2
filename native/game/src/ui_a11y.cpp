@@ -389,6 +389,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	}
 	if (const std::vector<HelpPart> help = help_layout(); !help.empty()) {
 		out.emplace_back("puzzle help", help.front().at); // (Stage 1171)
+		if (help.size() > 2 && help[1].name == "booknote:help") {
+			out.emplace_back("puzzle help", help[1].at); // (Stage 1941) its button, apart from its card
+		}
 	}
 	if (next_told()) {
 		out.emplace_back("next puzzle button", next_rect()); // (Stage 1670) what lies under it is covered, as under the help card

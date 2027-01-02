@@ -1,6 +1,7 @@
 // search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
 
+#include "lab/look_b.hpp"
 #include "lab/text_metrics.hpp"
 #include "chem/builtin_ids.hpp"
 
@@ -45,10 +46,8 @@ auto Ui::Impl::type_search(Ui::Key key, uint32_t codepoint) -> bool {
 auto Ui::Impl::paint_search(int which) -> void {
 	const Rect r = search_rect(which);
 	const std::string &q = which == 1 ? supplies_query : storage_query;
-	card(r, PANEL_FILL, r.h / 2.0f); // (Stage 779, the mockup: a rounded field, lit while typed in)
-	if (search_focus == which) {
-		outline(r, GUIDE, 2.0f);
-	}
+	card(r, look_b::CARD, look_b::corner_of(r.h)); // (Stage 1878: a field on the white panel by its edge, blue while typed in)
+	outline(r, search_focus == which ? look_b::HEADING : look_b::INK_QUIET, search_focus == which ? 2.0f : 1.0f);
 	text(r.x + 8, r.y + 18, q.empty() && search_focus != which ? "search" : q + (search_focus == which ? "_" : ""), q.empty() ? DIM : INK, 14);
 }
 

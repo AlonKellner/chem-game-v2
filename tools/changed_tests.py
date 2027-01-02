@@ -8,6 +8,7 @@ A place is one of these, of the stage against main:
 - a skip, a may_fail or a known wrong put in; an early way out (return; break; continue;) put into a test that stands;
 - (Stage 1788) a test made not to run: a preprocessor condition, a block comment or an if (false) put into a test that stands; a test's line of ctest's own list
   (native/CMakeLists.txt) changed or taken out, or a condition put in there; any line of this program's own rules (`guards`);
+  (Stage 1973) not a line that only names one: within a Python docstring, or a map's line with plain entries added and all it had kept (names_alone);
 - a record changed (a golden, a pace, a known wrong): one place a file.
 Left out: blank lines and lines of comment alone, a re-indent, and a whole block (its braces closed, one at least) moved as it was."""
 import fnmatch
@@ -153,6 +154,36 @@ def head_grown(was, now):
     return False
 
 
+def docstrings(text):
+    """(Stage 1973) The numbers of the lines of TEXT, a Python file, that stand whole in a string no statement uses (a docstring): nothing on them runs.
+    None of them where it does not parse."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return set()
+    lines, out = [line.encode() for line in text.split("\n")], set()  # (ast counts a column in bytes)
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
+            first = n.lineno + bool(lines[n.lineno - 1][:n.col_offset].strip())
+            last = n.end_lineno - bool(lines[n.end_lineno - 1][n.end_col_offset:].strip())
+            out.update(range(first, last + 1))
+    return out
+
+
+ENTRY = re.compile(r'"[^"\\]*"\s*:\s*"[^"\\]*"\s*(?:,\s*|(?=\}))')
+
+
+def names_alone(line, was):
+    """(Stage 1973) Whether LINE, one that holds a word of SKIPS, is a line of WAS with entries of a map put in ("name": "name", and no such word in them),
+    all that stood there kept as it was; and the word stands in such an entry alone, in no name that runs and in no key of anything larger."""
+    had = [e.strip(", ") for w in was for e in ENTRY.findall(w)]
+    if SKIPS.search(ENTRY.sub("", line)):
+        return False
+    less = lambda m: m[0] if m[0].strip(", ") in had else ""
+    put = [e for e in ENTRY.findall(line) if e.strip(", ") not in had]
+    return bool(put) and not any(SKIPS.search(e) for e in put) and ENTRY.sub(less, line).rstrip() in was
+
+
 def parsed(diff):
     """The hunks of DIFF (git diff -U0 --no-renames): [{file, line, was, now}], lines stripped; `in`: what git says it stands in
     (the case's own line, in the file as it was); `new`: the file is."""
@@ -193,9 +224,10 @@ def within(part, lines):
     return next((k for k in range(len(lines) - n + 1) if lines[k:k + n] == part), None)
 
 
-def places(diff, rules, judges, tests_from=lambda file: 10 ** 9):
+def places(diff, rules, judges, tests_from=lambda file: 10 ** 9, text_of=lambda file: ""):
     """The places of DIFF by RULES (places.json); JUDGES(file, line): whether a line of code that is no test judges; TESTS_FROM(file): the line from which
-    a file of ctest's own lists builds tests alone (Stage 1871: each line changed or taken out there is listed: a row of a table is a test too).
+    a file of ctest's own lists builds tests alone (Stage 1871: each line changed or taken out there is listed: a row of a table is a test too);
+    TEXT_OF(file): the whole file as the stage has it, by which a docstring is told (Stage 1973; "" where it cannot be read: then none is).
     [{file, line, was, now, in, why}]"""
     out, records, hunks = [], {}, parsed(diff)
     runs = lambda lines: [line for line in lines if not bare(line)]
@@ -230,7 +262,8 @@ def places(diff, rules, judges, tests_from=lambda file: 10 ** 9):
             why = "a test's own lines changed" if now else "a test's own lines taken out"
         elif any(judges(file, line) and not (file.endswith(".py") and head_grown(line, now)) for line in was):
             why = "a line that judges, or holds a limit"
-        elif any(SKIPS.search(line) for line in now):
+        elif any(SKIPS.search(line) and not bare(line) and not names_alone(line, h["was"]) and not (file.endswith(".py") and k in docstrings(text_of(file)))
+                 for k, line in enumerate(h["now"], h["line"])):
             why = "a skip or a known wrong put in"
         elif off:
             why = "a test may be put aside: a condition or a block comment put in"
@@ -257,7 +290,7 @@ def self_test():
         for f, a, b in files:
             rows = list(difflib.unified_diff(a.splitlines(), b.splitlines(), lineterm="", n=0))[2:]
             diff += f"diff --git a/{f} b/{f}\n" + ("" if a else "new file mode 100644\n") + f"--- a/{f}\n+++ b/{f}\n" + "\n".join(rows) + "\n"
-        return [p["why"].split(":")[0] for p in places(diff, rules, judges, lambda file: 3)]
+        return [p["why"].split(":")[0] for p in places(diff, rules, judges, lambda file: 3, lambda file: next((b for f, _, b in files if f == file), ""))]
     T = "native/tests/a.cpp"
     case = 'TEST_CASE("a") {\n\tfor (int k = 0; k < 100; ++k) {\n\t\tCHECK(x(k) < 0.1);\n\t\tCHECK(y(k));\n\t}\n\tCHECK(all);\n}\n'
     other = 'TEST_CASE("b") {\n\tCHECK(z);\n}\n'
@@ -266,6 +299,10 @@ def self_test():
     aside, exits = "a test may be put aside", "a way out put into a test"
     into = lambda text: of((T, case, case.replace("\tCHECK(all);", text + "\tCHECK(all);")))
     py = "def test_a():\n    assert f(1)\n"
+    skip = "a skip or a known wrong put in"
+    one = 'W = {"a": "b", "known_wrong": "known_wrongs",\n     "c": "d"}\n'  # (Stage 1963's: a map of the error ledger's kinds)
+    doc = 'def f():\n    """Of f.\n    Not in the Judge\'s (SKIP)."""\n    return 1\n'
+    line = lambda a, b: of(("tools/h.py", a, b))
     changed, out = "a test's own lines changed", "a test's own lines taken out"
     for what, got, want in (
             ("a loosened number", of((T, case, case.replace("0.1", "0.9"))), [changed]),
@@ -314,6 +351,21 @@ def self_test():
             ("return 0", of(("tools/a_test.py", py, py.replace("    assert", "    return 0\n    assert"))), [exits]),
             ("a test out of ctest", of((cm, tests, "    set(x 1)\n")), [listed_]), ("its command changed", of((cm, tests, tests.replace("COMMAND a", "COMMAND b"))), [listed_]),
             ("its tests under a condition", of((cm, tests, "    if(SLOW)\n" + tests + "    endif()\n")), [listed_]), ("this list's own rules", of(("tools/g.py", "a = 1\n", "a = 2\n")), ["the rules of this list itself"]),
+            # (Stage 1973) a line that names a skip or a known wrong, and one that puts it in
+            ("an entry put into a map that names one", line(one, one.replace('"a": "b", ', '"a": "b", "e": "f", ')), []),
+            ("the same, at the line's end", line(one, one.replace('wrongs",', 'wrongs", "e": "f",')), []),
+            ("a docstring that names one, reworded", line(doc, doc.replace("Not in", "But for that, not in")), []),
+            ("a docstring put in", line("def f():\n    return 1\n", doc), []),
+            ("an entry that names one put in", line(one, one.replace('"a": "b", ', '"a": "b", "skip": "f", ')), [skip]),
+            ("an entry's other half changed", line(one, one.replace('"known_wrongs"', '"all"')), [skip]),
+            ("an entry put in, and another taken out", line(one, one.replace('"a": "b"', '"e": "f"')), [skip]),
+            ("a list by that name grown", line('SKIP = ("a",)\n', 'SKIP = ("a", "b")\n'), [skip]),
+            ("a map by that name grown", line('SKIP = {"a": "b"}\n', 'SKIP = {"a": "b", "c": "d"}\n'), [skip]),
+            ("a map under that key grown", line('W = {"known_wrong": {"a": "b"}}\n', 'W = {"known_wrong": {"a": "b", "c": "d"}}\n'), [skip]),
+            ("a map of another's line", line('W["a"] = {"known_wrong": "b"}\nx = 1\n', 'W["c"] = {"known_wrong": "b", "e": "f"}\nx = 1\n'), [skip]),
+            ("a string that a statement uses", line("x = 1\n", 'x = """\nskip\n"""\n'), [skip]),
+            ("a statement behind a docstring's end", line("def f():\n    pass\n", 'def f():\n    """Of f.\n    So."""; skip(f)\n    pass\n'), [skip]),
+            ("a file that does not parse", line(doc, doc.replace("Not in", "Nor in").replace("return 1", "return (")), [skip]),
             # and what is not listed
             ("a test put into ctest", of((cm, tests, tests + "    add_test(NAME b COMMAND b)\n")), []), ("a variable of the build", of((cm, tests, tests.replace("x 1", "x 2"))), []),
             ("a helper put in, with its return", of((T, case, "int two() {\n\treturn 2;\n}\n" + case)), []), ("a lambda", into("\tconst auto f = [] { return 2; };\n"), []),

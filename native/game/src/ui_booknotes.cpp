@@ -463,18 +463,20 @@ auto Ui::Impl::paint_booknotes() -> void {
 // (Stage 779, the mockup; inbox q335) the clock's pill: running or paused, the lab's time, its speed; the menu's booknote
 auto Ui::Impl::paint_clock_pill() -> void {
 	const Rect r = CLOCK_PILL;
-	card(r, drawer_shown(Drawer::Menu) ? BUTTON_ON : BACKGROUND, r.h / 2.0f, 8); // (the tree reads it so: on)
+	const bool on = drawer_shown(Drawer::Menu); // (the tree reads it so: on)
+	card(r, on ? look_b::HEADING : look_b::CARD, look_b::corner_of(r.h), 8); // (Stage 1918, look B: as a side tab)
+	const uint32_t ink = on ? look_b::HEADING_INK : look_b::INK;
 	const float cy = r.cy();
 	if (paused) {
-		rect_fill(Rect{ r.x + 18, cy - 8, 4, 16 }, INK);
-		rect_fill(Rect{ r.x + 26, cy - 8, 4, 16 }, INK);
+		rect_fill(Rect{ r.x + 18, cy - 8, 4, 16 }, ink);
+		rect_fill(Rect{ r.x + 26, cy - 8, 4, 16 }, ink);
 	} else {
-		polygon({ r.x + 18, cy - 9, r.x + 18, cy + 9, r.x + 32, cy }, GOOD);
+		polygon({ r.x + 18, cy - 9, r.x + 18, cy + 9, r.x + 32, cy }, on ? look_b::HEADING_INK : look_b::GOOD_INK);
 	}
-	bold(r.x + 44, cy + 7, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 19);
-	text(r.x + r.w - 64, cy + 6, speed_text(speed_now()), DIM, 16);
+	bold(r.x + 44, cy + 7, clock_shown(seconds_of_ticks(view.ticks), speed), ink, 19);
+	text(r.x + r.w - 64, cy + 6, speed_text(speed_now()), on ? look_b::HEADING_INK : look_b::INK_QUIET, 16);
 	if (right_notes.pinned == Drawer::Menu) {
-		circle(r.x + r.w - 12, r.y + 10, 3.0f, INK); // (pinned open)
+		circle(r.x + r.w - 12, r.y + 10, 3.0f, ink); // (pinned open)
 	}
 }
 

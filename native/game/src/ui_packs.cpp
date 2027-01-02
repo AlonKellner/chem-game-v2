@@ -45,7 +45,7 @@ auto Ui::Impl::packs_layout() const -> std::vector<InspectWidget> {
 	label(y, "Make a pack of your own levels", INK, 18);
 	y += 14;
 	if (yours.empty()) {
-		label(y + 16, "You have none yet: \"author a new bench\", or \"edit a copy\" of a level, and keep it.");
+		label(y + 16, "You have none yet: \"new bench\", or \"edit a copy\" of a level, and keep it.");
 		return out;
 	}
 	for (size_t k = 0; k < yours.size() && k < PACK_ROWS; ++k) {

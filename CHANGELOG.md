@@ -10,6 +10,30 @@
 - `docs/TDD_1957_GEAR_ALWAYS.md`. Goggles, lab coat, gloves and gas mask can be put on and taken off on every bench, in puzzles, lessons, the free lab and
   labs saved before. Point at the red "hot: it burns bare hands", or click it, and a line shows the gloves that stop it. What a bench asks is as it was.
 
+## Unreleased (2027-01-02, Stage 1941; the puzzle's help is a question mark in the top row)
+
+- `docs/TDD_1941_HELP_TOP.md`. A small square with a question mark beside the bars of health and the clock opens a puzzle's hints and
+  walk-through, in place of the "help" tab over the room. Its card stands under it, with the same contents.
+
+## Unreleased (2027-01-02, Stage 1918; the top of the screen in look B)
+
+- `docs/TDD_1918_LOOK_B_TOP.md`. The clock and its menu, the bars of the air and the person, a puzzle's help, "fit", "whole" and the spoilt
+  bench's card are white cards in look B's colours; the clock's menu stands clear of the side tabs.
+
+## Unreleased (2027-01-02, Stage 1917; the names in Supplies)
+
+- `docs/TDD_1917_SUPPLY_NAMES.md`. Each tile of Supplies says its everyday name, whole: washing soda, silver nitrate, phenolphthalein. Two of
+  one name tell their strength (caustic soda, 0.1 M and 2 M).
+
+## Unreleased (2027-01-02, Stage 1878; Supplies and Storage in look B)
+
+- `docs/TDD_1878_SUPPLIES_STORAGE.md`. Supplies and Storage are white cards, their tabs, searches, goals and trash in look B's colours.
+
+## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
+
+- `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
+  rectangle and judged once.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -298,6 +322,36 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1973.2 (2027-01-02, Stage 1967; an open panel stands whole over the flat room)
+
+- `docs/TDD_1967_THE_FLAT_ROOM_UNDER_A_PANEL.md`. While the graphics get ready after a start, or where they cannot run, the bench's front no longer
+  covers an open Supplies or Storage, and a cup with a faint vapour in it is clear, not white.
+
+## 0.1973.1 (2027-01-02, Stage 1972; a little too much acid is said too)
+
+- `docs/TDD_1972_A_LITTLE_TOO_MUCH_ACID.md`. In "The white that vanishes" and "Past the white" the card that says the white is lost comes as soon as it is, and not
+  several millilitres of acid later (finding F90).
+
+## 0.1973.0 (2027-01-02, Stage 1973; the list of changed tests tells a line that names a skip from one that puts it in)
+
+- `docs/TDD_1973_NAMES_IT_OR_PUTS_IT_IN.md`. Tools alone. A sentence of a docstring, or an entry put into a map beside one that names a known wrong, is no
+  longer asked about as a skip put into a test.
+
+## 0.1970.1 (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
+
+- `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little
+  chalk in each, each cup put in its rectangle and judged once.
+
+## 0.1970.0 (2027-01-02, Stage 1970; a tip signed later takes the older one's place in the queue)
+
+- `docs/TDD_1970_THE_NEWER_SIGNED_TIP.md`. Tools alone. A stage signed again while an older tip of it was queued landed the older one. The
+  newer now takes its place in the land queue.
+
+## 0.1969.4 (2027-01-02, Stage 1943; the first grains a stirring lifts cloud their liquid over some frames)
+
+- `docs/TDD_1943_FIRST_GRAINS_LIFTED.md`. SM1, `entropy` 6 and 9: the first step of a stirring lifts a thousandth of the crystals, and
+  10 mL of water was hazy with them in one frame. What is held up now follows from any step whose haze is seen.
 
 ## 0.1969.3 (2027-01-02, Stage 1954; the open cards' rows are named where a press takes them)
 
