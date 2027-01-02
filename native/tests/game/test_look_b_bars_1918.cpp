@@ -82,7 +82,7 @@ constexpr Box TOP{ 1060.0f, 8.0f, 850.0f, 56.0f }; // the strip of the bars and 
 
 } // namespace
 
-TEST_CASE("look B, the top: the bars of the air and the person and the clock in its colours alone, each word readable, the gear worn, not worn and not there told apart (Stage 1918)") {
+TEST_CASE("look B, the top: the bars of the air and the person and the clock in its colours alone, each word readable, the gear worn and not worn told apart (Stage 1918; Stage 1957)") {
 	std::string why;
 	refbody::Hand h;
 	nlohmann::json bench = nlohmann::json::parse(pupil::read("data/benches/fizz.json"));
@@ -96,7 +96,7 @@ TEST_CASE("look B, the top: the bars of the air and the person and the clock in 
 	const std::string wrong = wrong_in(h.ui->draw(), TOP, words);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 	CHECK(words >= 7); // the five bars' words, the time, the speed
-	// a piece the bench has not is told at a glance (3 to 1 on white), and plainly apart from one that is there
+	// (Stage 1957; the user, 2027-01-02: "Putting on safety gear should always be available") a piece the bench has not put out is drawn as one it has: both can be worn
 	const auto ink = [&](const std::string &piece) {
 		const lab::a11y::Element e = element(*h.ui, piece);
 		uint32_t darkest = 0xffffffffu;
@@ -108,9 +108,9 @@ TEST_CASE("look B, the top: the bars of the air and the person and the clock in 
 		}
 		return darkest;
 	};
-	const uint32_t absent = ink("gear:lab_coat"), offered = ink("gear:gloves");
-	CHECK(contrast(absent, b::CARD) >= 3.0);
-	CHECK(contrast(offered, absent) >= 3.0);
+	const uint32_t unasked = ink("gear:lab_coat"), offered = ink("gear:gloves");
+	CHECK(offered == unasked);
+	CHECK(contrast(offered, b::CARD) >= 4.5);
 }
 
 TEST_CASE("look B, the clock's menu: opened by a hand's rest, white, every word readable, clear of the side tabs, each of its buttons its own under the hand (Stage 1918)") {
