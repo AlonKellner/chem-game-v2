@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1882",
+ "kind": "check",
+ "lsf": "test_again_covered_1882.cpp,*test_whole_characters_1827.cpp,*test_sorted_1825.cpp,*test_sorted_1837.cpp,*test_notebook.cpp,*test_a11y.cpp,*test_screen_replay.cpp",
+ "made": 1798853996,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_again_covered_1882.cpp,*test_whole_characters_1827.cpp,*test_sorted_1825.cpp,*test_sorted_1837.cpp,*test_notebook.cpp,*test_a11y.cpp,*test_screen_replay.cpp",
+ "worktree": "stage-1882"
+}
