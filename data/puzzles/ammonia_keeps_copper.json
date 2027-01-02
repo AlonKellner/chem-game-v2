@@ -1,6 +1,8 @@
 {
 	"format": "chem-bench/2",
-	"tools": ["reference:metals"],
+	"tools": [
+		"reference:metals"
+	],
 	"note": "Puzzle 72 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): ammonia keeps the copper. 50 g of water with 3 mmol each of copper and iron(III) nitrate; 50 mmol of caustic soda in 50 g of water; 100 mmol of ammonia in 50 g; a funnel with paper over a flask: caustic soda brings both down; ammonia brings the rust down and holds the copper in the water, deep blue (R12 a7: rust 0.321 g, no blue solid). The gear of the walkthrough is offered (Stage 1823); its hood is not in the lab yet.",
 	"grid": [
 		56,
@@ -159,6 +161,24 @@
 					"value": 0.0025
 				}
 			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "flakes_black",
+			"name": "the blue flakes turned black",
+			"hint": "Ammonia does not take the black back into the water: which base should the blue water meet first?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_oxide",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 0.042
+				}
+			],
+			"for_s": 30
 		}
 	]
 }

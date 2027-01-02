@@ -14,7 +14,7 @@
 			"kind": "balance",
 			"model": "top_loading",
 			"at": [
-				4,
+				9,
 				28
 			]
 		},
@@ -26,7 +26,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				10,
+				14,
 				22
 			],
 			"label": "acid",
@@ -47,7 +47,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				16,
+				18,
 				23
 			],
 			"label": "chalk",
@@ -66,7 +66,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				20,
+				21,
 				22
 			],
 			"label": "cup"

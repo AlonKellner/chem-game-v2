@@ -3942,7 +3942,7 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it;
 		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
 		// hand's and its stream the bench's, behind that glass, until the hand let go)
-		const Rect from_r = seen(i), to_r = into >= 0 ? seen(into) : from_r;
+		const Rect from_r = seen(i), to_r = into < 0 ? from_r : !tap && view.items[static_cast<size_t>(into)].kind == "water_tap" ? tap_sink(seen(into)) : seen(into); // (Stage 1844: a sink's rim)
 		const int layer = nearer_eye(i, from_r) ? 1 : 0;
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
@@ -3970,7 +3970,7 @@ auto Ui::Impl::compose() -> void {
 				tap_mouth(from_r, axis, tip_row);
 			}
 		}
-		const float land = into >= 0 ? lands_at(into, to_r, axis) : from_r.y + from_r.h; // (Stage 1190: on the surface where its axis meets it, a stirred one's cone; Stage 1164: a tap's with nothing under it, the floor)
+		const float land = into >= 0 && view.items[static_cast<size_t>(into)].kind == "water_tap" ? to_r.y + to_r.h : into >= 0 ? lands_at(into, to_r, axis) : from_r.y + from_r.h; // (Stage 1190: on the surface where its axis meets it, a stirred one's cone; Stage 1164: a tap's with nothing under it, the floor)
 		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
 		const double tip_bore = tap ? 0.1 * instruments::water_tap().bore_mm : v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;

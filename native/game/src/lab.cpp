@@ -1236,6 +1236,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				g.kept = j.at("kept").get<bool>();
 			}
+			if (j.contains("after")) { // (Stage 1829) its turn comes once that goal has been reached
+				const int before = j.at("after").is_string() ? impl->find_goal(j.at("after").get<std::string>()) : -1;
+				if (before < 0 || !impl->goals[static_cast<size_t>(before)].kept) {
+					why = "the bench's goal \"" + g.id + "\": its \"after\" is the id of a goal listed before it that is \"kept\"";
+					return nullptr;
+				}
+				g.after = j.at("after").get<std::string>();
+			}
 			if (j.contains("label")) { // (Stage 1722) the goal list's row
 				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || chars_of(j.at("label").get<std::string>()) > 40) {
 					why = "the bench's goal \"" + g.id + "\": its \"label\" is words of at most 40 characters";
@@ -1277,14 +1285,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			g.id = j.at("id").get<std::string>();
 			g.name = j.at("name").get<std::string>();
 			g.hint = j.at("hint").get<std::string>();
-			if (!impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			if (!impl->terms_from(j.value("terms", json()), g.terms, why, true)) {
 				why = "the bench's spoil \"" + g.id + "\": " + why;
 				return nullptr;
 			}
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
-					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench";
+				if (j.at("item") != Impl::ANY_VESSEL && (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel)) {
+					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench, or \"any\"";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();
