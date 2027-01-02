@@ -483,7 +483,9 @@ auto Ui::Impl::paint_name_cards() -> void {
 			}
 			for (const typeset::Laid &l : laid.runs) {
 				if (!l.run.text.empty()) {
-					text_in(l.at.x, l.at.y, l.run.text, faded(l.run.color, a), l.at.size, l.run.face);
+					typeset::Run run = l.run;
+					run.color = faded(run.color, a);
+					paint_run(run, l.at, run.tints.empty() ? atoms::Glow{} : glow_of(c.name, true)); // (Stage 1846: the open panel's equation)
 				}
 			}
 			const Rect &p = laid.picture;
