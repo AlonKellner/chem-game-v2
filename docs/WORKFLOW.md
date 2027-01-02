@@ -264,8 +264,8 @@ that the stage changes or takes out (`tools/changed_tests.py`, no model), and it
 `no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`; (Stage 1788)
 `reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
 (Stage 1871) A place that the program calls a skip, a test put aside or a way out is the user's own words alone, even where the word only stands in a new tool's own text: word a text without it.
-(Stage 1915) A return that leaves only a lambda is no way out, and a new case put in under a changed line is not compared with it. A ruling is asked from the worktree that has the branch checked out.
-(Stage 1924) A place ruled on already where another branch carries the same lines takes that ruling, and the ask says which; a refusal and the user's own permission are not carried.
+(Stage 1915) A ruling is asked from the worktree that has the branch checked out.
+(Stage 1924) A place ruled on already where another branch carries the same lines takes that ruling, and the ask says which; a refusal and the user's own permission are not carried. A return that leaves only a lambda is no way out, and a new case put in under a changed line is not compared with it.
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
