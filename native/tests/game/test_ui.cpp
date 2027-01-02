@@ -2313,7 +2313,7 @@ TEST_CASE("ui: a hand's pour: a let-go says nothing, an emptied bottle held says
 				CHECK_MESSAGE(b.p.ui->draw().text.find("keeping") == std::string::npos, "frame " << k);
 			}
 		}
-		// (3 s more at the mark: the lab's clock runs at twice the screen's)
+		// (3 s more at the mark: the lab's clock runs at the screen's since Stage 1754's plan, no more at twice it (Stage 1912, which mends this line: 3 s held are 3 s of the lab's))
 		const int64_t t0 = b.p.ui->lab().view().ticks;
 		for (int k = 0; k < 180; ++k) {
 			b.p.ui->pointer(b.fx, first, true);
@@ -2322,7 +2322,7 @@ TEST_CASE("ui: a hand's pour: a let-go says nothing, an emptied bottle held says
 		}
 		const double lab_s = static_cast<double>(b.p.ui->lab().view().ticks - t0) / static_cast<double>(lab::TICKS_PER_SECOND);
 		MESSAGE("the lab's clock over 3 s held at the mark: " << lab_s << " s");
-		CHECK(lab_s >= 5.5);
+		CHECK(lab_s >= 2.95);
 	}
 }
 
