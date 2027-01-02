@@ -6,14 +6,14 @@ be made again: a card that says spoilt over a puzzle still to be won is worse th
 
 | puzzle | the card comes when | so because |
 |---|---|---|
-| The top layer first (`pour_apart`) | a cup holds over 26 g of water and over 1 mmol of chloride | the acid's own water is 20 g: under 45 g of clean water is left |
-| No room for water (`no_room`) | a cup holds over 26.5 g of water and over 0.5 mmol of chloride | under 64 g of clean water is left |
+| The top layer first (`pour_apart`) | a cup holds over 26 g of water and over 1 mmol (Stage 1929: 1.4) of chloride | the acid's own water is 20 g: under 45 g of clean water is left |
+| No room for water (`no_room`) | a cup holds over 26.5 g of water and over 0.5 mmol (Stage 1929: 0.7) of chloride | under 64 g of clean water is left |
 | The wrong one kept (`wrong_kept`) | under 2.9 g of salt is dry, in all | both jars were wetted |
 | Pink wash (`pink_washed`) | under 5 g of the pink salt is left | it never comes back pink |
 | Keep the pink (`pink_saved`) | under 5.5 g of the pink salt is left | the same |
 | Acid for the chalk (`chalk_with_acid`) | under 0.98 g of chalk is left | its gas is gone |
-| Two piles, one acid (`spend_the_acid`) | pile 2 holds under 0.9 g of chalk, pile 1 is wet, and no cup holds chalk | wet chalk is not tipped over |
-| Fill the balloon, keep it full (`balloon_full`) | under 0.39 g of chalk is left and the balloon is under 100 mL, for a minute | 0.39 g gives under 100 mL of gas |
+| (taken back by Stage 1929: it can still be won) Two piles, one acid (`spend_the_acid`) | pile 2 holds under 0.9 g of chalk, pile 1 is wet, and no cup holds chalk | wet chalk is not tipped over |
+| (taken back by Stage 1929: it can still be won) Fill the balloon, keep it full (`balloon_full`) | under 0.39 g of chalk is left and the balloon is under 100 mL, for a minute | 0.39 g gives under 100 mL of gas |
 | Salt from two that bite (`salt_from_two`) | under 35.8 mmol of chloride is left, dissolved and as salt | 2.1 g of salt needs 35.9 |
 | Rust, whole and clean (`rust_clean`) | under 0.45 g of rust and under 0.05 g of chalk is left | with chalk left, the rust may come down again |
 

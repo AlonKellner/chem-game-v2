@@ -138,6 +138,9 @@ public:
 		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */,
 		KeyReport = 15 /* (Stage 1870) F5: the situation written for a report (take_report) */ };
 	void key(Key key, uint32_t codepoint = 0);
+	// (Stage 1861, GAME_SPEC §13.3 Pasting) text from outside (the host's clipboard, UTF-8) typed into the field being typed in, as
+	// one line of the characters it takes; with no field, or nothing that fits, the message says so and nothing else is done
+	void paste(std::string_view utf8);
 	// (Stage 1653, lab/frame_log.hpp) the host's measured frame (its delta, the window in pixels, the display's scale, the
 	// machine's load: negative unknown) into the ring of the last 600; the overlay (off as opened) shows its statistics in a
 	// corner and draws nothing while off. The file's folder and the name it goes by (<stamp>.json): set by the host; written as
@@ -203,6 +206,9 @@ public:
 	// and waits for none of them: the picture stands as the lab stood. The same steps (D1). Off as opened.
 	void set_unwaited(bool on);
 	int64_t frames_kept() const; // how many frames kept their time so
+	// (Stage 1861) a test's: a batch with the thread counts as running however fast this machine ran it, so unwaited frames are kept
+	// short on any machine, as on one whose steps outlast a frame (a quarter second at most; what waits for the steps still has them)
+	void hold_steps(bool on);
 	// (Stage 586) whether the last frame's steps still run on their thread: what asks of the lab now waits for them
 	bool steps_running();
 	bool threaded() const;

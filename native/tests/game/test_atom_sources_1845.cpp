@@ -1,5 +1,5 @@
 // Which atom came from which molecule (Stage 1845, GAME_SPEC §13.24, docs/TDD_1845_ATOM_SOURCES.md): the rule over every reaction
-// of data/reactions.json held to its table (native/tests/data/atom_sources.txt, each line read by a person), the cases it
+// of data/reactions.json held to its table (native/tests/data/atom_sources.txt, each line read by its author, a model, not by a person), the cases it
 // was made for, and AT1 with its self-test.
 #include "lab/atom_sources.hpp"
 #include "lab/tables.hpp"
@@ -51,7 +51,7 @@ std::string came(const std::string &equation) {
 
 } // namespace
 
-TEST_CASE("atom sources: every reaction of the tables is read, its atoms each told once, as the table a person has read says (Stage 1845)") {
+TEST_CASE("atom sources: every reaction of the tables is read, its atoms each told once, as its table says (Stage 1845)") {
 	const nlohmann::json reactions = nlohmann::json::parse(pupil::read("data/reactions.json")).at("reactions");
 	std::ostringstream all;
 	int told = 0, single = 0;
