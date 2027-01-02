@@ -28,6 +28,8 @@ division wins, and teaches the same. How long it is shaken (5, 20 or 60 s) chang
 **Three rules of every puzzle, met after the first run by name (2027-01-02).** Its things stood in a row 26 squares wide, 1.9 times the least; now 19, 1.17 times. It asked 42 g of the 44.9 g its solution gives, under 8 % to spare; now 40 g,
 which one washing with all of the oil still fails (some 1.7 µmol in 40 g, against 1.0). At the whole view one plate is cut, so the puzzle is on the list `crowded` of `test_labelwords_1815.cpp`; at the opening view none is.
 
+passes on base: puzzle labels: no vessel's plate is cut at the opening view or the whole view (Stage 1815): this stage only adds `some_for_each` to its list `crowded`, and main has no such puzzle to be cut; with the puzzle and without that word the case fails (seen on this branch, 2027-01-02).
+
 ## Not covered
 
 The table's numbers are of scripted commands. The puzzle was also played by hand, by the text player (`tools/play.py --hand`), and solved on the fourth try: 9.7 mL of oil, stirred 40 s, the water let out at the
