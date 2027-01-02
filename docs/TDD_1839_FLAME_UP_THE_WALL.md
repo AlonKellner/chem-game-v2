@@ -255,6 +255,16 @@ The flame gives it as much in both, 230 to 250 W while it boils. `clean_up_the_s
 **The heat until that beaker first steams** (150 g of water, 80 g of glass; 98 s, the water then at 65.7 C): the flame gives 39.1 kJ. The water takes 28.7 (45.9 C up), the glass some 8.4 (its wall over
 the water stands at 200 C, its floor at 165 C, its wet wall at 93 C), the air by its outside 0.5, its glow some 1.3 (from its temperatures), what evaporates 0.1 (0.05 g): 39.0, within a hundredth.
 
+**Warnings that come later by the milligram rule** (every experiment's record checked, run 53308328268; the Judge, 2027-01-02: each listed). None is of a gas that hurts: each is a crystal giving up its water as steam.
+
+| record | warning | was | now |
+|---|---|---|---|
+| `demo` | step 34, some 0.3 mg of the trihydrate | 2508.6 s | not told: it never makes a milligram |
+| `alum` | step 26, the alum's water leaving | 9713.5 s | 9716.3 s |
+| `hydrate` | step 7, its three | 5.8, 19.5, 62.0 s | 9.0, 23.1, 63.0 s |
+
+Twenty more records' digests move, every reading within its resolution (the most by 0.126 of it, `vinegar`).
+
 **A flat bed tipped out stays flat as it goes** (`ui_compose.cpp`). In `yield` the hotter beaker leaves a speck of copper oxide behind the tip, 1e-11 mL, all of it held up in the last 0.07 mL of liquid, so none of it
 lies. The heap on its way out was put back beside that speck first (Stage 1906), and what is on its way up or down in the liquid was worked out after, over both: the heap's flat bed lost how it lay and was drawn as a
 cone, 0.1 pixel high and then 4.7 in one frame, by 91 on the eye's measure. What is held up is the speck's alone, so it is worked out first, and the heap put back beside it. Main's own case holds it
@@ -272,6 +282,9 @@ And one more, found after those rulings and put to the Judge at the ask. `ui: th
 it moves. At 600 a frame is ten seconds of the flame, and the first seen over 95 C was 98.3 C here, 96.9 on main. The flask climbs on by 2.3 K once the flame is off (1.9 on main): to 100.5 C, where it boils and loses its air, and it
 bumped as it was boiled again unstirred, warned of twice; on main to 98.8 C, short of its boil. One who shuts the flame at 95 C, as the lesson says, stays under 98 C in both. The lesson's own play does not bump.
 
+`quota: the drop that falls from the funnel's stem as more slurry is poured on its paper` began its walk at 1300 s of the lab's clock, in step 13; the lesson comes to that step at 1264.6 s now and is past it at 1267.7, so the walk never began.
+It begins at the step itself and lasts its pour, 3 s. What it asks is unchanged. (Walked on into the next step, the crystals' tip into the dish changes at once, by 31; main's does too, at its own 1336.7 s, by 26: in the ledger, Screen's.)
+
 Four lessons' reading times and `boiling`'s time are made again: their cards have a sentence more. `boiling` takes a person 7 min, 8 before, and `oxygen_chlorate` 9, 8 before.
 
 `mountain`'s shares were measured when "the water boils at" read 89.653 C; it reads 89.767 (the gap it is held to: 0.060). They are measured again on main after the land
@@ -282,9 +295,10 @@ word of 2026-12-23 on pace), owed under flamepace (Speed, 01-20).
 
 ## Run on main without the stage
 
-The two cases of the dry beaker and the tube, the rim's line and the porcelain's loss fail there. These six are main's own, changed in when they are read:
+The two cases of the dry beaker and the tube, the rim's line and the porcelain's loss fail there. These seven are main's own, changed in when they are read:
 
 passes on base: ui: the three stages of the demo, played with the pointer alone (Stage 9): main's own case; it watches the flask near its boil at 60 times the clock, and main's, read at 600, was short of its boil too
+passes on base: quota: the drop that falls from the funnel's stem as more slurry is poured on its paper stays the clear filtrate it left as (Stage 1743): main's own case; it begins at the step, not at a second of the clock
 passes on base: crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111): main's own case; its lid is off for a minute where it was ten seconds, as the crucible's floor is cooler with this stage, and main's hotter one meets the same limits in the longer time
 passes on base: puzzles: 62b, only the red: burnt dry first, most of the red turns black too, and too little is left (Stage 1760): main's own case; it waits 1800 s where it waited 900, as the porcelain is cooler with this stage; on main the red has turned black sooner and stays so
 passes on base: puzzles: 59, saltpetre from two salts: the rinsing water boiled down, with the pinch, holds less than is asked (Stage 1762): main's own case; its rinse is poured before it is tipped, as it boils slower with this stage; on main the pour finds less to pour and the yield is the same

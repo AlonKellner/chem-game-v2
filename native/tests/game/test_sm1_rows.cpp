@@ -58,7 +58,7 @@ TEST_CASE("charles: the syringe let down into its bath is the same syringe as it
 
 TEST_CASE("quota: the drop that falls from the funnel's stem as more slurry is poured on its paper stays the clear filtrate it left as (Stage 1743)") {
 	// main's walk: 1332.51 s, the pour's first frame: the drop under the stem by 48.0, a light blue drop dark blue at once
-	const sm1::Walked w = sm1::walked("data/benches/quota.json", "data/tutorials/quota.json", 13, 1300.0, 14, 1336.0);
+	const sm1::Walked w = sm1::walked("data/benches/quota.json", "data/tutorials/quota.json", 13, 0.0, 16, 1.0e9, 3.0); // (Stage 1839: from its step, whenever it comes, for the pour's three seconds: 1264.6 s here, where it stood at 1300)
 	CHECK(w.report.shown > 0);
 	CHECK(w.report.unresolved == 0);
 	CHECK(w.failure.empty());
