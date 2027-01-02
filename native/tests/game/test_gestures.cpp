@@ -127,7 +127,7 @@ TEST_CASE("gestures: a command of the lab's or a control in no row, an excuse no
 	list.no_gesture["do wait"] = "the clock's";
 	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir" }), "\"key undo\" is in no row"));
 	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir" }), "\"wheel\" is in no row"));
-	list.rows.push_back({ "keys", "the keys", "fizz", 1, { "key text", "key enter", "key escape", "key backspace", "key tab", "key back-tab", "key up", "key down", "key left", "key right", "key menu", "key view", "key undo", "wheel", "pan" } });
+	list.rows.push_back({ "keys", "the keys", "fizz", 1, { "key text", "key enter", "key escape", "key backspace", "key tab", "key back-tab", "key up", "key down", "key left", "key right", "key menu", "key view", "key undo", "key report", "wheel", "pan" } });
 	CHECK(gestures::unlisted(list, { "stir", "wait" }, { "stir" }).empty());
 	CHECK(has(gestures::unlisted(list, { "stir", "wait", "pour" }, { "stir" }), "\"do pour\" is in no row"));
 	CHECK(has(gestures::unlisted(list, { "stir", "wait" }, { "stir", "valve" }), "\"valve\" is in no row"));
