@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/atom_tints.hpp"
 #include "lab/bar_monotone.hpp"
 #include "lab/pour_plan.hpp"
 #include "lab/pour_range.hpp"
@@ -889,7 +890,20 @@ struct Ui::Impl {
 	void paint_shown_text();
 	// (Stage 1173, §13.29) laid runs painted: a Text command a run with text, a mark (the reaction arrow) a Line and a
 	// Polygon; each colour's alpha times `fade` (0 to 1)
-	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f);
+	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f, const atoms::Glow &glow = {});
+	// (Stage 1846, §13.24) an equation's letters in the colours of the molecules their atoms came from: a sign's open panel's always,
+	// a list's row's while the pointer is on it
+	struct AtomGlow {
+		float from = 0.0f; // its share when it last turned, at `since`
+		double since = 0.0, began = 0.0;
+		bool on = false, painted = false;
+		float share(double now) const { return cards::share(from, on, since, now); }
+	};
+	std::map<std::string, AtomGlow> glows;
+	void paint_run(const typeset::Run &run, const typeset::Placed &at, const atoms::Glow &glow);
+	atoms::Glow glow_of(const std::string &name, bool on);
+	void forget_glows();
+	bool glows_moving() const;
 	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
 	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
@@ -1751,6 +1765,7 @@ struct Ui::Impl {
 		float size = 13.0f;
 		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
 		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases); (Stage 1488) 3, 4, 5 the reactions seen's (seen_dy)
+		Rect seen{}; // (Stage 1846) an equation's: its reaction's whole row, from this part's corner
 	};
 	struct PageKept {
 		std::string key;
@@ -2128,6 +2143,18 @@ struct Ui::Impl {
 			double since = 0.0;
 		};
 		std::vector<Grown> grown;
+		// (Stage 1857, GAME_SPEC §12.3 The air between, SM1) what is seen in its outlet's stem, from its cone or its tap down to
+		// the tip its drops leave (ui_compose, note_stem): from the stem's top down to `front`, and from its tip up to `stands`
+		// (shares of the stem, from its tip up): run full while it lets liquid go, its front coming down as that begins; what
+		// stands in it falling out as that ends, but the plug its bore holds. Each way is run to its end before another begins.
+		// Of what left last, kept while it is seen
+		struct Stem {
+			bool fills = false;
+			double from = 0.0, to = 0.0; // where what stood in it stood as it began, and where that goes as it empties
+			Eased at;
+			LayerView of;
+		};
+		Stem stem;
 		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
@@ -2144,6 +2171,12 @@ struct Ui::Impl {
 	void note_plumes(const ItemView &v, Flowing &f);
 	auto plume_met(const ItemView &at, const glass::Vessel &g, const std::string &source_id, double &x_cm, double &top) const -> double;
 	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
+	// (Stage 1857) a stem's liquid: a step's change of it; where it stands now (Stem's `stands` and `front`); how long its way
+	// down the stem takes it, and its way out as it empties (s: design numbers)
+	static constexpr double STEM_FILLS_S = 0.25, STEM_EMPTIES_S = 0.8, STEM_INTO_CM = 0.3; // (the last: how far its column reaches into the liquid over it)
+	void note_stem(const ItemView &v, Flowing &f, bool seen_before);
+	auto stem_at(const Flowing::Stem &s) const -> std::array<double, 2>;
+	static double stem_cm(const glass::Vessel *g) { return g != nullptr && g->outlet && g->stem > 0.0 && g->tip_bore > 0.0 ? g->floor : 0.0; } // (from its tip to where its liquid stands; 0: it stands at its tip)
 	// what of a plume is drawn at the lab's second `at`: all of it from its landing (Stage 1190), fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
@@ -3822,6 +3855,7 @@ struct Ui::Impl {
 		std::string said;
 		const MetalRow *metal = nullptr;
 		const AcidRow *acid = nullptr; // (Stage 1368) "acid:<its most acid form>"
+		int logged = -1; // (Stage 1846) a reaction's: its row in the log, the oldest 0
 		float fade = 1.0f; // 1 wholly in the list; fading as it leaves it, 0 with half of it out
 	};
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
