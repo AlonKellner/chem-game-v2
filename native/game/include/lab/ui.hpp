@@ -135,7 +135,8 @@ public:
 	// recorded as the pointer's.
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
 		KeyRight = 11, KeyMenu = 12,
-		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */ };
+		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */,
+		KeyReport = 15 /* (Stage 1870) F5: the situation written for a report (take_report) */ };
 	void key(Key key, uint32_t codepoint = 0);
 	// (Stage 1653, lab/frame_log.hpp) the host's measured frame (its delta, the window in pixels, the display's scale, the
 	// machine's load: negative unknown) into the ring of the last 600; the overlay (off as opened) shows its statistics in a
@@ -564,6 +565,11 @@ public:
 	// The lab's save, once the debug panel's "export" was pressed (GAME_SPEC
 	// §13.6), for the host to write; "" when it was not since the last call.
 	std::string take_export();
+	// (Stage 1870, GAME_SPEC §13.9 "A report") once the player asks (F5, the clock's menu: "situation"): the resume point (as the debug
+	// panel's export), for the host to write with a picture and the journal so far; "" else. At any time: a puzzle, paused, a
+	// hand full. What came of it is said in the screen's corner: the folder, or why not
+	std::string take_report();
+	void report_written(std::string_view folder, std::string_view why);
 	// (Stage 196, GAME_SPEC §13.9) The screen's work ("chem-screen/1": the report's answers, predictions and checks, the
 	// plot, the notebook's unwritten row, the calculator, the tutorial and where it stands, the speed, the view, the
 	// panels), and set from it (refused, with why: nothing is set). A resume point ("chem-resume/1": the lab's save and
