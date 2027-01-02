@@ -1220,16 +1220,16 @@ public:
 	// A drain's rate (m^3 of liquid a second; below 0, all of it), the share
 	// of the cell's solids that goes with its liquid (0 to 1), and the solids
 	// that run by themselves (m^3 of their own volume a second) (GAME_SPEC §6,
-	// Stage 27: a pour; Stage 31). Between steps.
-	Refusal set_drain(EdgeId edge, double rate, double carried, double solids_rate = 0.0);
+	// Stage 27: a pour; Stage 31). Between steps: refused once a step has begun, which its caller must read (Stage 1939).
+	[[nodiscard]] Refusal set_drain(EdgeId edge, double rate, double carried, double solids_rate = 0.0);
 	// (Stage 482) and what of each solid runs by itself (Edge::solids_from: by
 	// species index; empty, none given). Between steps.
-	Refusal set_drain_from(EdgeId edge, std::span<const int64_t> solids_from);
+	[[nodiscard]] Refusal set_drain_from(EdgeId edge, std::span<const int64_t> solids_from);
 	// (Stage 485) and each solid's own share that goes with the liquid
 	// (Edge::carried_of: by species index, 0 up; empty, every solid at the
 	// drain's `carried`). After set_drain. Between steps. (Stage 513) and of
 	// which sizes (Edge::carried_sizes).
-	Refusal set_drain_carried(EdgeId edge, std::span<const double> carried_of, std::span<const SizeShare> sizes = {});
+	[[nodiscard]] Refusal set_drain_carried(EdgeId edge, std::span<const double> carried_of, std::span<const SizeShare> sizes = {});
 	// A rigid cell left with no gas path to an elastic cell is sealed (Stage
 	// 28), at the room's pressure: refused (WouldSeal) when it is not full there
 	// (a starved one: the partial vacuum would come from nowhere).

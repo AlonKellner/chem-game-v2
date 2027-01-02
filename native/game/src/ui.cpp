@@ -167,7 +167,7 @@ void Ui::Impl::launch() {
 
 bool Ui::Impl::batch_done() {
 	const std::lock_guard<std::mutex> lock(gate);
-	return batch_finished;
+	return batch_finished && !steps_held;
 }
 
 bool Ui::Impl::at_rest() const {
@@ -604,6 +604,10 @@ void Ui::set_threaded(bool on, double most_ms) {
 
 void Ui::set_unwaited(bool on) {
 	impl_->unwaited = on;
+}
+
+void Ui::hold_steps(bool on) {
+	impl_->steps_held = on;
 }
 
 int64_t Ui::frames_kept() const {
@@ -3191,6 +3195,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "safety:room") { // (Stage 1220) the room's bar; (Stage 1570) in its own pill
 		return !m.author.on && centre(Impl::safety_bar(true));
+	}
+	if (what == "safety:caution") { // (Stage 1874) under the air
+		return !m.author.on && centre(Impl::caution_rect());
 	}
 	for (int k = 0; k < 4; ++k) { // (Stage 1570) the person's four bars, and the gear beside each
 		if (what == std::string("safety:") + Impl::GEAR[k].part) {

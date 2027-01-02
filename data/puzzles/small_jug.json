@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 9 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3): rinse, and rinse again (its title since Stage 1779; before, Clean sand, from a small jug). 20 g of sand wet with 7 g of strong salt water (0.038 mol, 2.2 g of salt) in a 30 mL porcelain crucible, which has room for 15 mL more; 75 g of water; a beaker for what is poured off. The sand keeps 7.5 mL whatever is poured: in five parts the water leaves 0.4 % of the salt, in two 2.2 %, all at once, over the brim, 3.9 %. The walk-through's tap is a jug here: left running, a tap rinses the sand clean by itself in 20 s.",
+	"note": "Puzzle 9 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3; a tap and its sink since Stage 1854, the user, 2026-12-31): rinse, and rinse again. 20 g of sand wet with 7 g of strong salt water (0.038 mol, 2.2 g of salt) in a 30 mL porcelain crucible, which has room for some 15 mL more. The sand keeps 7.5 mL whatever is poured: five rinses leave 0.6 % of the salt and use 67 mL. Left running over the brim the tap rinses the sand by itself, with some 120 mL or more: so no more than 100 mL may go down the sink.",
 	"grid": [
 		56,
 		30
@@ -17,7 +17,7 @@
 			"wall": "porcelain",
 			"wall_g": 22,
 			"at": [
-				16,
+				18,
 				23
 			],
 			"label": "wet, salty sand",
@@ -41,41 +41,13 @@
 			}
 		},
 		{
-			"id": "jug",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
+			"id": "tap",
+			"kind": "water_tap",
 			"at": [
-				20,
-				22
+				21,
+				18
 			],
-			"label": "water",
-			"labels": [
-				{
-					"type": "given",
-					"text": "water"
-				}
-			],
-			"contents": {
-				"water": {
-					"g": 75
-				}
-			}
-		},
-		{
-			"id": "waste",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
-			"at": [
-				24,
-				22
-			],
-			"label": "waste"
+			"hangs": true
 		}
 	],
 	"goals": [
@@ -111,74 +83,55 @@
 					"value": 0.02
 				}
 			]
+		},
+		{
+			"id": "little_water",
+			"name": "no more than 100 mL of water used",
+			"label": "no more than 100 mL of water used",
+			"slot": 2,
+			"item": "tap",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "spent_g"
+					},
+					"compare": "at_most",
+					"value": 100
+				}
+			]
 		}
 	],
 	"spoils": [
 		{
-			"id": "jug_spent_at_once",
-			"name": "the clean water went in one go",
-			"hint": "There is no clean water left in the jug: how much of the salt does one small rinse take, and how much does the same water take in several?",
+			"id": "water_gone",
+			"name": "more than 100 mL of water was used",
+			"hint": "More than 100 mL of water has gone down the sink: how much of the salt does one small rinse take, and how much does the same water take in several?",
+			"item": "tap",
 			"terms": [
 				{
 					"quantity": {
 						"what": "water",
-						"measure": "g",
-						"item": "jug"
+						"measure": "spent_g"
 					},
-					"compare": "at_most",
-					"value": 1
-				},
-				{
-					"quantity": {
-						"what": "water",
-						"measure": "g",
-						"item": "waste"
-					},
-					"compare": "at_most",
-					"value": 1
-				},
-				{
-					"quantity": {
-						"what": "chloride_ion",
-						"measure": "g",
-						"item": "dish"
-					},
-					"compare": "at_least",
-					"value": 0.05
+					"compare": "above",
+					"value": 100
 				}
 			]
 		},
 		{
-			"id": "jug_spent",
-			"name": "the clean water was used up too soon",
-			"hint": "There is no clean water left in the jug: how much of the salt does one small rinse take, and how much does the same water take in several?",
+			"id": "sand_gone",
+			"name": "too much of the sand went down the sink",
+			"hint": "Less than 15 g of the sand is left in the dish. What went down with the water? Stop the pour a little before the sand begins: some of the water may stay.",
 			"terms": [
 				{
 					"quantity": {
-						"what": "water",
-						"measure": "g",
-						"item": "jug"
-					},
-					"compare": "at_most",
-					"value": 1
-				},
-				{
-					"quantity": {
-						"what": "chloride_ion",
-						"measure": "g",
-						"item": "waste"
-					},
-					"compare": "at_least",
-					"value": 0.2
-				},
-				{
-					"quantity": {
-						"what": "chloride_ion",
+						"what": "quartz",
 						"measure": "g",
 						"item": "dish"
 					},
-					"compare": "at_least",
-					"value": 0.05
+					"compare": "below",
+					"value": 15
 				}
 			]
 		}
