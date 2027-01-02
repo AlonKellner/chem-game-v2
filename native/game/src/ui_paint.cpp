@@ -377,10 +377,10 @@ auto Ui::Impl::paint_parts() -> void {
 				outline(*box, GOOD, 2.0f);
 			}
 			const std::string says = laying ? text_of("tubing %g mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)) : std::string("glass tubing");
-			text(box->x + 2, box->y + box->h + 16, says, INK, 13);
+			paint_tile_name(*box, says);
 			continue;
 		}
-		text(box->x + 2, box->y + box->h + 16, DRAWN[k], INK, 13);
+		paint_tile_name(*box, DRAWN[k]);
 	}
 	// under the parts in their own tab, where room is left over the trash: how one is wired
 	if (cabinet_tab == themes::Parts && cabinet_from == 0) {
@@ -390,6 +390,48 @@ auto Ui::Impl::paint_parts() -> void {
 		for (int k = 0; k < static_cast<int>(std::size(HINTS)) && y + 18.0f * static_cast<float>(k + 1) < CAB_BOTTOM; ++k) {
 			text(CABINET.x + 12, y + 18.0f * static_cast<float>(k), HINTS[k], DIM, 13);
 		}
+	}
+}
+
+auto Ui::Impl::name_tiles() -> void {
+	const auto told = [&](const ItemView &v) { return !view.instruments && !(view.secret && view.limits.hides(v.id, "contents")); };
+	std::string of;
+	for (const ItemView &v : lab_view.supplies) {
+		of += v.id + '\n' + v.label + (told(v) ? "\n+" : "\n-");
+		for (const SubstanceView &s : v.contents) {
+			of += s.wall ? "" : s.species + ' ';
+		}
+	}
+	if (of == tile_said.of) {
+		return;
+	}
+	tile_said = { std::move(of), {} };
+	const std::vector<std::string> names = tile_names(lab_view.supplies, told);
+	for (size_t k = 0; k < names.size(); ++k) {
+		tile_said.names[lab_view.supplies[k].id] = names[k];
+	}
+}
+
+auto Ui::Impl::paint_tile_name(const Rect &box, const std::string &name) -> void {
+	const float room = box.w - 6.0f;
+	const typeset::Run run{ name, typeset::Face::Bold, WALL_INK };
+	float size = 13.0f;
+	std::vector<std::vector<typeset::Run>> lines;
+	for (;; size -= 1.0f) {
+		lines = typeset::wrap(std::span(&run, 1), size, room);
+		const bool fits = lines.size() <= 2 && std::all_of(lines.begin(), lines.end(), [&](const auto &l) { return typeset::width_of(l, size) <= static_cast<double>(room); });
+		if (fits || size <= 10.0f) {
+			break;
+		}
+	}
+	float y = box.y + box.h - 8.0f - size * static_cast<float>(lines.size() - 1);
+	for (const std::vector<typeset::Run> &line : lines) {
+		std::string words;
+		for (const typeset::Run &r : line) {
+			words += r.text;
+		}
+		bold(box.cx() - static_cast<float>(typeset::width_of(line, size)) / 2, y, words, WALL_INK, size);
+		y += size;
 	}
 }
 
@@ -435,11 +477,8 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 	} else if (v.place == "cabinet") {
 		const std::optional<Rect> box = cabinet_box(slot(index, "cabinet"));
 		if (box) {
-			// in its tile, under its picture (Stage 48; Stage 779, the mockup: its name alone, centred, as wide as the tile)
-			std::string name = label.substr(0, label.find("  "));
-			const size_t most = static_cast<size_t>((box->w - 8.0f) / 6.6f);
-			name = name.size() > most ? typeset::start_of(name, most - 1) + "." : name;
-			bold(box->cx() - 3.3f * static_cast<float>(name.size()), box->y + box->h - 9, name, WALL_INK, 13);
+			const auto said = tile_said.names.find(v.id); // (Stage 48: under its picture; Stage 1917: its everyday name, whole)
+			paint_tile_name(*box, said != tile_said.names.end() ? said->second : v.id);
 		}
 	} else {
 		text(r.x, r.y + r.h + 18, label, WALL_INK, 15);
@@ -572,6 +611,7 @@ auto Ui::Impl::paint_under() -> void {
 
 auto Ui::Impl::paint() -> void {
 	paint_under();
+	name_tiles();
 	const auto ruled = [&](float x0, float y0, float x1, float y1) { rect_fill(Rect{ x0 - 1, y0 - 1, std::max(x1 - x0, 0.0f) + 1, std::max(y1 - y0, 0.0f) + 1 }, WALL_GRID); };
 	room_paint = 2; // over the room: its names and highlights, placed by the view
 	// (Stage 61) the panels' outlines over it: the panels are the screen's, no part of the wall seen through glass
@@ -581,7 +621,7 @@ auto Ui::Impl::paint() -> void {
 	for (int i = supply_base; i < static_cast<int>(view.items.size()) && capture_only.empty(); ++i) { // (Stage 1206) a stock's count
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (const std::optional<Rect> box = v.left >= 0 ? cabinet_box(slot(i, "cabinet")) : std::nullopt) {
-			text(box->x + 4, box->y + box->h - 6, v.left == 0 ? "none left" : std::to_string(v.left) + " left", v.left == 0 ? DIM : WALL_INK);
+			text(box->x + 4, box->y + 14, v.left == 0 ? "none left" : std::to_string(v.left) + " left", v.left == 0 ? DIM : WALL_INK, 13); // (Stage 1917: at the tile's top, clear of its name)
 		}
 	}
 	paint_search(1);
