@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1858",
+ "kind": "check",
+ "made": 1798857051,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "version": 1,
+ "what": "check regex=^lab_tests\\.([a-z_]*(puzzle|experiment)|layers_boil)",
+ "worktree": "filter-paper"
+}
