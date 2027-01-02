@@ -500,24 +500,34 @@ auto Ui::Impl::look_b_from(size_t at, const Rect *only) -> void {
 	const auto light = [](uint32_t c) { return 299 * (c >> 24) + 587 * ((c >> 16) & 0xffu) + 114 * ((c >> 8) & 0xffu) >= 140000; };
 	constexpr uint32_t PAGE_ROW = 0x2c4a55ffu, PAGE_FIELD = 0x181818ffu, TILE = 0x35596affu, TILE_EDGE = 0x5f8aa3ffu, TILE_SHUT = 0x4a525cffu, TILE_MARK = 0x6a7480ffu, SOLID_MARK = 0xd8d8d8ffu; // the compendium's and the periodic table's own
 	std::vector<std::pair<Rect, bool>> grounds; // what is filled, in its order: whether it is dark (the open tab's blue, a picture's)
+	const auto on_dark = [&](float x, float y) {
+		for (auto g = grounds.rbegin(); g != grounds.rend(); ++g) {
+			if (g->first.has(x, y)) {
+				return g->second;
+			}
+		}
+		return false;
+	};
 	for (size_t k = at; k < list.commands.size(); ++k) {
 		DrawCommand &c = list.commands[k];
 		if (only != nullptr && !only->has(c.x, c.y)) {
 			continue;
 		}
 		if (c.type == DrawCommand::Text) {
-			bool dark = false;
-			for (auto g = grounds.rbegin(); g != grounds.rend(); ++g) {
-				if (g->first.has(c.x, c.y - c.h * 0.3f)) {
-					dark = g->second;
-					break;
-				}
-			}
+			const bool dark = on_dark(c.x, c.y - c.h * 0.3f);
 			const uint32_t own = c.color;
 			c.color = dark ? turned(c.color, { { INK, b::HEADING_INK }, { DIM, b::HEADING_INK }, { GUIDE, b::HEADING_INK } })
 						   : turned(c.color, { { INK, b::INK }, { DIM, b::INK_QUIET }, { GUIDE, b::NEXT_INK }, { WARN, b::NEXT_INK }, { GOOD, b::GOOD_INK }, { BAD, b::BAD_INK }, { cards::INK, b::INK }, { cards::DIM, b::INK_QUIET }, { cards::ACCENT, b::LINK }, { cards::FORMULA, b::INK_QUIET }, { cards::UNMET, b::INK_QUIET }, { TILE_MARK, b::INK_QUIET } });
 			if (!dark && c.color == own && light(own)) {
 				c.color = (b::INK & 0xffffff00u) | (own & 0xffu); // (no light word is left on a light ground)
+			}
+			continue;
+		}
+		if ((c.type == DrawCommand::Line || c.type == DrawCommand::Polygon) && (c.color >> 8) == (INK >> 8)) { // (a structure's bonds, an equation's arrow: ink by what it stands on, as the letters beside it)
+			const size_t p = static_cast<size_t>(c.first) * 2;
+			const bool dark = c.type == DrawCommand::Line ? on_dark((c.x + c.w) / 2.0f, (c.y + c.h) / 2.0f) : on_dark(list.points[p], list.points[p + 1]);
+			if (!dark) {
+				c.color = (b::INK & 0xffffff00u) | (c.color & 0xffu);
 			}
 			continue;
 		}
