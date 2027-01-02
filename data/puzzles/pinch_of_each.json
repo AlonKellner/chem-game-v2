@@ -1,0 +1,302 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 14a (Stage 1864; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3): which white powder is which? Three jars alike, 4 g each: saltpetre, chalk and table salt; three cups of 20 mL of water; a rectangle for each. What the jars hold is told by nothing (a secret bench). Each rectangle takes one jar and is judged once, as it is put down. A pinch stirred into water tells all three: cold, cloudy, neither.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"spoils": [
+		{
+			"id": "used_1",
+			"name": "a jar is used up",
+			"hint": "Less than half of a jar is left, and its rectangle asks for the jar itself. How little of a powder would be enough to see what it does in water?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "jar_1"
+					},
+					"compare": "below",
+					"value": 2
+				}
+			]
+		},
+		{
+			"id": "used_2",
+			"name": "a jar is used up",
+			"hint": "Less than half of a jar is left, and its rectangle asks for the jar itself. How little of a powder would be enough to see what it does in water?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "jar_2"
+					},
+					"compare": "below",
+					"value": 2
+				}
+			]
+		},
+		{
+			"id": "used_3",
+			"name": "a jar is used up",
+			"hint": "Less than half of a jar is left, and its rectangle asks for the jar itself. How little of a powder would be enough to see what it does in water?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "jar_3"
+					},
+					"compare": "below",
+					"value": 2
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "jar_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				23
+			],
+			"label": "powder",
+			"contents": {
+				"potassium_nitrate": {
+					"g": 4,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "powder"
+				}
+			]
+		},
+		{
+			"id": "jar_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				8,
+				23
+			],
+			"label": "powder",
+			"contents": {
+				"calcium_carbonate": {
+					"g": 4,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "powder"
+				}
+			]
+		},
+		{
+			"id": "jar_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				13,
+				23
+			],
+			"label": "powder",
+			"contents": {
+				"sodium_chloride": {
+					"g": 4,
+					"particles": 1000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "powder"
+				}
+			]
+		},
+		{
+			"id": "water_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				18,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "water_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				23,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "water_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 20
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "place_salt",
+			"kind": "mark",
+			"at": [
+				3,
+				14
+			],
+			"size": [
+				8,
+				7
+			],
+			"label": "table salt"
+		},
+		{
+			"id": "place_nitre",
+			"kind": "mark",
+			"at": [
+				12,
+				14
+			],
+			"size": [
+				8,
+				7
+			],
+			"label": "saltpetre"
+		},
+		{
+			"id": "place_chalk",
+			"kind": "mark",
+			"at": [
+				21,
+				14
+			],
+			"size": [
+				8,
+				7
+			],
+			"label": "chalk"
+		}
+	],
+	"goals": [
+		{
+			"id": "salt",
+			"name": "the jar of table salt in its rectangle",
+			"label": "jar of table salt",
+			"sort": {
+				"place": "place_salt",
+				"of": [
+					"jar_1",
+					"jar_2",
+					"jar_3"
+				],
+				"right": [
+					"jar_3"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "nitre",
+			"name": "the jar of saltpetre in its rectangle",
+			"label": "jar of saltpetre",
+			"sort": {
+				"place": "place_nitre",
+				"of": [
+					"jar_1",
+					"jar_2",
+					"jar_3"
+				],
+				"right": [
+					"jar_1"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "chalk",
+			"name": "the jar of chalk in its rectangle",
+			"label": "jar of chalk",
+			"sort": {
+				"place": "place_chalk",
+				"of": [
+					"jar_1",
+					"jar_2",
+					"jar_3"
+				],
+				"right": [
+					"jar_2"
+				],
+				"left": 0.5
+			}
+		}
+	]
+}
