@@ -202,3 +202,40 @@ TEST_CASE("help top: while the passes compile, the card that says so covers no b
 	h.pause(0.5);
 	CHECK(card_of(*h.ui).w > 0.0f); // pinned by the click: the press was the button's
 }
+
+TEST_CASE("help top: the tags of the goals handed in to Storage leave Supplies' tiles as it opens, a little a frame, and stand again once it is shut (Stage 1941)") {
+	refbody::Hand h("data/benches/lab.json");
+	// (how much of the tags beside the Storage tab is seen: the most opaque "#" of them)
+	const auto seen = [&]() {
+		const lab::DrawList &d = h.ui->draw();
+		uint32_t most = 0;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && d.text[static_cast<size_t>(c.first)] == '#' && c.x < 200.0f && c.y > 600.0f) {
+				most = std::max(most, c.color & 0xffu);
+			}
+		}
+		return static_cast<int>(most);
+	};
+	REQUIRE(seen() == 255);
+	for (const bool opens : { true, false }) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(h.seen("booknote:supplies", x, y));
+		h.glide(x, y, 0.4);
+		int was = seen(), step = 0;
+		h.held = true;
+		h.frame();
+		h.held = false;
+		for (int k = 0; k < 90; ++k) {
+			h.frame();
+			const int now = seen();
+			step = std::max(step, std::abs(now - was));
+			was = now;
+		}
+		if (!opens) {
+			h.glide(960.0f, 600.0f, 0.4);
+			h.pause(1.0);
+		}
+		CHECK(seen() == (opens ? 0 : 255));
+		CHECK(step <= 80); // (never there in one frame and gone in the next)
+	}
+}

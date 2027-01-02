@@ -5026,6 +5026,7 @@ struct Ui::Impl {
 		Kind kind;
 	};
 	std::vector<GoalPlate> goal_plates() const;
+	float supplies_over() const; // (Stage 1941)
 	const Goal *goal_plate_of(const std::string &name, Rect &r) const;
 	GoalLook look_of_plate(const GoalPlate &p) const;
 	Rect goal_grid_rect() const;
