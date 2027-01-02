@@ -683,8 +683,8 @@ TEST_CASE("goal labels: a level goal met by hand turns its rectangle from blue t
 	run(nlohmann::json{ { "do", "wait" }, { "seconds", 600.0 } });
 	run(nlohmann::json{ { "do", "tip" }, { "from", "saltpetre_grain" }, { "to", "cup" }, { "species", "potassium_nitrate" }, { "all", true } });
 	run(nlohmann::json{ { "do", "stir" }, { "vessel", "cup" }, { "on", true } });
-	for (int s = 0; s < 6; ++s) { // a person's pace: a few seconds at a time, the screen drawn between
-		run(nlohmann::json{ { "do", "wait" }, { "seconds", 10.0 } });
+	for (int s = 0; s < 8; ++s) { // a person's pace: two minutes at a time (it takes some ten stirred), the screen drawn between
+		run(nlohmann::json{ { "do", "wait" }, { "seconds", 120.0 } });
 		frames(30);
 		whole("while it grows");
 	}
