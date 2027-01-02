@@ -4,8 +4,8 @@
 
 - `docs/TDD_1924_RULED_BEFORE.md`. Tools alone. A changed line of main's tests that the Judge has ruled on where another branch carries it takes
   that ruling, and the ask names it. A refusal, a record, the user's own permission and any difference in the lines are asked as before.
-  Five false refusals: a lambda's own return, an argument added to a function's head, a new case put in under a changed line, a line that main
-  has changed so itself by now, and a helper whose name is a plain word of the spec's.
+  Four false refusals: a lambda's own return, an argument added to a function's head, a new case put in under a changed line, and a line that
+  main has changed so itself by now.
 
 ## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
 

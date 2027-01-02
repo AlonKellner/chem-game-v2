@@ -947,10 +947,6 @@ def looser(W, t, judge):
         got = W.users_own(place, text_of, spoken)
         assert (word in got) if word else got == "", (place, got)
     assert "cannot be told" in W.users_own(p(2), text_of, ""), "judged with no document to go by"
-    # (Stage 1924) a helper of one plain word, which the spec's prose holds too, names no test of its; written there as code, or by the names' own convention, it does
-    for name, spec, word in (("broken", "broken grains, C = 1.40", ""), ("broken", "held by `broken`", "broken"), ("golden", "broken grains", "golden"), ("salt_kept", "held by salt_kept", "salt_kept")):
-        got = W.users_own(p(2, "tools/q.py"), lambda file: [f"def {name}():", "    assert ms < 200"], spec)
-        assert (word in got) if word else got == "", (name, spec, got)
     # (Stage 1871) what the program calls put aside, or a way out, has no word of a skip in it, and is the user's all the same: by any of the three rulings
     offs = ("a test may be put aside: a condition or a block comment put in", "a way out put into a test", "a skip or a known wrong put in")
     for k, why in enumerate(offs):

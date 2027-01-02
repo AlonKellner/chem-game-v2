@@ -1,4 +1,4 @@
-# TDD 1924: a ruling already given on the same lines is carried, and five false refusals
+# TDD 1924: a ruling already given on the same lines is carried, and four false refusals
 
 Tooling only. **Each part makes the tools that hold the Judge's rulings refuse or ask less, so the stage waits for the user's word** (the Judge, 2027-01-02, request 2436). Each change of a line of main's tests is put to the Judge (Stage 1786), once a branch. A branch that carries another's commits had the same lines asked again: on 2027-01-02,
 from 05:20Z, 1864's two counts were ruled five times and 1863's lines of `sm1_walk.hpp` twice.
@@ -33,14 +33,15 @@ A cut at the first new case would let a limit of main's be widened unseen where 
 - What follows a new case's closing brace stands for main's lines again.
 - A check of main's that is gone is refused, unless it stands elsewhere in the file.
 
-## Two more (the Judge, 2027-01-02)
+## One more (the Judge, 2027-01-02)
 
 - **Lines that are on main already.** 1873 was asked about five lines that had landed with 1867 six minutes before: it carried 1867's commits, and not its
   merge, so the two were compared from before both. A place that main itself has changed so since they parted, letter for letter, is no longer listed.
   Taken back on main, it is listed again.
-- **A helper's name that is a plain word.** 1893's place 6 was held to be "a test of measured data or of an invariant", since a helper there is called
-  `broken` and the spec writes of "broken grains". A function's name of one plain word is now looked for in the spec only as code, in backticks. The names that say what they
-  are of (golden, measured, sweeps) are kept as before.
+
+Not changed: 1893's place 6, held to be "a test of measured data or of an invariant" since a helper there is called `broken` and the spec writes of "broken grains". Tried and taken out: names of one
+plain word let go of 587 names of main's (`aluminium` of `tools/molten_data.py` among them); and the function around the helper is `self_test`, as in every tool, those of measured data too.
+The tool of that place holds names to sourced rows itself. Such a line stays the user's.
 
 Not changed: a row added to a test's table of floors (2418). In that table a puzzle with no row is not held at all, so the row judges more; in a table of exceptions
 the same line judges less. A program cannot tell which, so it stays the Judge's `reasonable`.
