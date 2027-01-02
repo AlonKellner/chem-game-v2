@@ -51,8 +51,9 @@ LARGE = 300                 # lines of a change passed with no finding that is a
 RUN_MOST_S = 45 * 60
 ASK_MOST = 5000             # (Stage 1726) characters of the audit's request: 12-29's, of 33000, was cut off before its second decision
 # dollars a million tokens (input, a cache write for 5 minutes, for an hour, a cache read, output), list prices of 2026-12-10;
-# they give back the costs of the runs in runs.jsonl
-PRICES = {"claude-opus": (4, 5, 8, .2, 20), "claude-fable": (8, 10, 16, .2, 40), "claude-sonnet": (2, 2.5, 4, .1, 10), "claude-haiku": (.1, .125, .2, .01, .5)}
+# they give back the costs of the runs in runs.jsonl. A family's are its newest models'; Opus 5's own (Stage 1866, the price page of
+# 2027-01-02: 5.5 and 5.6 stand at 4 and 20)
+PRICES = {"claude-opus": (4, 5, 8, .2, 20), "claude-opus-5": (5, 6.25, 10, .5, 25), "claude-fable": (8, 10, 16, .2, 40), "claude-sonnet": (2, 2.5, 4, .1, 10), "claude-haiku": (.1, .125, .2, .01, .5)}
 OUTCOMES = ("confirmed", "refuted", "petty", "cannot_tell")
 DECISIONS = ("implement", "shadow", "reject", "wait")
 USERS = "required.json"
@@ -141,7 +142,7 @@ def answers(since):
                 m, at = e.get("message"), str(e.get("timestamp") or "")
                 if e.get("type") != "assistant" or not isinstance(m, dict) or not isinstance(m.get("usage"), dict) or at < floor:
                     continue
-                price = PRICES.get(family(m.get("model")))
+                price = meter.price(m.get("model"), PRICES)
                 key = (m.get("id"), e.get("requestId"))
                 if not price or key in seen:
                     continue
@@ -285,8 +286,8 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
     spent = [a for a in (answers(since) if spent is None else spent) if a[0] >= since]
     lands = [x for x in (landings(since) if lands is None else lands) if x["at"] >= since]
     bad = broke(asks, since)
-    by, wrote, w = collections.defaultdict(collections.Counter), {}, meter.weights(G.folder())
-    took = lambda r: meter.pct({r.get("model"): r.get("cost_usd") or 0}, w)  # (Stage 1726: a review's dollars by its own model's weight)
+    by, wrote, w = collections.defaultdict(collections.Counter), {}, meter.weights(G.folder(), now)
+    took = lambda r: meter.pct({r.get("model"): r.get("cost_usd") or 0}, w, r["at"])  # (Stage 1726: a review's dollars by its own model's weight)
     for x in lands:
         fam, session = written_by(x["n"], asks)
         wrote[x["n"]] = fam
@@ -295,10 +296,10 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
         if session and x["kind"] != "tooling":  # (a session that landed tools alone made no game's cost)
             by[fam].setdefault("sessions", set()).add(session)
     of = {s: f for f, c in by.items() for s in c.get("sessions", ())}
-    for _, s, m, c in spent:  # a session that landed: its spend in full, by the model that answered
+    for at, s, m, c in spent:  # a session that landed: its spend in full, by the model that answered
         if s in of:
             by[family(m)]["author_usd"] += c
-            by[family(m)]["pct"] += meter.pct({m: c}, w)
+            by[family(m)]["pct"] += meter.pct({m: c}, w, at)
     mine = [r for r in rows if r["at"] >= since]
     for r in mine:
         fam = wrote.get(number(r["branch"])) or written_by(number(r["branch"]), asks)[0]
