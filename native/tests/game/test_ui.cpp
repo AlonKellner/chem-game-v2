@@ -4124,7 +4124,7 @@ struct BedRun {
 	double seconds = 0.0, held = 0.0, line = 0.0, over_g = 0.0;
 	int first = -1, last = -1;
 };
-BedRun pour_bed_to(const std::string &solid, double g, double particles, bool just_over, double fps, double water_g = 120.0, double in_bed = -1.0) {
+BedRun pour_bed_to(const std::string &solid, double g, double particles, bool just_over, double fps, double water_g = 120.0, double in_bed = -1.0, bool trace = false) {
 	BedRun r;
 	std::string why;
 	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
@@ -4164,6 +4164,10 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 		p.ui->pointer(fx, k < static_cast<int>(fps / 2) ? foot : y, true);
 		p.ui->frame(dt);
 		const lab::ItemView m = p.item("bed");
+		if (trace && k % 6 == 0 && k < 200) {
+			const lab::Lab::PlanRan ran = p.ui->lab().pour_plan_ran("bed");
+			MESSAGE("trace k " << k << " held " << m.held_ml() << " bed " << m.bed_ml() << " liquid " << m.liquid_ml << " solid " << m.solid_ml << " flow " << m.pours_ml_s << " solid flow " << m.pours_solid_ml_s << " tilt " << m.tilt << " pores " << m.pores_ml << " loose " << m.loose_ml << " ran " << ran.ml << " owed " << ran.owed_ml);
+		}
 		if (m.pours_ml_s > 0.0 || m.pours_solid_ml_s > 0.0) {
 			if (r.first < 0) {
 				r.first = k;
@@ -4216,7 +4220,7 @@ TEST_CASE("ui: at a person's pace, chalk, quartz and the hydroxide under water a
 	};
 	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 3.3 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
 		for (const double share : { 0.5, 0.8, 0.0 }) {
-			const BedRun r = pour_bed_to(b.species, b.g, b.particles, false, 60.0, 120.0, share);
+			const BedRun r = pour_bed_to(b.species, b.g, b.particles, false, 60.0, 120.0, share, share == 0.5 && b.g == 60.0 && b.particles == 1.0e10);
 			const std::string at = std::string(b.species) + (share > 0.0 ? " a line at " + std::to_string(share) + " of its bed" : std::string(" all of it"));
 			CHECK_MESSAGE(r.first >= 0, at, ": it poured");
 			MESSAGE(at << ": " << r.seconds << " s, held " << r.held << " of " << r.line << " mL");
