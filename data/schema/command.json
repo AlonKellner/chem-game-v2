@@ -635,6 +635,10 @@
             "vessel": {
               "description": "the vessel over it",
               "type": "string"
+            },
+            "onto": {
+              "description": "(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)",
+              "type": "boolean"
             }
           },
           "required": [

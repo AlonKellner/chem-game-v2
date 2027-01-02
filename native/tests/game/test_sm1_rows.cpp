@@ -123,3 +123,18 @@ TEST_CASE("freezing_point: the bath's ice taken up by its stirring, the two tube
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
+
+TEST_CASE("separate: the oven stays on its squares as the dish is put into it and taken out (Stage 1863)") {
+	// main's walk (run 53114484005): steps 13 and 14, by 78.1: the oven on its own squares in one frame and across the bench
+	// under the dish in the next, and back. copper_cycle's steps 20 and 21 and yield's 21 and 22 are the same. Walked from step 13's first
+	// frame, the dish just let go, for a tenth of a second of the lab's (the
+	// frame it jumped in and two more); and step 14, the dish taken out
+	for (const int step : { 13, 14 }) {
+		CAPTURE(step);
+		const sm1::Walked w = sm1::walked("data/benches/separate.json", "data/tutorials/separate.json", step, 0.0, step + 1, 0.0, step == 13 ? 0.1 : 3.0, false);
+		CHECK(w.report.shown > 0);
+		CHECK(w.report.unresolved == 0);
+		CHECK(w.failure.empty());
+		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+	}
+}

@@ -596,6 +596,7 @@ const Object &command() {
 		.keys = {
 			K("burner", STRING).req().d("a burner, spirit burner or oven"),
 			K("vessel", STRING).req().d("the vessel over it"),
+			K("onto", BOOL).d("(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)"),
 		} };
 	static const Object unheat{ .name = "unheat", .keys = { K("burner", STRING).req().d("the burner taken away") } };
 	static const Object weigh{ .name = "weigh",
