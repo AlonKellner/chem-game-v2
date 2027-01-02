@@ -9,11 +9,12 @@ with a burner put out no gear: nothing asked, nothing said, and the burn (Stage 
 
 ## The mend
 At the lift, a wall past the one-minute burn threshold (the same one, CENELEC Guide 29 Table A.1) on a bench with no gloves to wear says:
-"... is hot and burns your bare hands: put it down and let it cool." Once a lift. No temperature is told: that is a thermometer's. Where
+"... is hot and burns your bare hands." Once a lift. The fact alone (the inbox, request 2445): an earlier draft added "put it down and let
+it cool", and While it is warm (`filter_hot`) is solved by pouring its cup at 71 C at once. What to do is the player's. No temperature is told: that is a thermometer's. Where
 there are gloves the old words stand, and nothing is added. Nothing is refused and no hold's record is opened.
 
 **Not while a lesson leads** (the inbox, q2359). Yield's step 13, specific heat's 14 and 15 and vapour's 6 tell the player to lift hot glass from a
-bench with no gloves; "put it down" would contradict the lesson. The screen says with its lift that a lesson leads (`"led": true`, in the
+bench with no gloves; a lesson does not warn of its own instruction. The screen says with its lift that a lesson leads (`"led": true`, in the
 journal, so a replay is told alike), strict or free; a puzzle's steps are no lesson. The hands burn in both. The word is a warning, and warnings are
 in the experiments' records: an earlier draft's "no reading moves" was wrong, and holds only because the lessons are silent.
 

@@ -17,7 +17,7 @@ std::string bench(double celsius, const std::string &gear) {
 		{"id": "cup", "label": "the dish", "at": [4, 6], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "celsius": )" +
 			std::to_string(celsius) + R"(, "contents": {"water": {"g": 100}}}]})";
 }
-const char *const SAID = "\"the dish\" is hot and burns your bare hands: put it down and let it cool.";
+const char *const SAID = "\"the dish\" is hot and burns your bare hands.";
 
 // the thing taken as a person takes it: the pointer walked to it in 0.4 s, pressed, and carried some way up and held there
 void carried_off(lab::Ui &ui, const std::string &name) {
@@ -97,4 +97,21 @@ TEST_CASE("hot word: while a lesson leads, its own lift is not told off, strict 
 		REQUIRE(ui->lab().advance(120, why));
 		CHECK(ui->lab().view().hands < 1.0);
 	}
+}
+
+TEST_CASE("hot word: While it is warm (filter_hot), its cup heated as its solution heats it and lifted to be poured, is told the fact and no advice (Stage 1883)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/puzzles/filter_hot.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	for (const char *c : { R"({"do": "tip", "from": "mix", "to": "cup", "species": "potassium_nitrate", "all": true})",
+			 R"({"do": "heat", "burner": "burner", "vessel": "cup"})",
+			 R"({"do": "valve", "burner": "burner", "to": 0.2})",
+			 R"({"do": "wait_until", "item": "cup", "above_c": 70, "timeout": 3000})",
+			 R"({"do": "valve", "burner": "burner", "to": 0})",
+			 R"({"do": "unheat", "burner": "burner"})",
+			 R"({"do": "lift", "item": "cup"})" }) {
+		REQUIRE_MESSAGE(l->command(c, why), c << ": " << why);
+	}
+	CHECK(l->view().person_said_n == 1);
+	CHECK(l->view().person_said == "\"water\" is hot and burns your bare hands.");
 }
