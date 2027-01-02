@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1961; puzzle 48a, one for the dye)
+
+- `docs/TDD_1961_ONE_FOR_THE_DYE.md`. A new puzzle after "Green": a dye finds a number in one half of an acid, and a burette puts the same number
+  into the other half, where no dye may be. It brings the burette and the 25 mL pipette. The places after it move up by one.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

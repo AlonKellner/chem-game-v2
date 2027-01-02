@@ -77,8 +77,8 @@
 		{
 			"id": "dye",
 			"title": "pH and the dye",
-			"summary": "A dye shows the pH by its colour; each dye answers one question, where it changes.",
-			"explain": "An indicator dye is itself a weak acid whose two forms, with and without a hydrogen ion, have different colours. Which form wins depends on the pH, so the colour changes over a narrow band, usually one or two units wide. Bromothymol blue turns from yellow to blue between pH 6 and 7.6. A dye therefore answers only one question, which side of its band a liquid lies on, and two dyes with different bands can narrow down the pH from both sides."
+			"summary": "A dye shows the pH by its colour; each dye answers one question, where it changes. What a dye shows in one half is true of the other.",
+			"explain": "An indicator dye is itself a weak acid whose two forms, with and without a hydrogen ion, have different colours. Which form wins depends on the pH, so the colour changes over a narrow band, usually one or two units wide. Bromothymol blue turns from yellow to blue between pH 6 and 7.6. A dye therefore answers only one question, which side of its band a liquid lies on, and two dyes with different bands can narrow down the pH from both sides. A burette tells how much was run in, so the number a dye found once can be used again where there is no dye."
 		},
 		{
 			"id": "strong_weak",
@@ -965,6 +965,22 @@
 				"Put 1 mL of soda into 99 mL of water, stir, and add that to the yellow cup in the smallest pours, stirring, until it is clearly green. Hand it in then."
 			],
 			"explain": "First: caustic soda straight in. The smallest pour takes the cup to pH 11, blue. Then: thin what you pour. Solved: mix 1 mL of soda with 99 mL of water. Add it a drop at a time (the least a pour gives is one drop, 0.08 mL), stirring. The goal is pH 6.8 to 7.4, past the first tinge of green; about 9 to 12 drops (0.7 to 0.95 mL) get there. Hand it in soon: the cup takes up carbon dioxide from the air and drifts back down. When the step is too coarse, thin what you pour."
+		},
+		{
+			"id": "one_for_the_dye",
+			"title": "One for the dye",
+			"number": "48a",
+			"summary": "The acid in the cup just used up, and no dye in it.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/one_for_the_dye.json",
+			"tutorial": null,
+			"hints": [
+				"A dye shows when the acid is used up, and the cup must have no dye in it. What is there to put the dye into, so that it speaks for the cup?",
+				"The pipette takes 25 mL, half of the cup, so both halves hold the same acid. The burette has a scale. What can one half tell you about the other?",
+				"Half of the acid into the flask with a little dye. Read the burette, run soda in until the dye just turns, slowly at the end, and read it again. Run the same number of mL into the cup, which has no dye, and stop."
+			],
+			"explain": "First: dye in the cup. It shows the end well, but the dye stays in the cup, and the goal wants none. Without it, acid, water and soda all look the same. Then: what is in one half is in the other. Solved: take 25 mL out with the pipette and put the dye in that. Run soda in from the burette until one drop turns it blue, and read how many mL it took. Now run the same number of mL into the clear cup. Nothing is seen there, and its acid is used up. Read the scale and not the clock: a burette runs slower as it empties. The dye found the number, and the number can go where the dye must not."
 		},
 		{
 			"id": "rust_tells",

@@ -636,6 +636,92 @@
 				"seconds": 10
 			}
 		],
+		"one_for_the_dye": [
+			{
+				"do": "fill",
+				"item": "pipette",
+				"from": "acid"
+			},
+			{
+				"do": "attach",
+				"item": "pipette",
+				"to": "flask"
+			},
+			{
+				"do": "wait",
+				"seconds": 40
+			},
+			{
+				"do": "detach",
+				"item": "pipette"
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "flask",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "base",
+				"to": "burette",
+				"ml": 45
+			},
+			{
+				"do": "attach",
+				"item": "burette",
+				"to": "flask"
+			},
+			{
+				"do": "cap",
+				"item": "burette",
+				"to": 0.3
+			},
+			{
+				"do": "wait",
+				"seconds": 44.1
+			},
+			{
+				"do": "cap",
+				"item": "burette",
+				"to": 0
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "detach",
+				"item": "burette"
+			},
+			{
+				"do": "attach",
+				"item": "burette",
+				"to": "acid"
+			},
+			{
+				"do": "cap",
+				"item": "burette",
+				"to": 0.3
+			},
+			{
+				"do": "wait",
+				"seconds": 49.7
+			},
+			{
+				"do": "cap",
+				"item": "burette",
+				"to": 0
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "detach",
+				"item": "burette"
+			}
+		],
 		"wrong_kept": [
 			{
 				"do": "stir",

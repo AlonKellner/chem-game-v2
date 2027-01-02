@@ -1084,6 +1084,14 @@ textbook 7.1 to 7.3 is for 0.1 M salt): about 3 % blue at pH 6.0, 17 % at 6.8, 2
 all once the cup has settled with the air, 7 to 13 µL of the strong soda undiluted, which no hand can pour; thinned a hundred times it is
 0.7 to 1.3 mL, three or four pours). The jug that thins the soda is what makes it possible.
 
+### 48a. One for the dye (R) (the content ideas of 2027-01-02, idea 6)
+**Asked:** the acid in the cup just used up, and no dye in it. *Bench: one cup of 50 mL of acid, its strength not told; a 25 mL pipette, a flask, a burette,
+caustic soda, the first dye.* Nothing tells the pH.
+**First:** the dye in the cup. It shows the end, and it stays there. Without it nothing is seen.
+**Then:** the pipette takes half, and the two halves are alike. What one needs, the other needs.
+**Solved:** the dye in the half taken out; soda from the burette until a drop turns it; the number read. The same number into the cup.
+*New: the burette, and its number used again. Uses 34 (count the acid), 43 (the dye), 48 (slowly near the end).*
+
 ### 49. White salt, with no colour in it (R)
 **Asked:** dry table salt, white and pure. *Bench: a cup of hydrochloric acid and a bottle of caustic soda, both secret, so their pH is hidden;
 the first dye; a measuring glass; cups; a burner.*

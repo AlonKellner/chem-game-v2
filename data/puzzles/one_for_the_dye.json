@@ -1,0 +1,209 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 48a (Stage 1961; the content ideas of 2027-01-02, idea 6): a burette's number, read where a dye shows the end and used again where there is nothing to see. One cup of 50 mL of hydrochloric acid, 3 to 6 mmol by the bench's seed; the 25 mL pipette takes half of it, and the half that stays is its twin. 0.2 mol/kg caustic soda. Passed between pH 3 and 11, some 0.2 mL on each side of the end, with no dye in it. No pH meter (a secret bench).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true,
+		"instruments": {
+			"ph": false
+		}
+	},
+	"goals": [
+		{
+			"id": "clear",
+			"name": "the acid in the cup all used up, no base over, and no dye in it",
+			"label": "acid just used up, no dye",
+			"slot": 1,
+			"item": "acid",
+			"terms": [
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 3.0
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 11.0
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0013
+				},
+				{
+					"quantity": {
+						"what": "bromothymol_blue_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-09
+				},
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-09
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 49.8
+				},
+				"hydrochloric_acid_aq": {
+					"mol": [
+						0.003,
+						0.006
+					]
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			]
+		},
+		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 25,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				20,
+				13
+			],
+			"label": "25 mL pipette",
+			"labels": [
+				{
+					"type": "given",
+					"text": "25 mL pipette"
+				}
+			]
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				25,
+				22
+			],
+			"label": "flask",
+			"labels": [
+				{
+					"type": "given",
+					"text": "flask"
+				}
+			]
+		},
+		{
+			"id": "burette",
+			"kind": "vessel",
+			"glassware": "burette",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [
+				31,
+				13
+			],
+			"label": "burette",
+			"labels": [
+				{
+					"type": "given",
+					"text": "burette"
+				}
+			]
+		},
+		{
+			"id": "base",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				36,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 100
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.02
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "caustic soda"
+				}
+			]
+		},
+		{
+			"id": "dye",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				41,
+				23
+			],
+			"label": "dye: yellow in acid, blue in base",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-05
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "dye: yellow in acid, blue in base"
+				}
+			]
+		}
+	]
+}
