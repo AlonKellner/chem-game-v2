@@ -1256,7 +1256,7 @@ struct Lab::Impl {
 	bool burns_to_hold(const Item &i) const; // (Stage 1883) its gripped wall past the one-minute burn threshold, gear or none
 	double held_caution() const; // (Stage 1874) what is held without the gear it asks takes from the caution bar, a share a second
 	std::set<std::string> hold_asks(const Item &i, bool *corrosive = nullptr) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
-	void track_hold(Item &i, bool lifting); // (Stage 1708) the item's hazardous hold, a step of it
+	void track_hold(Item &i, bool lifting, bool led = false); // (Stage 1883: led, a lesson told the lift) (Stage 1708) the item's hazardous hold, a step of it
 	double held_burn() const; // (Stage 1551) what the hands are holding takes from their bar, a share a second
 	bool unsafe() const {
 		double harm = 0.0;
