@@ -311,7 +311,7 @@ struct Hand {
 
 } // namespace
 
-TEST_CASE("paper: in a puzzle the right button takes the paper out of its funnel into the hand, a click sets it down, another sets it back (Stage 1858)") {
+TEST_CASE("paper: at a person's pace, in a puzzle the right button takes the paper out of its funnel into the hand, a click sets it down, another sets it back (Stage 1858)") {
 	Hand h;
 	std::string why;
 	h.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
@@ -347,7 +347,7 @@ TEST_CASE("paper: in a puzzle the right button takes the paper out of its funnel
 	CHECK_MESSAGE(h.ui->selected() == "funnel", "chosen: " << h.ui->selected());
 }
 
-TEST_CASE("paper: on any bench a funnel's readout has its button, and the paper it takes out comes to the hand (Stage 1858)") {
+TEST_CASE("paper: at a person's pace, on any bench a funnel's readout has its button, and the paper it takes out comes to the hand (Stage 1858)") {
 	Hand h;
 	std::string why;
 	h.ui = lab::Ui::open(bench("filter_funnel"), why);

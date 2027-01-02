@@ -235,7 +235,7 @@
 		{"id": "burner_gas_knob", "since": 779, "at": "boiling", "does": "light a burner and set its flame by the gas knob on the burner's own card", "marks": ["drag square", "do valve"]},
 		{"id": "burner_air_knob", "since": 779, "at": "boiling", "does": "set a burner's air by the air knob on the burner's own card", "marks": ["drag square", "do collar"]},
 		{"id": "clock_menu", "since": 779, "at": "fizz", "does": "pin the clock's menu open at the top of the screen, and read all it holds", "marks": ["click booknote"]},
-		{"id": "reaction_sign", "since": 1367, "at": "one_burner", "does": "press the sign of a process over a cup, and read its equation and its heat", "marks": ["click sign"]},
+		{"id": "reaction_sign", "since": 1869, "at": "one_burner", "does": "press the sign of a process over a cup, and read its equation and its heat", "marks": ["click sign"]},
 		{"id": "tables_tab", "since": 1712, "at": "fizz", "does": "open the tables' tab under the details' and press its button for a reference table, then open a row of it", "marks": ["click booknote", "click tables", "click reference"]},
 		{"id": "mixtures_view", "since": 1730, "at": "fizz", "does": "open the page of a mixture met, from its row and from its name", "marks": ["click mixtures", "click mixture"]},
 		{"id": "reference_row", "since": 1486, "at": "fizz", "does": "find a substance's density in the reference's table, and open its row", "marks": ["click reference"]},

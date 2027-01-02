@@ -2089,6 +2089,7 @@ struct Lab::Impl {
 	CellId lowest_cell(const Item &v) const;
 	// a drain from a vessel's column (its own cell or a layer) into a cell, if there is one
 	EdgeId drain_from(const Item &v, CellId into) const;
+	void leak_only_onto(const Item &x, CellId onto); // (Stage 1902) a cracked vessel's drains to where it stood before, closed (lab_strain.cpp)
 	// a drain moved to start from another cell, its rate kept
 	EdgeId redrain(EdgeId edge, CellId from);
 	// What lies under a layered vessel follows its lowest layer, at a step boundary: a burner heats it (Stage 47);
