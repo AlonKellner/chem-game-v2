@@ -1350,7 +1350,7 @@ void Ui::frame(double seconds) {
 	// (Stage 1673) the speed kept to is a ratio to the clock's speed: when a pour doubles the clock (or its end halves it) what was kept to
 	// is rescaled with the pour's pace alone (not with the speed slider: held back at 600x and let to 1x, it is not "keeping 1/10x"),
 	// so that the warning of a budget's hold-back does not flash at every pour
-	const double pace = m.hand_working() ? m.dry_pace() * (m.legacy_pour ? 2.0 : 1.0) : 1.0; // (Stage 1754: no pace of a hand's pour, but a dry powder's: Impl::dry_pace)
+	const double pace = m.hand_working() ? m.dry_pace() : 1.0; // (Stage 1754: no pace of a hand's pour, but a dry powder's: Impl::dry_pace)
 	if (m.achieved_for > 0.0 && pace != m.achieved_for) {
 		m.achieved *= pace / m.achieved_for;
 	}
@@ -1433,7 +1433,7 @@ void Ui::frame(double seconds) {
 		// the turn a frame was (its lab seconds as before); the first by the lab as it stands, the next by the state carried
 		// forward from the turn before (Impl::carry_ml), its command at its round's place among the frame's steps (`mids`): one batch,
 		// one wait a frame. A frame whose plan has less to pour than its rounds mean to is one round, the rest of its ticks not run
-		const int rounds = m.paused || !m.legacy_pour ? 1 : 2; // (Stage 1754: one turn a frame, but for a vessel with solid in it: Stage 1673's two)
+		const int rounds = 1; // (Stage 1912: one turn a frame for every pour; Stage 1673's two rounds for a vessel with solid in it are gone with its old pour)
 		m.mid_rounds = rounds;
 		const bool let_go_frame = (!m.down && m.prev_down) || (m.pour_next >= 0 && m.prev_next < 0); // (the first frame with the button up, or held over another vessel)
 		m.carry_ml = 0.0;
@@ -1452,7 +1452,7 @@ void Ui::frame(double seconds) {
 			}
 			const double before = m.tilt;
 			m.hand_frame(seconds / rounds);
-			const bool planned = !m.legacy_pour && ((m.hand == Impl::Hand::Waits && m.wait_flow >= 0.0) || (m.hand == Impl::Hand::Pours && (m.turn_flow > 0.0 || m.plan_t0 >= 0.0))); // (its end is told too: flow 0 with the line) // (Stage 1754: the flow the plan means, which the lab moves over the lip)
+			const bool planned = ((m.hand == Impl::Hand::Waits && m.wait_flow >= 0.0) || (m.hand == Impl::Hand::Pours && (m.turn_flow > 0.0 || m.plan_t0 >= 0.0))); // (its end is told too: flow 0 with the line) // (Stage 1754: the flow the plan means, which the lab moves over the lip)
 			if (m.tilt != before || planned) {
 				json pour = { { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } };
 				if (planned) {

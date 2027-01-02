@@ -2121,7 +2121,6 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_since = 0.0;
 		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
 		pour_flow_now = 0.0;
-		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Stage 1849 A: kept for a pour of all of it, a dry heap, a line under the bed: a held aim above the bed moves to the plan, below) (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
@@ -2182,7 +2181,6 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// its bar gone with the hand's hold
 		pour_since = -1.0;
 		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
-		legacy_pour = false;
 		bar_on = false;
 		back_since = 0.0;
 		back_tilt = tilt;
@@ -2220,7 +2218,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (lab_seconds > 0.0 && liquid && back_ml_s > 0.0) {
 			// what runs dies away as let go, the vessel staying at its pouring place; then held where nothing runs
 			const double at = std::min(wait_since / BACK_SECONDS, 1.0), means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
-			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt, test_pace == 1.0 && !legacy_pour && (plan_t0 >= 0.0 || wait_flow >= 0.0));
+			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt, test_pace == 1.0 && (plan_t0 >= 0.0 || wait_flow >= 0.0));
 			follow(std::min(back_tilt + 1.2 * std::max(wait_v0, 0.0) / FOLLOW_RATE * (1.0 - at * at * (3.0 - 2.0 * at)), aim_tilt)); // (Stage 1754: the follower's own acceleration at the move is the pour's, and eases away)
 			if (plan_t0 >= 0.0 || wait_flow >= 0.0) {
 				wait_flow = means; // (Stage 1754: told to the lab, which would else give the law's flow at this tilt, 94 where the plan's was 214: a step in the stream the frame the mark moved)
@@ -2234,7 +2232,6 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
-			legacy_pour = v != nullptr && v->solid_ml > 0.0 && (v->liquid_ml <= 0.0 || bar_ml < v->bed_ml()); // (Stage 1849 A: a line over the bed, and liquid over it: the plan's, 1x; a line in the bed, or a dry heap: the old pour until the solids' stage B)
 			plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
 			pour_flow_now = 0.0; // (the last plan's flow is not this one's: the aim's first turn told the old 218 mL/s for a frame)
 			pour_ml = held;
@@ -2242,14 +2239,14 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			ramp_due = true; // (Stage 1673: the plan begins a tenth of the way in: the follower is eased to it as at the first approach)
 		}
 	} else if (hand == Hand::Pours) {
-		const double plan_dt = legacy_pour ? lab_seconds : lab_seconds * lab_kept; // (Stage 1754) the plan counts the lab's time that ran, not the screen's
+		const double plan_dt = lab_seconds * lab_kept; // (Stage 1754) the plan counts the lab's time that ran, not the screen's
 		pour_since += plan_dt;
 		if (lab_seconds > 0.0 && liquid) {
 			// to the tilt its law gives the rate the hand means now, never back while it is held to empty it; (Stage 345)
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
-			pour_flow_now = plan_flow(legacy_pour ? held : held - seen().pour_plan_ran(v->id).owed_ml, plan_dt); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
-			double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt, test_pace == 1.0 && !legacy_pour);
+			pour_flow_now = plan_flow(held - seen().pour_plan_ran(v->id).owed_ml, plan_dt); // (what a drop in the making is owed is still in the vessel but is going: the plan's line is met without it)
+			double want = seen().pour_tilt(v->id, pour_flow_now, aim_tilt >= 0.0 ? aim_tilt : tilt, test_pace == 1.0);
 			if (pour_to > 0.0 && pour_flow_now <= 0.0 && pour_since > MOVE_SECONDS && held <= pour_to && want >= 0.0) {
 				// (Stage 1754, Judge 2026-12-31) the pour has stopped at its line: the hand holds the tilt at which nothing leaves, neither liquid nor
 				// solid, a hair under where the lip first lets any go (the least tilt that gave no flow lies a hair over it): what creeps over afterwards breaks the line like a pour that runs on

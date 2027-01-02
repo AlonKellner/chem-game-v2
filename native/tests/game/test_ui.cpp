@@ -4124,12 +4124,12 @@ struct BedRun {
 	double seconds = 0.0, held = 0.0, line = 0.0, over_g = 0.0;
 	int first = -1, last = -1;
 };
-BedRun pour_bed_to(const std::string &solid, double g, double particles, bool just_over, double fps) {
+BedRun pour_bed_to(const std::string &solid, double g, double particles, bool just_over, double fps, double water_g = 120.0, double in_bed = -1.0) {
 	BedRun r;
 	std::string why;
 	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "bed", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
-			"contents": {"water": {"g": 120}, ")") + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
+			"contents": {")") + (water_g > 0.0 ? std::string(R"("water": {"g": )") + std::to_string(water_g) + "}, " : std::string()) + "\"" + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
 		{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})";
 	Player p;
 	p.ui = lab::Ui::open(bench, why);
@@ -4155,7 +4155,7 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 	const lab::ItemView v0 = p.item("bed");
 	const double cap = lab::glass::find("beaker", 250)->capacity();
 	const double bed = v0.bed_ml();
-	r.line = just_over ? bed + 1.0 : bed + 0.5 * (v0.held_ml() - bed);
+	r.line = in_bed >= 0.0 ? in_bed * bed : just_over ? bed + 1.0 : bed + 0.5 * (v0.held_ml() - bed); // (in_bed: a line in the bed, that share of it; 0 with no water: all of the heap)
 	const float y = foot - static_cast<float>(r.line / cap * 300.0);
 	const int64_t t0 = p.ui->lab().ticks();
 	int64_t t_first = 0, t_last = 0;
@@ -4205,6 +4205,21 @@ TEST_CASE("ui: at a person's pace, beds of chalk, sand and iron(III) hydroxide u
 		CHECK_MESSAGE(r.seconds < 1.7, "quartz at ", fps, " a second: ", r.seconds, " s of the lab's");
 		CHECK_MESSAGE(std::fabs(r.held - r.line) < 0.5, "quartz at ", fps, " a second: held ", r.held, " mL, the line ", r.line);
 		CHECK_MESSAGE(r.over_g <= 0.02, "quartz at ", fps, " a second: ", r.over_g, " g over");
+	}
+}
+
+// (Stage 1849 B; the user, 2026-12-29: "everything that's pourable ... poured from a vessel in the duration of the pour itself") the old pour is gone: a line in the bed and a
+// dry heap are the plan's too: solid and liquid leave inside its second and a half, at the lab's own clock, and what is left is the line
+TEST_CASE("ui: at a person's pace, a line in the bed and a dry heap are poured by hand in the plan's time, at 30, 60 and 120 frames a second, and the line is kept (Stage 1849 B)") {
+	for (const double fps : { 30.0, 60.0, 120.0 }) {
+		const BedRun in_bed = pour_bed_to("quartz", 60.0, 6.0e6, false, fps, 120.0, 0.5);
+		CHECK_MESSAGE(in_bed.first >= 0, "quartz, a line in its bed at ", fps, ": it poured");
+		CHECK_MESSAGE(in_bed.seconds < 1.7, "quartz, a line in its bed at ", fps, ": ", in_bed.seconds, " s of the lab's");
+		CHECK_MESSAGE(in_bed.held <= in_bed.line + 0.5, "quartz, a line in its bed at ", fps, ": held ", in_bed.held, " mL, the line ", in_bed.line);
+		const BedRun dry = pour_bed_to("quartz", 60.0, 6.0e6, false, fps, 0.0, 0.0);
+		CHECK_MESSAGE(dry.first >= 0, "a dry heap of quartz at ", fps, ": it poured");
+		CHECK_MESSAGE(dry.seconds < 1.7, "a dry heap of quartz at ", fps, ": ", dry.seconds, " s of the lab's");
+		CHECK_MESSAGE(dry.held <= 0.3, "a dry heap of quartz at ", fps, ": ", dry.held, " mL left in it");
 	}
 }
 
