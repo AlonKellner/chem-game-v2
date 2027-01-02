@@ -2887,7 +2887,6 @@ struct Ui::Impl {
 		Rect held, under; // that, as drawn; and what it stands by (a burner, the vessel under)
 		Rect foot; // where what it holds stands on the bench: one put elsewhere is not on it
 		float hangs = 0.0f; // (Stage 1752) how far its clamp reaches down to the rim of what it holds in a bath
-		bool bath = false; // (Stage 1752) it holds a vessel in a bath: behind the vessels
 		float ground = 0.0f, grip = 0.0f, stands = 0.0f; // the bench; a clamp's height; a tripod's gauze, unfolded
 		double since = -1.0e9; // the clock as it was last wanted, or no longer
 		double from = 0.0; // how much of it stood then (0 to 1)

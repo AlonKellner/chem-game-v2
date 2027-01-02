@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.9 (2027-01-02, Stage 1901; a retort stand stands behind the glass)
+
+- `docs/TDD_1901_STAND_BEHIND.md`. A beaker put down beside a funnel's stand no longer goes behind its clamp at once: the rod and
+  the clamp are seen through the glass (SM1, gravimetric and sulfate by 25.9 on the eye). A tap's pillar is behind what stands
+  under the tap: salt in a cup hides it, clear water does not.
+
 ## 0.1919.8 (2027-01-02, Stage 1910; a re-cut pace part is held to what main plays)
 
 - `docs/TDD_1910_A_PART_AS_ITS_BUILD_PLAYS_IT.md`. Tools alone. Where a build resumes another build's point and goes on otherwise than in its own
