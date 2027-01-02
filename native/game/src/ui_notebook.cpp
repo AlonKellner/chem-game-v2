@@ -941,8 +941,8 @@ auto Ui::Impl::part_picture_key(int k) const -> const std::string & {
 	if (!kept.empty()) {
 		return kept;
 	}
-	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134)
-	const json j = { { "pictures", 5 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
+	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134) (Stage 1905: 6, a new look)
+	const json j = { { "pictures", 6 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
 	return kept = key_text(j.dump());
 }
 
