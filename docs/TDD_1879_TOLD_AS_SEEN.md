@@ -35,3 +35,13 @@ locked until its written solution (PZ1's) has solved it on that same screen: Pla
 
 `docs/roadmap/PLAYTEST_FEEDBACK.md`: a row a puzzle, from every play's answers. (Not `PUZZLE_FEEDBACK.md`: on a Mac that is
 the same file as the user's own `Puzzle_Feedback.md`.)
+
+## Gestures that passed only when told how (2027-01-02)
+
+pour_menu_amount, pour_menu_slider, pour_gently, pour_menu_cancel, invert, stopper_in, escape_menu, weigh, weigh_off, balance_away, drag_onto_balance, burette_tap, planner, camera_controls, volumetric_mark, storage_scroll, spectro_put_in, spectro_take_out, spectro_away, ideal_beside, take_a_copy, calculator, spoilt_again, viewer_probe, viewer_probe_home, flame_test, stand_in, lay_tubing, divider, supply_amps, lead_off, burette_over, lead, mouse_outline, centrifuge_scan.
+
+Not yet played (32): beam_wavelength, burner_air_knob, burner_gas_knob, camera_frame, condenser_outlet, condenser_outlet_off, drag_onto,
+goal_chip, label_ring, parts_card, plunger_hold_at, pour_bar_key, pour_by_hand, pour_next_cup, pour_stop, pour_to_a_line,
+reaction_law, record, right_on_its_own, salt_bridge, sample_drops, shake_by_hand, shake_key, slot_card, sorted_again,
+spirit_under_menu, stopper_out, syringe_tube, tap_held, tare, tubing_off, wipe. Fourteen of these were met by the recording while the
+player's words said no or were unclear; they are not counted.
