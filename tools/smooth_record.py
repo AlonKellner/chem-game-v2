@@ -618,6 +618,8 @@ def self_test():
         # (Stage 1688) a limit by what was measured; the shards that walk the long ones stay inside their job's minutes, by
         # the measure and by the limits: four at once on a runner, so no more than four in one
         assert [limit_of("x", {"x": v}) for v in (100, 4000, 9900)] == [4500, 5400, 10800]
+        assert all(len(c) <= 4 for c in cut[8:]), [len(c) for c in cut[8:]]
+        # (Stage 1896) and by their own place behind the numbered shards, however many those are
         assert all(len(c) <= 4 for c in cut[SHARDS:]), [len(c) for c in cut[SHARDS:]]
         # (Stage 748) by a walk's seconds where known, kept over the seed's, half each
         assert costs_of(["x", "y"], kept, seconds={"x": 132}) == {"x": 10.0, "y": 30}
