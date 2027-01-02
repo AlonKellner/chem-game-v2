@@ -54,11 +54,12 @@ TEST_CASE("parts card, person-paced: read with the pointer on it, it stays open;
 
 namespace {
 // the fizz bench with its jar made of `water_g` of water and `salt_mol` of a salt in it (F39, F42, F43)
-std::string salted_bench(double water_g, const std::string &salt, double salt_mol) {
+std::string salted_bench(double water_g, const std::string &salt, double salt_mol, int at_x = 18) {
 	nlohmann::json b = nlohmann::json::parse(pupil::read("data/benches/fizz.json"));
 	for (nlohmann::json &it : b.at("items")) {
 		if (it.at("id") == "jar") {
 			it["volume_ml"] = 250;
+			it["at"] = nlohmann::json::array({ at_x, 23 });
 			it["glassware"] = "beaker";
 			it["contents"] = nlohmann::json::object({ { "water", { { "g", water_g } } }, { salt, { { "mol", salt_mol } } } });
 		}
@@ -115,7 +116,7 @@ TEST_CASE("parts card, person-paced: a 99.8 % water with a salt in it is not 100
 
 TEST_CASE("parts card, person-paced: a title lying under the open notebook opens no card (Stage 1880)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(200.0, "sodium_chloride_aq", 0.0085, 31), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->pointer(5.0f, 5.0f, false);
 	frames(*ui, 30);
@@ -123,7 +124,7 @@ TEST_CASE("parts card, person-paced: a title lying under the open notebook opens
 	REQUIRE(travel_to(*ui, "item:jar"));
 	frames(*ui, 60);
 	REQUIRE_MESSAGE(reach::locate(*ui, "vessel-title:jar", tx, ty), "the title stands while the vessel is pointed at");
-	REQUIRE(ui->locate("notebook", bx, by));
+	REQUIRE_MESSAGE(reach::locate(*ui, "notebook", bx, by), "no notebook button");
 	ui->pointer(bx, by, true);
 	frames(*ui, 2);
 	ui->pointer(bx, by, false);
@@ -131,7 +132,7 @@ TEST_CASE("parts card, person-paced: a title lying under the open notebook opens
 	REQUIRE_MESSAGE(ui->locate("notebook:tab:reference", bx, by), "the notebook did not open");
 	ui->pointer(tx, ty, false);
 	frames(*ui, 120);
-	CHECK_MESSAGE(!reach::locate(*ui, "parts-card:0", bx, by), "a card opened unseen beneath the notebook (F40)");
+	CHECK_MESSAGE(!reach::locate(*ui, "parts-card:0", bx, by), "a card opened unseen beneath the notebook (F40); title at " << tx << "," << ty);
 }
 
 TEST_CASE("parts card, person-paced: a long layer title stays in its box, its characters whole (Stage 1880)") {
