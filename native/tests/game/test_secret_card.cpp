@@ -319,3 +319,54 @@ TEST_CASE("secret aim, at a person's pace: the pour's and the target's bars writ
 	const std::string none = aim(bench_of(R"({"hides": ["contents"]})"));
 	CHECK_MESSAGE(contains(none, R"([0-9.]+ mL (left|after))"), "a bench keeping no volume still tells the aim's mL: ", none); // (the control)
 }
+
+TEST_CASE("secret aim, at a person's pace: the pinned panel writes a share, never two mL numbers, where the vessel keeps its volume (Stage 1981, F12)") {
+	std::string why;
+	const auto bench_of = [](const std::string &hides) {
+		return std::string(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [)") + hides + R"(]}, "items": [
+		{"id": "cup", "at": [2, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 20}}},
+		{"id": "other", "at": [8, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 10}}}]})";
+	};
+	const auto aim = [&](const std::string &bench) {
+		auto ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		ui->set_card_facts(true);
+		ui->whole_view();
+		ui->frame(1.0 / 60.0);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup", "frames": 20, "button": "click"}, {"to": "item:other", "frames": 60}, {"frames": 90}]})", play, why), why);
+		while (play.next(*ui)) {
+			ui->frame(1.0 / 60.0);
+			(void)ui->optics();
+			ui->draw();
+		}
+		float sx = 0, sy = 0;
+		REQUIRE(ui->locate("panel:slider@0.5", sx, sy));
+		ui->focus("panel:slider@0.5"); // (pinned by a key, as test_faint_bars does: the slider's words are drawn once the choices are pinned)
+		ui->key(lab::Ui::KeyRight);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+			(void)ui->optics();
+			ui->draw();
+		}
+		std::string all;
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				all += std::string(&d.text[static_cast<size_t>(c.first)]) + " | ";
+			}
+		}
+		return all;
+	};
+	const char *two = R"([0-9.]+ mL of [0-9.]+ mL)"; // (two numbers of one vessel give the density against the other's)
+	const std::string both = aim(bench_of(R"({"hides": ["contents", "volume"]})"));
+	CHECK_MESSAGE(!contains(both, two), both);
+	const std::string source_only = aim(bench_of(R"({"items": ["cup"], "hides": ["volume"]})"));
+	CHECK_MESSAGE(!contains(source_only, two), source_only);
+	CHECK_MESSAGE(contains(source_only, R"([0-9]+% of its liquid)"), "a share alone stands where the mL did: ", source_only);
+	const std::string none = aim(bench_of(R"({"hides": ["contents"]})"));
+	CHECK_MESSAGE(contains(none, two), "a bench keeping no volume still tells the pour's mL: ", none); // (the control)
+}
