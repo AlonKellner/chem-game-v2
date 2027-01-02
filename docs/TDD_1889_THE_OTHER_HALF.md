@@ -9,10 +9,11 @@ Three clear cups of 20.8 g, each a salt in water, three rectangles, each judged 
 | | dye | barium |
 |---|---|---|
 | washing soda | blue | white |
-| sodium sulfate | stays yellow | white |
+| sodium sulfate | yellow, a shade greener | white |
 | table salt | stays yellow | clear |
 
-Neither test alone names all three. All three salts share their base half, sodium, so what is asked is the acid half.
+Neither test alone names all three. Seen in the real game (2027-01-02, both tests in six tubes): the sulfate's dye is olive beside the salt's gold, as sulfate is a very weak base and turns a
+trace of the dye blue. A careful eye may take it for a sign; nothing on the bench says what it means, and barium settles it. All three salts share their base half, sodium, so what is asked is the acid half.
 
 **Not chosen:** sal ammoniac beside table salt, parted by a drop of base. By its pK of 9.25, 2 % of its ammonium spent already passes the dye's blue (pH 7.6), so the two would turn blue together.
 
@@ -22,9 +23,11 @@ has "barium water": that is the name of barium hydroxide's solution, the bottle 
 ## Tests
 
 `test_other_half_1889.cpp`: the table above; one of six ways solves it; a cup under half is told and wrong; the three cups say the same when pointed at, whatever they hold. PZ1 plays the
-solution. Counts of main's tests, floors since Stage 1864 (merged here), go up by this puzzle: `test_labelwords_1815.cpp` 82 to 83, `test_goal_labels_seen.cpp` 143 to 146 goals; its name joins the lists of `test_puzzle_labels.cpp`,
+solution. The counts in `test_labelwords_1815.cpp` and `test_goal_labels_seen.cpp` are floors since Stage 1864 (merged here) and stay as they stand there; both files reach this puzzle and its three goals; its name joins the lists of `test_puzzle_labels.cpp`,
 `test_puzzle_mysteries.cpp` and `test_secret_walkthroughs.cpp`.
 
 ## Not covered
 
-Nobody has played it by hand yet.
+Played by hand once (2027-01-02, `play.py --hand`, by text, by one who knew the answers): samples of 2.7 to 3.8 g into six tubes, then dye and barium, the three cups more than half full after and all three placed. The
+pour is coarse: about 2 g is the least a hand gave, of 10 g of dye, and a target set just over the level pours nothing (dye reached one tube of three, barium two of three; the rest would be poured again). Nobody who did not
+know the answers has played it.
