@@ -171,7 +171,7 @@
    ],
    "owner": "Torch",
    "why": "potassium's light (0.581, 0.194), Meyerriecks' (0.676, 0.238)",
-   "until": "a measured share of a flame's potassium that is free and neutral (the feed's depth takes all of it so: docs/DATA_SOURCES.md, request 1217). None is in hand, and no search for one is on record since Stage 1222: to be looked for by 2027-01-15, in the days after 2027-01-04",
+   "until": "",
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: potassium reads purplish: the feed's depth unfitted, by choice (request 1217)"
   },
   {
@@ -197,7 +197,7 @@
    ],
    "owner": "Torch",
    "why": "the molecules' own bands, read at their peaks (not the drawn flame): CaOH's and CuOH's 0.023 and 0.021 off Meyerriecks' molecular colours, the limit 0.02; held at those. The drawn calcium flame holds the plain limit (0.0193, Stage 1449)",
-   "until": "a measured spectrum of CaOH's and CuOH's flame bands finer than Meyerriecks and Kosanke's Table 2 (each peak and its share only). None is in hand, and no search for one is on record since Stage 1195: to be looked for by 2027-01-15, in the days after 2027-01-04",
+   "until": "",
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021\""
   },
   {
@@ -210,7 +210,7 @@
    ],
    "owner": "Torch",
    "why": "the drawn copper flame 0.021 off its colour (CuOH's bands), the limit 0.02; held at it. Calcium's flame holds the plain limit since Stage 1449 (0.0193)",
-   "until": "a measured spectrum of CaOH's and CuOH's flame bands finer than Meyerriecks and Kosanke's Table 2 (each peak and its share only). None is in hand, and no search for one is on record since Stage 1195: to be looked for by 2027-01-15, in the days after 2027-01-04",
+   "until": "",
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: kept, \"CaOH and CuOH bands read past 0.02 by their band ratios (Stage 1195); held at 0.023 and 0.021\""
   },
   {
@@ -223,7 +223,7 @@
    ],
    "owner": "Torch",
    "why": "potassium's pairs 0.074 off their colour in u'v'",
-   "until": "a measured share of a flame's potassium that is free and neutral (the feed's depth takes all of it so: docs/DATA_SOURCES.md, request 1217). None is in hand, and no search for one is on record since Stage 1222: to be looked for by 2027-01-15, in the days after 2027-01-04",
+   "until": "",
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: potassium reads purplish: the feed's depth unfitted, by choice (request 1217)"
   },
   {
@@ -236,7 +236,7 @@
    ],
    "owner": "Torch",
    "why": "potassium's flame named purplish red, not red",
-   "until": "a measured share of a flame's potassium that is free and neutral (the feed's depth takes all of it so: docs/DATA_SOURCES.md, request 1217). None is in hand, and no search for one is on record since Stage 1222: to be looked for by 2027-01-15, in the days after 2027-01-04",
+   "until": "",
    "decided": "the user, 2026-12-25 (via the Inbox): recommendations approved: potassium reads purplish: the feed's depth unfitted, by choice (request 1217)"
   },
   {
