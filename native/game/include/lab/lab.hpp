@@ -422,6 +422,7 @@ struct ItemView {
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
 	bool in_hand = false; // (Stage 1559) in the person's hand: lifted, not yet set down
+	bool burns_bare = false; // (Stage 1888) no gloves are worn and carrying it three seconds would take a hundredth or more of the hands' bar (the burn law)
 	std::string lifted_from; // (Stage 1803) while it is in the hand: the vessel it was lifted out of, which a step's `place` and `stands_in` go on reading until it is put down
 	bool hazard_hold = false; // (Stage 1708) it has had a hazardous hold (hot or corrosive); hold_unguarded: the worn pieces it asked and missed
 	std::vector<std::string> hold_unguarded;

@@ -102,6 +102,13 @@ auto Lab::Impl::item_burn(const Item &i) const -> double {
 	return burn::damage_rate(burn::contact_celsius(wall_c, glass_e));
 }
 
+// (Stage 1888; the inbox, q2307) said before the lift: the burn law would take something from the hands' bar within a carry of
+// three seconds, "something" being the hundredth the bar is read to
+auto Lab::Impl::carry_burns_bare(const Item &i) const -> bool {
+	constexpr double CARRY_S = 3.0, READ_TO = 0.01;
+	return !(worn.count("gloves") != 0 && burn::gloves_stop()) && item_burn(i) * CARRY_S >= READ_TO;
+}
+
 auto Lab::Impl::held_burn() const -> double {
 	if (worn.count("gloves") != 0 && burn::gloves_stop()) {
 		return 0.0;

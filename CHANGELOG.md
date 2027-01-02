@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.8 (2027-01-02, Stage 1888; a hot thing says so before the lift)
+
+- `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`. Rest the pointer on a hot vessel with bare hands and a red line under its title says "hot: it burns bare
+  hands". It goes when the gloves are on.
+
 ## 0.1938.7 (2027-01-02, Stage 1883; a hot thing in a bare hand says so)
 
 - `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`. A hot vessel lifted on a bench with no gloves says that it is hot and burns bare hands, and no more. Before, the
