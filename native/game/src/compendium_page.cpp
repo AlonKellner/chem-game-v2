@@ -90,6 +90,14 @@ std::string heat_path(const chemdata::Sources *sources, const std::string &speci
 			return species_path(species, of);
 		}
 	}
+	// (Stage 462's other phases: ethanol frozen, zinc molten, each from its substance's own heat of melting)
+	for (const std::string_view of : { "solid_", "molten_" }) {
+		if (sources != nullptr && species.starts_with(of)) {
+			if (const std::string path = species_path(species.substr(of.size()), "melts/kj"); sources->of(path) != nullptr) {
+				return path;
+			}
+		}
+	}
 	return species_path(species, "thermo/hf_kj");
 }
 

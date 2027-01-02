@@ -25,7 +25,7 @@ std::string chalk(const std::string &more) {
 		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
 			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}},
 		{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9,
-			"contents": {"calcium_carbonate": {"g": 20, "particles": 20000}}}],
+			"contents": {"calcium_carbonate": {"g": 20, "particles": 400}}}],
 		"setup": [{"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 6}]})";
 }
 
@@ -171,7 +171,7 @@ TEST_CASE("reaction page: a row of the log pressed opens it, back closes it; how
 	CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") != nullptr);
 }
 
-TEST_CASE("reaction page: its heat has its source, or is said to be estimated: only the dyes' is (Stage 1873)") {
+TEST_CASE("reaction page: its heat has its source, or is said to be estimated: eleven of them (Stage 1873)") {
 	std::string why;
 	const auto sources = chemdata::read_sources(pupil::read("data/sources.json"), chemdata::OFFICIAL, why);
 	REQUIRE_MESSAGE(sources, why);
@@ -179,10 +179,15 @@ TEST_CASE("reaction page: its heat has its source, or is said to be estimated: o
 	REQUIRE_MESSAGE(lab::page::read_works(pupil::read("data/references.json"), works, why), why);
 	const lab::Tables tables = lab::builtin_tables();
 	std::vector<std::string> estimated;
+	int bare = 0; // (those a term of whose heat has no work of its own at its "thermo/hf_kj": what the page once left off)
 	for (const chem::Reaction &r : tables.reactions) {
 		lab::page::ReactionPage p;
 		REQUIRE(lab::page::reaction_page(*r.table(), tables.reactions, &*sources, works, r.id(), p));
 		CHECK(lab::page::check_PG1(p.facts, works) == "");
+		bare += std::any_of(r.terms().begin(), r.terms().end(), [&](const chem::Term &t) {
+			const std::string path = "species.json/species/" + std::string(r.table()->species(t.species).id) + "/thermo/hf_kj";
+			return !lab::page::sourced(lab::page::Source{ path, sources->of(path) }, works);
+		});
 		const bool given = std::any_of(p.facts.begin(), p.facts.end(), [](const lab::page::Fact &f) { return f.id == "heat"; });
 		CHECK_MESSAGE(given != !p.estimate.empty(), std::string(r.id()));
 		if (!given) {
@@ -191,8 +196,9 @@ TEST_CASE("reaction page: its heat has its source, or is said to be estimated: o
 			CHECK(has(p.estimate, "estimated"));
 		}
 	}
-	MESSAGE(estimated.size() << " of " << tables.reactions.size() << " have a heat with no source");
-	CHECK(estimated.size() <= 12);
+	MESSAGE(bare << " of " << tables.reactions.size() << " have a term with no work at its own heat of formation");
+	CHECK(estimated == std::vector<std::string>{ "methyl_red_change", "methyl_orange_change", "pink_rock_salt_dissolution", "propane_freezing", "butane_freezing", "methanol_freezing",
+			"isopropanol_freezing", "solid_propane_sublimation", "solid_butane_sublimation", "solid_methanol_sublimation", "solid_isopropanol_sublimation" }); // (no heat of melting of these four is in the data: the build estimates it)
 }
 
 TEST_CASE("reaction page: a row's page is of the row's reaction, every term of it, the way it ran (Stage 1873)") {
@@ -245,10 +251,10 @@ TEST_CASE("reaction page: a log's row whose second line wraps keeps its height: 
 	for (size_t k = 0; k + 1 < rows.size(); ++k) {
 		CHECK(rows[k].y + rows[k].h <= rows[k + 1].y + 0.5f);
 	}
-	// and its lines, by where each begins, stand a line apart
+	// and its lines, by where each begins (a count under the line is smaller), stand a line apart
 	std::vector<float> lines;
 	for (const lab::DrawCommand &c : drawn.commands) {
-		if (c.type == lab::DrawCommand::Text && c.x >= rows[0].x - 1.0f && c.x < rows[0].x + 16.0f && c.y > rows[0].y && c.y < rows.back().y + rows.back().h) {
+		if (c.type == lab::DrawCommand::Text && c.x >= rows[0].x - 1.0f && c.x < rows[0].x + 16.0f && c.h > 11.0f && c.y > rows[0].y && c.y < rows.back().y + rows.back().h) {
 			lines.push_back(c.y);
 		}
 	}

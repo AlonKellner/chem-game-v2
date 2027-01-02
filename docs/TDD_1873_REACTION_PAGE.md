@@ -20,7 +20,9 @@ A row of the notebook's reactions, or a reaction on a substance's page. The one 
 - **One heat (the Judge).** The row's, which is the sign's number, always as a row of the table. It was missing wherever a term is H+:
   its heat of formation is nought by every table's convention, which `data/sources.json` files as a choice, so the page took the whole
   heat for unsourced. No work was missing. Such a nought is now passed over (`by_convention`), and a salt made from its heat of
-  dissolving is traced to that. What is left, a dye's, is said to be "estimated", with no source's marker. PG1 is unchanged.
+  dissolving, or a melt's from its heat of melting, is traced to that. Counted: 169 of 309 reactions had no heat row; 11 are left, each
+  said to be "estimated", with no source's marker: two dyes' changes, the pink salt, and the frozen propane, butane, methanol and
+  isopropanol, whose heat of melting the build estimates. PG1 is unchanged.
 - **Back is to the reactions (the Judge)**, whose tab is lit, from wherever the page was opened. That list begins with "reactions you
   have met (n)", each a press to its page; then every reaction the lab knows, as before. A puzzle has no "reactions" tab: there, back
   shows those met alone.
