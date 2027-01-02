@@ -231,6 +231,9 @@ const Vessel *drawing(std::string_view kind, double nominal_ml);
 // (Stage 591) whether `v` is one `find` made and keeps: its shape never changes and its address is never another's (what
 // is worked out of its shape may be kept by its address)
 bool kept(const Vessel *v);
+// (Stage 1953) a vessel's outline as a number: its outside's and its inside's pieces, field by field. Two vessels of one outline
+// have one, wherever in memory each lies and whenever it was made; what a picture is kept by is made of this, never of an address
+uint64_t outline_key(const Vessel &v);
 // (Stage 1623) a vessel as what is worked out of its shape is kept by: its place in memory and its serial (Vessel::Serial)
 struct Known {
 	const Vessel *at = nullptr;
