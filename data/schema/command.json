@@ -635,6 +635,10 @@
             "vessel": {
               "description": "the vessel over it",
               "type": "string"
+            },
+            "onto": {
+              "description": "(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2881,7 +2885,7 @@
           "type": "string"
         },
         "measure": {
-          "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
+          "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap, and spent_g, the two together (Stage 1854): what its sink holds, what has gone down its drain)",
           "type": "string"
         },
         "item": {

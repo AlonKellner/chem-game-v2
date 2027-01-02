@@ -442,6 +442,13 @@ listing1458 = {"tests": [{"name": n, "properties": []} for n in ("chemsim_folder
 for changed, want in ((["data/species.json"], {"chemsim_folder", "chemsim_words"}), (["native/x.cpp", "data/reactions.json"], {"chemsim_folder", "chemsim_words"}),
                       (["data/liquids.json"], set()), ([], set()), (None, set())):
     check(f"species: {changed} asks for {len(want)}", gate_cache.species_must(listing1458, changed) == want)
+# (Stage 1915) the gestures' shares where the screen's source changed: neither a limit nor the cover leaves them out of a release gate
+listing1915 = {"tests": [{"name": n} for n in ("lab_tests.gestures_1.1", "lab_tests.gestures_4.1", "lab_tests.gestures.1", "lab_tests.ui.33")]}
+shares1915 = {"lab_tests.gestures_1.1", "lab_tests.gestures_4.1"}
+for changed, build, want in ((["native/game/src/ui_names.cpp"], "native/build-core", shares1915), (["docs/a.md", "native/game/src/ui_impl.hpp"], "native/build-core", shares1915),
+                             (["native/game/src/ui_names.cpp"], "native/build-asan", set()), (["native/game/src/lab.cpp", "native/tests/game/test_ui.cpp"], "native/build-core", set()),
+                             ([], "native/build-core", set()), (None, "native/build-core", set())):
+    check(f"screen: {changed} in {build}: {len(want)}", gate_cache.screen_must(listing1915, changed, build) == want)
 check("left out: nothing, no line", gate_cache.left_said({}) == "" and gate_cache.left_said({"limit": [], "cover": []}) == "")
 said1458 = gate_cache.left_said({"limit": ["x"], "cover": ["y", "z"]}, 77)
 check("left out: the count, split, never called passed, and how to list it", all(w in said1458 for w in (
@@ -558,6 +565,19 @@ with tempfile.TemporaryDirectory() as d:
             changed = limited()
             os.environ["GATE_MESSAGE"] = "Merge Stage 9: x"
             train = limited()
+            # (Stage 1915) a share of the gestures, 120 s and past the budget: run where the screen's source changed
+            os.environ.pop("GATE_MESSAGE")
+            open(os.path.join(build, "CTestTestfile.cmake"), "a").write(f'add_test(lab_tests.gestures_2.1 "{build}/chem_tool" "x")\n')
+            open(costs, "w").write("own.1 1 52.0\nown.2 1 1.0\nverify_golden.ammine.person 1 94.0\nlab_tests.gestures_2.1 1 120.0\n---\n")
+            open(os.environ["IMPACT_FILE"], "w").write(json.dumps({"lab_tests.gestures_2.1": {"version": impact.VERSION, "sources": [], "data": ["data/told.json"], "test_file": None}}))
+            real1915, by_file = gate_cache.changed_since, {}
+            try:
+                for f in ("native/game/src/lab.cpp", "native/game/src/ui_names.cpp"):
+                    gate_cache.changed_since = lambda base, f=f: [f]
+                    by_file[f] = "lab_tests.gestures_2.1" in limited()
+            finally:
+                gate_cache.changed_since = real1915
+            os.environ["GATE_MESSAGE"] = "x"
         gate_cache.REACHED_MOST_S = most
         os.environ.pop("GATE_MESSAGE")
         os.environ.pop("IMPACT_FILE")
@@ -568,6 +588,7 @@ with tempfile.TemporaryDirectory() as d:
         check(f"long script test: its script changed, it runs: {changed}", "own.1" in changed and "own.2" in changed)
         check("lesson: past the budget, left out of a branch's gate", "verify_golden.ammine.person" not in as_it_was + changed)
         check(f"lesson: a train runs it: {train}", "verify_golden.ammine.person" in train)
+        check(f"screen: a share of the gestures past the limit runs where the screen's source changed alone: {by_file}", list(by_file.values()) == [False, True])
         check("own script: one a label names already adds nothing (its passes stay)",
               gate_cache.reads_of([f"{d}/tools/deeper.py"], {"LABELS": ["reads:tools"]}, d) == ["tools"])
         check("own script: no label, no key (it always runs)", gate_cache.reads_of([f"{d}/tools/check.py"], {}, d) == [])
