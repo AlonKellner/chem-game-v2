@@ -208,7 +208,7 @@ TEST_CASE("measured: a loop carries 10 uL of its solution; a line's depth is a p
 
 TEST_CASE("measured: each metal's free atoms by equilibrium with its flame's burnt gas are the measured ones, in an air-acetylene flame and in a methane flame lean and rich (Stage 1936)") {
 	using lab::flame::free_fraction;
-	const auto within = [](const char *what, double law, double measured, double times) {
+	const auto within = [](const std::string &what, double law, double measured, double times) {
 		MESSAGE(what << ": " << law << " by the law, " << measured << " measured");
 		CHECK_MESSAGE(law > measured / times, what);
 		CHECK_MESSAGE(law < measured * times, what);
@@ -234,7 +234,7 @@ TEST_CASE("measured: each metal's free atoms by equilibrium with its flame's bur
 TEST_CASE("free atoms: the bench burner's flame frees fewer of each metal than the analyst's hotter one, and fewer the cooler it is; sodium most, barium least (Stage 1936)") {
 	using lab::flame::free_fraction;
 	double last = 1.0;
-	for (const char *el : { "Na", "K", "Li", "Sr", "Ca", "Ba" }) {
+	for (const std::string el : { "Na", "K", "Li", "Sr", "Ca", "Ba" }) {
 		const double here = free_fraction(el, 2200.15);
 		MESSAGE(el << ": " << here << " at the burner's 1927 C, " << free_fraction(el, 1900.0) << " at 1900 K");
 		CHECK_MESSAGE(here < last, el);
