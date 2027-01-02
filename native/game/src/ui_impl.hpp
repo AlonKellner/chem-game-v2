@@ -4794,7 +4794,7 @@ struct Ui::Impl {
 	void sensed_point(int part, int item, float &x, float &y) const;
 	// where a wire comes into a part, and where a rig acts on a control
 	void in_point(int index, float &x, float &y) const {
-		const Rect body = drawn(index);
+		const Rect body = seen_now(index); // (Stage 1899)
 		x = body.x;
 		y = body.cy();
 	}

@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1899.0 (2027-01-02, Stage 1899; lines end on things where they are seen)
+
+- `docs/TDD_1899_LINE_ENDS.md`. A sensing line, a wire and a rig go with a thing as it is carried and put down. Before, a
+  line's end was where the thing would stand, at once as the hand let go (SM1, the demo by 30.1 on the eye).
+
 ## 0.1898.0 (2027-01-02, Stage 1898; the planner takes a name)
 
 - `docs/TDD_1898_PLAN_BY_NAME.md`. A target may be typed as its name ("copper oxide") or its formula in any case ("cuo"); where it could be several, they are told.

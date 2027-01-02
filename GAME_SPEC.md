@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1898.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1899.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9022,7 +9022,9 @@ so the sessions' records are unchanged.
       while it signals, and its port on its right. A monitor and a controller have a second port,
       at their foot: their **sensing port**.
     - A drag from a sensing port onto a vessel, a balloon or a burner senses it: a **sensing line**,
-      dashed, unlike a wire or a rig, from the part's foot to the item, lit while the part reads it.
+      dashed, unlike a wire or a rig, from the part's foot to the item, lit while the part reads it. (Stage 1899, `SM1`) It, a
+      wire and a rig end on a thing where it is seen, in the hand and on its way from it; a sensing line on the side its
+      port is on, and under the port where that is over the item.
       Its settings open.
     - A drag from a port is a wire:
       - onto a monitor or an alarm: a wire into it;
