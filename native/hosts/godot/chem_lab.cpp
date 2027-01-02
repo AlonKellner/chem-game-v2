@@ -837,7 +837,8 @@ void ChemLab::_ready() {
 		const godot::String stem = journals_folder_.path_join(godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_"));
 		godot::String named = stem;
 		const auto taken = [this](const godot::String &name) {
-			return godot::FileAccess::file_exists(name + ".jsonl.part") || godot::FileAccess::file_exists(name + ".jsonl") || godot::FileAccess::file_exists(journals_folder_.path_join(RECENT).path_join(name.get_file() + ".jsonl"));
+			const auto there = [](const godot::String &file, const char *end) { return godot::FileAccess::file_exists(file + godot::String(end)); };
+			return there(name, ".jsonl.part") || there(name, ".jsonl") || there(journals_folder_.path_join(RECENT).path_join(name.get_file()), ".jsonl");
 		};
 		for (int n = 2; taken(named); ++n) {
 			named = stem + godot::String(".") + godot::String::num_int64(n);
