@@ -176,7 +176,7 @@ def tested(d, repo, box):
         # (Stage 1871) as make runs it, with -I: the ledger is asked, of the test's own repository (a runner's checkout has no origin/main); the
         # second line finds review_gate by what peers.py put on the path, or fails
         asks = "\n".join([f"import runpy; m = runpy.run_path({peers.__file__!r})", f"import review_gate as G; G.MAIN, G.REPO = {G.MAIN!r}, {str(G.REPO)!r}",
-                          "print(repr(m['blocked']({'Nobody'})))"])
+                          "print(repr(m['blocked']('Nobody')))"])
         r = subprocess.run([sys.executable, "-I", "-c", asks], capture_output=True, text=True, cwd=d)
         assert r.returncode == 0 and "was not asked" not in r.stderr, r.stderr
     finally:
