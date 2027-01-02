@@ -43,7 +43,7 @@ TEST_CASE("situation: F5 gives the lab and the screen's work once, paused or wit
 	asked("a hand full");
 }
 
-TEST_CASE("situation: the clock's menu has a line for it, and the corner says where it went or why not (Stage 1870)") {
+TEST_CASE("situation: at a person's pace the clock's menu has a line for it, and the corner says where it went or why not (Stage 1870)") {
 	refbody::Hand hand;
 	hand.press("situation");
 	CHECK_FALSE(hand.ui->take_report().empty());
