@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1938.14 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1950.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -882,7 +882,8 @@ conductance. Each step, after the reactions and the heat:
 
 **Drains.** A drain is a liquid edge with a direction (a condenser's outlet over a beaker). Each
 step all of the upper cell's liquid, with what is dissolved in it, runs into the lower cell,
-carrying its enthalpy. A drain may have a **rate** (Stage 27: a pour, §13): then each step at most
+carrying its enthalpy. (Stage 1939) One joined in a step under way takes no rate until the step has closed, and is shut
+until then; a rate refused is said, never run as "all there is". A drain may have a **rate** (Stage 27: a pour, §13): then each step at most
 that volume of the upper cell's liquid runs down, with what is dissolved in it in proportion. Of
 the upper cell's solids the liquid takes with it its own share of what it **carries** (Stage 31: a
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
@@ -5258,6 +5259,13 @@ of every ray through its area, and its colour is their average (a box filter).
     lies there changed on those; held, it is taken as traced (its history starts again), so the
     picture is as it was. `O12`. Where the change is on no row at all (Stage 542: a bed seen through, which
     moves no ray) it is one of colour, and the pixel's history follows its colour.
+    The rows are kept in two ranges (Stage 1818, `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`): those its rays
+    crossed in wide bodies (4 cm across and more: a bath, a beaker) and those in narrow ones (a tube),
+    each held against the changes of its own kind. A ray seen through a bath crosses the water from its
+    surface to its floor, and in one range with a tube's every tube's change traced it again. Which
+    range a body is in is its own shape's, so a shared corner and the pixels beside it say the same.
+    What is no vessel (a print or a dew on a tube's glass) is in both: no ray's crossing is kept under
+    its name, so its change is held against every row a ray crossed.
   - **A kept beam stands while nothing moved where its rays flew** (Stage 518,
     `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`). A beam was kept under the places of every body its rays
     *could* reach: through a vessel's glass a reflection may go anywhere, so a bottle carried along
@@ -5417,6 +5425,10 @@ of every ray through its area, and its colour is their average (a box filter).
     The scene says of each body on which rows it was (cells of 12). Such a change moves no ray: none is traced again for it. A body's haze
     is read at one row for each way a pixel sees it: where its middle ray met the body, where its later branch met it again, where that
     went on to the next. A pixel none of whose rows a change reached, in the body read there, goes on as it was (`O48`).
+    What is mixed through (Stage 1887, `docs/TDD_1887_A_THINNING_POWDER.md`) is drawn as thick as it was by the
+    same limit, and every pixel whose view a vessel bends is keyed by it, as by its bubbles: one over the liquid's
+    surface, whose rays go down through it, has none of it on its own line, and a powder's last grains were shown
+    as they had been until the last was gone, and then none at once. `O43`.
   - **A vortex that creeps** (Stage 568). A stirred liquid's surface hangs over many rows, and every ray that crosses them is traced again each
     time it is drawn anew. It is drawn as it was until a part of it has gone a quarter of a pixel, where a still surface moves by a 16th (`O43`).
   - **Rays that part go on too** (Stage 568). A pixel whose rays part started its history again at any change of what lies where it looks, though none of
@@ -5773,8 +5785,13 @@ of every ray through its area, and its colour is their average (a box filter).
       drawn (Stage 720's tip) is the fall's own. (Stage 837) A solid that came with a pour and is too little to raise the
       level is eased in too where what formed of it shades 3 cm of its liquid by 4 % of the light (its grains' shadows).
       (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`) So are, where liquid is poured off at once, what it held up of its
-      solids and its vortex: in the lab its grains lie on the floor and its surface is flat by the pour's end; they are
+      solids: in the lab its grains lie on the floor by the pour's end; they are
       drawn going down with its level, by its clock, no more held up than the liquid still drawn held.
+      (Stage 1906) A vortex and what is held up are drawn following the lab's, whatever changed them (a stirrer on or off, a
+      fill, a pour off), so that no step of the lab, half a second long at 60 times the clock, is a jump: the cube root of what
+      is left of the way goes at one pace, the whole of it in 0.3 s (a pile's height goes as that root). So does the last of a
+      heap that dissolves. A colour that a step turns by 1 to 4 % of the light, and what is held up by height, follow too, by the same share of
+      what is left in each moment. A heap tipped out goes as it lay, beside whatever comes out of the vessel's last film meanwhile.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -7949,7 +7966,9 @@ input to them, and a session script is a list of them.
   on the bench's layer and in its place among the rest: a burner picked up to reach its valve, under a tripod, kept its
   flame behind the gauze, where its flame had come before the gauze at once. (Stage 671) A supply taken from the cabinet
   stood nowhere on the bench: it is the hand's at its click. (Stage 1907: a vessel's copy
-  grows there from nothing over 0.15 s, over its tile's picture.) (Stage 646) It rises no lower for the pointer coming back, nor for the
+  grows there from nothing over 0.15 s, over its tile's picture.) (Stage 1911) A vessel with tubing dipping in it is the hand's as
+  soon as it moves: the tubing stays on the bench, behind it. What lies in a tube goes to where the lab has it over 0.3 s, as
+  what comes into a vessel does. (Stage 646) It rises no lower for the pointer coming back, nor for the
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
@@ -9258,7 +9277,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those whose middle is inside, out of the hand (Stage
   1837: not whole inside, as another goal's `on_mark` asks; of two rectangles that touch, a middle is in one), whatever they still hold: as many as belong are always
   judged. One holding under the share `"left"` of what it first held, by mass (Stage 1864: before it, of its first liquid alone), says "too little left" over it from the start, and is wrong as it is judged. Until as many stand there as belong it says how
-  many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
+  many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong (Stage 1893: under the strip with the goal's words before it, each lost goal a line);
   each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle (Stage 1882: where an open panel lies over it, a press is the panel's). The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
 - **A goal in its turn** (Stage 1829, `docs/TDD_1829_IN_TURN.md`). A game goal may say `"after"`: the id of a kept goal listed before it. Until that
@@ -10131,8 +10150,12 @@ student collected leaves the game as files another program reads, so the data is
     (`seek_by_saves`: exact since D2 holds mid-reaction, Stage 202).
   - **Kept with the player's approval** (the user's choice, 2026-12-05): as the window closes, the screen asks "Keep
     this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
-    renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
+    renames the `.part` to `.jsonl`, discard sets it aside (below), then the game closes. A run in which no command was given is
     not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **The last ten games'** (Stage 1942; the user, 2027-01-02, of "The game keeps the journals of the last ten games on this Mac without asking,
+    and deletes the older ones": "Recommendations approved"). A journal not kept goes to `recent/` in the journals' folder, where the newest ten
+    stay, so that a fault noticed late can be played again. They are in no list of the game's and leave the computer by nothing it does. The kept
+    ones are neither counted nor touched, nor is a file the game did not name. A player whose setting is "never kept" has none.
   - **A report** (Stage 1870; the user, 2027-01-01: "How do I export a situation for you to inspect"). F5, or the clock's menu's "save the
     situation for a report", writes one folder, `user://reports/<date>_<time>/`: the lab and the screen's work (`lab.json`, a resume
     point), the last frame drawn (`screen.png`), the journal so far (`journal.jsonl`) and the build (`about.txt`), and the screen's corner says
@@ -11234,7 +11257,8 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   energy conservation to sounds"): each sound is charged to the body that lost the energy for it, by the lab's own account of what
   moved or was given off: what fell, by the mass its vessel gained; a thing set down, by its own motion; a stopper or a cap put on, by
   its; bubbles, by their surfaces and their rise; a flame and its gas; a gas let out; a crack, by the strain it lets go (Griffith's
-  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock. The clock's cue (above) is no event of the lab's: none pays.
+  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock, nor
+  does one taken up again before it was down (Stage 1893). The clock's cue (above) is no event of the lab's: none pays.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).
@@ -11469,9 +11493,10 @@ limits and by how much of it is in the air.
   to life or health (IDLH), in ppm by volume. A gas with none harms nothing, and the bench says so rather than refusing
   it.
 - **The safety gear and the person's four bars** (Stage 1550; the user, q1586, 2026-12-26, for puzzle 2a): four pieces
-  a bench may put out (`bench.gear`) and the person may wear from anywhere on it, since reaching for your goggles is
+  the person may wear on every bench (Stage 1957), from anywhere on it, since reaching for your goggles is
   not a thing a puzzle should make anyone walk for: `goggles`, `lab_coat`, `gloves`, `gas_mask`, by `{"do": "wear",
-  "gear": ...}` and `take_off`. Nothing may be worn that the bench does not put out. Four bars go with them, read as
+  "gear": ...}` and `take_off`. What a bench puts out (`bench.gear`) is what it asks
+  worn at a hazardous hold (Stage 1708), never what may be worn. Four bars go with them, read as
   the quantities `eyes`, `body`, `hands` and `lungs`, each the PERSON's and naming no item, 1 whole and 0 gone; all
   four take the lungs' own law below, so a bar that has healed reads exactly 1 and harm stops the moment its cause
   does. A bar at nought warns and no more: the bench's stop waits for the hood (q1171).
@@ -11559,15 +11584,18 @@ limits and by how much of it is in the air.
 - **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
   in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
   lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
-  (`wear`, `take_off`). Worn, the piece is drawn solid with a tick; not worn, its outline; a piece the bench does not
-  put out, its outline greyed, and a click on it changes nothing. There is no glow: the HUD's icons are flat (round 3).
+  (`wear`, `take_off`). Worn, the piece is drawn solid with a tick; not worn, its outline, on every bench
+  (Stage 1957). There is no glow: the HUD's icons are flat (round 3).
   The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
-  each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
+  each piece (`gear:goggles` ... `gear:gas_mask`: "worn" or "not worn", and what asks it) and whose each bar is
   (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
 - **A hot thing says so** (Stage 1883, `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`): lifted where the bench puts out no gloves, a wall past the
   one-minute burn threshold is told at the lift ("is hot and burns your bare hands"), once; no temperature, no record.
 - **And before the lift** (Stage 1888, `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`): while the pointer rests on a thing with bare hands, a red line under
   its title says "hot: it burns bare hands" where the burn law would take 1 % or more of the hands' bar in a carry of 3 s.
+- **The warning points at the gear** (Stage 1957, `docs/TDD_1957_GEAR_ALWAYS.md`; the user, 2027-01-02): the pointer on that red line, or a click
+  on it for 4 s after, rings each piece that stops what it warns of (`burn.json`'s guards; heat: the gloves) and draws a thin red line with an
+  arrow from it to the person's pill, both eased (SM1). Nothing is put on by it. With the piece on, the line of words and its pointer go.
 - **Whatever would lower a bar says so** (Stage 1952, `docs/TDD_1952_WHAT_LOWERS_A_BAR_SAYS_SO.md`): the same rule over every bar a hold takes from, as the
   person is dressed, read from what the bars take (`hold_takes`) and no list of things. A corrosive liquid, where the bench puts out the gear it asks
   and a piece of it is not worn: "corrosive: it burns skin and eyes", a line of its own under the hot one. A secret vessel's is not told.
@@ -12504,7 +12532,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O40 | The level of the rays' limits is held to the frame (Stage 484; §12.3 "Lifted while the frame holds"; `lab::check_detail`). On a GPU whose frame at each level costs a fixed part and its rays' part times the level's own factor, handed out in whole refreshes or not, run from level 0, over two minutes of frames and judged after the first half minute of the last load: (a) where level 0 keeps the target (a refresh at 120 Hz, a tenth over; the CPU's part where that is longer), nine frames in ten keep it; (b) the mean level is within half a level of the highest that keeps it; (c) no more than two lifts are made there (a steady load is not tried again and again); (d) the level stays in its range. A load that changes on the way (a view zoomed into, one zoomed out of) is judged on what follows the change, and a host's own slow frame now and then (one in 36, a refresh more) changes none of it. (e) (Stage 521; `lab::check_lifts`) Run with the rays' governor on a GPU that also pays for what a lift asks (its pixels traced again in turns, then their corrections under the budget), the mean level comes to no more than half a level under the highest that keeps the target with corrections at the rays' least budget, nor over the highest whose settled frames keep it, and the lifts' own frames are within 1.3 of the target on the mean, no more than 24 in a row a quarter over it where level 0 keeps it. (f) (Stage 580) While a person works, no lift is made, and the same load is lifted within a second of the work's end; a lift still settling whose frames miss while a person works is lowered within a window of frames (10), where with no one at work it is held. **Self-test:** fires on a Detail that judges a lift by the frames that trace it, on one that waits for a budget with no answer, on one that tries a failed lift again at once (156 lifts), on one that never lifts (level 0 where the picture with none keeps the target), and on one that keeps its level under a load come by itself (level 4 where only level 0 keeps it). |
 | O41 | A step not taken was no step (Stage 495; §12.3 "A frame's work under one budget"; `lab::check_O41`). Frames whose idle steps are skipped (a pixel's content as it was, what it asks under a batch at the budget's scale, the frame not its tile's turn, no batch come since its last step), stepped through the same scenes as frames with every step taken, are those frames pixel for pixel and value for value (history, estimate, what is asked, what is shown): settling under a budget a fifth of what is asked, through a change of colour, and through a play carried, poured and stirred. **Self-test:** fires on steps skipped whether a batch came since the pixel's last step or not (what it asks is from before the batch) | exact | 495 |
 | O42 | What waits its turn is coloured in time and within the budget (Stage 495; §12.3; `lab::check_O42`). With changed pixels coloured again in turns, after every frame: no pixel has waited the longest stride's eight frames; and where the stride for the count kept before the frame is under the longest, the pixels coloured are within half as much again of the budget's room and an eighth of those the stride had no room for (and four tiles' pixels), in the first frame of a change too, of which the count kept knew nothing (Stage 534). So too the pixels whose own record's rays moved, traced again, 4,096 a frame their room (Stage 537); and apart from them those of a carry over another whose picture changed, 4,096 a frame their own room (Stage 583). At rest none waits within eight frames, and every pixel's estimate is the one it has with no turns. **Self-test:** fires on turns that never move on (a pixel waits eight frames); on the stride by the count kept alone (a change after a quiet time coloured in one frame) | exact (the wait, the estimates); 1.5 of the room | 495, 534, 537, 583 |
-| O43 | What is drawn held is near what is there (Stage 496; §12.3 "Drawn as it was until it moves visibly"; `lab::check_O43`). A scene composed again and again with its colours and its liquids' surfaces held, against one composed afresh from the same room and bodies: every body's colours move the cube root of the light through its width by a 200th at most at every wavelength, every other row of its sets (its glass, its glow) the same to the bit, its liquid's index within what moves a ray's landing by a quarter of a pixel (Stage 537; a pixel, and four in a steep front, while a slight move is taken up in turns, Stage 564), and every part of its liquid's surface, and of a bed seen through (Stage 536), lies within a 16th of a pixel; over a drift of 1,200 steps, at each. A scene that asks for nothing held is the fresh one to the bit. **Self-test:** fires on a colour a tenth stronger, on a level a millilitre higher, on a bed 0.07 of a pixel off and on an index twice as far as it may stand; (Stage 553) and a body's own light, its steam's haze and its column's runs move by a colour's limit at most, what lies off its floor by a surface's, each firing past it; (Stage 568) and what it holds up by height by a colour's limit at each of the rows it is drawn by, and a stirred liquid's surface by a quarter of a pixel, each firing past it | a 200th; a 16th of a pixel; a quarter for a ray's landing, one while a move waits | 496, 536, 537, 553, 564, 568 |
+| O43 | What is drawn held is near what is there (Stage 496; §12.3 "Drawn as it was until it moves visibly"; `lab::check_O43`). A scene composed again and again with its colours and its liquids' surfaces held, against one composed afresh from the same room and bodies: every body's colours move the cube root of the light through its width by a 200th at most at every wavelength, every other row of its sets (its glass, its glow) the same to the bit, its liquid's index within what moves a ray's landing by a quarter of a pixel (Stage 537; a pixel, and four in a steep front, while a slight move is taken up in turns, Stage 564), and every part of its liquid's surface, and of a bed seen through (Stage 536), lies within a 16th of a pixel; over a drift of 1,200 steps, at each. A scene that asks for nothing held is the fresh one to the bit. **Self-test:** fires on a colour a tenth stronger, on a level a millilitre higher, on a bed 0.07 of a pixel off and on an index twice as far as it may stand; (Stage 553) and a body's own light, its steam's haze and its column's runs move by a colour's limit at most, what lies off its floor by a surface's, each firing past it; (Stage 568) and what it holds up by height by a colour's limit at each of the rows it is drawn by, and a stirred liquid's surface by a quarter of a pixel, each firing past it; (Stage 1887) and what is mixed through by a colour's limit, firing on one a tenth thicker | a 200th; a 16th of a pixel; a quarter for a ray's landing, one while a move waits | 496, 536, 537, 553, 564, 568, 1887 |
 | O44 | A pixel has one kept record (Stage 511; §12.3 "A pixel has one kept record"; `test_kept_tiles.cpp`). Over random rectangles coming, going and moving, on screens of even and odd size: every pixel a rectangle lies over has a record no other pixel has, within the pool, or is counted among those with none; a rectangle that grows moves no other pixel's record; and the shader's tile is the table's. **Self-test:** fires on a table made of other rectangles | exact | 511 |
 | O45 | No pixel shows less than no light (Stage 517; §12.3 "The wall is a table", "A pixel has one kept record"; `lab::check_O45`). Every pixel whose history has 64 points or more has no part of its light, X, Y or Z, under -0.05 of the room's white (a few rays' mean may overshoot; a colour off the display's range is allowed, its light is not negative). Held by `study pass` at every mark of every play, over a strip of the glass seams of three tubes in a bath at 6x pixel by pixel (ctest `pass_limits`), and by the Godot host at every picture a play takes, from the GPU's own history. **Self-test:** fires on one settled pixel of a colour no light has, and on a value that is no number | -0.05 of white | 517 |
 | O46 | What a square says covers what is read there (Stage 550; §12.3 "A tile at rest"; `lab::check_O46`). Between two scenes, every pixel whose tile's squares say in the second what they said in the first looks through the same in both: its key, what covers it, what bends it, whose display it is; carried, poured and stirred, over flames and to the boil, through the view's zooms, among tubes, a bath's vessels and a siphon. And frames that leave what rests alone are the frames that look at every pixel, value for value (`check_O41`). **Self-test:** fires on a vessel moved whose squares are not asked, and on frames that leave a pixel alone whatever its squares say | exact | 550 |

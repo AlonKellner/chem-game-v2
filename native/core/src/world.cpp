@@ -2574,6 +2574,9 @@ Refusal World::connect_drain(CellId from, CellId to, EdgeId *made) {
 		return refused;
 	}
 	edges_[static_cast<size_t>(edge.index)].drain = true;
+	if (stepping()) {
+		edges_[static_cast<size_t>(edge.index)].rate = 0.0; // (Stage 1939) joined in a step under way it can be given no rate yet: shut, never "all there is"
+	}
 	relink(static_cast<size_t>(edge.index));
 	if (made != nullptr) {
 		*made = edge;

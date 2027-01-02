@@ -1,6 +1,7 @@
 // (Stage 1952, GAME_SPEC §13.24; the user, 2027-01-02: "I want the same with anything which could cause a health bar to deteriorate,
 // including the caution bar. Then we can remove the "dangerous" word from the acid beaker") what carrying a thing would take from a bar
 // is said in red before it is lifted, by what the bars take and by no list of vessels; gone once the gear is worn; a secret is not told.
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -183,4 +184,55 @@ TEST_CASE("hazard words: no secret puzzle's vessel is told to be corrosive, what
 	MESSAGE(benches << " secret benches, " << vessels << " things; " << would << " would be told corrosive were they no secret");
 	CHECK(benches > 3);
 	CHECK(would > 0); // (the check has something to keep)
+}
+
+TEST_CASE("hazard words: the corrosive line stands clear of the bars beside its beaker, pointed at it rings the gloves, the coat and the goggles; the hot one the gloves alone (Stage 1952)") {
+	auto ui = opened(file("carry_safely.json"));
+	rest_on(*ui, "acid");
+	const lab::DrawList &d = ui->draw();
+	float left = 0.0f, right = 0.0f;
+	size_t at = 0;
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == CORROSIVE) {
+			left = c.x;
+			right = c.x + static_cast<float>(lab::typeset::width(CORROSIVE, c.h, lab::typeset::Face::Bold));
+			at = k;
+		}
+	}
+	REQUIRE(right > left);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("warning:acid:corrosive", x, y));
+	for (size_t k = at + 1; k < d.commands.size(); ++k) { // (nothing filled is painted over its words)
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Rect && (c.color & 0xffu) > 60) {
+			CHECK_FALSE((c.x < right && c.x + c.w > left && c.y < y && c.y + c.h > y));
+		}
+	}
+	const auto told = [&](const std::string &name) {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == name) {
+				return e.value;
+			}
+		}
+		return std::string("no " + name);
+	};
+	const auto point = [&](const std::string &name) {
+		float tx = 0.0f, ty = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(name, tx, ty), name);
+		ui->pointer(tx, ty, false);
+		for (int f = 0; f < 60; ++f) {
+			ui->frame(1.0 / 60.0);
+			ui->draw();
+		}
+	};
+	point("warning:acid:corrosive");
+	for (const char *piece : { "gear:gloves", "gear:lab_coat", "gear:goggles" }) {
+		CHECK_MESSAGE(told(piece) == "not worn, it stops what the warning says", piece);
+	}
+	CHECK(told("gear:gas_mask") == "not worn");
+	rest_on(*ui, "hot");
+	point("warning:hot");
+	CHECK(told("gear:gloves") == "not worn, it stops what the warning says");
+	CHECK(told("gear:lab_coat") != "not worn, it stops what the warning says");
 }

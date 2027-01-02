@@ -460,7 +460,7 @@ const Object &bench() {
 			K("grid", ARRAY).el(INTEGER).len(2).d("its squares [columns, rows]"),
 			K("gear", ARRAY)
 					.el(STRING)
-					.d("(Stage 1550) the safety gear this bench offers, to be worn: goggles, lab_coat, gloves, gas_mask"),
+					.d("(Stage 1550) the safety gear this bench asks worn when something dangerous is held: goggles, lab_coat, gloves, gas_mask (every piece can be worn on every bench, Stage 1957)"),
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
 			K("spoils", ARRAY).el(OBJECT).of_(spoil()).d("(Stage 1209, §13.5) the mistakes that spoil the bench, each with its hint"),
@@ -795,7 +795,7 @@ const Object &command() {
 		} };
 	static const Object untie{ .name = "untie", .keys = { K("item", STRING).req().d("(Stage 900) the vessel its membrane is taken off, standing in nothing") } };
 	// (Stage 1550, GAME_SPEC §13.24) the safety gear: worn on the person, not stood on a square, so it is named by its
-	// kind and no square is given. The bench says which pieces it offers (`gear`).
+	// kind and no square is given. Every piece, on every bench (Stage 1957).
 	static const Object wear{ .name = "wear",
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece put on") } };
 	// (Stage 1559, GAME_SPEC §13.24) the person's hand: what the screen carries, lifted, and set down where it goes

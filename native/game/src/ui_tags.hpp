@@ -18,6 +18,7 @@ struct TagLook {
 	static constexpr float ROW_LEAST = 60.0f; // a row is no narrower than this (one tag), and no wider than its vessel
 	static constexpr float TITLE_H = 26.0f, TITLE_PAD = 10.0f, TITLE_SIZE = 15.0f;
 	static constexpr float HOT_H = 22.0f, HOT_SIZE = 14.0f; // (Stage 1888) the line under the title that says a hot thing burns bare hands
+	static constexpr double TOLD_S = 4.0; // (Stage 1957) a click on that line keeps it, and the gear it points at lit, this long
 	static constexpr float ABOVE = 8.0f; // the title's foot over the vessel's top
 	static constexpr float VALUE_SIZE = 13.0f, UNIT_SIZE = 10.0f;
 	static constexpr double MOVE_S = 0.2; // a title's step up and the tags' giving way ease over this
@@ -48,6 +49,7 @@ struct Tags {
 		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
 		std::array<float, 2> hazard{}; // (Stage 1888, 1952) how far each of HAZARD_WORDS is shown, 0 to 1 (any kind of thing, not a vessel alone)
 		double hazard_seen = -1.0e9;
+		float clear_left = -1.0e9f, clear_right = 1.0e9f; // (Stage 1952) how far from its middle those lines reach before they meet its bars, kept while they are shown
 		float hazards() const { return hazard[0] + hazard[1]; } // (lines: its title stands so many higher)
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
@@ -55,9 +57,14 @@ struct Tags {
 	struct Zone { // (Stage 1838) a place that counts as pointing at its vessel: its title, its readings while open (as last drawn)
 		std::string id;
 		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+		size_t hazard = 0; // (Stage 1952) a red line's: which of HAZARD_WORDS
+		std::string warning() const { return hazard == 0 ? id : id + ":corrosive"; } // its name after "warning:"
 	};
 	std::vector<Zone> zones;
 	std::vector<Zone> hazards; // (Stage 1888) where those lines stood this frame: what the mouse outline keeps clear of
+	std::string lit, told; // (Stage 1957) whose warning points at the gear now (the pointer on it, or clicked); the one clicked,
+	size_t lit_hazard = 0, told_hazard = 0; // (Stage 1952) which of its lines,
+	double told_until = -1.0e9; // and until when it stays
 	std::map<std::string, One> of; // by the vessel's id
 	size_t from = 0, to = 0; // the draw commands of this frame's tags (the names read from drawn text skip them)
 	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)

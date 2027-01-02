@@ -3334,6 +3334,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);
 	}
+	if (what.substr(0, 10) == "goalplate:") { // (Stage 1850) a goal's plate that hangs on no vessel
+		Rect r;
+		return m.goal_plate_of(std::string(what), r) != nullptr && centre(r);
+	}
 	if (what == "sorted:again") { // (Stage 1825)
 		const Goal *again = m.sort_again_shown();
 		if (again == nullptr) {
@@ -3703,6 +3707,18 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		y = m.parts_card.rows[n].second.cy();
 		covers(m.parts_card.rows[n].second);
 		return true;
+	}
+	if (after("warning:", rest)) { // (Stage 1957) the red line over a thing that burns, where drawn
+		for (const Tags::Zone &z : m.tags.hazards) {
+			if (z.warning() == rest) {
+				const Rect r{ z.x, z.y, z.w, z.h };
+				x = r.cx();
+				y = r.cy();
+				covers(r);
+				return true;
+			}
+		}
+		return false;
 	}
 	if (what == "hand:settings" || what == "hand:plate") { // (Stage 1808 A) the mouse outline's plate and its "settings", where drawn
 		const Rect &r = what == "hand:settings" ? m.hand_settings : m.hand_plate;

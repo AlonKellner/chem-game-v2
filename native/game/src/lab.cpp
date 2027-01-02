@@ -416,8 +416,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			impl->instruments = impl->instruments || impl->limits.instruments; // (a file's readings, as the bench's own)
 		}
-		// (Stage 1550) the safety gear this bench offers. Nothing may be worn that the bench does not put out, so a
-		// puzzle that means you to go without goggles simply does not hang any on the wall.
+		// (Stage 1550) the safety gear this bench ASKS at a hazardous hold (hold_asks). What may be worn is not its to say
+		// (Stage 1957): all four pieces can be, on every bench.
 		if (bench.contains("gear")) {
 			for (const auto &g : bench.at("gear")) {
 				if (g.is_string()) {

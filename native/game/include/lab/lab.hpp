@@ -990,8 +990,8 @@ struct LabView {
 	double caution = 1.0; // (Stage 1874) no injury: falls while what is held asks gear that is not worn, fills as they do
 	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
 	std::vector<std::string> worn;
-	// (Stage 1550) and what this bench OFFERS to wear, so the screen can show a piece the bench lacks as greyed rather
-	// than let it be clicked and refused (Screen's HUD, Stage 1570). Both lists are in their own order.
+	// (Stage 1550) and what this bench ASKS worn at a hazardous hold (Stage 1957: every piece can be worn on every bench,
+	// whatever this says). Both lists are in their own order.
 	std::vector<std::string> gear;
 	bool unsafe = false;
 	double room_celsius = 20.0; // the room's air (Stage 46: what the long-wave range sees as its light)

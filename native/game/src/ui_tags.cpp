@@ -64,17 +64,41 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	std::vector<Tags::Zone> before; // (Stage 1838) last frame's title and open-readings places: a pointer on one is on its vessel
 	before.swap(tags.zones);
 	// (Stage 1888, GAME_SPEC §13.24) a thing pointed at with an empty hand that a bare hand could not carry unhurt says so: eased with the hover
+	// (Stage 1957) the pointer on the line itself keeps it: it is pointed at, and points at the gear (as does one clicked, for a while)
+	std::string over;
+	size_t over_hazard = 0;
+	for (const Tags::Zone &z : tags.hazards) {
+		if (drag < 0 && Rect{ z.x, z.y, z.w, z.h + L::ABOVE }.has(screen_px, screen_py) && !covered_by_panels(screen_px, screen_py)) {
+			over = z.id;
+			over_hazard = z.hazard;
+		}
+	}
+	tags.lit = !over.empty() ? over : a11y_clock < tags.told_until && drag < 0 ? tags.told : std::string();
+	tags.lit_hazard = !over.empty() ? over_hazard : tags.told_hazard;
 	tags.hazards.clear();
 	std::map<int, Rect> titles; // (by item: its title's pill this frame)
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const ItemView &v = view.items[k];
 		const auto known = tags.of.find(v.id);
-		const bool pointed = hovered == static_cast<int>(k) && drag < 0;
+		const bool pointed = (hovered == static_cast<int>(k) || v.id == tags.lit) && drag < 0;
 		const std::array<bool, 2> says{ pointed && v.burns_bare, pointed && v.corrodes_bare };
 		if (!says[0] && !says[1] && (known == tags.of.end() || known->second.hazards() <= 0.0f)) {
 			continue;
 		}
 		Tags::One &t = tags.of[v.id];
+		if (t.hazards() <= 0.0f) {
+			t.clear_left = -1.0e9f;
+			t.clear_right = 1.0e9f;
+		}
+		const float mid = on_screen(seen_now(static_cast<int>(k))).cx();
+		for (const auto *bars : { &hud_bars_last, &hud_bars }) { // (its bars stand beside it, and are painted after: a long line went under them)
+			for (const auto &[item, b] : *bars) {
+				if (item == static_cast<int>(k)) {
+					const Rect z = b.zone();
+					(z.cx() > mid ? t.clear_right : t.clear_left) = z.cx() > mid ? z.x - 4.0f - mid : z.x + z.w + 4.0f - mid;
+				}
+			}
+		}
 		const double dt = std::clamp(a11y_clock - t.hazard_seen, 0.0, t.hazards() > 0.0f ? 0.1 : 1.0 / 60.0); // (SM1: newly said, it was not watched before: a frame's worth, no more)
 		t.hazard_seen = a11y_clock;
 		for (size_t h = 0; h < says.size(); ++h) {
@@ -290,12 +314,17 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				continue;
 			}
 			const float w = static_cast<float>(lab::typeset::width(HAZARD_WORDS[h], L::HOT_SIZE, lab::typeset::Face::Bold)) + 2.0f * L::TITLE_PAD;
-			const Rect at{ std::clamp(e.cx() - w / 2.0f, 8.0f, 1880.0f - w), y, w, L::HOT_H };
+			const float free = std::max(std::min(-w / 2.0f, known->second.clear_right - w), known->second.clear_left);
+			const Rect at{ std::clamp(e.cx() + free, 8.0f, 1880.0f - w), y, w, L::HOT_H };
 			constexpr uint32_t PAPER = 0xffffffffu, RED = 0xc0262cffu; // (a label's ground and its "dangerous": red on the dark card was hard to read)
 			card(at, weak(PAPER, share), CARD_RADIUS);
 			rounded_outline(at, weak(RED, share), CARD_RADIUS, 1.0f);
 			bold(at.x + L::TITLE_PAD, at.y + 16.0f, HAZARD_WORDS[h], weak(RED, share), L::HOT_SIZE);
-			tags.hazards.push_back(Tags::Zone{ view.items[k].id, at.x, at.y, at.w, at.h });
+			tags.hazards.push_back(Tags::Zone{ view.items[k].id, at.x, at.y, at.w, at.h, h });
+			if (view.items[k].id == tags.lit && h == tags.lit_hazard) { // (Stage 1957) where its line to the gear starts: its right end
+				gear_way_x = at.x + at.w;
+				gear_way_y = at.cy();
+			}
 			y += L::HOT_H * share;
 		}
 	}

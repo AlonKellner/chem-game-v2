@@ -20,6 +20,9 @@ seconds and holds that a bar fell exactly where a line was said.
 
 "Carry it safely" calls its beaker "acid" and no longer "acid, dangerous", in this same stage.
 
+The pointer on a line points at the gear (Stage 1957), each line at its own hazard's (`burn::guards`): the hot one at the gloves, the corrosive one at the gloves, the coat and the goggles.
+A line too long to stand between its vessel's middle and the bars beside it moves aside: the corrosive one's last letters stood under the volume bar.
+
 ## A secret is not told
 
 Whether a clear liquid is an acid is what some puzzles ask. Where a bench is secret and a vessel keeps its contents or its pH, or where the bench withholds pH, no

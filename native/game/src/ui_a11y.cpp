@@ -61,7 +61,7 @@ a11y::Role role_of(std::string_view name) {
 	if (name == "hand:plate") {
 		return Role::Region; // (Stage 1808 A) the mouse outline: what the two buttons do
 	}
-	if (name == "hand:settings") {
+	if (name == "hand:settings" || starts(name, "warning:")) { // (Stage 1957: pressed, it shows the gear that stops it)
 		return Role::Button;
 	}
 	if (name == "slot-card:card") {
@@ -69,6 +69,9 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "slot-card:")) {
 		return Role::Button; // a compound's row on it: pressed to open its page
+	}
+	if (starts(name, "goalplate:")) {
+		return Role::Region; // (Stage 1850)
 	}
 	if (name == "puzzle:name") {
 		return Role::Region; // (Stage 1859) read alone: the pointer on it grows it
@@ -242,9 +245,15 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 			add("goals:" + c.id);
 		}
 	}
+	for (const GoalPlate &p : goal_plates()) {
+		add("goalplate:" + p.g->id); // (Stage 1850) a goal that hangs on no vessel: its plate, told as its row is
+	}
 	if (hand_plate.w > 0.0f) { // (Stage 1808 A) the mouse outline, and its "settings"
 		add("hand:plate");
 		add("hand:settings");
+	}
+	for (const Tags::Zone &z : tags.hazards) { // (Stage 1957) the red lines of a thing that harms: a press points at the gear
+		add("warning:" + z.warning());
 	}
 	if (slot_card.open && !slot_card.words.empty()) { // (Stage 1773, the review) the second card and a row for each of its compounds
 		add("slot-card:card");
@@ -530,6 +539,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
+	if (starts(name, "goalplate:")) {
+		return "goals"; // (Stage 1850)
+	}
 	if (starts(name, "goals:") || name == "puzzle:name") {
 		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
 	}
@@ -791,6 +803,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			// not as a node of its own (Element has no description: its value carries both, in reading order)
 			e.label = lost_label->text;
 			e.value = "lost" + (lost_label->lost_says.empty() ? std::string() : ". " + lost_label->lost_says);
+		} else if (Rect plate_at; const Goal *plate_goal = starts(name, "goalplate:") ? goal_plate_of(name, plate_at) : nullptr) {
+			e.label = plate_goal->label.empty() ? plate_goal->name : plate_goal->label; // (Stage 1850)
+			e.value = goal_state(*plate_goal);
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->label.empty() || strip_goal->label == strip_goal->name ? strip_goal->name : strip_goal->name + ": " + strip_goal->label; // (Stage 1722: the row's own words too) (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
@@ -811,6 +826,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = "the mouse: left button, right button";
 		} else if (name == "hand:settings") {
 			e.label = "settings";
+		} else if (starts(name, "warning:")) { // (Stage 1957)
+			e.label = HAZARD_WORDS[name.ends_with(":corrosive") ? 1 : 0];
+			e.value = "point at it, or press: the gear that stops it is shown";
 		} else if (name == "slot-card:card") {
 			e.label = "the layer's card";
 			e.value = slot_card.words;
@@ -1047,7 +1065,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (k >= 0) {
 				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
 				e.label = WORDS[k];
-				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : gear_pointed(k) ? "not worn, a goal asks it" : "not worn"; // (Stage 1713: the ring)
+				e.value = gear_worn(k) ? "worn" : gear_warned(k) ? "not worn, it stops what the warning says" : gear_pointed(k) ? "not worn, a goal asks it" : "not worn"; // (Stage 1713: the ring)
 			}
 		}
 		if (starts(name, "speed:")) {

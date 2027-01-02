@@ -55,6 +55,15 @@
 			"shot": "hot-3-pointer-on-the-acid"
 		},
 		{
+			"to": "warning:acid:corrosive",
+			"frames": 25
+		},
+		{
+			"frames": 90,
+			"mark": "warning",
+			"shot": "hot-4-the-acids-warning-points-at-its-gear"
+		},
+		{
 			"to": "gear:gloves",
 			"frames": 20,
 			"button": "click"
@@ -66,7 +75,7 @@
 		{
 			"frames": 90,
 			"mark": "hover",
-			"shot": "hot-4-gloves-on"
+			"shot": "hot-5-gloves-on"
 		}
 	]
 }

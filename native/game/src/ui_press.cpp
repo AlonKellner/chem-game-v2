@@ -784,7 +784,17 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
-	if (!carrying && hand_settings.w > 0.0f && hand_settings.has(x, y) && hand_settings_of >= 0) { // (Stage 1808 A) the outline's "settings": the controls, as the right button opened them before
+	if (!carrying) { // (Stage 1957) the red warning: it and the gear it points at stay a while; nothing is put on by it
+		for (const Tags::Zone &z : tags.hazards) {
+			if (Rect{ z.x, z.y, z.w, z.h }.has(screen_px, screen_py)) { // (drawn on the screen: x, y are the room's, in a zoomed view another place)
+				tags.told = z.id;
+				tags.told_hazard = z.hazard;
+				tags.told_until = a11y_clock + TagLook::TOLD_S;
+				return;
+			}
+		}
+	}
+	if (!carrying && hand_settings.w > 0.0f && hand_settings.has(screen_px, screen_py) && hand_settings_of >= 0) { // (Stage 1808 A) the outline's "settings": the controls, as the right button opened them before
 		const int chose = hand_settings_of;
 		choose_only(chose);
 		right_notes.hover = Drawer::Details;

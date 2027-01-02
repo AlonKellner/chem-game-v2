@@ -2008,12 +2008,14 @@ bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 // `tie`, `untie` (GAME_SPEC §13; Stage 900, §6 "A membrane between two vessels")
 // (Stage 1550, GAME_SPEC §13.24) the safety gear put on or taken off. It is worn on the person rather than stood on a
 // square, so it is reached from anywhere on the bench: reaching for your goggles is not a thing a puzzle should make
-// anyone walk for. A bench offers what it offers; nothing may be worn that it does not.
+// anyone walk for. (Stage 1957; the user, 2027-01-02: "Putting on safety gear should always be available") Every piece on
+// every bench: what a bench puts out (`gear`) is what it ASKS, never what may be worn.
 bool Lab::Impl::cmd_wear(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
 	const std::string piece = c.contains("gear") && c.at("gear").is_string() ? c.at("gear").get<std::string>() : std::string();
-	if (gear.count(piece) == 0) {
-		why = refuse("no_gear_here", "this bench has no \"{name}\" to wear", { { "name", piece } });
+	static const std::set<std::string> PIECES{ "goggles", "lab_coat", "gloves", "gas_mask" };
+	if (PIECES.count(piece) == 0) {
+		why = refuse("no_such_gear", "there is no \"{name}\" to wear", { { "name", piece } });
 		return false;
 	}
 	if (what == "take_off") {
@@ -3021,9 +3023,13 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			if (!boundary(why)) {
 				return false;
 			}
-			if (world().connect_drain(x.cell, v.cell) != Refusal::None) {
+			EdgeId drain;
+			if (world().connect_drain(x.cell, v.cell, &drain) != Refusal::None) {
 				why = refuse("cannot_stand_2", "\"{id}\" cannot stand there", { { "id", x.id } });
 				return false;
+			}
+			if (outlet_of(x) != nullptr) {
+				drain_set(world().set_drain(drain, 0.0, 0.0)); // (Stage 1939: shut until set_outlets gives it its rate, as a command's transfers may put that off a step)
 			}
 			const Item was = x;
 			x.on = to;
