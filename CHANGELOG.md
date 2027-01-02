@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1886; two checks get their limits back)
+
+- `docs/TDD_1886_TWO_LIMITS_BACK.md`. Tests only: the demo distillate's dissolved oxygen is held under 1 mg, and a bubble at rest in a tube in
+  air has a limit on its crossings.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
