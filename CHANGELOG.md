@@ -10,6 +10,11 @@
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
   rectangle and judged once.
 
+## Unreleased (2027-01-02, Stage 1877; a tap in two rinsing puzzles)
+
+- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes" and "No helper on the shelf" have a tap and its sink in place of their water.
+  "Wait before you pour" keeps its jug: with endless water, quick rinses win it without the wait.
+
 ## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
 
 - `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt

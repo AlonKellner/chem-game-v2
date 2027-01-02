@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801; forgiving since Stage 1824, the user's note of 2027-01-01): what nothing takes. 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed into 1.5 g of chalk, 150 g of water, 70 g of 0.5 M acid (the chalk needs 60 of them), a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.2 g of salt, chalk and acid. Wet sand keeps about 3 mL of the last liquid: salt water, or what the chalk left of the acid, is thin enough, so the plain way wins unrinsed; the acid that took the salt too holds both and is over the limit by 1.5 times or more (the user, 2026-12-27), until water rinses it.",
+	"note": "Puzzle 5 (Stage 1250; PUZZLE_WALKTHROUGHS.md, iteration 3; made anew in Stage 1801; forgiving since Stage 1824, the user's note of 2027-01-01): what nothing takes. 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed into 1.5 g of chalk, 70 g of 0.5 M acid (the chalk needs 60 of them), a funnel with paper over a flask; no clean sand anywhere. The one goal is 3.4 g of sand on the paper with under 0.2 g of salt, chalk and acid. Wet sand keeps about 3 mL of the last liquid: salt water, or what the chalk left of the acid, is thin enough, so the plain way wins unrinsed; the acid that took the salt too holds both and is over the limit by 1.5 times or more (the user, 2026-12-27), until water rinses it. (Stage 1877, the user, 2026-12-27: a tap and its sink in place of the water.)",
 	"grid": [
 		56,
 		30
@@ -68,30 +68,6 @@
 			]
 		},
 		{
-			"id": "water",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
-			"at": [
-				22,
-				22
-			],
-			"label": "water",
-			"contents": {
-				"water": {
-					"g": 150
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "water"
-				}
-			]
-		},
-		{
 			"id": "acid",
 			"kind": "vessel",
 			"glassware": "beaker",
@@ -99,7 +75,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				26,
+				22,
 				22
 			],
 			"label": "acid",
@@ -126,7 +102,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				30,
+				26,
 				15
 			],
 			"label": "funnel with paper",
@@ -145,7 +121,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				30,
+				26,
 				22
 			],
 			"label": "flask",
@@ -155,6 +131,15 @@
 					"text": "flask"
 				}
 			]
+		},
+		{
+			"id": "tap",
+			"kind": "water_tap",
+			"at": [
+				31,
+				18
+			],
+			"hangs": true
 		}
 	],
 	"goals": [

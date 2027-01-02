@@ -123,7 +123,11 @@ TEST_CASE("puzzles: 66, make your own helper: caustic soda takes the iron out bu
 	MESSAGE("the sample with the soda: pH " << item(*l, "cup").ph.value_or(-1) << ", " << grams_in(*l, "cup", "copper_hydroxide") << " g of blue flakes, " << grams_in(*l, "cup", "iron_iii_hydroxide") << " g of rust");
 	filter(*l, "cup", "funnel", "flask", { "copper_hydroxide", "iron_iii_hydroxide", "copper_oxide" });
 	for (int k = 0; k < 2; ++k) { // rinsed
-		must(*l, pour_ml("jug", "funnel", 20));
+		must(*l, { { "do", "place" }, { "item", "cup_2" }, { "at", { 31, 23 } } }); // (Stage 1877: from the tap, in the spare cup)
+		must(*l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", 20.5 } });
+		must(*l, wait_s(10));
+		must(*l, { { "do", "place" }, { "item", "cup_2" }, { "at", { 15, 23 } } });
+		must(*l, pour_ml("cup_2", "funnel", 20));
 		must(*l, wait_s(300));
 	}
 	must(*l, nlohmann::json{ { "do", "detach" }, { "item", "funnel" } });
