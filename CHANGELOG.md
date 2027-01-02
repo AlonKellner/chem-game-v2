@@ -5,6 +5,16 @@
 - `docs/TDD_1960_SOME_FOR_EACH.md`. A new puzzle after "The wrong one kept": iodine shares itself between water and oil, so one shake never takes all
   of it. It brings the separating funnel. The places after it move up by one.
 
+## Unreleased (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
+
+- `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little
+  chalk in each, each cup put in its rectangle and judged once.
+
+## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
+
+- `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
+  rectangle and judged once.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
