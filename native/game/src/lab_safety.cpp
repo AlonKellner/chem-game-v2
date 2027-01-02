@@ -220,7 +220,7 @@ auto Lab::Impl::track_hold(Item &i, bool lifting, bool led) -> void {
 	// what it does and what to do, and no record is opened. No temperature: that is a thermometer's to tell. Not while a
 	// lesson leads (the inbox, q2359): it told the lift, and is not to be contradicted; the hand burns as it does
 	if (lifting && !led && gear.count("gloves") == 0 && burns_to_hold(i)) {
-		person_said = "\"" + (i.label.empty() ? i.id : i.label) + "\" is hot and burns your bare hands: put it down and let it cool.";
+		person_said = "\"" + (i.label.empty() ? i.id : i.label) + "\" is hot and burns your bare hands."; // (the fact alone: While it is warm is solved by pouring the cup hot; what to do is the player's)
 		++person_said_n;
 		note(Notice::Warning, i.id, person_said);
 	}

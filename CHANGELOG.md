@@ -2,7 +2,7 @@
 
 ## Unreleased (2027-01-02, Stage 1883; a hot thing in a bare hand says so)
 
-- `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`. A hot vessel lifted on a bench with no gloves says that it burns and to put it down. Before, the
+- `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`. A hot vessel lifted on a bench with no gloves says that it is hot and burns bare hands, and no more. Before, the
   hands' bar fell and no word came.
 
 ## Unreleased (2027-01-02, Stage 1874; the caution bar)
