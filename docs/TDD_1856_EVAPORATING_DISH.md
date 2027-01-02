@@ -49,7 +49,8 @@ all" the player must see whether anything stays, where a thin layer of white sal
 is true to life, and no optics are changed for it.
 
 All of these stand on Stage 1839's flame, which heats the wall as well as the floor: it was merged here before the first
-trial, and the 26 trials run again with 1839 as of 18068d6841 gave the same cracks, warnings and times.
+trial, and the 26 trials run again with 1839 as of 18068d6841 gave the same cracks, warnings and times. So did they
+on the merge with main of 2027-01-02 10:12Z, whose Stage 1876 changed the heat solve.
 
 So the film's law mends what was wrong (a shock through a film of steam) and does not make the dish safe: between some
 320 and 450 °C cold water wets it and cracks it.
