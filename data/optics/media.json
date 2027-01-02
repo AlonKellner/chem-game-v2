@@ -275,8 +275,8 @@
 		},
 		"cellulose": {
 			"kind": "transmit",
-			"base": 0.5,
-			"rise": 0.05,
+			"base": 0.93,
+			"rise": 0.02,
 			"edge_nm": 450,
 			"edge_width_nm": 40
 		},

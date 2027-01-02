@@ -1138,7 +1138,7 @@ The filter funnel's paper (below) as a thing of its own, its wall the species `c
 | Its conductivity | 0.17 W/(m K) | Guérin et al. 2001, 12th Fundamental Research Symposium, Oxford, 927–945, Table 2: a handsheet of softwood bleached kraft pulp, 62 % pores (read 2027-01-02). Tables of common materials give 0.05 to 0.125 with no density named | the same |
 | Its mass | π (55 mm)² × 87 g/m² = 0.827 g | derived from the row below | — |
 | Its emittance | 0.92 | **Estimated (stand-in)**: none read; glazed porcelain's | — |
-| Its look | half the light through on its own; in its funnel a white film that stops a third | calibrated, not measured | — |
+| Its look | a white film that stops a third of the light straight through, on its own as in its funnel | calibrated, not measured | — |
 
 ## A filter funnel (Stage 59)
 

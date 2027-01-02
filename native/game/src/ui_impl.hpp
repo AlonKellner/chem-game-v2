@@ -2884,6 +2884,12 @@ struct Ui::Impl {
 	// (Stage 768) how fast a hand lowers glass into a vessel, cm/s: slowly, its liquid rising as it goes in (a choice)
 	static constexpr double INTO_CM_S = 25.0;
 	std::map<std::string, Landing> landings; // by the item
+	// (Stage 1858, SM1) a paper let go over a funnel, on its way from the hand to where it lies in it: by the funnel
+	struct PaperWay {
+		Rect from;
+		double since = 0.0;
+	};
+	std::map<std::string, PaperWay> paper_ways;
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
 	// HAND_S as a hand takes it up, and goes back as it lands. What is seen through its glass, and bent by it, is by how far
 	// behind it that stands: at once, a flask's foot had the bench's edge in it as it left the bench, and lost it as it stood
@@ -4387,6 +4393,7 @@ struct Ui::Impl {
 	// (Stage 1858) a funnel's paper: its button in its readout, and taken out into the hand
 	bool paper_rect(int index, Rect &r) const;
 	void take_paper(int index);
+	Rect paper_lies(int funnel, const Rect &cone) const; // where its paper lies, in a funnel drawn at `cone`
 	void paint_hand_words(int index);
 	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
 	int hand_settings_of = -1;

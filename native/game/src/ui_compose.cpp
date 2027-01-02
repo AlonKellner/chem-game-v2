@@ -2057,6 +2057,7 @@ auto Ui::Impl::hand_follow() -> void {
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
 	}
+	std::erase_if(paper_ways, [this](const auto &w) { return clock - w.second.since >= HAND_S; }); // (Stage 1858)
 	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= l.second.hand_s + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const bool up = hand_has(i) || (alongside.on && i == alongside.drag);
@@ -2176,7 +2177,7 @@ auto Ui::Impl::supports_follow() -> void {
 }
 
 bool Ui::Impl::unfolding() const {
-	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() ||
+	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() || !paper_ways.empty() ||
 			std::any_of(nearness.begin(), nearness.end(), [this](const auto &n) { return clock - n.second.since < HAND_S; }) || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
 			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; }) ||
 			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) ||
@@ -2720,15 +2721,15 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 			// (Stage 441) a coat's texture (lab/coat.hpp) on the vessel's face as it is drawn: its block placed, its box
-			const auto placed_coat = [&](OpticsPrint &coat, const coat::Texture &t, double tall_cm, double above) {
+			const auto placed_coat = [&](OpticsPrint &coat, const coat::Texture &t, double tall_cm, double above, double off_x = 0.0, double off_y = 0.0) { // (Stage 1858: `off`, px, a paper on its way)
 				coat::Placed at;
 				const double px_cm = static_cast<double>(r.h) / tall_cm;
-				at.axis_x = static_cast<double>(r.cx());
-				at.foot_y = static_cast<double>(r.y + r.h);
+				at.axis_x = static_cast<double>(r.cx()) + off_x;
+				at.foot_y = static_cast<double>(r.y + r.h) + off_y;
 				at.px_cm = px_cm;
 				const double a = body.flipped ? M_PI : static_cast<double>(body.angle);
-				at.pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x);
-				at.pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
+				at.pivot_x = (body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x)) + off_x;
+				at.pivot_y = (body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y)) + off_y;
 				at.cos_turn = chem::portable::cos(a);
 				at.sin_turn = chem::portable::sin(a);
 				coat.strokes.clear();
@@ -2854,17 +2855,24 @@ auto Ui::Impl::compose() -> void {
 					bodies[k].print = &line;
 				}
 			}
-			if (const glass::Vessel *g = glass_of(v); g != nullptr && g->takes_paper() && g->paper_herzberg_s > 0.0 && g->height > 0.0) {
-				// (Stage 1858, GAME_SPEC §13 The filter paper) the paper in its cone: a white sheet on its inside up to its own
-				// edge, wet, so that what lies in it shows through
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && g->cone_half_angle > 0.0 && g->paper_herzberg_s > 0.0 && g->height > 0.0) {
+				// (Stage 1858, GAME_SPEC §13.36 The filter paper) the paper, in its funnel's cone or on its own: a white sheet on the
+				// inside up to its own edge, what lies in it showing through; let go over a funnel, it goes down into it
 				walls::Ring cone;
 				cone.from = g->floor;
-				cone.to = g->floor + g->paper_height;
+				cone.to = g->is_paper() ? g->height : g->floor + g->paper_height;
 				cone.inside_cm2 = 1.0;
 				const std::vector<print::Coat> sheet{ print::Coat{ 0, 0.0, false, false, 1.0, coat::PAPER_G_CM2 } };
 				OpticsPrint &coat = prints[who + "/paper"];
 				coat.own = true;
-				const Rect box = placed_coat(coat, coat::of(*g, { cone }, sheet, coat::Kind::Film, 0, 0.0, 1.0, 0.0), g->height, 0.0);
+				double off_x = 0.0, off_y = 0.0;
+				if (const auto way = paper_ways.find(v.id); way != paper_ways.end()) {
+					const Rect lay = paper_lies(i, r);
+					const double u = std::clamp((clock - way->second.since) / HAND_S, 0.0, 1.0), left = 1.0 - u * u * (3.0 - 2.0 * u);
+					off_x = static_cast<double>(way->second.from.cx() - lay.cx()) * left;
+					off_y = static_cast<double>(way->second.from.y - lay.y) * left;
+				}
+				const Rect box = placed_coat(coat, coat::of(*g, { cone }, sheet, coat::Kind::Film, 0, 0.0, 1.0, 0.0), g->height, 0.0, off_x, off_y);
 				const size_t k = thing(who, "paper", OpticsBody::Print, box, 0.0f, "filter_paper", nullptr, in_hand);
 				bodies[k].print = &coat;
 			}

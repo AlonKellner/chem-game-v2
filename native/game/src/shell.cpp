@@ -618,7 +618,7 @@ std::string table_json() {
 	for (const glass::Offer &offer : glass::offered()) {
 		for (const double ml : offer.ml) {
 			const glass::Vessel *v = glass::find(offer.kind, ml);
-			if (v == nullptr) {
+			if (v == nullptr || v->is_paper()) { // (Stage 1858: a sheet of paper does not ring)
 				continue;
 			}
 			out += first_vessel ? "\n" : ",\n";

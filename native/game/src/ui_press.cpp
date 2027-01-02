@@ -182,7 +182,12 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			// (Stage 474) a vessel carried onto a refractometer, or a density meter: drops on its prism, or its pump's sample
 			act({ { "do", "sample" }, { t.kind, t.id }, { "from", v.id } });
 		} else if (paper_over_funnel(v, t)) {
-			act({ { "do", "line" }, { "item", v.id }, { "in", t.id } }); // (Stage 1858) a paper set in a funnel
+			// (Stage 1858) a paper set in a funnel: from where the hand let it go, down into it
+			const auto let_go = landings.find(v.id);
+			const std::optional<Rect> from_hand = let_go != landings.end() ? std::optional<Rect>(let_go->second.from) : std::nullopt;
+			if (act({ { "do", "line" }, { "item", v.id }, { "in", t.id } }) && from_hand) {
+				paper_ways[t.id] = PaperWay{ *from_hand, clock };
+			}
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
 			// the vessel, its tip in the mouth, and drains into it. (Stage 85, 1631) Empty is no more than its `empty_ml` (a pipette's tolerance; a dropper's, under a drop): what
@@ -1079,6 +1084,15 @@ bool Ui::Impl::right_act(int index) {
 	return true;
 }
 
+Rect Ui::Impl::paper_lies(int funnel, const Rect &cone) const {
+	const glass::Vessel *in = glass_of(view.items[static_cast<size_t>(funnel)]), *own = glass::find("filter_paper", 35.0);
+	if (in == nullptr || own == nullptr || !(in->height > 0.0)) {
+		return cone;
+	}
+	const float scale = cone.h / static_cast<float>(in->height), w = static_cast<float>(own->diameter) * scale, h = static_cast<float>(own->height) * scale;
+	return Rect{ cone.cx() - 0.5f * w, cone.y + cone.h - static_cast<float>(in->stem) * scale - h, w, h };
+}
+
 // (Stage 1858, GAME_SPEC §13 The filter paper) a funnel's paper taken out of it into the hand, as a supply's copy comes: it
 // rises from where it lay in the funnel. Put nowhere, it is in Storage
 void Ui::Impl::take_paper(int index) {
@@ -1091,10 +1105,7 @@ void Ui::Impl::take_paper(int index) {
 		return;
 	}
 	choose_only(paper);
-	const glass::Vessel *own = glass_of(view.items[static_cast<size_t>(paper)]), *in = glass_of(view.items[static_cast<size_t>(index)]);
-	const float scale = in != nullptr ? cone.h / static_cast<float>(in->height) : 1.0f;
-	const float w = own != nullptr ? static_cast<float>(own->diameter) * scale : cone.w, h = own != nullptr ? static_cast<float>(own->height) * scale : cone.h;
-	const Rect lay{ cone.cx() - 0.5f * w, in != nullptr ? cone.y + cone.h - static_cast<float>(in->stem) * scale - h : cone.y, w, h };
+	const Rect lay = paper_lies(index, cone);
 	// (held where the pointer has it, so that it stays where it lay; from its button, by its middle)
 	const bool on_it = cone.has(px, py);
 	grab(paper, on_it ? px : lay.cx(), on_it ? py : lay.y + 0.5f * lay.h, lay);

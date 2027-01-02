@@ -237,6 +237,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			return;
 		}
 		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (const glass::Vessel *made = glass_of(v); made != nullptr && made->is_paper()) {
+			return; // (Stage 1858) a sheet of paper does not ring
+		}
 		const shell::Wall w = shell::wall(v.glassware, v.nominal_ml, each[static_cast<size_t>(i)].wall_fill, v.liquid_kg_m3 > 0.0 ? v.liquid_kg_m3 : 1000.0);
 		sound::Strike k;
 		k.id = v.id;
