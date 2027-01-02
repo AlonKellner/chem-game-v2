@@ -34,3 +34,9 @@ a beaker carried three times in a row, and one taken out of another, pay for eac
 - `test_sound.cpp`, the placings: asks more (F30).
 - `test_play_notes_1824.cpp`: a comment gone, a case gained.
 - `names_cases.json`: one sourced row's first name is now the one all the others have; the longer is still right.
+
+## Passes on base
+
+- passes on base: play notes: a funnel with iron on its paper is offered no way onto a flask whose mouth another funnel has, and is once that one is off (Stage 1893): a guard (F37): the game did this already, a comment said so, and nothing checked it
+- passes on base: sound: no placing is louder than 16 sone at its loudest (ISO 532-1), nor reaches the limiter at the volume the game starts with: every vessel of the palette, empty and full of water, on the bench, in a beaker, on a burner's stand (Stage 1810): what was wrong was the sweep, which passed over vessels unsaid (F30); the vessels it counts now are no louder on main
+- passes on base: sound: AU2 holds as a beaker is set down where it stood, taken out of another, and carried again before it is down: each way down is paid once (Stage 1893): a control: on main the sound paid for itself, so AU2 held there whatever was heard; the case that fires is the one beside it, which does not compile on main
