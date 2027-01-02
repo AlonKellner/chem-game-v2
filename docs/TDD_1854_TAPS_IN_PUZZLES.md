@@ -17,6 +17,9 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
 - **The card** ("more than 100 mL of water was used") asks what the two cards of Stage 1848 on this bench asked, which spoke of the jug and the waste beaker. They are gone with them; `test_mistakehints_1848.cpp`
   plays the tap left running, and two rinses, in their place.
 - **No limit in "Too much salt".** A tap left running over the unstirred beaker wins it too, in about half a minute (said in question 2301).
+- **The sink says what it is** (the Judge, 2027-01-02; `ui_labels.cpp`). A goal judged at a tap wears its label as a vessel's does, under the sink; until now only the checklist told it
+  (GL1, `test_goal_labels_seen.cpp`, failed on both puzzles: found in Stage 1877's run, left out of this stage's first ask). In a puzzle the sink has its name on a plate. "Too much salt"'s row
+  and label read "45 g dissolved salt, down the sink".
 - **The lab:** a bench's spoil may name a water tap, as a goal does since Stage 1682 (`lab.cpp`).
 
 ## Tests

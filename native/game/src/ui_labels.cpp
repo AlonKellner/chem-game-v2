@@ -1,6 +1,7 @@
 // A vessel's HUD labels (GAME_SPEC §13.10, R-LESSON-2; docs/TDD_1245_LABEL_TYPES.md) (Stage 1245): the same size at
 // every zoom, above the vessel's mouth, tied to it by a thin line, clear of one another, a stack going up a tier.
 #include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 #include "lab/label_types.hpp"
 
@@ -13,7 +14,6 @@ namespace lab {
 
 namespace {
 
-constexpr double PI = 3.14159265358979323846;
 constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, GOAL_TAB = 50.0f, GOAL_TAIL = 52.0f;
 constexpr float LINE = 19.0f; // (Stage 1826) the step of a plate's next line
 constexpr float SECOND = 18.0f; // (Stage 1246) a wrong guess's second line
@@ -263,7 +263,8 @@ auto Ui::Impl::follow_labels() -> void {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const bool carried = i == drag && (carrying || moved);
 		const bool rectangle = v.kind == "mark" && (v.w > 1 || v.h > 1); // (Stage 1799) a mark of a rectangle is named and pointed to like a vessel
-		if ((v.kind != "vessel" && v.kind != "balloon" && !rectangle) || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
+		const bool tap = v.kind == "water_tap"; // (Stage 1854) a tap wears its goals' labels and its sink's name, under the sink
+		if ((v.kind != "vessel" && v.kind != "balloon" && !rectangle && !tap) || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
 			continue;
 		}
 		Worn w{ i, 0.0f, 0.0f, carried, std::string(), {} };
@@ -313,6 +314,14 @@ auto Ui::Impl::follow_labels() -> void {
 					}
 				}
 			}
+			if (tap) { // and, in a puzzle, its sink's name: what is poured away goes in there
+				if (puzzle_open && t.name == "given") {
+					wear("sink", false);
+					w.labels.back().signless = true;
+					w.labels.back().w -= SIGN - 6.0f;
+				}
+				continue;
+			}
 			for (const VesselLabel &l : v.labels) {
 				if (l.type == t.name) {
 					wear(l.text, false);
@@ -350,7 +359,7 @@ auto Ui::Impl::follow_labels() -> void {
 		const auto first_goal = std::find_if(w.labels.begin(), w.labels.end(), [](const HudLabel &l) { return !l.goal.empty(); });
 		std::reverse(first_goal, std::find_if(first_goal, w.labels.end(), [](const HudLabel &l) { return l.goal.empty(); })); // (Stage 1841) several goals of one vessel read down as the list does
 		// its mouth on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
-		const Rect r = on_screen(seen_now(i));
+		const Rect r = on_screen(tap ? tap_sink(seen_now(i)) : seen_now(i)); // (Stage 1854: a tap's foot is its sink's)
 		w.ax = r.cx();
 		w.ay = r.y + r.h; // (Stage 1790) the vessel's FOOT: its labels stand under it, the arrow pointing up
 		if (v.place == "on" && v.on >= 0 && v.on < static_cast<int>(view.items.size())) { // a funnel on a flask: the flask's foot (the lab's own `on`)

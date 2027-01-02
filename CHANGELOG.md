@@ -5,6 +5,7 @@
 - `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
   goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
   beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
+- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
 
 ## Unreleased (2027-01-02, Stage 1894; a tap used again lets out only what it should)
 

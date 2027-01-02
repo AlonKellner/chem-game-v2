@@ -51,7 +51,7 @@
 		{
 			"id": "salt_away",
 			"name": "45 g of the salt, dissolved, down the sink",
-			"label": "45 g salt, dissolved",
+			"label": "45 g dissolved salt, down the sink",
 			"slot": 1,
 			"item": "tap",
 			"terms": [
