@@ -2,6 +2,7 @@
 // lab second, from the kernel's own extents (StepFlows::extent): summed as each step ends, a quarter of a lab-second a
 // slot, and read as a view is made
 #include "lab_impl.hpp"
+#include "lab/buffering.hpp"
 #include "lab/calculator.hpp"
 #include "lab/reaction_names.hpp"
 #include "chem/formula.hpp"
@@ -424,6 +425,21 @@ auto Lab::Impl::next_sign_quarter() -> void {
 
 auto Lab::Impl::signs_into(const Item &x, ItemView &v) const -> void {
 	signs_of(holding(x), sign_quarters, v); // what turned in its cells (its own, and its layers'), over the last lab second
+	if (v.ph && !v.reactions.empty()) { // (Stage 1928)
+		const CellState cell = layers_of(x).empty() ? world().snapshot_cell(x.cell) : whole(x);
+		const Buffering liquid(table(), sim->equilibria(), speciation(x, cell));
+		const double least = instruments::ph_meter().resolution / (ReactionSign::READ_MINUTES * 60.0);
+		for (ReactionSign &sign : v.reactions) {
+			std::vector<std::pair<int32_t, double>> mol_s;
+			for (const ReactionSign::Change &c : sign.changes) {
+				mol_s.emplace_back(c.species, c.mol_s);
+			}
+			sign.ph_s = liquid.ph_per_second(mol_s);
+			if (sign.ph_s && std::fabs(*sign.ph_s) < least) {
+				sign.ph_s = 0.0; // (no meter there would read it)
+			}
+		}
+	}
 }
 
 auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQuarter> quarters, ItemView &v, bool tell_all) const -> void {

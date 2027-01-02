@@ -912,6 +912,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 untold.append(name)
             else:
                 left.append(name)
+                if deps is None:  # (Stage 1950) no map of what each entry reaches: none is known to be past the change, so all are told
+                    left_out["limit"].append(name)
             continue
         if cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
             if cmd[0] not in lib_memo:
