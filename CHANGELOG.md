@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1857; liquid seen down the stem)
+
+- `docs/TDD_1857_STEM_LIQUID.md`. A filter funnel's and a separating funnel's liquid is seen all the way down the stem to the
+  drop: it runs down as the outlet begins, and falls out to a short plug as it ends. No drop starts from thin air.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

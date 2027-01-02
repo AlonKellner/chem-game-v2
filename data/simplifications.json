@@ -25,6 +25,16 @@
 			"error": "A fast drop looks longer than it is (a 4.6 mm drop at 1 m/s some 2 cm long, as a person's eye smears it, not as a camera freezes it); a drop goes into the liquid as a ball, with no dimple or jet over it; under the vessel's rim it is drawn in front of the vessel's front wall, not bent by it (a wall seen straight on, as over the middle, shifts what is behind it by under a pixel); what is behind a streak is seen through a weaker lens, where a frame's light is the ball's image for 2r of its length and the place seen straight the rest (a blend, not a weaker lens: what lies behind is shifted and shrunk where it should be faded)"
 		},
 		{
+			"id": "stem_column",
+			"about": "picture",
+			"touches": [
+				"glassware:filter_funnel",
+				"glassware:separating_funnel"
+			],
+			"text": "The liquid in an outlet's stem (Stage 1857, §12.3): a column as wide as the stem's bore, full while the outlet lets liquid go, drawn of what left last; its way down as it begins and out as it ends are times of the picture's (0.25 s and 0.8 s). The lab has none of it: what leaves the paper or the tap hangs at the tip, or falls from it, at once",
+			"error": "The stem's liquid (at most 1.5 mL in the filter funnel, 1 mL in the separating funnel) is seen beside all that the vessel holds, not taken from its level; the first drop is in the lab up to 0.25 s before it is seen; a fast stream fills the stem where a real one would fall clear of its glass"
+		},
+		{
 			"id": "picture_liquids_that",
 			"about": "picture",
 			"touches": [
