@@ -44,6 +44,8 @@ it. In "Too much salt" the cup starts two squares further left, its labels clear
   and how it drains goes by its 203 mm and its depth, as before.
 - A heap wider than the level of the floor (over some 350 g of salt) is drawn steeper, not as a level bed.
 - A heap is drawn under the spout, wherever over the sink it was poured.
+- The stream of clear water from the open tap is not seen before the grey pillar, nor in the basin: only a curl at the nozzle is (the still `sink-c-tap-running`). This stage does not change how a stream is drawn.
+- Water 2 cm deep does not come about in play: the drain keeps up with a full tap and a poured beaker. The test opens a save in which it stands.
 - The bars of the tap and its sink: Stage 1930.
 
 ## Tests
