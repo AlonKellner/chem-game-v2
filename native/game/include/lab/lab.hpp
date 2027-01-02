@@ -165,6 +165,9 @@ struct ReactionSign {
 	// its heat over the contents' heat capacity. Empty: no meaning there (a heat not known). Nought: no change, or one that
 	// no instrument there would read in READ_MINUTES
 	std::optional<double> volume_ml_s, mass_g_s, kelvin_s;
+	// (Stage 1928) its pH, units a second: the acid it makes or takes up against the liquid's buffering (lab/buffering.hpp);
+	// empty where the vessel has no pH to read. Neutralisation itself moves none: what was poured in did
+	std::optional<double> ph_s;
 	double used_g_s = 0.0, made_g_s = 0.0; // what it uses up and what it makes, g/s: one and the same (RS4)
 	bool running = false;
 };
