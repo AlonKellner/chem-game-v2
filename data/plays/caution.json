@@ -50,12 +50,12 @@
 		{
 			"frames": 180,
 			"mark": "lift",
-			"shot": "caution-2-acid-held-bare-three-seconds"
+			"shot": "caution-2-acid-held-bare"
 		},
 		{
 			"frames": 480,
 			"mark": "lift",
-			"shot": "caution-3-acid-held-bare-eleven-seconds"
+			"shot": "caution-3-acid-held-bare-longer"
 		},
 		{
 			"to": "square:8,11",
