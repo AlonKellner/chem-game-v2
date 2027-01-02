@@ -6,10 +6,10 @@
 	"room": {"celsius": 20},
 	"limits": {"secret": [{"hides": ["contents", "ph", "pressure", "conductivity", "mass"]}]},
 	"items": [
-		{"id": "cup_1", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [14, 22], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}},
-		{"id": "cup_2", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [18, 22], "label": "a clear cup", "contents": {"water": {"g": 49.91}}},
-		{"id": "cup_3", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [22, 22], "label": "a clear cup", "contents": {"water": {"g": 49.91}}},
-		{"id": "cup_4", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}},
+		{"id": "cup_1", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [14, 22], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}, "labels": [{"type": "given", "text": "clear liquid"}]},
+		{"id": "cup_2", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [18, 22], "label": "a clear cup", "contents": {"water": {"g": 49.91}}, "labels": [{"type": "given", "text": "clear liquid"}]},
+		{"id": "cup_3", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [22, 22], "label": "a clear cup", "contents": {"water": {"g": 49.91}}, "labels": [{"type": "given", "text": "clear liquid"}]},
+		{"id": "cup_4", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22], "label": "a clear cup", "contents": {"water": {"g": 48.18}, "sodium_chloride_aq": {"mol": 0.09161}}, "labels": [{"type": "given", "text": "clear liquid"}]},
 		{"id": "scale", "kind": "balance", "model": "top_loading", "at": [30, 27]},
 		{"id": "jug_salt", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [35, 22], "label": "salt water: 1.07 g in each mL"},
 		{"id": "jug_water", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [39, 22], "label": "water: 1.00 g in each mL"}

@@ -1022,6 +1022,7 @@ struct Ui::Impl {
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
 	void paint_flat(bool only_rays = false); // (Stage 244; Stage 349: only the bodies read by their own rays, over the pass)
+	void flat_cut(DrawList &drawn, size_t since, const Rect &gap) const; // (Stage 1967) what of them lies within an open panel, cut away
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
