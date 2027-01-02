@@ -74,22 +74,36 @@ auto Ui::Impl::paint_icon(float x, float y, int property, const std::string &fig
 		const P r = tangent(c, R, p2, +1).y > tangent(c, R, p2, -1).y ? tangent(c, R, p2, +1) : tangent(c, R, p2, -1);
 		std::vector<float> pts{ p1.x, p1.y, l.x, l.y };
 		const float al = pf_atan2(l.y - c.y, l.x - c.x), ar = pf_atan2(r.y - c.y, r.x - c.x);
-		for (int k = 1; k < 8; ++k) { // (the arc under the bowl, from the left tangent to the right one, through the bottom)
-			const float t = al + (ar - al) * static_cast<float>(k) / 8.0f;
+		constexpr int ARC = 32; // (the bowl's arc: no corner over 8 degrees)
+		for (int k = 1; k < ARC; ++k) { // (from the left tangent to the right one, through the bottom)
+			const float t = al + (ar - al) * static_cast<float>(k) / static_cast<float>(ARC);
 			pts.push_back(c.x + R * pf_cos(t));
 			pts.push_back(c.y + R * pf_sin(t));
 		}
 		pts.insert(pts.end(), { r.x, r.y, p2.x, p2.y });
 		polygon(pts.data(), pts.size(), white);
-		line_w(p1, l, 2.0f);
-		line_w(p2, r, 2.0f);
-		line_w(p1, p2, 2.0f);
-	} else if (kind == B::Property::Mass) { // the kettlebell's handle over the circle
-		const float t = C - R, w = B::BELL_HALF_WIDTH;
-		const P at[] = { { x + C - w, y + t + 4.0f }, { x + C - w + 1.5f, y + lo + 3.2f }, { x + C - w + 2.6f, y + lo + 1.9f }, { x + C - w + 4.0f, y + lo + 1.4f },
-						 { x + C + w - 4.0f, y + lo + 1.4f }, { x + C + w - 2.6f, y + lo + 1.9f }, { x + C + w - 1.5f, y + lo + 3.2f }, { x + C + w, y + t + 4.0f } };
-		for (size_t k = 0; k + 1 < std::size(at); ++k) {
-			line_w(at[k], at[k + 1], 2.8f);
+		for (size_t k = 0; k + 3 < pts.size(); k += 2) { // the whole outline has the 2 px stroke, as the design's (the arc too: the bowl is a pixel wider than the circle)
+			line(pts[k], pts[k + 1], pts[k + 2], pts[k + 3], white, 2.0f);
+		}
+		line(p2.x, p2.y, p1.x, p1.y, white, 2.0f);
+		for (const P q : { p1, l, r, p2 }) { // (the corners round; the arc's joints are under 8 degrees)
+			circle(q.x, q.y, 1.0f, white);
+		}
+	} else if (kind == B::Property::Mass) { // the kettlebell's handle over the circle: the design's path, its corners curves (each Q in 8 parts)
+		const auto at = [&](float px, float py) { return P{ x + px, y + py }; };
+		std::vector<P> h{ at(14.5f, 12.0f), at(16.0f, 6.7f) };
+		const auto quad = [&](P a, P q, P b) {
+			for (int k = 1; k <= 8; ++k) {
+				const float t = static_cast<float>(k) / 8.0f, u = 1.0f - t;
+				h.push_back(P{ u * u * a.x + 2.0f * u * t * q.x + t * t * b.x, u * u * a.y + 2.0f * u * t * q.y + t * t * b.y });
+			}
+		};
+		quad(at(16.0f, 6.7f), at(16.5f, 4.9f), at(18.5f, 4.9f));
+		h.push_back(at(27.5f, 4.9f));
+		quad(at(27.5f, 4.9f), at(29.5f, 4.9f), at(30.0f, 6.7f));
+		h.push_back(at(31.5f, 12.0f));
+		for (size_t k = 0; k + 1 < h.size(); ++k) {
+			line_w(h[k], h[k + 1], 2.8f);
 		}
 	} else if (kind == B::Property::Temperature) { // the sun's eight rays, the even ones shorter
 		for (int k = 0; k < 8; ++k) {
@@ -102,15 +116,21 @@ auto Ui::Impl::paint_icon(float x, float y, int property, const std::string &fig
 		const float dx = tip.x - c.x, dy = tip.y - c.y, a0 = pf_atan2(dy, dx), bb = pf_acos(R / pf_hypot(dx, dy));
 		std::vector<float> pts{ tip.x, tip.y, ta.x, ta.y };
 		const float t0 = a0 + bb, t1 = a0 - bb + 2.0f * PI;
-		for (int k = 1; k < 24; ++k) {
-			const float t = t0 + (t1 - t0) * static_cast<float>(k) / 24.0f;
+		constexpr int ARC = 48; // (the long way round: no corner over 8 degrees)
+		for (int k = 1; k < ARC; ++k) {
+			const float t = t0 + (t1 - t0) * static_cast<float>(k) / static_cast<float>(ARC);
 			pts.push_back(c.x + R * pf_cos(t));
 			pts.push_back(c.y + R * pf_sin(t));
 		}
 		pts.insert(pts.end(), { tb.x, tb.y });
 		polygon(pts.data(), pts.size(), white);
-		line_w(tip, ta, 2.0f);
-		line_w(tip, tb, 2.0f);
+		for (size_t k = 0; k + 3 < pts.size(); k += 2) { // the whole outline has the 2 px stroke (the arc too)
+			line(pts[k], pts[k + 1], pts[k + 2], pts[k + 3], white, 2.0f);
+		}
+		line(tb.x, tb.y, tip.x, tip.y, white, 2.0f);
+		for (const P q : { tip, ta, tb }) {
+			circle(q.x, q.y, 1.0f, white);
+		}
 	}
 	circle(c.x, c.y, R, white);
 	// the figure and its unit, black, centred in the circle

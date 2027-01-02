@@ -238,3 +238,46 @@ TEST_CASE("icons: the white shape of every icon lies inside the square's margin,
 	}
 	CHECK(shapes >= 1);
 }
+
+TEST_CASE("icons: the cup's bowl and the drop's round are smooth, no corner of their outline over 8 degrees, and the kettlebell's handle has curved corners (Stage 1836, the user: looked smooth, not like polygons)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->pointer(5.0f, 5.0f, false);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:jar", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 90);
+	const lab::DrawList &d = ui->draw();
+	const std::vector<Icon> icons = icons_in(d);
+	REQUIRE(!icons.empty());
+	int round_shapes = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type != lab::DrawCommand::Polygon || c.count < 8 || (c.color >> 8) != 0xffffffu) {
+			continue;
+		}
+		const float *p = d.points.data() + 2 * c.first;
+		for (const Icon &i : icons) {
+			if (p[0] < i.x || p[0] > i.x + B::ICON_SQUARE || p[1] < i.y || p[1] > i.y + B::ICON_SQUARE) {
+				continue;
+			}
+			++round_shapes;
+			int sharp = 0; // the corners of the outline over 8 degrees: the shape's own few (tip, the tangents, the top corners)
+			for (int q = 0; q < c.count; ++q) {
+				const float *a = p + 2 * ((q + c.count - 1) % c.count), *b = p + 2 * q, *n = p + 2 * ((q + 1) % c.count);
+				const double t1 = std::atan2(b[1] - a[1], b[0] - a[0]), t2 = std::atan2(n[1] - b[1], n[0] - b[0]);
+				double turn = std::fabs(t2 - t1);
+				turn = turn > 3.14159265358979 ? 2.0 * 3.14159265358979 - turn : turn;
+				sharp += turn > 8.0 * 3.14159265358979 / 180.0 + 1e-6 ? 1 : 0;
+			}
+			CHECK_MESSAGE(sharp <= 6, "a round shape has ", sharp, " corners over 8 degrees");
+		}
+	}
+	CHECK(round_shapes >= 1);
+	int handle = 0; // the handle: its 2.8 px strokes, more than the cut corners' few
+	for (const lab::DrawCommand &c : d.commands) {
+		handle += c.type == lab::DrawCommand::Line && std::fabs(c.width - 2.8f) < 0.01f ? 1 : 0;
+	}
+	CHECK(handle >= 16);
+}
