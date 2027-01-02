@@ -13,7 +13,8 @@ At the lift, a wall past the one-minute burn threshold (the same one, CENELEC Gu
 there are gloves the old words stand, and nothing is added. Nothing is refused, no record is opened, no reading moves.
 
 ## Not done
-A word before the lift, as the pointer rests on a hot thing: asked of the inbox. Whether these benches should put out gloves: not decided here.
+A word before the lift, as the pointer rests on a hot thing: ruled (2307, A) and a stage of its own, for it needs its place among the title, the
+readings and the mouse outline. Whether these benches should put out gloves: not decided here.
 
 ## Tests
 `test_hot_word_1883.cpp`: said once, and the bar falls; a cool one says nothing; with gloves on the bench the old words alone; on the screen's line.
