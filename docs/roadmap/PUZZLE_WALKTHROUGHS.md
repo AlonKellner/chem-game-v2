@@ -303,7 +303,8 @@ rinses.
 **Run:** Chem's Stage 1167 (a branch, 2026-12-24): 20 g of fine sand keeps about 7.5 mL in its pores, and each 15 mL rinse poured off left a
 third of the salt (0.74, 0.25, 0.083, 0.028 g). Built (Year1's Stage 1762, 2026-12-30)
 with a jug of 75 mL and not the tap (its title until Stage 1779: "Clean sand, from a small jug"): left running, a tap rinses the sand clean by itself in 20 s, over the brim. The dish is the 30 mL porcelain
-crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %.
+crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %. Since Stage 1854 (the user, 2026-12-31) the tap and its sink, no
+jug and no waste beaker, and at most 100 mL of water: five rinses use 67 mL, the tap left running needs some 120 mL.
 
 ### 10. The wrong one kept (R)
 **Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3.2 g of table salt, 0.2 g of iodine), water, oil, a funnel,
@@ -330,6 +331,8 @@ through the paper, so choose the liquid that takes what you do not want. A wet s
 *A liquid gets full.*
 
 **Run:** both.
+
+**Built since Stage 1854** (the user, 2026-12-29): a 50 mL beaker nine tenths full of salt (49 g), a tap and its sink; 45 g of it down the sink, dissolved, in four to five fills.
 
 **Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
 difference is that 3 had two salts.
@@ -576,6 +579,16 @@ and 9.5 g on the paper with the sand; heated to 71 °C, all dissolved, and filte
 
 **Name** (round 3): it was "Filter it hot", which is the whole solution.
 
+### 23a. White, and white (T) (new, the user's round 3)
+**Asked:** the sand out of a cloudy liquid, alone on the paper, 1.5 g or more. *Bench: a cup of cloudy water; 12 mL of acid; an empty cup; a burner; a funnel with
+paper over a flask; no clean water. Nothing on the bench tells what else is in the cup.*
+**First:** filter it as it is. White lies on the paper with the sand.
+**Then:** try what took a white solid before. Warmed, part of the white goes and part stays. With acid, part fizzes and goes, and part stays. So the white was two.
+**Solved:** the acid in, warm until no white is left (by about 60 °C), and filter at once. Or warm first, and the acid over the paper.
+*Uses 5, 7 and 23. What looks like one thing may be two: whatever takes only a part of it tells you so.*
+
+**Run** (Stage 1900): 2 g of sand alone, in either order. Warmth alone leaves 1 g of chalk, acid alone 5.3 g of saltpetre.
+
 **Section summary:** warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.
 
 ## Cold gives back, fire gives back
@@ -655,7 +668,7 @@ grains it started with; boiled down to 10 g of water, 9.06 g of salt.
 ### 27. A little tells all (R)
 **Asked:** the three cups of salt water in the rectangle "salt water", the three of water in the rectangle "water". *Bench: six clear
 cups, filled to different heights, each wearing the tag "salt water?"; a pipette; a dish; a burner. This bench keeps the cups' weights:
-weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away no longer counts.
+weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away counts as wrong (Stage 1837): too little is left of it.
 (Stage 1825, the user, 2027-01-01) A rectangle says only how many cups stand in it until the third. Then it is judged, once: all three right, it passes
 and stays passed; else it has failed until the puzzle is begun again, and each of the three wears a tick or a cross.
 **First:** boil a cup: a white crust. Salt water, but the cup is gone, and the goal needs it.
@@ -807,7 +820,7 @@ thing: the acid is what must be shared, not the water.
 Built (Flow's Stage 1471): the four cups clamped; 7 mL from the big acid cup into the small one, then each into its pile, still solves it.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
-**Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
+**Asked:** a balloon that is still full when everything is back at room temperature, and not of air alone. *Bench: a flask, a balloon, acid, chalk, a burner.*
 **First:** hot air, as in 20. The balloon swells, and when the flask cools, it hangs empty.
 **Then:** hot air shrinks again. They need a gas that is a gas at room temperature. Every time acid ate chalk, it fizzed. The sign said CO₂.
 Where did it go?
@@ -817,6 +830,7 @@ Where did it go?
 
 **Run:** with baking soda in chalk's place (iteration 2's 26). Built and run (Flow's Stage 1327, 2026-12-25), with chalk: hot air holds
 68 mL at 90 °C and 0.1 mL once cool; chalk in first and then the balloon, 0 mL; balloon on, then the chalk, 235 mL at 20 °C, and it stays.
+(Stage 1929) Taken off the flask at 180 °C, a balloon of hot air keeps 124 mL too: the gas in it is at the room's temperature already. So not of air alone.
 
 ### 36. Lighter, with nothing poured away (R) (the user's 41, its opposite)
 **Asked:** make what is on the scales 2 g lighter. Nothing may be poured off the scales or spilled. *Bench, on the scales: a cup of 50 mL of
@@ -1693,12 +1707,13 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
-| 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
-| 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
+
+"Isolate from the liquid" after 23 is built as 23a (Stage 1900). It stood twice more, and both are dropped (the Judge, request 2318): the salt from a sea water with two
+unknowns (after 31) is 28 with saltpetre as an unknown, 13 with a dye, and 31 with oil and sand; the copper from a water of three metals (after 72) is 76, which parts
+three and asks for all of them. The sharp gas after 72 waits for the hood, as 70 does. The forms are the user's, who may ask any of them back.
 
 Each is only written; the forms are the user's, the benches mine.
 

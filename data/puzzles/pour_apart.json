@@ -238,7 +238,7 @@
 						"measure": "mol"
 					},
 					"compare": "above",
-					"value": 0.001
+					"value": 0.0014
 				}
 			]
 		}
