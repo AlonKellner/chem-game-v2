@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1858",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "native/build-core/chem_tool schema --write $OUT/schema; diff -r $OUT/schema data/schema > $OUT/schema_diff.txt 2>&1; native/build-core/chem_tool gestures take_paper take_paper_button set_paper --say > $OUT/gestures.txt 2>&1; true",
+ "kind": "cmd",
+ "made": 1798855206,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool schema --write $OUT/schema; diff -r $OUT/schema data/schema > $OUT/schema_diff.txt 2>&1; nat",
+ "worktree": "filter-paper"
+}
