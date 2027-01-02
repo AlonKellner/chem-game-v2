@@ -27,6 +27,9 @@ all). Before, a washed wall paid its whole loss to a 20 C room through gas at so
   slowly: 10584 s for 2757). Ignition in air is reported from 507 C (ribbon) to 650 C (commercial metal), by a search's summary
   of a 1952 AIME paper (onemine.org, "Ignition Temperatures of Magnesium and Magnesium Alloys"): NOT READ yet. If so, the lab's
   magnesium lights too late, and main's hotter crucible hid it. No measured temperature of a crucible over a Bunsen was found.
+- The crucible's temperature is set by what it radiates, and porcelain's emittance is its 20 C one, 0.92, "held at a burner's
+  temperatures" (DATA_SOURCES, "Porcelain": no measurement). A white ceramic's is usually less hot, which would leave it hotter.
+  Lead, not read: total emissivities of kiln materials, 200 to 1200 C (SPIE, Moldenhauer). Unchanged until a measured one is read.
 - Settings that no longer fitted before the cover was in (run 53216011801): puzzles 80, 62b, 59, 20; the quota lesson's crop;
   `layers_boil_user`. Read again with it in.
 
