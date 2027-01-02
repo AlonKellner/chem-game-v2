@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1878",
+ "kind": "check",
+ "lsf": "test_side_tabs_1875.cpp,test_menus_1865.cpp,test_list_lines_1855.cpp,test_puzzle_search_1860.cpp,test_booknotes.cpp,test_cabinet_tabs.cpp,test_supplies.cpp,test_goal_strip.cpp,test_stock.cpp,test_a11y.cpp,test_a11y_gaps.cpp,test_settings.cpp,test_packs.cpp,test_model_switch.cpp,test_library.cpp",
+ "made": 1798855080,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_side_tabs_1875.cpp,test_menus_1865.cpp,test_list_lines_1855.cpp,test_puzzle_search_1860.cpp,test_booknotes.cpp,test_cabinet_tabs.cpp,test_supplies.cpp,test_goal_strip.cpp,test_stock.cpp,test_a11y.cpp,test_a11y_gaps.cpp,test_settings.cpp,test_packs.cpp,test_model_switch.cpp,test_library.cpp",
+ "worktree": "stage-1878"
+}
