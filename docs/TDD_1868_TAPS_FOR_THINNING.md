@@ -1,0 +1,17 @@
+# Stage 1868: a tap in the three thinning puzzles
+
+**Why:** the user, 2026-12-27: "In any puzzle where there's a large amount of water available and having infinite water won't change the puzzle, I want a tap instead." The table of
+all 80 was taken by the Judge (request 2301); Stage 1854 is the first group.
+
+| puzzle | the jug before | why endless water changes nothing |
+|---|---|---|
+| Ten times thinner (`ten_times`) | 400 g, 90 used | the one part in ten is measured, not poured till it runs out |
+| Ten thousand times thinner (`ten_thousand_times`) | 300 g, 198 used | a drop in the fullest cup is pH 3.5: the steps stay the riddle |
+| Green (`green`) | 600 g, 99 used | the soda must be thinned before it goes into the cup |
+
+Data only. The cups and the measuring glass stand as they stood, the tap after them (in "Green" the glass and two cups move up into the jug's place). No goal, hint or amount changes.
+
+## Tests
+
+- The solutions, `test_puzzles_1761.cpp`, `test_puzzle_green_drops.cpp` and `test_puzzles_1335.cpp` fill a cup or the glass at the tap where they poured from the jug; no check changes.
+- One part of a case is gone with the jug: "a drop in all the water there is" (pH 3.58). There is no such amount at a tap; the drop in the fullest cup stays.

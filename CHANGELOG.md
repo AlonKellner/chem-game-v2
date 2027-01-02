@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1868; a tap in the three thinning puzzles)
+
+- `docs/TDD_1868_TAPS_FOR_THINNING.md`. "Ten times thinner", "Ten thousand times thinner" and "Green" have a tap and its sink in place of
+  their jug of water.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

@@ -48,6 +48,12 @@ void wait_s(lab::Lab &l, double s) {
 void pour(lab::Lab &l, const char *from, const char *to, double ml) {
 	must(l, { { "do", "pour" }, { "from", from }, { "to", to }, { "ml", ml } });
 }
+// (Stage 1868: a tap in place of the jug) the vessel under it, and `ml` more of water from it
+void water(lab::Lab &l, const char *to, int col, int row, double ml) {
+	must(l, { { "do", "place" }, { "item", to }, { "at", { col, row } } });
+	must(l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", item(l, to).liquid_ml + ml } });
+	wait_s(l, 10);
+}
 void pour_all(lab::Lab &l, const char *from, const char *to) {
 	must(l, { { "do", "pour" }, { "from", from }, { "to", to }, { "all", true } });
 }
@@ -63,15 +69,15 @@ void pinch(lab::Lab &l, const char *from, const char *to, const char *species, d
 } // namespace
 
 TEST_CASE("puzzles: 46, ten times thinner: one part of acid in ten is pH 2, a rough measure too; half and half is not (Stage 1761)") {
-	for (const auto &[acid, water, won] : { std::tuple{ 10.0, 90.0, true }, std::tuple{ 8.0, 92.0, true }, std::tuple{ 13.0, 87.0, true }, std::tuple{ 50.0, 50.0, false } }) {
+	for (const auto &[acid, pure, won] : { std::tuple{ 10.0, 90.0, true }, std::tuple{ 8.0, 92.0, true }, std::tuple{ 13.0, 87.0, true }, std::tuple{ 50.0, 50.0, false } }) {
 		CAPTURE(acid);
 		auto l = bench("ten_times");
 		CHECK_FALSE(all_met(*l));
 		pour(*l, "acid", "cup", acid);
 		CHECK_FALSE(all_met(*l));
-		pour(*l, "jug", "cup", water);
+		water(*l, "cup", 26, 22, pure);
 		mixed(*l, "cup");
-		MESSAGE(acid << " mL of acid and " << water << " mL of water: pH " << ph(*l, "cup"));
+		MESSAGE(acid << " mL of acid and " << pure << " mL of water: pH " << ph(*l, "cup"));
 		CHECK(all_met(*l) == won);
 	}
 }
@@ -79,12 +85,13 @@ TEST_CASE("puzzles: 46, ten times thinner: one part of acid in ten is pH 2, a ro
 TEST_CASE("puzzles: 47, ten thousand times thinner: a hundred times, and a hundred times again; it stays so for an hour (Stage 1761)") {
 	auto l = bench("ten_thousand_times");
 	pour(*l, "acid", "cup_1", 1);
-	pour(*l, "jug", "cup_1", 99);
+	water(*l, "cup_1", 34, 22, 99);
 	mixed(*l, "cup_1");
 	CHECK(ph(*l, "cup_1") == doctest::Approx(2.0).epsilon(0.05));
 	CHECK_FALSE(all_met(*l));
 	pour(*l, "cup_1", "cup", 1);
-	pour(*l, "jug", "cup", 99);
+	must(*l, { { "do", "place" }, { "item", "cup_1" }, { "at", { 21, 22 } } });
+	water(*l, "cup", 34, 22, 99);
 	mixed(*l, "cup");
 	MESSAGE("pH " << ph(*l, "cup"));
 	CHECK(all_met(*l));
@@ -92,24 +99,16 @@ TEST_CASE("puzzles: 47, ten thousand times thinner: a hundred times, and a hundr
 	CHECK(all_met(*l)); // (the air's carbon dioxide does not move it)
 }
 
-TEST_CASE("puzzles: 47, ten thousand times thinner: in one step the least pour is too much, in the fullest cup and in all the water there is (Stage 1761)") {
+TEST_CASE("puzzles: 47, ten thousand times thinner: in one step the least pour is too much in the fullest cup (Stage 1761; Stage 1868, the tap)") {
 	{
 		auto l = bench("ten_thousand_times");
 		pour(*l, "acid", "cup", 0.01); // (less than a drop is asked: a drop comes)
-		pour(*l, "jug", "cup", 250);
+		water(*l, "cup", 34, 22, 250);
 		mixed(*l, "cup");
 		MESSAGE("a drop in the fullest cup: pH " << ph(*l, "cup"));
 		CHECK_FALSE(all_met(*l));
 	}
-	{
-		auto l = bench("ten_thousand_times");
-		pour(*l, "acid", "jug", 0.01);
-		mixed(*l, "jug");
-		pour(*l, "jug", "cup", 200);
-		wait_s(*l, 30);
-		MESSAGE("a drop in all the water: pH " << ph(*l, "cup"));
-		CHECK_FALSE(all_met(*l));
-	}
+
 }
 
 TEST_CASE("puzzles: 50, which acids eat rust: chalk goes in all four, rust in two alone; each pair to its jug (Stage 1761)") {
