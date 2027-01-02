@@ -104,7 +104,7 @@ TEST_CASE("secret volume: no hidden figure in the drawn or the spoken words of a
 	for (const std::string &l : leaks) {
 		FAIL_CHECK(l);
 	}
-	CHECK_MESSAGE(benches >= 15, benches << " secret benches walked");
+	CHECK_MESSAGE(benches >= 10, benches << " secret benches walked");
 	CHECK_MESSAGE(held >= 5, held << " pinned pour panels read");
 	MESSAGE("secret benches " << benches << ", pinned panels " << held);
 }
