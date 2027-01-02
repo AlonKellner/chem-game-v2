@@ -263,10 +263,11 @@ repository.
 that the stage changes or takes out (`tools/changed_tests.py`, no model), and it lands once the Judge has ruled on each: `make inbox-rule ID= PLACE= RULING=allowed WORDS=`,
 `no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`; (Stage 1788)
 `reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
+(Stage 1871) A place that the program calls a skip, a test put aside or a way out is the user's own words alone, even where the word only stands in a new tool's own text: word a text without it.
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
-the trial is judged by on 2027-01-09. `make claim REPAIR=F12 TOPIC=` claims a repair, whose landing closes the finding; `python3 -I tools/review_landed.py refute F12 'why'` is Watch's or the Judge's.
+the trial is judged by on 2027-01-09. `make claim REPAIR=F12 TOPIC=` claims a repair, whose landing closes the finding; `python3 -I tools/review_landed.py refute F12 'why'` is Watch's or the Judge's, and so are `mended F12 STAGE`, `own F12 NAME` and `again STAGE` (Stage 1871: one left unread, read once more).
 
 What follows of who needs a review before landing is how it was until then; the rest holds where one is made.
 

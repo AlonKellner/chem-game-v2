@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1896.1 (2027-01-02, Stage 1871; the review's own gaps closed)
+
+- `docs/TDD_1871_WHAT_THE_REVIEW_FOUND_IN_ITS_OWN_TOOLS.md`. Tools alone. An early return behind a statement, a test row out of a CMake
+  table, a raised shader budget and a check later taken away again are listed for the Judge; a test put aside is the user's alone.
+  `make claim` asks for open blockers, which it had not done when run by make.
+
 ## 0.1896.0 (2027-01-02, Stage 1896; main's walk is judged whole)
 
 - `docs/TDD_1896_A_WALK_JUDGED_WHOLE.md`. Tools only. The walk's shards are judged together, and each row over the record is said to stand in
