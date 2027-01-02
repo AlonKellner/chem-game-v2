@@ -32,6 +32,11 @@ that water boils at 100 °C.
 
 `test_less_above_it_1976.cpp`: waiting on the bench and under the shut jar; the stopcock open; the way, looked at every 20 s. PZ1 plays the solution.
 
+## Played by hand
+
+Year1, 2027-01-02, `tools/play.py --hand`: the cup stood in the bell jar by its menu, the jar's stopcock shut and its pump started in the details panel (a right-click on the jar opens it): below 8 C at 4 min 50 s of the
+lab's clock, all at 1x, 27.9 g of water left. Solved without a fault. The pump and the stopcock are found only in that panel or on the jar itself, not in the jar's hover card ("take; settings").
+
 ## Not covered
 
-No person has played it yet. Water below 0 °C here stays liquid until something starts the ice (the lab's supercooling), so the cup at ten minutes is not seen to freeze.
+No one but its maker has played it. Water below 0 °C here stays liquid until something starts the ice (the lab's supercooling), so the cup at ten minutes is not seen to freeze.
