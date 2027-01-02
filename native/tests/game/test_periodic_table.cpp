@@ -375,12 +375,14 @@ TEST_CASE("periodic table: at a person's pace, Tab then the arrows go slot to sl
 	REQUIRE(find(tree, "notebook:ref:elements") != nullptr);
 	CHECK((find(tree, "notebook:ref:elements")->state & lab::a11y::On) != 0);
 	// Tab to the table's stop
-	std::string reached;
-	for (int k = 0; k < 400 && reached.rfind("ptable:", 0) != 0; ++k) {
+	std::string reached, heads; // (Stage 1944: its heads and its two buttons are a stop of their own, just before it)
+	for (int k = 0; k < 400 && reached != "ptable:1"; ++k) {
 		hand.ui->key(lab::Ui::KeyTab);
 		hand.pause(0.05);
+		heads = reached;
 		reached = hand.ui->focused();
 	}
+	CHECK_MESSAGE((heads.rfind("ptable:show:", 0) == 0 || heads.rfind("ptable:group:", 0) == 0), "the stop before the slots is " << heads);
 	REQUIRE_MESSAGE(reached == "ptable:1", "Tab came to " << reached);
 	// Down to lithium's slot (hidden): told without its name; Down to sodium's, Down to potassium's, then Right to copper's
 	hand.ui->key(lab::Ui::KeyDown);

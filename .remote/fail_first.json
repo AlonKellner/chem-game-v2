@@ -1,0 +1,109 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "sources: each element's kind and oxidation states are PubChem's periodic table's (Stage 1964)",
+   "key": "4840a104ee0b0a01b9b477980ebc366b5720cf81ea8d71feceacf9c80e2fb94d"
+  },
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "periodic hints: a hidden place tells its column, its weight, its ion and whether it is a metal, each with its reason (Stage 1964)",
+   "key": "d74c3b70667adf50ade8e917de14307b1dde4109ef72d30d11be8a775d6f03f1"
+  },
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "periodic hints: hydrogen is no reason for its column, nor its column for it (Stage 1964)",
+   "key": "e89c03555c076a78f6b6476fc56b9769c183f7f529913aa5a4a75a4236c49c1a"
+  },
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "periodic hints: an open tile whose weight is out of order with the one beside it says so, by the rule (Stage 1964)",
+   "key": "e557a6bc8e5dc196f7c2d8c9c577cb80eb3b951a39701586b673a47c79bab1f2"
+  },
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "periodic hints: PT1 holds of every place's hints and order with each element hidden in turn, alone and with all after it (Stage 1964)",
+   "key": "1955915f87d71bef6f058a925f78bd6a9751fa75276dc976e2c85979de0acfec"
+  },
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "periodic hints: a place an experiment leads to is one the game's own benches hold a substance of, and no other (Stage 1964)",
+   "key": "77c2bbbc209f6e1dc1c640788507ae70fdcffb0507d85e9804887b892ac2d1bc"
+  },
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "periodic hints: a hand on a hidden tile reads its hints in the card, within it, and they are gone with the hand, a little each frame (Stage 1964)",
+   "key": "1a7d8efbd15c1bb57a4d5f9505ef7124a513ecfe3dc5e3dded8fe5d616e4e27b"
+  },
+  {
+   "file": "native/tests/game/test_periodic_hints_1964.cpp",
+   "name": "periodic hints: once found, nickel says that it is lighter than cobalt before it, where its hint had missed (Stage 1964)",
+   "key": "8ba497afb9a546b5ad407869117055047024e11e2397a5ba4d1fc96193d82c88"
+  },
+  {
+   "file": "native/tests/game/test_periodic_structure_1944.cpp",
+   "name": "periodic structure: each place has its family, hydrogen none (Stage 1944)",
+   "key": "b682e1bf4e1fe1ea88eff8fdd81e07f14e0b50bdf13adcaefe275d2c47fff951"
+  },
+  {
+   "file": "native/tests/game/test_periodic_structure_1944.cpp",
+   "name": "periodic structure: families that touch are 0.09 apart to four kinds of eye, others 0.045, words on each 4.5 to 1; the rule fires on the first drawing's tints (Stage 1944)",
+   "key": "a93724e1bdf9fd1e6542a2bd58eddcc94265cf0a3ac4652815642fbbf0ff8506"
+  },
+  {
+   "file": "native/tests/game/test_periodic_structure_1944.cpp",
+   "name": "periodic structure: a group is named as IUPAC has it, after its first element once that is found, and by its number before (Stage 1944)",
+   "key": "b243068766d1ea2a4ca554b1b7b15cea8d1771309a59dc2492460f6ce4031d2c"
+  },
+  {
+   "file": "native/tests/game/test_periodic_structure_1944.cpp",
+   "name": "periodic structure: a column and a period tell of what is found alone: its ions, how many are hidden, and never a hidden element (Stage 1944)",
+   "key": "b2db007597f883bffad76ea51ec40ac87649a867ff3e17b2fd54c51e283e487e"
+  },
+  {
+   "file": "native/tests/game/test_periodic_structure_1944.cpp",
+   "name": "periodic structure: a tile's fill stands for its weight on a scale that does not move with what is found (Stage 1944)",
+   "key": "d7793321192ef933e379fd3e75dd13193a3f81b0561f8c38dfb444e457b0244f"
+  },
+  {
+   "file": "native/tests/game/test_periodic_table.cpp",
+   "name": "periodic table: at a person's pace, Tab then the arrows go slot to slot; a hidden slot is told without its name, group 3's places tell the rows below, and Enter opens a found slot's page (Stage 1411)",
+   "key": "d42943aa542fa89edd59b6baaa30676e1fea073d6cbce81eea33848b157883b6"
+  },
+  {
+   "file": "native/tests/game/test_ptable_screen_1944.cpp",
+   "name": "periodic screen: a hand on a column's or a row's number hears of it in the card, every word read while it is lit, and the card is as it was once the hand is gone (Stage 1944)",
+   "key": "c14720fe4fadc9fe973154bbaa0f4dee3a6a28e41738dda440579b0418da6bc8"
+  },
+  {
+   "file": "native/tests/game/test_ptable_screen_1944.cpp",
+   "name": "periodic screen: no head, no card and no trend tells what a hidden slot holds, each walked by the hand (Stage 1944)",
+   "key": "3b2a7dfe0eed7f3b57e8c5e0509af3bdfacf92628cf2e8163455066f905dbc35"
+  },
+  {
+   "file": "native/tests/game/test_ptable_screen_1944.cpp",
+   "name": "periodic screen: a press on \"atomic weight\" fills the found tiles a little each frame, and \"families\" brings the colours back (Stage 1944)",
+   "key": "1402ac04ab9243328c538cdb6880b834ce8717223b7c99d4165c9e97ab2b60df"
+  },
+  {
+   "file": "native/tests/game/test_ptable_screen_1944.cpp",
+   "name": "periodic screen: each group's name stands within its own head, the longest too (Stage 1944)",
+   "key": "4ef6a9ad5af8eca6d4d00e5435afe2c2094b9031feb867bbbd35e2708425e22d"
+  },
+  {
+   "file": "native/tests/game/test_reference_body.cpp",
+   "name": "reference body: RB1 fires on a body that draws or answers outside its rectangle, and holds for one that does not (Stage 1649)",
+   "key": "9a2eda05ffd0c1b812ce6d126956beddff007a1749db08d25fd2314c381258ad"
+  },
+  {
+   "file": "native/tests/game/test_reference_body.cpp",
+   "name": "reference body: the least rectangle is computed from the layout, not chosen: the table's last row and its foot line stand within it, tight to it; the API says where it is (Stage 1649)",
+   "key": "7d804f61a76ecef1f534474e64103850592f3e4e4fb54c144c2020073379eadc"
+  },
+  {
+   "file": "native/tests/game/test_reference_body_pins.cpp",
+   "name": "reference body: the notebook's compendium is what it was: its list, a search, a page, the table and an element's page paint the same commands, and the screen finds its parts where it did (Stage 1649)",
+   "key": "34795cc8ddee36483590aa6463c832e0b89c5e11f3b7586c6b6a73da46ec0cf4"
+  }
+ ]
+}

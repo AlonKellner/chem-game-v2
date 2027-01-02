@@ -76,8 +76,9 @@ std::string hex(uint64_t v) {
 	return buf;
 }
 
+// (Stage 1944: the table's pin made again, on the runners: its families' colours, its heads and its card; the other four are as they were)
 // the pins, made on the base (main's 17e1aa5268, remote run 52112487439 on the runners, before the mechanism): the list, the list searched, a page, the table, an element's page
-constexpr uint64_t PIN_LIST = 0x4cd914246566130full, PIN_SEARCH = 0x8d320722578c501eull, PIN_PAGE = 0xa004c72d7cd7f480ull, PIN_TABLE = 0x243c4625f6fa1efcull, PIN_ELEMENT = 0xae0aa3be7843f348ull;
+constexpr uint64_t PIN_LIST = 0x4cd914246566130full, PIN_SEARCH = 0x8d320722578c501eull, PIN_PAGE = 0xa004c72d7cd7f480ull, PIN_TABLE = 0x0678d4d103b86bd2ull, PIN_ELEMENT = 0xae0aa3be7843f348ull;
 
 void pinned(Hand &hand, const char *what, uint64_t pin) {
 	const Origin o = origin_of(hand);
@@ -131,7 +132,7 @@ TEST_CASE("reference body: the notebook's compendium is what it was: its list, a
 		float px = 0.0f, py = 0.0f;
 		REQUIRE(other.seen("ptable:29", px, py));
 		CHECK(px == doctest::Approx(p.x + 23.0f + static_cast<float>(cu.column - 1) * 27.0f + 12.5f).epsilon(1e-6));
-		CHECK(py == doctest::Approx(p.y + 196.0f + static_cast<float>(cu.row) * 43.0f + 20.0f).epsilon(1e-6));
+		CHECK(py == doctest::Approx(p.y + 304.0f + /* (Stage 1944: under its heads; 196 before) */ static_cast<float>(cu.row) * 43.0f + 20.0f).epsilon(1e-6));
 	}
 	pinned(other, "the table", PIN_TABLE);
 	other.press("ptable:29");

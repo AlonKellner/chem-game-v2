@@ -186,6 +186,10 @@ inline std::string check_RB1(const lab::DrawList &list, size_t first, size_t cou
 			const std::string s = list.text.c_str() + c.first;
 			const auto face = static_cast<lab::typeset::Face>(c.w >= 1.0f ? static_cast<int>(c.w) - 1 : 0);
 			const float width = static_cast<float>(lab::typeset::width(s, c.h, face));
+			if (c.width >= 3.0f) { // (Stage 1944: turned a quarter, read upward: lab/ui.hpp's styles 3 and 4)
+				ok = inside(c.x - 0.8f * c.h, c.y - width, 1.05f * c.h, width);
+				break;
+			}
 			ok = inside(c.x, c.y - 0.8f * c.h, width, 1.05f * c.h);
 			break;
 		}
