@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1919; tooling, no version: the puzzles' places never a conflict)
+
+- `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`. Two stages that each add a puzzle no longer conflict in
+  `docs/roadmap/PUZZLE_PLACES.md`: a merge keeps one side's and the train writes it again from `data/puzzles.json`.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
