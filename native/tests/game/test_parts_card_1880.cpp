@@ -39,5 +39,6 @@ TEST_CASE("parts card: read with the pointer on it, it stays open; no row says 1
 	ui->pointer(x, y, false);
 	frames(*ui, 120); // (two seconds of reading it)
 	CHECK_MESSAGE(reach::locate(*ui, "parts-card:0", x, y), "the card shut while the pointer read it (F41)");
-	CHECK_MESSAGE(says_part(*ui, "100 %  ") == 0 || says_part(*ui, " %  ") == 1, "a row of the list says 100 % beside others (F39)");
+	const bool sole_or_none = says_part(*ui, "100 %  ") == 0 || says_part(*ui, " %  ") == 1;
+	CHECK_MESSAGE(sole_or_none, "a row of the list says 100 % beside others (F39)");
 }
