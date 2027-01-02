@@ -18,12 +18,15 @@ screen's numbers after it move up by one.
 | all of it, and the same again | 2.03 | no | met |
 | not used; a day open to the room | 0.20 | met | no: the iodine is in the air |
 
-Passed at 1.0 µmol in 42 mL of water, and 45 µmol of iodine in the oil jar. In trials on a bench a little different (the same amounts) 15 mL and 5 mL left 0.63 µmol and four parts 0.04: any fair
+Passed at 1.0 µmol in 40 mL of water, and 45 µmol of iodine in the oil jar. In trials on a bench a little different (the same amounts) 15 mL and 5 mL left 0.63 µmol and four parts 0.04: any fair
 division wins, and teaches the same. How long it is shaken (5, 20 or 60 s) changes nothing.
 
 ## Tests
 
 `test_some_for_each_1960.cpp`: the four rows above. PZ1 plays the solution. Its name joins the list of `test_puzzle_labels.cpp`.
+
+**Three rules of every puzzle, met after the first run by name (2027-01-02).** Its things stood in a row 26 squares wide, 1.9 times the least; now 19, 1.17 times. It asked 42 g of the 44.9 g its solution gives, under 8 % to spare; now 40 g,
+which one washing with all of the oil still fails (some 1.7 µmol in 40 g, against 1.0). At the whole view one plate is cut, so the puzzle is on the list `crowded` of `test_labelwords_1815.cpp`; at the opening view none is.
 
 ## Not covered
 

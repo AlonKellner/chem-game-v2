@@ -298,7 +298,7 @@
 			"id": "some_for_each",
 			"title": "Some for each",
 			"number": "10a",
-			"summary": "42 mL of water with less than 2 % of its iodine, and the iodine in the oil jar.",
+			"summary": "40 mL of water with less than 2 % of its iodine, and the iodine in the oil jar.",
 			"kind": "R",
 			"section": "wait",
 			"bench": "puzzles/some_for_each.json",

@@ -322,7 +322,7 @@ paper.
 through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often. Sand goes into nothing (5).
 
 ### 10a. Some for each (R) (the content ideas of 2027-01-02, idea 1)
-**Asked:** 42 mL of water with less than 2 % of its iodine, in the water jug; 11 mg of iodine, in the oil jar. *Bench: 50 mL of brown iodine water, 20 mL of
+**Asked:** 40 mL of water with less than 2 % of its iodine, in the water jug; 11 mg of iodine, in the oil jar. *Bench: 50 mL of brown iodine water, 20 mL of
 oil and no more, a separating funnel with its stopper, a water jug, an oil jar.*
 **First:** all the oil at once, shaken, and the water run out from under it. It is paler, and 4 % of its iodine is still there. The same oil shaken with it again
 takes nothing more.
