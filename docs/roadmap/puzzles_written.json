@@ -108,6 +108,12 @@
    "bench": "b52aa2f49caff581",
    "says": "same"
   },
+  "10a": {
+   "id": "some_for_each",
+   "text": "7601a66e426265c2",
+   "bench": "32bffb9f05aecc81",
+   "says": "same"
+  },
   "11": {
    "id": "too_much_salt",
    "text": "c86a5a71299629fb",
