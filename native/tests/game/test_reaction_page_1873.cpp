@@ -25,7 +25,7 @@ std::string chalk(const std::string &more) {
 		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
 			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}},
 		{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9,
-			"contents": {"calcium_carbonate": {"g": 20, "particles": 400}}}],
+			"contents": {"calcium_carbonate": {"g": 20, "particles": 20000}}}],
 		"setup": [{"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 6}]})";
 }
 
@@ -137,9 +137,7 @@ TEST_CASE("reaction page: a row of the log pressed opens it, back closes it; how
 	CHECK_MESSAGE(page->value == equation, page->value); // (the row's own equation, as the sign writes it)
 	const lab::a11y::Element *now = hand.element("page:now");
 	REQUIRE(now != nullptr);
-	CHECK_MESSAGE(has(now->value, "g/s used up"), now->value);
-	CHECK_MESSAGE(has(now->value, "mmol/s"), now->value);
-	CHECK_MESSAGE(has(now->value, "gives"), now->value);
+	CHECK(now->value == "it runs nowhere on the bench"); // (its acid was gone in two seconds)
 	// its heat is the row's own number
 	const std::string heat = hand.row.substr(hand.row.find("heat ") + 5, hand.row.find(" kJ/mol") - hand.row.find("heat ") - 5);
 	const auto drawn = [&](const std::string &part) {
@@ -169,6 +167,27 @@ TEST_CASE("reaction page: a row of the log pressed opens it, back closes it; how
 	REQUIRE(hand.ui->press(met));
 	hand.pause(1.0);
 	CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") != nullptr);
+	// one that runs on, and backward: named so, as fast as its sign says
+	REQUIRE(hand.ui->press("page:back"));
+	hand.pause(1.0);
+	met.clear();
+	hand.element("");
+	for (const lab::a11y::Element &e : hand.tree) {
+		met = e.name.starts_with("met:") && e.value == "CO2(aq) -> CO2(g)" ? e.name : met;
+	}
+	REQUIRE(!met.empty());
+	REQUIRE(hand.ui->press(met));
+	hand.pause(1.0);
+	page = hand.element("page:reaction:carbon_dioxide_dissolution");
+	REQUIRE(page != nullptr);
+	CHECK(page->label == "Carbon dioxide fizzing out");
+	CHECK(page->value == "CO2(aq) -> CO2(g)");
+	now = hand.element("page:now");
+	REQUIRE(now != nullptr);
+	CHECK_MESSAGE(has(now->value, "g/s used up"), now->value);
+	CHECK_MESSAGE(has(now->value, "mmol/s"), now->value);
+	CHECK_MESSAGE(has(now->value, "takes"), now->value);
+	CHECK(drawn("the other way: Carbon dioxide dissolving"));
 }
 
 TEST_CASE("reaction page: its heat has its source, or is said to be estimated: eleven of them (Stage 1873)") {
