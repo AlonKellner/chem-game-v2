@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1902.0 (2027-01-02, Stage 1902; a cracked vessel leaks where it stands)
+
+- `docs/TDD_1902_A_CRACK_LEAKS_WHERE_IT_STANDS.md`. A cracked beaker that is moved leaks only under itself. Before, it went on leaking at every place
+  it had stood, so after four moves it lost five times as much.
+
 ## 0.1899.4 (2027-01-02, Stage 1860; the puzzle search finds what stands on the bench)
 
 - `docs/TDD_1860_PUZZLE_SEARCH.md`. The puzzles' list is searched by equipment (pipette, funnel, balance) and by substances under any of
