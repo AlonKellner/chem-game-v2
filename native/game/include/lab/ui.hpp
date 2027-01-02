@@ -136,6 +136,9 @@ public:
 		KeyRight = 11, KeyMenu = 12,
 		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */ };
 	void key(Key key, uint32_t codepoint = 0);
+	// (Stage 1861, GAME_SPEC §13.3 Pasting) text from outside (the host's clipboard, UTF-8) typed into the field being typed in, as
+	// one line of the characters it takes; with no field, or nothing that fits, the message says so and nothing else is done
+	void paste(std::string_view utf8);
 	// (Stage 1653, lab/frame_log.hpp) the host's measured frame (its delta, the window in pixels, the display's scale, the
 	// machine's load: negative unknown) into the ring of the last 600; the overlay (off as opened) shows its statistics in a
 	// corner and draws nothing while off. The file's folder and the name it goes by (<stamp>.json): set by the host; written as

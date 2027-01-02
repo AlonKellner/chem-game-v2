@@ -5095,6 +5095,16 @@ struct Ui::Impl {
 	void drop_wiring(int source, float x, float y);
 
 	void type(Ui::Key key, uint32_t codepoint);
+	// (Stage 1861, GAME_SPEC §13.3 Pasting; ui_paste.cpp) the field the next character typed goes to, and what it takes: letters of a
+	// keyboard, any the font draws, or a number (with a sign, a power of ten, of so many signs)
+	struct Field {
+		enum Kind { None, Plain, Words, Number } kind = None;
+		bool sign = false, exponent = false;
+		size_t most = 0;
+	};
+	Field field_typed() const;
+	static bool inspects_number(std::string_view field);
+	void paste(std::string_view utf8);
 
 	// a writer's words: any character, in UTF-8, up to MAX_SAYS bytes
 	void type_words(Ui::Key key, uint32_t codepoint);

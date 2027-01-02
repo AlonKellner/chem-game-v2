@@ -1559,6 +1559,17 @@ void cg_ui_minimised(cg_ui *ui, int32_t on) {
 	}
 }
 
+void cg_ui_paste(cg_ui *ui, const char *utf8) {
+	if (ui == nullptr || utf8 == nullptr) {
+		return;
+	}
+	try {
+		ui->ui->paste(utf8); // (Stage 1861)
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn) {
 	if (ui != nullptr) {
 		ui->ui->window(minimised != 0, drawn != 0); // (Stage 1193)

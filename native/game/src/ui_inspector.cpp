@@ -136,6 +136,10 @@ std::string limit_value(const json &limits, const Choice &c) {
 
 } // namespace
 
+auto Ui::Impl::inspects_number(std::string_view field) -> bool {
+	return numeric(field);
+}
+
 auto Ui::Impl::inspected() const -> int {
 	if (!author.on || author.as_student || author.tutoring || testing.shown || selected < 0 || selected >= supply_base || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
 		return -1;

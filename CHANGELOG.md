@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1861; the clipboard pastes into every text field)
+
+- `docs/TDD_1861_PASTE.md`. Ctrl+V or Cmd+V types the clipboard's text into the field being typed in: the searches, a vessel's label, the
+  notebook, the calculators, names, a part's editor. One line, to the field's length; a number whole or not at all. With no field open
+  nothing happens but a line that says so.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
