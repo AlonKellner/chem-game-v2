@@ -202,3 +202,34 @@ TEST_CASE("puzzle search: as near, the puzzle whose title says it goes before on
 	}
 	CHECK(ui->experiment() == "one_burner");
 }
+
+TEST_CASE("puzzle search: two words by the keys alone, their focus on a tab as the typing begins: the space is a letter; on a row it opens it (Stage 1860)") {
+	std::unique_ptr<lab::Ui> ui = screen();
+	const auto type = [&](const std::string &words) {
+		for (const char c : words) {
+			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+			for (int f = 0; f < 8; ++f) {
+				ui->frame(1.0 / 60.0);
+			}
+		}
+	};
+	const auto rows = [&]() {
+		std::set<std::string> out;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("experiment:", 0) == 0) {
+				out.insert(e.name.substr(11));
+			}
+		}
+		return out;
+	};
+	ui->focus("menu:packs");
+	type("measuring cylinder");
+	CHECK(ui->focused() == "experiments:search");
+	const std::set<std::string> with = having([](const json &, const json &b) { return any_item(b, [](const json &i) { return i.value("glassware", "") == "measuring_cylinder"; }); });
+	CHECK(rows() == with);
+	REQUIRE(with.count("bead_hangs") == 1);
+	ui->focus("experiment:bead_hangs");
+	ui->key(lab::Ui::KeyText, static_cast<uint32_t>(' '));
+	ui->frame(1.0 / 60.0);
+	CHECK(ui->experiment() == "bead_hangs");
+}
