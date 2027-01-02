@@ -294,6 +294,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1973.0 (2027-01-02, Stage 1973; the list of changed tests tells a line that names a skip from one that puts it in)
+
+- `docs/TDD_1973_NAMES_IT_OR_PUTS_IT_IN.md`. Tools alone. A sentence of a docstring, or an entry put into a map beside one that names a known wrong, is no
+  longer asked about as a skip put into a test.
+
 ## 0.1970.1 (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
 
 - `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little
