@@ -2546,6 +2546,7 @@ auto Ui::Impl::compose() -> void {
 			bodies[k].image_w = shows.w;
 			bodies[k].image_h = shows.h;
 			bodies[k].image_hash = shows.hash;
+			bodies[k].image_lamp = instruments::SEGMENT_LIT.data();
 		}
 		const std::array<float, 3> at = part_look::sign_at(kind);
 		const float cx = r.x + at[0] * side, cy = r.y + at[1] * side, half = at[2] * side;

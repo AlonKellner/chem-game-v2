@@ -174,8 +174,9 @@
 			"mark": "fit",
 			"shot": "parts-4-at-the-usual-zoom"
 		},
-		{ "to": "item:timer1", "frames": 20 },
+		{ "to": "item:controller1", "frames": 20 },
 		{ "frames": 7, "zoom": 1.12 },
+		{ "to": "square:32,20", "frames": 20 },
 		{ "frames": 90, "mark": "close", "shot": "parts-7-all-six-close" },
 		{ "to": "item:monitor1", "frames": 20 },
 		{ "frames": 10, "zoom": 1.061 },

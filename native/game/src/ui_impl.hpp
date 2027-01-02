@@ -3389,6 +3389,7 @@ struct Ui::Impl {
 		bool spectrum = false;
 	};
 	bool told_of(int i, std::vector<Told> &out) const;
+	std::vector<Told> part_lines(const ItemView &v) const; // (Stage 1905) what a signal part is set to, in two lines
 	int told_shown = -1; // (Stage 679) the item whose readout was last painted (-1: none)
 	// (Stage 679, GAME_SPEC §13.1 "In focus") the focus outline: what is chosen and what stands in or on it and moves with it
 	// (`complex_of`), outlined by their own shapes together, a thick white line with a thin dark edge outside it; what is

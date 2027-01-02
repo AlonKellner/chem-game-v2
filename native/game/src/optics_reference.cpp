@@ -1332,7 +1332,9 @@ double truth_image_glow(const OpticsScene &scene, int body, double px, double py
 				const double third = 1.0 / 3.0, gap = 0.5 * third * (1.0 - fill_x);
 				const double across_lit = overlap(x0, x1, i + c * third + gap, i + (c + 1) * third - gap);
 				const double weight = scene.image_weights[weights + (static_cast<size_t>(j) * static_cast<size_t>(w) + static_cast<size_t>(i)) * 3 + static_cast<size_t>(c)];
-				const double primary = light[static_cast<size_t>(c)][static_cast<size_t>(k)] * (1.0 - t) + light[static_cast<size_t>(c)][static_cast<size_t>(k + 1)] * t;
+				// (Stage 1905: a display of lamps of one colour, by the light it was given)
+				const float *lamps = head[7] > 0.0f ? &scene.images[static_cast<size_t>(head[4]) * 4 + static_cast<size_t>(c * ROW + k)] : nullptr;
+				const double primary = lamps != nullptr ? static_cast<double>(lamps[0]) * (1.0 - t) + static_cast<double>(lamps[1]) * t : light[static_cast<size_t>(c)][static_cast<size_t>(k)] * (1.0 - t) + light[static_cast<size_t>(c)][static_cast<size_t>(k + 1)] * t;
 				sum += weight * across_lit * down * primary;
 			}
 		}

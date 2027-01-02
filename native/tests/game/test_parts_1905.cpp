@@ -360,6 +360,72 @@ TEST_CASE("parts: a display's digits: seven pointed segments, its unlit ones fai
 	}
 }
 
+TEST_CASE("parts: rested on, a part's card says what it is set to, and no temperature or room of its own (Stage 1905)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": []})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [20, 12]})", R"({"do": "set", "part": "timer1", "seconds": 240})", R"({"do": "part", "kind": "alarm", "at": [26, 12]})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), why);
+	}
+	ui->frame(1.0 / 60.0);
+	for (const auto &[part, says] : { std::pair<const char *, const char *>{ "timer1", "left of" }, { "alarm1", "rings when its input turns on" } }) {
+		INFO(part);
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate(std::string("item:") + part, x, y));
+		ui->pointer(x, y, false);
+		std::string drawn;
+		for (int f = 0; f < 120; ++f) {
+			ui->frame(1.0 / 60.0);
+			drawn = ui->draw().text;
+		}
+		CHECK(drawn.find(says) != std::string::npos);
+		CHECK(drawn.find("0.00 C") == std::string::npos);
+		CHECK(drawn.find("mL of") == std::string::npos);
+	}
+}
+
+TEST_CASE("parts: a display's digits are one colour at the closest view too, no stripes of red, green and blue as a screen's (Stage 1905; the user, 2027-01-02)") {
+	namespace pl = lab::part_look;
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": []})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "part", "kind": "timer", "at": [20, 12]})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "set", "part": "timer1", "seconds": 528})", why), why); // (8:48)
+	ui->frame(0.1);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("item:timer1", x, y));
+	ui->zoom(x, y, 16.0f);
+	ui->frame(1.0);
+	ui->frame(0.1);
+	REQUIRE(ui->locate("item:timer1", x, y));
+	const float side = 34.0f * ui->view().scale, left = x - 0.5f * side + pl::DISPLAY_X * side, top = y - 0.5f * side + pl::DISPLAY_Y * side;
+	const auto &scene = ui->optics();
+	std::vector<std::array<double, 3>> lit;
+	double most = 0.0;
+	for (float py = top + 0.15f * pl::DISPLAY_H * side; py < top + 0.85f * pl::DISPLAY_H * side; py += 7.0f) {
+		for (float px = left + 0.3f * pl::DISPLAY_W * side; px < left + 0.97f * pl::DISPLAY_W * side; px += 1.0f) { // (every pixel across: a stripe is one wide)
+			const auto at = [&](double nm) { return lab::optics_through(scene, static_cast<int>(px), static_cast<int>(py), nm); };
+			lit.push_back({ at(460.0), at(530.0), at(620.0) });
+			most = std::max(most, lit.back()[1]);
+		}
+	}
+	double least_r = 1e9, most_r = 0.0, least_b = 1e9, most_b = 0.0;
+	int read = 0;
+	for (const auto &l : lit) {
+		if (l[1] > 0.7 * most) { // (on a lit segment, whole)
+			++read;
+			least_r = std::min(least_r, l[2] / l[1]);
+			most_r = std::max(most_r, l[2] / l[1]);
+			least_b = std::min(least_b, l[0] / l[1]);
+			most_b = std::max(most_b, l[0] / l[1]);
+		}
+	}
+	MESSAGE(read << " of " << lit.size() << " pixels on lit segments: red over green " << least_r << " to " << most_r << ", blue over green " << least_b << " to " << most_b);
+	CHECK(read > 200);
+	CHECK(most_r - least_r < 0.05);
+	CHECK(most_b - least_b < 0.05);
+}
+
 TEST_CASE("parts: the other instruments' display is as it was: no segment of a part's in it (Stage 1905)") {
 	lab::Picture p;
 	lab::instruments::plot_display("12.34 g", p);

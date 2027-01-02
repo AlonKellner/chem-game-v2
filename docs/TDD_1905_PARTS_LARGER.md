@@ -82,8 +82,16 @@ Places alone, for a part is two squares by two: signals, trash, notices, sensing
 - `test_tables_round3` (Stage 1712): a part in the hand is its own bodies, no lines of the screen: three or more about the pointer, none once let go.
 - `tests/capi/smoke.c` (found by the gate, run 53262332020): its screen was a `chem-bench/1` grid of four cells in one row, with no room for a part two squares high. Now six by two, the alarm at column 4. Such a file is read by tests alone; GAME_SPEC §13 says a part is two by two on it too.
 - `test_ui.cpp` (found by the gate, run 53269539030), four cases:
-  - a part's bodies: each of the two parts has one slab more, its strip, the monitor its display, and each part a print, its sign: 20 slabs are 23, 1 print is 3.
+  - a part's bodies: each of the two parts has two slabs more, its strip and its case's edge, the monitor its display, the alarm its plug and the plug's rim, the monitor's plug its rim, and each part a print, its sign: 20 slabs are 28, 1 print is 3.
   - each kind its own colour: it was the face's, it is the strip's; the cases are alike. Found at 34 px, not 14.
   - a timer's time left was a strip of light that shrank; it is figures on its display. The case holds that they stand still with the clock, change as it
     runs, and that five of ten seconds left show what five whole seconds show. It no longer measures a length: there is none.
   - the alarm let go at column 21 stands at 20 and 21, its middle at the pointer.
+
+## Two things the close stills showed
+
+- **The digits broke into red, green and blue stripes at the closest view.** The pass draws every lit image as a screen of three colours side by side, which a seven-segment display is not: each of
+  its segments is one lamp. Such an image says so now (`OpticsBody::image_lamp`, its lamp's colour): each third of its pixels gives that colour's own light, as much in all as before, and the
+  image says only how brightly each place is lit. Nothing in the shader changed, so its budget stands; the spectral viewer's, the camera's and every other instrument's image is as it was.
+  Held at 16x: across the lit segments, pixel by pixel, red over green and blue over green move by less than 0.05.
+- **A part rested on told "0.00 C" and "0.0 mL of 0 mL".** Its card tells what it is set to and how it stands, by the same lines as its details (`part_lines`); what a secret bench keeps is not told.

@@ -305,7 +305,7 @@ inline constexpr int KEPT_VECS = 71; // (Stage 1429: the paths in their glass, 2
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
-// begin, where its rows' sums begin, where its weights begin in `image_weights`, 0); its three channels' light,
+// begin, where its rows' sums begin, where its weights begin in `image_weights`, 1 where its pixels are lamps of one colour: Stage 1905); its three channels' light,
 // red, green and blue, ROW values each, four to a vec4 (a multiple of the room's light: the screen's primaries,
 // scaled so its full white is the room's white); then for each of its rows, w + 1 running sums of its pixels'
 // weights (linear, 0 to 1: red, green, blue, 0), the first 0. A thing that emits one is a slab whose set's glow
@@ -590,6 +590,9 @@ struct OpticsBody {
 	const uint8_t *image = nullptr;
 	int image_w = 0, image_h = 0;
 	uint64_t image_hash = 0;
+	// (Stage 1905) a display of lamps of one colour, as a seven-segment one's, not of red, green and blue side by side: that
+	// colour (8-bit sRGB); its image says only how brightly each place is lit
+	const uint8_t *image_lamp = nullptr;
 	// Its temperature (GAME_SPEC §12.4, Stage 46: what it emits by), K; 0: the room's (an item's is its cell's)
 	double kelvin = 0.0;
 	// the rays it is hidden from (bits; Stage 46: a sensor's own body from its frame)

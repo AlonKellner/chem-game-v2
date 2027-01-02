@@ -365,7 +365,7 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	CHECK(vessels == 1); // the flask (Stage 779, the mockup: the cabinet's vessels, its box of the flask's too, tiles the screen paints, no bodies)
 	CHECK(cones == 1); // (Stage 648: one body, its soot and inner cone its parts)
 	CHECK(parts == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone; (Stage 535) and its soot, still some there as solved (its brightest two thirds of its mantle's under a flask)
-	CHECK(slabs == 1 + 1 + 2 * 3 + 1 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces, two lamps and (Stage 1905) two strips of their kinds' colours, and the monitor's display; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
+	CHECK(slabs == 1 + 1 + 2 * 4 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces, two lamps and (Stage 1905) two strips of their kinds' colours and two cases' edges, and the monitor's display; the monitor's port and sensing port; the alarm's plug and its rim; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
 	CHECK(prints == 1 + 2); // (Stage 1905: each part's sign) (Stage 345) the graduated vessels' prints: the flask's (Stage 779: the cabinet's are tiles)
 	CHECK(bars == 3 + 2 + 6 + 6); // the wire and the rig; (Stage 779: the condenser's outlet, in the cabinet, a tile now); the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue
@@ -472,7 +472,7 @@ TEST_CASE("ui: nothing of the lab is drawn over the optical pass: on the bench o
 	std::vector<float> faces, strips; // the sets of the cases of a monitor and an alarm, and of the strips along their feet
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
-		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 3.0f && rect[2] > 30.0f && rect[2] < 40.0f && (rect[3] < 6.0f || rect[3] > 30.0f) && rect[3] < 40.0f) { // (a part's two squares: 34 px at the bench's scale, Stage 1905; 14 until then)
+		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 3.0f && rect[2] > 30.0f && rect[2] < 33.5f && (rect[3] < 6.0f || rect[3] > 30.0f) && rect[3] < 33.5f) { // (a part's two squares less its edge: 33 px at the bench's scale, Stage 1905; 14 until then)
 			(rect[3] < 6.0f ? strips : faces).push_back(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
 		}
 	}

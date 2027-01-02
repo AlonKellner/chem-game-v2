@@ -432,6 +432,51 @@ std::string Ui::Impl::held_words(const std::vector<SubstanceView> &contents, boo
 	return out.empty() ? std::string("nothing") : out;
 }
 
+// what a signal part is set to and how it stands, in two lines (the details', and its hover card's)
+auto Ui::Impl::part_lines(const ItemView &v) const -> std::vector<Told> {
+	const Part &p = v.part;
+	std::vector<Told> out;
+	const auto row = [&](const std::string &s, uint32_t color, float size) { out.push_back(Told{ s, color, size, false }); };
+	const bool kept = view.secret && view.limits.hides(p.quantity.item, p.quantity.what); // (as its display: part_figure)
+	if (v.kind == "monitor") {
+		row(p.watching ? label(view, p.quantity) + " " + op_name(p.comparison.op) + " " + shown(p.quantity, p.comparison.a) +
+						(two_values(p.comparison.op) ? " and " + shown(p.quantity, p.comparison.b) : "")
+					   : "watches nothing yet: edit it",
+				DIM, 15);
+		row(p.watching && !kept ? "now " + shown(p.quantity, now(p.quantity)) : "", DIM, 15);
+	} else if (v.kind == "controller") {
+		// what it holds, at what, how far it has it; and what its trial found (§13.3, Stage 26)
+		row(p.watching ? label(view, p.quantity) + " held at " + shown(p.quantity, p.target) + ", " + SPEEDS_NAMED[std::clamp(p.speed, 0, 2)]
+					   : "holds nothing yet: sense an item, then edit it",
+				DIM, 15);
+		row(!p.watching || kept ? ""
+				: p.tuned ? "now " + shown(p.quantity, now(p.quantity)) + text_of(", level %.0f%%; ", 100.0 * p.level) + text_of("gain %.3g, ", p.kc) + text_of("integral %.0f s", p.ti)
+				: p.trying ? "now " + shown(p.quantity, now(p.quantity)) + "; trying what it controls, to tune itself"
+						  : "now " + shown(p.quantity, now(p.quantity)) + "; untuned: rig it to a valve or stirring",
+				DIM, 15);
+	} else if (v.kind == "circuit") {
+		int held = 0;
+		for (const ItemView &o : view.items) {
+			held += o.part.in == v.id ? 1 : 0;
+		}
+		row(text_of(held == 1 ? "holds %.0f part" : "holds %.0f parts", held) + (v.part.in.empty() ? "" : ", in " + v.part.in), DIM, 15);
+		row(circuit_out(v.id) ? "something in it signals out of it" : "nothing in it signals out of it", DIM, 15);
+	} else if (v.kind == "timer") {
+		row(clock_text(seconds_of_ticks(p.left)) + " left of " + clock_text(seconds_of_ticks(p.preset)), DIM, 15);
+		row(p.left == 0 ? "at zero: on until it is reset" : "", DIM, 15);
+	} else if (v.kind == "notice" || v.kind == "writer") {
+		const std::string level = level_name(static_cast<lab::Notice::Level>(p.notice_level));
+		const std::string about = p.quantity.item.empty() ? (v.kind == "notice" ? "anything" : "itself") : p.quantity.item;
+		const std::string a = level == "event" ? "an " : "a ";
+		row(v.kind == "notice" ? "hears " + level + " notices and above, about " + about : "writes " + a + level + " notice about " + about + " when its input turns on", DIM, 15);
+		row(v.kind == "writer" ? "\"" + (p.says.empty() ? v.id + " was signalled" : p.says) + "\"" : "", DIM, 15);
+	} else {
+		row(p.ringing ? "ringing: play on to answer it" : "rings when its input turns on", p.ringing ? WARN : DIM, 15);
+		row("", DIM, 15);
+	}
+	return out;
+}
+
 bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 	out.clear();
 	if (i < 0 || i >= static_cast<int>(view.items.size())) {
@@ -447,6 +492,15 @@ bool Ui::Impl::told_of(int i, std::vector<Told> &out) const {
 	// (Stage 1402) what this vessel keeps, as its bench's data says, until the bench is solved
 	const auto keeps = [&](const char *what) { return lab_view.secret && lab_view.limits.hides(v.id, what); };
 	const bool secret = keeps("contents");
+	if (is_part(i)) { // (Stage 1905) a part holds nothing and has no temperature of its own: what it is set to
+		told(v.kind == "circuit" ? std::string("a circuit") : std::string(v.part.out ? "signalling" : "quiet"), v.part.out ? GOOD : INK);
+		for (const Told &line : part_lines(v)) {
+			if (!line.text.empty()) {
+				out.push_back(line);
+			}
+		}
+		return true;
+	}
 	const auto told_second = [&] {
 		if (!v.second_label.empty()) {
 			told("your label: \"" + v.second_label + "\"", INK, 16);
@@ -660,41 +714,8 @@ auto Ui::Impl::paint_readout() -> void {
 		const ItemView &v = view.items[static_cast<size_t>(showing)];
 		const Part &p = v.part;
 		row(v.kind == "circuit" ? v.id + ": a circuit" : v.id + (p.out ? ": signalling" : ": quiet"), p.out ? GOOD : INK, 20);
-		if (v.kind == "monitor") {
-			row(p.watching ? label(view, p.quantity) + " " + op_name(p.comparison.op) + " " + shown(p.quantity, p.comparison.a) +
-							(two_values(p.comparison.op) ? " and " + shown(p.quantity, p.comparison.b) : "")
-						   : "watches nothing yet: edit it",
-					DIM, 15);
-			row(p.watching ? "now " + shown(p.quantity, now(p.quantity)) : "", DIM, 15);
-		} else if (v.kind == "controller") {
-			// what it holds, at what, how far it has it; and what its trial found (§13.3, Stage 26)
-			row(p.watching ? label(view, p.quantity) + " held at " + shown(p.quantity, p.target) + ", " + SPEEDS_NAMED[std::clamp(p.speed, 0, 2)]
-						   : "holds nothing yet: sense an item, then edit it",
-					DIM, 15);
-			row(!p.watching ? ""
-					: p.tuned ? "now " + shown(p.quantity, now(p.quantity)) + text_of(", level %.0f%%; ", 100.0 * p.level) + text_of("gain %.3g, ", p.kc) + text_of("integral %.0f s", p.ti)
-					: p.trying ? "now " + shown(p.quantity, now(p.quantity)) + "; trying what it controls, to tune itself"
-							  : "now " + shown(p.quantity, now(p.quantity)) + "; untuned: rig it to a valve or stirring",
-					DIM, 15);
-		} else if (v.kind == "circuit") {
-			int held = 0;
-			for (const ItemView &o : view.items) {
-				held += o.part.in == v.id ? 1 : 0;
-			}
-			row(text_of(held == 1 ? "holds %.0f part" : "holds %.0f parts", held) + (v.part.in.empty() ? "" : ", in " + v.part.in), DIM, 15);
-			row(circuit_out(v.id) ? "something in it signals out of it" : "nothing in it signals out of it", DIM, 15);
-		} else if (v.kind == "timer") {
-			row(clock_text(seconds_of_ticks(p.left)) + " left of " + clock_text(seconds_of_ticks(p.preset)), DIM, 15);
-			row(p.left == 0 ? "at zero: on until it is reset" : "", DIM, 15);
-		} else if (v.kind == "notice" || v.kind == "writer") {
-			const std::string level = level_name(static_cast<lab::Notice::Level>(p.notice_level));
-			const std::string about = p.quantity.item.empty() ? (v.kind == "notice" ? "anything" : "itself") : p.quantity.item;
-			const std::string a = level == "event" ? "an " : "a ";
-			row(v.kind == "notice" ? "hears " + level + " notices and above, about " + about : "writes " + a + level + " notice about " + about + " when its input turns on", DIM, 15);
-			row(v.kind == "writer" ? "\"" + (p.says.empty() ? v.id + " was signalled" : p.says) + "\"" : "", DIM, 15);
-		} else {
-			row(p.ringing ? "ringing: play on to answer it" : "rings when its input turns on", p.ringing ? WARN : DIM, 15);
-			row("", DIM, 15);
+		for (const Told &line : part_lines(v)) { // (its hover card's too)
+			row(line.text, line.color, line.size);
 		}
 		const auto buttons = showing == selected ? part_buttons() : std::vector<std::pair<std::string, Rect>>{};
 		for (const auto &[name, r] : buttons) {

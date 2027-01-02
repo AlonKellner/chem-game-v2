@@ -3694,6 +3694,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			key = fnv(&sc.body->image_hash, sizeof sc.body->image_hash, key);
 			key = fnv(&sc.body->image_w, sizeof sc.body->image_w, key);
 			key = fnv(&sc.body->image_h, sizeof sc.body->image_h, key);
+			if (sc.body->image_lamp != nullptr) { // (Stage 1905)
+				key = fnv(sc.body->image_lamp, 3, key);
+			}
 			key = fnv(&sc.start, sizeof sc.start, key);
 		}
 		for (const ScreenAt &sc : relays) {
@@ -3722,14 +3725,30 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const int channels = sc.start + IMAGE_HEAD_VECS, sums = channels + (3 * ROW + 3) / 4;
 				head[0] = static_cast<float>(w);
 				head[1] = static_cast<float>(h);
-				head[2] = static_cast<float>(SCREEN_FILL_X);
-				head[3] = static_cast<float>(SCREEN_FILL_Y);
+				head[2] = static_cast<float>(b.image_lamp != nullptr ? 1.0 : SCREEN_FILL_X);
+				head[3] = static_cast<float>(b.image_lamp != nullptr ? 1.0 : SCREEN_FILL_Y);
 				head[4] = static_cast<float>(channels);
 				head[5] = static_cast<float>(sums);
 				head[6] = static_cast<float>(scene.image_weights.size());
+				head[7] = b.image_lamp != nullptr ? 1.0f : 0.0f; // (the truth reads it: its light its channels' own, not the panel's primaries)
 				for (int c = 0; c < 3; ++c) {
 					for (int i = 0; i < ROW; ++i) {
 						scene.images[static_cast<size_t>(channels) * 4 + static_cast<size_t>(c * ROW + i)] = static_cast<float>(light[static_cast<size_t>(c)][static_cast<size_t>(i)] / room.level);
+					}
+				}
+				// (Stage 1905) a display of lamps of one colour: each third of a pixel gives that colour's own light, all of it lit, as much
+				// in all as a screen would; what differs from place to place is how much (by its green, which every such colour has)
+				float lamp[3] = { 0.0f, 0.0f, 0.0f };
+				if (b.image_lamp != nullptr) {
+					optics_screen_drive(b.image_lamp, lamp);
+					for (int i = 0; i < ROW; ++i) {
+						double all = 0.0;
+						for (size_t c = 0; c < 3; ++c) {
+							all += static_cast<double>(lamp[c]) * light[c][static_cast<size_t>(i)];
+						}
+						for (int c = 0; c < 3; ++c) {
+							scene.images[static_cast<size_t>(channels) * 4 + static_cast<size_t>(c * ROW + i)] = static_cast<float>(SUBPIXEL_SHARE * all / room.level);
+						}
 					}
 				}
 				// (what the panel drives its primaries to for each colour, worked out once a colour: a picture has few)
@@ -3760,8 +3779,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							last = colour;
 						}
 						for (int c = 0; c < 3; ++c) {
-							*weight++ = drive[c];
-							run[c] += drive[c];
+							const float how_much = b.image_lamp != nullptr ? drive[1] / lamp[1] : drive[c];
+							*weight++ = how_much;
+							run[c] += how_much;
 							row[static_cast<size_t>(x + 1) * 4 + static_cast<size_t>(c)] = static_cast<float>(run[c]);
 						}
 					}
