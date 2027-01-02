@@ -2099,6 +2099,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		double solid_lw = 0.0;
 		std::vector<Grains> grains; // (Stage 457: under a liquid, its colour its wet one, below)
 		double liquid_n = 0.0; // (its liquid's index at the sodium D line, below; none: 0, a metal: -1)
+		double filmed = 1.0; // (Stage 1962) the share of it what meets its surface is given (film_share)
 		bool glass = false;
 		const int first_line = line_count;
 		for (const SubstanceView &s : v.contents) {
@@ -2237,15 +2238,21 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				Solutes solutes;
 				count_solutes(species_table, v.contents, v.solutes_mixing_ml, v.liquids_mixing_ml, solutes);
 				add_solutes(solutes, water_n, liquid_index);
-				const glass::Vessel *film_in = v.liquid_ml > 0.0 && !body.flipped && body.tubing == nullptr && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
-				const float bent_share = std::min(body.bends, film_in != nullptr ? static_cast<float>(film_share(*film_in, v.liquid_ml)) : 1.0f); // (Stage 1962)
-				if (bent_share < 1.0f) { // (Stage 1190: a falling drop's share of its liquid's refraction)
+				if (body.bends < 1.0f) { // (Stage 1190: a falling drop's share of its liquid's refraction)
 					for (size_t i = 0; i < water_n.size(); ++i) {
-						liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * std::max(bent_share, 0.0f);
+						liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * std::max(body.bends, 0.0f);
 					}
 				}
 			}
 			liquid_n = metal ? -1.0 : liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)]; // (Stage 457: its solutes' with it)
+			// (Stage 1962) and a film's, for what meets its surface: what lies between grains is no film, and wets them by its own (liquid_n)
+			const glass::Vessel *film_in = !metal && v.liquid_ml > 0.0 && !body.flipped && body.tubing == nullptr && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+			filmed = film_in != nullptr ? film_share(*film_in, v.liquid_ml) : 1.0;
+			if (filmed < 1.0) {
+				for (size_t i = 0; i < water_n.size(); ++i) {
+					liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * static_cast<float>(filmed);
+				}
+			}
 			for (int i = 0; i < LWIR_ROW; ++i) {
 				lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = metal ? liquid_index[water_n.size() - 1] : static_cast<float>(media.water_n[static_cast<size_t>(i)]);
 				lw[LIQUID_K_ROW * LWIR_ROW + i] = metal ? liquid_k[water_n.size() - 1] : 0.0f;
@@ -2263,7 +2270,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		std::array<float, HELD_SAMPLES> held_exact{}; // (Stage 568) what it holds up by height, its samples not rounded
 		double bed = 0.0;
 		if (solid_g > 0.0 && liquid_n >= 0.0 && !grains.empty() && !body.flipped && body.angle == 0.0f) {
-			const double around = v.liquid_ml > 0.0 && liquid_n > 1.0 ? liquid_n : 1.0;
+			const double around = v.liquid_ml > 0.0 && liquid_n > 1.0 ? 1.0 + (liquid_n - 1.0) * filmed : 1.0; // (Stage 1962: under a film's level by its share)
 			double wet = 0.0, dry = 0.0, volume = 0.0, known_g = 0.0;
 			bool all = true;
 			for (const Grains &gr : grains) {

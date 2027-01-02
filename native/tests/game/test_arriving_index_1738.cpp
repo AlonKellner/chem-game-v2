@@ -64,6 +64,22 @@ struct Law {
 	}
 };
 
+// (Stage 1962, GAME_SPEC §12.3 "A thin film seen") in a vessel that was empty the liquid is a film at first, under ten wavelengths
+// deep: it bends by k 64ths of its refraction. Its index is then such a share, one and the same at every wavelength, of one within
+// the law, for as long as FILM_S: taken whole again here, by the share that brings it nearest to the law
+constexpr double FILM_S = 0.010;
+double film_over(const Law &law, const Curve &n, double s) {
+	double least = law.over(n, s);
+	for (int k = 1; k < 64; ++k) {
+		Curve whole = n;
+		for (double &x : whole) {
+			x = 1.0 + (x - 1.0) * 64.0 / k;
+		}
+		least = std::min(least, law.over(whole, s));
+	}
+	return least;
+}
+
 struct Play {
 	std::string called, mix, holds, command;
 	std::vector<const char *> liquids;
@@ -117,7 +133,8 @@ TEST_CASE("a liquid drawn as it is poured keeps, at every moment, an index betwe
 		for (int k = 1; k <= 400; ++k) { // (0.4 s by the millisecond: on the base the index was no number for some four)
 			ui->frame(0.001);
 			for (const Curve &n : curves(ui->optics(), numbers)) {
-				if (const double over = law.over(n, s); over > worst) {
+				const bool film = play.holds == "{}" && k * 0.001 <= FILM_S && std::any_of(n.begin(), n.end(), [](double x) { return x != 1.0; });
+				if (const double over = film ? film_over(law, n, s) : law.over(n, s); over > worst) {
 					worst = over;
 					worst_at = k * 0.001;
 				}
