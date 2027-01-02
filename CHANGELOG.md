@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
-
-- `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
-  cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
-  test opens every puzzle of the list as a player does, not 33 written by hand.
-
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -294,6 +288,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1969.2 (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
+
+- `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
+  cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
+  test opens every puzzle of the list as a player does, not 33 written by hand.
 
 ## 0.1969.1 (2027-01-02, Stage 1937; puzzle stages edit no line of each other's)
 
