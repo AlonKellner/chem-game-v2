@@ -4040,8 +4040,8 @@ TEST_CASE("ui: a dry powder poured by hand has its bar as a liquid has, its bed 
 	CHECK_FALSE(s.p.ui->lab().failed());
 }
 
-// [1754 B: new, Judge 2026-12-31] a vessel with undissolved solid pours by hand as main's, whole: its last grain leaving mid-pour does not hand the pour to the 1.5 s plan
-TEST_CASE("ui: a powder's pour keeps main's course to its last grain: it does not turn into the 1.5 s plan of a liquid when the last grain is gone (Stage 1754)") {
+// [1849 B, Judge 2026-12-30 on the user's word of 2026-12-29T17:47:54Z: everything pourable leaves in the pour's own time] a powder pours by the plan too, to its last grain (was main's course, 1754 B)
+TEST_CASE("ui: a powder's pour is the plan's to its last grain: all of it is out within the plan's 1.5 s (Stage 1849 B)") {
 	SolidPour s("dry");
 	const double held = s.p.item("dry").held_ml();
 	int first = -1, last = -1, emptied = -1;
@@ -4063,8 +4063,8 @@ TEST_CASE("ui: a powder's pour keeps main's course to its last grain: it does no
 	CHECK(s.p.item("dry").held_ml() < 0.02 * held);
 	MESSAGE("the powder ran from frame " << first << " to " << last << ": " << (last - first) / 60.0 << " s");
 	MESSAGE("98 % out at frame " << emptied << ": " << (emptied - first) / 60.0 << " s after the first");
-	CHECK((emptied - first) / 60.0 > 2.5); // (the plan of a liquid ends its pour in 1.5 s)
-	CHECK((last - first) / 60.0 > 1.2); // (half out: main's pour: the bell's 8 lab-seconds at 2x, about 4 s; the plan's would be 1.5)
+	CHECK((emptied - first) / 60.0 < 1.7); // (the plan of a liquid ends its pour in 1.5 s)
+	CHECK((last - first) / 60.0 < 1.0); // (half out: the bell's half, well within the plan)
 }
 
 TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: the water alone leaves, the bed stays (Stage 475)") {
