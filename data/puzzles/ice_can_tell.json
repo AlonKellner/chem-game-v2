@@ -1,0 +1,215 @@
+{
+	"format": "chem-bench/2",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"items": [
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				18
+			],
+			"label": "clear liquid",
+			"contents": {
+				"water": {
+					"g": 26.562
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.058827
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				18
+			],
+			"label": "clear liquid",
+			"contents": {
+				"water": {
+					"g": 24
+				},
+				"sucrose_aq": {
+					"g": 6
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
+		},
+		{
+			"id": "cup_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				11,
+				18
+			],
+			"label": "clear liquid",
+			"contents": {
+				"water": {
+					"g": 26.562
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.058827
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
+		},
+		{
+			"id": "cup_4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				15,
+				18
+			],
+			"label": "clear liquid",
+			"contents": {
+				"water": {
+					"g": 24
+				},
+				"sucrose_aq": {
+					"g": 6
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
+		},
+		{
+			"id": "ice",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				17
+			],
+			"label": "ice",
+			"celsius": 0,
+			"contents": {
+				"ice": {
+					"g": 100,
+					"particles": 200
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "ice"
+				}
+			]
+		},
+		{
+			"id": "place_sugar",
+			"kind": "mark",
+			"at": [
+				3,
+				12
+			],
+			"size": [
+				8,
+				6
+			],
+			"label": "sugar"
+		},
+		{
+			"id": "place_salt",
+			"kind": "mark",
+			"at": [
+				12,
+				12
+			],
+			"size": [
+				8,
+				6
+			],
+			"label": "salt"
+		}
+	],
+	"goals": [
+		{
+			"id": "sugar",
+			"name": "the two cups of sugar water in their rectangle",
+			"label": "cups of sugar water",
+			"sort": {
+				"place": "place_sugar",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4"
+				],
+				"right": [
+					"cup_2",
+					"cup_4"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "salt",
+			"name": "the two cups of salt water in their rectangle",
+			"label": "cups of salt water",
+			"sort": {
+				"place": "place_salt",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4"
+				],
+				"right": [
+					"cup_1",
+					"cup_3"
+				],
+				"left": 0.5
+			}
+		}
+	]
+}

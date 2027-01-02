@@ -1487,6 +1487,116 @@
 				"seconds": 120
 			}
 		],
+		"ice_can_tell": [
+			{
+				"do": "tip",
+				"from": "ice",
+				"to": "cup_1",
+				"species": "ice",
+				"g": 15
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_1",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "ice",
+				"to": "cup_2",
+				"species": "ice",
+				"g": 15
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_2",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "ice",
+				"to": "cup_3",
+				"species": "ice",
+				"g": 15
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_3",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "ice",
+				"to": "cup_4",
+				"species": "ice",
+				"g": 15
+			},
+			{
+				"do": "stir",
+				"vessel": "cup_4",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 120
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					-3,
+					-4
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_4"
+				],
+				"by": [
+					-8,
+					-4
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					10,
+					-4
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					5,
+					-4
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			}
+		],
 		"cold_back": [
 			{
 				"do": "stand",

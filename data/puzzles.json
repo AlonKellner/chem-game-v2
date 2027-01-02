@@ -499,6 +499,22 @@
 			"explain": "First: salt made the ice cold, so salt goes in. It dissolves, and the water only reaches about 18 °C. Then: that cold came from the ice melting, and there is no ice. But a cup has gone cold before with no ice near it: the saltpetre's. Solved: tip the saltpetre into the water and stir. Within two minutes it is at about 10 °C. Some solids take heat from the water as they dissolve."
 		},
 		{
+			"id": "ice_can_tell",
+			"title": "What the ice can tell",
+			"number": "30a",
+			"summary": "Four clear cups, as heavy as each other: two of sugar water, two of salt water.",
+			"kind": "R",
+			"section": "cold",
+			"bench": "puzzles/ice_can_tell.json",
+			"tutorial": null,
+			"hints": [
+				"They look alike and weigh alike. Ice is the one thing here to try: tip some into a cup, stir, and read how cold it gets.",
+				"A little ice melts away and tells nothing. Put in enough that some is left, and give it two minutes. Is every cup with ice in it at 0 °C?",
+				"About 15 g of ice into each cup, and stir. Two of them stop near 1 below zero, and two near 5 below. Salt breaks into many small bits in water, sugar into few big ones, and the more bits, the lower it freezes: the colder two are the salt."
+			],
+			"explain": "First: all four weigh the same, and with a little ice, soon melted, the sugar cups are even a shade the colder. Then: with ice left in it, a cup goes to where its water freezes, and what is dissolved puts that lower. It goes by how many bits are dissolved, not by how heavy they are. Solved: 15 g of ice in each, stirred: the sugar cups stop near -1 °C and the salt cups near -5 °C. Gram for gram there are many more bits of salt than of sugar: a sugar bit is big and heavy. Ice counts what is dissolved."
+		},
+		{
 			"id": "cold_back",
 			"title": "Cooling for a change",
 			"number": 24,

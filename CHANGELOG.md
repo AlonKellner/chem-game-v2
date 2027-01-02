@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1975; puzzle 30a, what the ice can tell)
+
+- `docs/TDD_1975_WHAT_THE_ICE_CAN_TELL.md`. A puzzle of what ice tells of a liquid: sugar water and salt water that weigh alike, told apart by how cold each gets with ice left in it.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

@@ -1,0 +1,45 @@
+# Stage 1975: puzzle 30a, what the ice can tell
+
+**Why.** The user's list of ideas of 2027-01-02, number 18, "Stronger than it looks". Its new thing: how cold a liquid gets with ice left in it tells what is dissolved, by how many bits
+of it there are and not by their weight.
+
+**What changes.** The bench `ice_can_tell`, its catalogue row after "Cold from what dissolves", its steps and text. The screen's numbers after it move up by one. No line of the lab
+changes.
+
+## The bench
+
+Four cups of 30 g of clear liquid, two of sugar water (20 %) and two of salt water (11.46 %), 100 g of ice, and two rectangles, each for two cups, judged once.
+
+**Nothing is hidden to make it work.** Weight and volume are shown, so the cups are made alike in both: 29.9997 g and 27.755 mL each in the lab. What a secret bench hides anyway
+(what is in a cup, its pH, how well it conducts) stays hidden.
+
+| Ice in a cup, stirred two minutes | salt water | sugar water | ice left |
+|---|---|---|---|
+| 4 g | 9.2 °C | 8.5 °C | no |
+| 8 g | 0.7 °C | -0.2 °C | no |
+| 15 g | -5.2 °C | -1.0 °C | yes |
+| 20 g | -5.2 °C | -1.0 °C | yes |
+| 15 g, not stirred | -1.1 °C | 1.7 °C | yes |
+
+The Judge asked for some 1 °C between the two at one density; there are 4.
+
+**Too little ice tells the wrong way.** With all of it melted the sugar water is the colder by less than 1 °C, for it takes less heat to cool. Who puts "the colder is salt" on that is
+wrong. The first hint says to read how cold it gets, the second to leave ice in it.
+
+## The easy ways
+
+| Tried | Won |
+|---|---|
+| weigh them, or read their marks | tells nothing: a test holds the four alike |
+| put them by guess | one in six, and a rectangle judges a cup once |
+| a little ice | the wrong way round |
+
+## Tests
+
+`test_ice_can_tell_1975.cpp`: the four alike; the two liquids by 15 g and 20 g of ice, unstirred, and by 4 g; each pair in its rectangle with its ice in it, one cup of a pair, a mixed
+pair. PZ1 plays the solution.
+
+## Not covered
+
+No person has played it yet. Ice all in one cup, or spilled, can leave too little for the others (60 g of the 100 are needed, 45 if the fourth cup is told from the other three); nothing
+says so but the jug.

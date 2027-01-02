@@ -757,6 +757,16 @@ in 3 and in 21, with its falling cold icon.
 
 **Round 3:** marked an introduction: it brings back the salt and the saltpetre dissolving, and turns the eye to something new, the cold.
 
+### 30a. What the ice can tell (R) (new, the user's ideas of 2027-01-02, 18)
+**Asked:** the two cups of sugar water in one rectangle, the two of salt water in the other. *Bench: four cups of clear liquid, each as heavy as the others
+and as full; a jug of ice.*
+**First:** they look alike and weigh alike. A little ice melts away, and the sugar cups are even a shade the colder.
+**Then:** in 29 salt made ice colder than ice. With ice left in it a cup stops where its water freezes, and the more bits are dissolved the lower that is.
+**Solved:** about 15 g of ice in each, stirred for two minutes: two stop at -1 °C, sugar, and two at -5 °C, salt.
+*Ice counts the bits that are dissolved, not their weight.*
+
+**Run** (Stage 1975): both rectangles; with 4 g or 8 g of ice the sugar is the colder, by less than 1 °C.
+
 ### 31. Salt from the beach (S)
 **Asked:** at least 3 g of clean white salt. *Bench: a bucket of beach water (oil from a spill on top, sand at the bottom, salt in it), a funnel,
 a flask, a burner, cups.*
