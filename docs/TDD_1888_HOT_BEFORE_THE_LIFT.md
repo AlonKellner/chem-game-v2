@@ -26,3 +26,6 @@ A burner has no wall of its own in the burn law, so it says nothing.
 ## Tests
 `test_hover_hot_1888.cpp`: the words come and go, never more than 40 of 255 in a frame; a cool beaker says nothing; an empty hot dish says it; with gloves
 worn nothing is said.
+
+**In lessons too** (the inbox, q2359): the lift's line (Stage 1883) is not said while a lesson leads, this word is: it tells a fact before the lift and orders
+nothing. One case holds it, strict and free.

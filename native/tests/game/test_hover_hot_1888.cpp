@@ -108,3 +108,20 @@ TEST_CASE("hover hot: with the gloves worn nothing is said, and bare again it is
 	frames(*ui, 90);
 	CHECK(shown(*ui) > 240);
 }
+
+TEST_CASE("hover hot: the words stay while a lesson leads: they tell a fact before the lift and order nothing (Stage 1888; the inbox, q2359)") {
+	auto ui = opened(bench(90, true));
+	std::string why;
+	REQUIRE_MESSAGE(ui->tutor(R"({"format": "chem-tutorial/1", "steps": [{"title": "Lift it", "text": "Take the cup away.",
+		"play": [{"drag": ["item:cup", "square:12,6"]}], "checks": [{"text": "cold", "when": {"item": "cup", "below_c": 5}}]}]})", why), why);
+	for (const bool strict : { true, false }) {
+		INFO(strict);
+		ui->set_strict(strict);
+		ui->pointer(5.0f, 5.0f, false);
+		frames(*ui, 90);
+		CHECK(shown(*ui) == 0);
+		rest_on(*ui, "item:cup");
+		frames(*ui, 90);
+		CHECK(shown(*ui) > 240);
+	}
+}
