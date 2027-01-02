@@ -3,27 +3,26 @@
 Spec: the user's look-B rules (inbox/user_words.md 2027-01-01T20:59:37Z `[look-B-icons-pills]`, and 21:13Z: the drop's tail toward the corner;
 the triangles BELOW the icons). Pictures: `inbox/pictures/lookB/` (`icons_x4`, `stack_x3`, `layers_x3`). Requests 2257, 2258, 2259.
 
-## Decisions kept (written before any drawing)
+## Decisions kept (final look B form: option A upper row, 2027-01-01)
 
-- ONE painter, `paint_icons(ItemOrLayer, size, trends)`, used by the vessel's stack and by each layer's; no second copy.
-- Four icons in a row, no background: volume (cup, mL), mass (kettlebell, g), temperature (sun, C), pH (drop, tail toward the corner).
-- Each icon: a circle core of one diameter in a square, centred, equal margin on every side; the text fits inside the circle; the extras
-  (handle, rays, tail, cup corners) lie only around the circle.
-- Two sizes, each its OWN drawing (not a scale): BIG square 46, core 34, margin 6, figure 10.5 px (9.6 px at 5+ characters), the unit
-  (7.5 px) inside; SMALL square 30, core 24, margin 3, figure 9 px (the floor, no exception), no unit text, pH the figure alone.
-- Trend row BELOW the icons, between icons and title: one row of constant height (BIG 13 px: 9 px triangles, 2 px above, 2 below; SMALL 9 px:
-  5 px triangles), each icon's triangles side by side, 1 to 3, centred on the icon: dark red pointing up (rising), dark blue pointing down
-  (falling), none when steady. Size by the row, never by the level.
-- Which size: full where a row of stacks stands clear, the whole row small otherwise (q2259). The raised tier is NOT in this stage (awaits the user).
-- An i mark stands at the title and at the contents (the i sweep's test is stage 1840's).
+- ONE size. `look_b` (`native/game/include/lab/look_b.hpp`) holds every number; the painter is `Ui::Impl::paint_icon` (`ui_icons.cpp`), called once per reading by the vessel's row.
+- Square 46 px, margin 3.5, circle 30 px centred, gap 4 between icons, no outline, corner `look_b::CORNER` (2 px). The shape is white on the property's
+  colour (volume `#2f9bf2`, mass `#8b949e`, temperature `#f7b500`, pH `#56b62a`); the figure and unit are black (`#15181c`) inside the white circle.
+  Cup corners 3.6 px in, 3.4 px down; the drop's tip 2.8 px in from the margin's corner both ways; the kettlebell's handle, the sun's eight rays.
+- The trend is BELOW the icon: a section 46 x 13 px in the property's pale tint, lower corners 2 px, triangles 10 x 9 px, gap 2, 2 px pad, 1 to 3 centred;
+  dark red up (`#a51d2b`), dark blue down (`#1d4f9c`). A section exists only for a property that changes: it opens at once with a change and closes about a
+  second after, in one eased movement (no step), and the row rises with the widest section. 3 px between the row and the title.
+- Every reading stands however narrow the glass (the row is no longer cut to the vessel's width; owed by the 1838 stills).
+- Not in this stage: the reaction's tabs (they call the same section later), the carried vessel's head over its neighbours' titles.
 
 ## Trend levels (thresholds)
 
-A trend is the change of the reading over a window of W = 2.0 s of the lab's clock, as a share of a scale S per property; one triangle per step:
+`ui_trend.hpp` (`lab::trend`): the change of the reading over the last 2 s as a share of a scale per property, a level (1 to 3) and a sign; a level rises at
+once and falls after 0.5 s below its threshold.
 
 | property | S | level 1 | level 2 | level 3 |
 |---|---|---|---|---|
-| volume | 1 % of the vessel's volume | >= 0.5 S/s | >= 2 S/s | >= 8 S/s |
+| volume | 1 % of the vessel's volume (floor 0.05 mL) | >= 0.5 S/s | >= 2 S/s | >= 8 S/s |
 | mass | 1 % of the reading (floor 0.05 g) | >= 0.5 S/s | >= 2 S/s | >= 8 S/s |
 | temperature | 1 K | >= 0.25 S/s | >= 1 S/s | >= 4 S/s |
 | pH | 0.05 pH | >= 0.5 S/s | >= 2 S/s | >= 8 S/s |
@@ -33,5 +32,5 @@ sign of the change over W. The numbers are a start to be looked at against a hea
 
 ## Tests
 
-`paint_icons` at both sizes: circle diameters equal, each core exactly centred, margins equal; every figure inside its circle; every extra outside
-it; the row heights equal with 0 and with 3 triangles; the painter is the one call of vessel and layer; thresholds table against a scripted trace.
+`test_icons_1836.cpp`: the thresholds against a scripted trace (steady, climbing, falling, still); a pointed-at vessel's icon is a 46 px square with a 30 px circle
+at its centre. Owed in the next commits of this stage: the shape's margins, sections of equal height, triangles whole inside, no step in the slide.

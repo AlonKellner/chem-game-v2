@@ -1,5 +1,6 @@
 // (Stage 1792, GAME_SPEC §13.1) The standing tags over every vessel at rest: see ui_tags.hpp.
 #include "lab/names.hpp"
+#include "lab/look_b.hpp"
 #include "lab/text_metrics.hpp"
 #include "ui_impl.hpp"
 
@@ -17,32 +18,18 @@ uint32_t weak(uint32_t colour, float share) {
 	return (colour & 0xffffff00u) | static_cast<uint32_t>(std::lround(static_cast<float>(colour & 0xffu) * std::clamp(share, 0.0f, 1.0f)));
 }
 
-// a reading's trend: compared with the one SAMPLE_S ago; kept TREND_S after the last change
-void trend_of(Tags::Reading &r, double value, double eps, double clock) {
-	if (!r.seen) {
-		r.seen = true;
-		r.now = r.before = value;
-		r.at = clock;
-		return;
-	}
-	if (clock - r.at >= L::SAMPLE_S) {
-		const double d = value - r.before;
-		if (std::fabs(d) > eps) {
-			r.dir = d > 0.0 ? 1 : -1;
-			r.moved = clock;
-		}
-		r.before = value;
-		r.at = clock;
-	}
-	if (clock - r.moved > L::TREND_S) {
-		r.dir = 0;
-	}
+// a reading's trend (Stage 1836): its level and sign over the last 2 s (ui_trend.hpp), kept as the signed level
+void trend_of(Tags::Reading &r, double value, double scale, const double (&steps)[3], double clock) {
+	r.seen = true;
+	trend::update(r.tr, clock, value, scale, steps);
 	r.now = value;
+	r.dir = trend::signed_level(r.tr);
 }
 
 struct Tag {
 	std::string value, unit;
-	int dir = 0;
+	int dir = 0; // the signed level
+	int kind = 0; // look_b::Property: mL, g, C, pH
 };
 } // namespace
 
@@ -128,40 +115,46 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		for (const SubstanceView &s : v.contents) {
 			mass += s.wall || s.phase == 'g' ? 0.0 : s.g;
 		}
-		trend_of(t.ml, v.held_ml() * scale, L::EPS_ML, a11y_clock);
-		trend_of(t.c, v.celsius, L::EPS_C, a11y_clock);
-		trend_of(t.ph, v.ph.value_or(0.0), L::EPS_PH, a11y_clock);
-		trend_of(t.g, mass, L::EPS_G, a11y_clock);
+		// (Stage 1836) a step of each property: a hundredth of the vessel's volume or of the mass (least 0.05 mL, 0.05 g), a kelvin, 0.05 pH
+		trend_of(t.ml, v.held_ml() * scale, std::max(0.05, 0.01 * std::max(v.nominal_ml, 10.0)), trend::STEPS, a11y_clock);
+		trend_of(t.c, v.celsius, 1.0, trend::STEPS_TEMPERATURE, a11y_clock);
+		trend_of(t.ph, v.ph.value_or(0.0), 0.05, trend::STEPS, a11y_clock);
+		trend_of(t.g, mass, std::max(0.05, 0.01 * mass), trend::STEPS, a11y_clock);
 		std::vector<Tag> tags_of; // (from the left: mL, g, \xC2\xB0C, pH; the right ones give way first)
 		if (!rack && !hides_all) {
 			if (!hides_ml) {
-				tags_of.push_back(Tag{ text_of(t.ml.now < 10.0 ? "%.1f" : "%.0f", t.ml.now), "mL", t.ml.dir });
+				tags_of.push_back(Tag{ text_of(t.ml.now < 10.0 ? "%.1f" : "%.0f", t.ml.now), "mL", t.ml.dir, 0 });
 			}
 			if (!hides_g) {
-				tags_of.push_back(Tag{ text_of(t.g.now < 10.0 ? "%.2f" : "%.1f", t.g.now), "g", t.g.dir });
+				tags_of.push_back(Tag{ text_of(t.g.now < 10.0 ? "%.2f" : "%.1f", t.g.now), "g", t.g.dir, 1 });
 			}
 			if (!hides_c) {
-				tags_of.push_back(Tag{ text_of("%.0f", std::round(t.c.now) == 0.0 ? 0.0 : t.c.now), "\xC2\xB0""C", t.c.dir }); // (Stage 1798: never "-0")
+				tags_of.push_back(Tag{ text_of("%.0f", std::round(t.c.now) == 0.0 ? 0.0 : t.c.now), "\xC2\xB0""C", t.c.dir, 2 }); // (Stage 1798: never "-0")
 			}
 			if (v.ph && !hides_ph) {
-				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir });
+				tags_of.push_back(Tag{ text_of("%.1f", t.ph.now), "pH", t.ph.dir, 3 });
 			}
 		}
 		const Rect e = on_screen(seen_now(i));
-		const auto tag_w = [&](const Tag &g) {
-			const float vw = static_cast<float>(lab::typeset::width(g.value, L::VALUE_SIZE, lab::typeset::Face::Bold));
-			const float uw = static_cast<float>(lab::typeset::width(g.unit, L::UNIT_SIZE, lab::typeset::Face::Regular));
-			return std::max(vw, uw) + 2.0f * L::TAG_PAD + (g.dir != 0 ? 9.0f : 0.0f);
-		};
-		const auto row_of = [&](size_t n) {
-			float w = 0.0f;
-			for (size_t k = 0; k < n; ++k) {
-				w += tag_w(tags_of[k]) + (k > 0 ? L::TAG_GAP : 0.0f);
+		namespace B = look_b;
+		const auto row_of = [&](size_t n) { return n == 0 ? 0.0f : static_cast<float>(n) * B::ICON_SQUARE + static_cast<float>(n - 1) * B::ICON_GAP; }; // (every icon stands, however narrow the glass)
+		// (Stage 1836) each icon's trend section: open while its reading changes and a second after, eased; the row rises by the widest
+		float rise = 0.0f;
+		{
+			const double ease = std::min(1.0, dt / 0.2);
+			const Tags::Reading *rs[4] = { &t.ml, &t.g, &t.c, &t.ph };
+			for (int q = 0; q < 4; ++q) {
+				if (rs[q]->dir != 0) {
+					t.lost[q] = a11y_clock;
+					t.shown[q] = rs[q]->dir;
+				}
+				const float goal_q = a11y_clock - t.lost[q] < 1.0 ? 1.0f : 0.0f;
+				t.sect[q] += (goal_q - t.sect[q]) * static_cast<float>(ease);
+				if (goal_q == 0.0f && t.sect[q] < 0.003f) {
+					t.sect[q] = 0.0f;
+				}
+				rise = std::max(rise, t.sect[q]);
 			}
-			return w;
-		}; // (no wider than the vessel where that goes: the right ones give way; one stays)
-		while (tags_of.size() > 1 && row_of(tags_of.size()) > e.w) {
-			tags_of.pop_back();
 		}
 		t.words.clear();
 		for (const Tag &g : tags_of) {
@@ -176,7 +169,10 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const auto meets = [&](const Rect &r) {
 			return std::any_of(placed.begin(), placed.end(), [&](const Rect &p) { return p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h; });
 		};
-		const auto row_rect = [&](const Rect &p) { return Rect{ std::clamp(e.cx() - row_w / 2.0f, 8.0f, 1880.0f - row_w), (tw > 0.0f ? p.y - L::TAG_GAP : p.y + L::TITLE_H) - L::TAG_H, row_w, L::TAG_H }; };
+		const auto row_rect = [&](const Rect &p) {
+			const float h = B::ICON_SQUARE + B::TREND_SECTION_H * rise;
+			return Rect{ std::clamp(e.cx() - row_w / 2.0f, 8.0f, 1880.0f - row_w), (tw > 0.0f ? p.y - B::ICON_TO_TITLE : p.y + L::TITLE_H) - h, row_w, h };
+		};
 		// crowded: the tags give way first, then the title steps up (it is never left out)
 		bool with_tags = !tags_of.empty();
 		const float base_y = pill.y;
@@ -221,28 +217,16 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		if (with_tags) {
 			const Rect row = row_rect(pill);
 			if (t.open > 0.3f) {
-				float total = 0.0f;
+				tags.zones.push_back(Tags::Zone{ v.id, row.x, row.y, row_w, row.h + B::ICON_TO_TITLE });
+			}
+			const float sect[4] = { t.sect[0], t.sect[1], t.sect[2], t.sect[3] };
+			const int shown[4] = { t.shown[0], t.shown[1], t.shown[2], t.shown[3] };
+			open_rows.push_back([this, tags_of, row, row_share, sect, shown]() {
+				float x = row.x;
 				for (const Tag &g : tags_of) {
-					total += tag_w(g) + L::TAG_GAP;
+					paint_icon(x, row.y, g.kind, g.value, g.unit, row_share, sect[g.kind], g.dir != 0 ? g.dir : shown[g.kind]);
+					x += B::ICON_SQUARE + B::ICON_GAP;
 				}
-				tags.zones.push_back(Tags::Zone{ v.id, row.x, row.y, total, L::TAG_H + L::TAG_GAP });
-			}
-			open_rows.push_back([this, tags_of, row, row_share, tag_w]() {
-			float x = row.x;
-			for (const Tag &g : tags_of) {
-				const float bw = tag_w(g);
-				const Rect box{ x, row.y, bw, L::TAG_H };
-				inset_box(box, row_share);
-				bold(box.x + L::TAG_PAD, box.y + 14.0f, g.value, weak(INK, row_share), L::VALUE_SIZE);
-				text(box.x + L::TAG_PAD, box.y + 26.0f, g.unit, weak(DIM, row_share), L::UNIT_SIZE);
-				if (g.dir != 0) { // (the trend: a chevron up or down at the box's right)
-					const float cx = box.x + bw - 8.0f, cy = box.y + L::TAG_H / 2.0f, d = g.dir > 0 ? -1.0f : 1.0f;
-					const uint32_t colour = weak(g.dir > 0 ? GOOD : WARN, row_share);
-					line(cx - 4.0f, cy - d * L::RISE, cx, cy + d * L::RISE, colour, 2.0f);
-					line(cx, cy + d * L::RISE, cx + 4.0f, cy - d * L::RISE, colour, 2.0f);
-				}
-				x += bw + L::TAG_GAP;
-			}
 			});
 		}
 	}

@@ -2760,6 +2760,9 @@ struct Ui::Impl {
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
 	Tags tags; // (Stage 1792) the standing tags' whole state
 	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
+	// (Stage 1836, look B) one property icon: a rounded square of the property's colour, its white shape, the figure and unit black; `section` (0 to 1) the
+	// trend's section below it, `trend` its signed level (+2: two triangles up); `share` its opacity (ui_icons.cpp)
+	void paint_icon(float x, float y, int property, const std::string &figure, const std::string &unit, float share, float section, int trend);
 	Title layer_title_of(const ItemView &v, int layer, int phases = 0) const; // phases: 0 all, 1 the liquid's own, 2 the solids'
 	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;

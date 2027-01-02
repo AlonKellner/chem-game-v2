@@ -22,7 +22,7 @@ value off the bench without pointing (grep of data/puzzles, data/puzzles.json, d
 
 passes on base: badges cover: at a person's pace, at the copper-ammonia lesson's step 5 the beaker's badges lie over the water, and a hand goes for the bottle's part they leave, takes it up and pours (Stage 1525): the test was mended, not added: it rests the hand on the beaker first, because its badges now stand only while pointed at; on main they stood at rest, so the mended form holds there too.
 
-passes on base: reaction signs: a sign fades in over 2 s beside its vessel's top-right corner, with no frame's jump, outside its glass (Stage 1367): mended, not added: the hand rests on the flask from the start (signs stand only while pointed at); on main the signs stood anywhere, so the same hand passes there; the bound on the fade's span went from 115 to 85 frames.
+passes on base: reaction signs: a sign fades in over 2 s beside its vessel's top-right corner, with no frame's jump, outside its glass (Stage 1367): mended, not added: the hand rests on the flask from the start (signs stand only while pointed at); on main the signs stood anywhere, so the same hand passes there; the fade's span, counted in frames from the bench's load, is now held to 115 to 125 frames (the 2 s fade, 120 frames, at the test's pace).
 
 passes on base: titleonly: a vessel picked up keeps its readings, wherever the pointer goes with it (Stage 1838): it holds what main already did (a carried vessel keeps its readings) and what the stage must not break; the fail-first is the case before it, which fails on main.
 

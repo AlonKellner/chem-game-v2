@@ -16,6 +16,10 @@ inline constexpr float ICON_SQUARE = 46.0f, ICON_MARGIN = 3.5f, ICON_CIRCLE = 30
 inline constexpr float TREND_SECTION_H = 13.0f; // the section under an icon and a reaction's tab: one height
 inline constexpr float TREND_TRIANGLE_W = 10.0f, TREND_TRIANGLE_H = 9.0f, TREND_PAD = 2.0f;
 inline constexpr float ICON_TO_TITLE = 3.0f;
+inline constexpr float ICON_UNIT_SIZE = 7.5f; // the unit under the figure
+inline constexpr float CUP_CORNER_X = 3.6f, CUP_CORNER_Y = 3.4f; // the cup's upper corners stand in from the margin's corners
+inline constexpr float DROP_TIP = 2.8f; // the drop's tip stops this far in from the margin's corner, both ways
+inline constexpr float BELL_HALF_WIDTH = 8.5f; // the kettlebell's handle
 inline constexpr uint32_t ICON_INK = 0x15181cffu;
 
 enum class Property { Volume, Mass, Temperature, Ph };

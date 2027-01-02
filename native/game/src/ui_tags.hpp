@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <map>
 #include <string>
+
+#include "lab/ui_trend.hpp"
 #include <vector>
 
 namespace lab {
@@ -31,12 +33,16 @@ struct TagLook {
 
 struct Tags {
 	struct Reading {
-		double now = 0.0, before = 0.0, at = -1.0e9, moved = -1.0e9;
-		int dir = 0; // the trend: 1 up, -1 down, 0 none
+		double now = 0.0;
+		trend::State tr; // (Stage 1836) its level and sign over the last 2 s
+		int dir = 0; // the signed level: +2 two triangles up, -1 one down, 0 none
 		bool seen = false;
 	};
 	struct One {
 		Reading ml, c, ph, g;
+		float sect[4] = { 0, 0, 0, 0 }; // (Stage 1836) each icon's trend section, how far open (0 to 1): mL, g, C, pH
+		double lost[4] = { -1.0e9, -1.0e9, -1.0e9, -1.0e9 }; // when each trend last stood (the section closes a second after)
+		int shown[4] = { 0, 0, 0, 0 }; // the last signed level each icon showed, kept while its section closes
 		float lift = 0.0f, row = 1.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
 		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
