@@ -46,6 +46,9 @@ lost nothing. Their fitted rate (equation 10), carried down to 567 C, below wher
 
 "Too few blue crystals are left": under 8.8 g anywhere, for 5 s. Nothing on the bench turns them blue again.
 
+**Where it stands.** Three squares above the foot of the room: with the whole room in view the jar's and the crucible's labels, each with its goal under it, have no place side by
+side there, and "blue crystals" was cut (Stage 1815's rule), at every spacing tried. Two to six squares do.
+
 ## Tests
 
 `test_white_from_blue_1959.cpp`: the easy ways played and failing; the powder nearly white not accepted, and more fire ending it; a small lot first and the rest by its share

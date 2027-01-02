@@ -36,7 +36,7 @@
 			"wall_g": 40,
 			"at": [
 				14,
-				23
+				20
 			],
 			"label": "blue crystals",
 			"contents": {
@@ -61,7 +61,7 @@
 			"wall_g": 22,
 			"at": [
 				22,
-				23
+				20
 			],
 			"label": "crucible",
 			"labels": [
@@ -78,7 +78,7 @@
 			"conductance": 0.25,
 			"at": [
 				25,
-				26
+				23
 			]
 		},
 		{
@@ -87,7 +87,7 @@
 			"model": "top_loading",
 			"at": [
 				17,
-				28
+				25
 			]
 		}
 	],
