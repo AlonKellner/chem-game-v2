@@ -24,6 +24,7 @@ const std::map<std::string, std::vector<std::pair<std::string, Table>>> &promise
 		{ "heavier_for_size", { { "18", Table::densities } } },
 		{ "bead_hangs", { { "19", Table::densities } } },
 		{ "heavier_water", { { "19a", Table::densities } } },
+		{ "gently_gently", { { "19b", Table::densities } } },
 		{ "too_much_salt", { { "11", Table::solubility } } },
 		{ "two_small_cups", { { "12", Table::solubility } } },
 		{ "too_little_water", { { "21", Table::solubility } } },

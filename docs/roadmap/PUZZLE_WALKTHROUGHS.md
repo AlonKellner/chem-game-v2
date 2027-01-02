@@ -519,7 +519,7 @@ each cup's contents and weight from its details: only the scale tells.
 
 ### 19b. Gently, gently (R) (new, the user's ideas of 2027-01-02, 2)
 **Asked:** all three liquids in the glass, and the bead at rest between 25 and 33 mL, for a minute. *Bench: a tall glass with 19's bead; cups of water, oil and
-salt water.*
+salt water; the density table.*
 **First:** poured in one after another, the two waters become one, lighter than the bead: it lies on the bottom.
 **Then:** the bead floats on the salt water, if that is whole and lowest. So the heavy one first, and nothing may stir it.
 **Solved:** the salt water, then the water, then the oil, each poured gently. Three layers; the bead rests at 29 mL, on the salt water, and an hour later still does.

@@ -25,7 +25,9 @@ alone did not win, and the screen did not say why. The bead sinks in water and i
 
 An hour after the gentle pours the bead is still at 29.3 mL: nothing depends on being quick.
 
-**The card.** Both waters in the glass (52 g of water, 0.05 mol of chloride) and the bead at 24 mL or lower for five seconds: "the two waters are mixed". Nothing parts them again, so it
+The goals ask for 50 g of the water, 0.14 mol of the chloride and 13 g of the oil (the way puts in 55.4 g, all, and 14.4 g: 10 % to spare). The bench gives the density table, as the bead's other puzzles do.
+
+**The card.** Both waters in the glass (50 g of water, 0.05 mol of chloride) and the bead at 24 mL or lower for five seconds: "the two waters are mixed". Nothing parts them again, so it
 cannot be said too soon.
 
 **Not as the idea said.** It had mercury, water and oil. Mercury is not to be poured about, and three liquids that never mix need no care.
@@ -35,6 +37,11 @@ cannot be said too soon.
 `test_gently_gently_1977.cpp`: the four ways that win, and the hour; six that do not, each with its card; two with a liquid missing; and the puzzle on the
 screen by the mouse at a person's pace, won by the pour panel's "pour gently" (the bead at 30.1 mL) and not by its "pour". PZ1 plays the solution.
 
+## Played by hand
+
+Year1, 2027-01-02, `tools/play.py --hand`: the salt water, the fresh water and the oil, in that order, each by the pour menu's "pour gently": the bead stayed up and both goals were met before 2 min 40 s of the lab's clock, all at
+1x, without a fault.
+
 ## Not covered
 
-No person has played it yet. A pour held by hand, a little at a time, is not tested.
+No one but its maker has played it. A pour held by hand, a little at a time, is not tested.
