@@ -364,7 +364,7 @@ int main(void) {
 			}
 			cg_ui_pointer(ui, x, y, CG_POINTER_DOWN);
 			cg_ui_pointer(ui, x, y, 0);
-			cg_ui_key(ui, CG_KEY_TEXT, '2');
+			cg_ui_paste(ui, "2"); /* (Stage 1861: as typed) */
 			cg_ui_key(ui, CG_KEY_ENTER, 0);
 		}
 	}

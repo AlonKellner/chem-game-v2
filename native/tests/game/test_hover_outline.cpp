@@ -906,6 +906,7 @@ TEST_CASE("hover outline: on a busy bench whose steps run on a thread and unwait
 	}
 	ui->set_threaded(true);
 	ui->set_unwaited(true);
+	ui->hold_steps(true); // (Stage 1861: on a fast machine too: red in main's sanitizers, and in trains now and then)
 	for (int f = 0; f < 4000 && ui->frames_kept() == 0; ++f) { // (the precondition: the thread's step outlasts a frame)
 		ui->frame(1.0 / 120.0);
 		ui->draw();
