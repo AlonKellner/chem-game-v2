@@ -33,6 +33,7 @@ nothing_takes 3.0
 one_burner 4.0
 one_cup_short 4.0
 one_dye_a_little_base 2.9
+other_half 2.8
 pinch_of_each 3.0
 pour_apart 3.2
 red_out_of_black 3.0

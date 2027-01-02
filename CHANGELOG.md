@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1986; puzzle 61a's rectangles closer)
+
+- `docs/TDD_1986_THE_OTHER_HALF_CLOSER.md`. "The other half": its rectangles stand close over its cups, as Stage 1949's, and the bench opens larger.
+
 ## Unreleased (2027-01-02, Stage 1949; the rectangles of two puzzles closer)
 
 - `docs/TDD_1949_RECTANGLES_CLOSER.md`. In "A pinch of each" and "Sooner or later" the rectangles are smaller and stand close under the jars and cups, so the bench

@@ -25,6 +25,7 @@ struct Three {
 const std::vector<Three> THREES = {
 	{ "pinch_of_each", { { "jar_1", "place_nitre" }, { "jar_2", "place_chalk" }, { "jar_3", "place_salt" } }, { "table salt", "saltpetre", "chalk" }, "powder", true },
 	{ "sooner_or_later", { { "cup_1", "place_zinc" }, { "cup_2", "place_magnesium" }, { "cup_3", "place_aluminium" } }, { "aluminium", "zinc", "magnesium" }, "dyed water", false },
+	{ "other_half", { { "cup_1", "place_sulfate" }, { "cup_2", "place_soda" }, { "cup_3", "place_salt" } }, { "washing soda", "sodium sulfate", "table salt" }, "a salt in water", false }, // (Stage 1986)
 };
 
 nlohmann::json bench_of(const std::string &puzzle, const std::map<std::string, std::string> &in) {
