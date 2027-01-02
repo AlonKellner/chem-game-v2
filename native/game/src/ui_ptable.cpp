@@ -435,10 +435,10 @@ auto Ui::Impl::paint_pt_card(std::span<const ptable::Slot> all) -> void {
 		float y = r.y + 40.0f;
 		for (const std::string &l : t.lines) { // (each broken at a word where it is wider than the card)
 			std::string row;
-			size_t from = 0;
-			while (from < l.size()) {
-				const size_t space = std::min(l.find(' ', from), l.size());
-				const std::string word = l.substr(from, space - from), next = row.empty() ? word : row + " " + word;
+			size_t begin = 0;
+			while (begin < l.size()) {
+				const size_t space = std::min(l.find(' ', begin), l.size());
+				const std::string word = l.substr(begin, space - begin), next = row.empty() ? word : row + " " + word;
 				if (!row.empty() && typeset::width(next, 12.5f) > static_cast<double>(r.w - 20.0f)) {
 					text_in(r.x + 10.0f, y, row, faded(INK, share), 12.5f, typeset::Face::Regular);
 					y += 15.0f;
@@ -446,7 +446,7 @@ auto Ui::Impl::paint_pt_card(std::span<const ptable::Slot> all) -> void {
 				} else {
 					row = next;
 				}
-				from = space + 1;
+				begin = space + 1;
 			}
 			text_in(r.x + 10.0f, y, row, faded(INK, share), 12.5f, typeset::Face::Regular);
 			y += 15.0f;
