@@ -189,6 +189,23 @@ git switch -q stage-1097
 git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "data/CREDITS.md conflicted"; }
 grep -q "Branch 2001" data/CREDITS.md || fail "the credits are not ours"
 grep -qx "data/CREDITS.md" "$(git rev-parse --git-dir)/budget_rewrite" || fail "the credits are not marked"
+# (Stage 1919) docs/roadmap/PUZZLE_PLACES.md, a puzzle put in on each side and the rows after it renumbered: ours kept and
+# marked, never a conflict
+: > "$(git rev-parse --git-dir)/budget_rewrite"
+git switch -q main
+mkdir -p docs/roadmap
+printf '| 1 | a |\n| 2 | b |\n' > docs/roadmap/PUZZLE_PLACES.md
+git add docs/roadmap/PUZZLE_PLACES.md && git commit -qm "places"
+git switch -q -c stage-1919
+printf '| 1 | a |\n| 2 | branch |\n| 3 | b |\n' > docs/roadmap/PUZZLE_PLACES.md
+git commit -qam "Stage 1919"
+git switch -q main
+printf '| 1 | main |\n| 2 | a |\n| 3 | b |\n' > docs/roadmap/PUZZLE_PLACES.md
+git commit -qam "Stage 14 landed"
+git switch -q stage-1919
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "PUZZLE_PLACES.md conflicted"; }
+grep -q "branch" docs/roadmap/PUZZLE_PLACES.md || fail "the places are not ours"
+grep -qx "docs/roadmap/PUZZLE_PLACES.md" "$(git rev-parse --git-dir)/budget_rewrite" || fail "the places are not marked"
 # (Stage 1111) data/simplifications.json, a row added on each side: merged by value, and GAME_SPEC.md (its §20 written
 # from it) marked to be written again; one side's change alone marks nothing
 : > "$(git rev-parse --git-dir)/budget_rewrite"
@@ -310,6 +327,7 @@ for f in docs/DATA_SOURCES.md docs/roadmap/ROADMAP.md GAME_SPEC.md; do
 done
 # (Stage 1097) the credits are written from the data: kept, marked, written again (merge_budget.sh)
 [ "$(git check-attr merge -- data/CREDITS.md | sed 's/.*: //')" = budget ] || fail "data/CREDITS.md is not merged by budget"
+[ "$(git check-attr merge -- docs/roadmap/PUZZLE_PLACES.md | sed 's/.*: //')" = budget ] || fail "PUZZLE_PLACES.md is not merged by budget"
 # (Stage 1144) a branch from before a driver's change runs setup: main's driver stays; a driver main has not: the branch's
 git update-ref refs/remotes/origin/main main
 echo "# an old one" >> tools/merge_lines.py
