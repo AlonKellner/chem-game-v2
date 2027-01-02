@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1901; a retort stand stands behind the glass)
+
+- `docs/TDD_1901_STAND_BEHIND.md`. A beaker put down beside a funnel's stand no longer goes behind its clamp at once: the rod and
+  the clamp are seen through the glass (SM1, gravimetric and sulfate by 25.9 on the eye).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

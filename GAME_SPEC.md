@@ -7893,7 +7893,8 @@ input to them, and a session script is a list of them.
 - **Supports appear with the glassware** (Stage 27): a vessel over a burner stands on a tripod with
   a wire gauze; what is on a vessel's mouth (a balloon, a condenser) and a vessel set upside down
   are held by a retort stand and a clamp. They come and go with what they hold, are drawn by the
-  pass as metal, and change nothing else (the burner's conductance is calibrated with its gauze).
+  pass as metal, and change nothing else (the burner's conductance is calibrated with its gauze). (Stage 1901, `SM1`) A
+  retort stand, its rod and its clamp, is behind the glass it holds and the glass beside it; a tripod's gauze is before.
   **They unfold and fold away** (Stage 547, `SM1`), over a quarter of a second of the screen's clock: a tripod's
   gauze from the middle and then its legs down, a stand's base, its rod and then its clamp; and back the same way from
   where they stood. The vessel is drawn rising and coming down with its tripod (it is pressed where it stands); the

@@ -2156,7 +2156,6 @@ auto Ui::Impl::supports_follow() -> void {
 		s.under = held_still(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
-		s.bath = in_bath;
 		if (in_bath) { // over the bath's brim, never through its glass
 			s.grip = std::min(s.held.y + s.held.h * 0.1f, s.under.y - 8.0f);
 			s.hangs = std::max(s.held.y + 4.0f - s.grip, 0.0f);
@@ -3110,9 +3109,11 @@ auto Ui::Impl::compose() -> void {
 
 	// (Stage 1752, SM1) a bath's stands come before the vessels, so behind them on the bench's layer: a tube on its way in comes
 	// after all of them, and passed before a clamp that was over it once it stood
-	const auto stands_of = [&](bool in_baths) {
+	// (Stage 1901, SM1) and every retort stand, as it stands on a bench, behind the glass: a beaker put down beside a funnel's
+	// stand went behind its clamp as its foot came to the bench. A tripod stays before what it is under: its gauze
+	const auto stands_of = [&](bool standing) {
 		for (const auto &[who, s] : supports) {
-			if (s.bath != in_baths) {
+			if (s.stand != standing) {
 				continue;
 			}
 			const double share = s.share(clock);
