@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1877; a tap in the three rinsing puzzles)
+
+- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes", "No helper on the shelf" and "Wait before you pour" have a tap and its sink in
+  place of their water.
+
 ## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
 
 - `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt

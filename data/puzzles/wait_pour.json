@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 6 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): wait before you pour. 9 g of coarse salt (3000 grains of 3 mg) and 1 g of chalk as one pile in a cup, a jug of 45 mL of water, an empty cup, no paper: stir the salt away, which takes over a minute (Stage 1779, the user, 2026-12-31: 3 g of fine salt was gone in seconds, unstirred too), then wait for the chalk to sink and pour off gently (R11 a23, B). The last drops may keep 5 mmol of sodium, 0.292 g of salt, and 0.005 g may lie there solid: under the 0.3 g the goal names. (Stage 1877, the user, 2026-12-27: a tap and its sink in place of the water.)",
+	"note": "Puzzle 6 (Stage 1253; PUZZLE_WALKTHROUGHS.md, iteration 3): wait before you pour. 9 g of coarse salt (3000 grains of 3 mg) and 1 g of chalk as one pile in a cup, an empty cup, no paper: stir the salt away, which takes over a minute (Stage 1779, the user, 2026-12-31: 3 g of fine salt was gone in seconds, unstirred too), then wait for the chalk to sink and pour off gently (R11 a23, B). The last drops may keep 5 mmol of sodium, 0.292 g of salt, and 0.005 g may lie there solid: under the 0.3 g the goal names. (Stage 1877, the user, 2026-12-27: a tap and its sink in place of the water.)",
 	"grid": [
 		56,
 		30
