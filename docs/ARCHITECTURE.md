@@ -487,7 +487,7 @@ header. The clauses stage by stage follow, a section a layer.
   the experiment `prepare`.
   Stage 59: a filter funnel (`filter_funnel`: an outlet vessel draining through its paper by Darcy's law from its Herzberg time, `set_outlets`;
   a residue scraped out), the experiment `separate`.
-  Stage 60: the planner (`planner.hpp`: a target worked back along a chosen route;
+  Stage 60: the planner (`planner.hpp`: a target worked back along a chosen route; Stage 1898: `find_target`, a target by its name or its formula in any case;
   the notebook's fourth tab;
   a goal set from it), the experiment `yield`.
   Stage 62: the experiment `quota` (crystals from malachite to a quota, on the planner).

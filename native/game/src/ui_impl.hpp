@@ -3631,6 +3631,10 @@ struct Ui::Impl {
 	int reference_page = 1; // (Stage 1487) 1 the compendium (its list, or its table: the "elements" entry's), 2 reactions; (Stage 1486) 3 to 6 the tables (PAGES' order)
 	// (Stage 60) the planner: its target's fields, its route (each step's reaction and its yield's field), what is typed in
 	std::string plan_target, plan_grams, plan_purity = "99";
+	const plan::Target &plan_found() const; // (Stage 1898) what plan_target asks for
+	mutable plan::Target plan_kept;
+	mutable std::string plan_kept_for;
+	mutable uint64_t plan_kept_of = 0;
 	std::vector<int> plan_reactions;
 	std::vector<std::string> plan_yields;
 	std::string plan_focus;

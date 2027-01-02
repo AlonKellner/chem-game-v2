@@ -277,6 +277,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1898.0 (2027-01-02, Stage 1898; the planner takes a name)
+
+- `docs/TDD_1898_PLAN_BY_NAME.md`. A target may be typed as its name ("copper oxide") or its formula in any case ("cuo"); where it could be several, they are told.
+
 ## 0.1896.9 (2027-01-02, Stage 1882; "start again" under an open panel)
 
 - `docs/TDD_1882_UNDER_A_PANEL.md`. A click on a panel that lies over a failed rectangle's "start again" is the panel's: it no longer begins the bench again.

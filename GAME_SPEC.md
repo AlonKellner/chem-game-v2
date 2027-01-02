@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1896.9 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1898.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8419,7 +8419,8 @@ panel has three tabs (`notebook:tab:<notebook|calculator|reference>`).
   RT-B).
 - A tutorial's check `calculated` (§13.2): the calculator shows a result of that kind.
 - **The planner** (Stage 60, `lab/planner.hpp`; `docs/TDD_60_PLANNER.md`), the panel's fourth tab
-  (`notebook:tab:planner`): a target's formula, grams and purity (`notebook:plan:target`, `:grams`, `:purity`); the
+  (`notebook:tab:planner`): a target's formula or its name (Stage 1898, `docs/TDD_1898_PLAN_BY_NAME.md`: everyday or scientific, in any case, "copper oxide"
+  for copper(II) oxide; "cuo" for CuO where it can mean one alone; where it can mean several they are told), grams and purity (`notebook:plan:target`, `:grams`, `:purity`); the
   route back from it a step at a time (`notebook:plan:add`, `:remove`), each step a reaction chosen with arrows
   (`notebook:plan:prev:<k>`, `:next:<k>`) among those that make what it is asked for (the target, or the first reactant
   of the step before that some reaction makes; another choice drops the steps after it) and the yield expected of it
