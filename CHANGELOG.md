@@ -5,6 +5,7 @@
 - `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
   conductor does not ask it again. The list of changed tests leaves out a lambda's own return and an argument added to a function's head; a new
   case put in under a changed line is not compared with it; a ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

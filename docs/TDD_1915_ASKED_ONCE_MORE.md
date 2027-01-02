@@ -1,6 +1,6 @@
 # TDD 1915: a gate asked once over a sign-off, and false refusals of the ruling tools
 
-Tooling only: no behaviour of the lab, no digest and no golden moves. Five faults, met or told on 2027-01-02.
+Tooling only: no behaviour of the lab, no digest and no golden moves. Six faults, met or told on 2027-01-02.
 
 | Fault | Seen on | What it does now | Test |
 |---|---|---|---|
@@ -9,6 +9,7 @@ Tooling only: no behaviour of the lab, no digest and no golden moves. Five fault
 | The `return` of a lambda put into a test was listed as a way out of the test, and `no_less` refused | 1875, `test_booknotes.cpp:533` | what stands in a lambda's braces leaves the lambda alone; one that does not close among the lines put in is read as before | the same |
 | A new `TEST_CASE` right under a changed line of main's was compared with that line, so its limits were "changes of main's" | 1853, request 2392, `test_head.cpp:305` | compared is what stands for main's lines: new cases put in beside them are left out (`review_rulings.replacing`) | `review_gate_test.py` |
 | A ruling asked from a folder with no branch checked out was filed with an empty branch, and none could be given | request 2380 | the ask is refused there and says why; nothing is filed and no place kept as pending | `inbox.py --self-test` |
+| A control put on the screen with no row in the gestures' list passed its gate and its train, and main was red | 1870: both left the four shares `lab_tests.gestures_1.1` to `_4.1` out for time | where a stage changes `native/game/src/ui*.cpp` or `ui*.hpp`, neither a limit nor the cover leaves them out of a release gate (`gate_cache.screen_must`); some eight runner minutes | `test_gate_cache.py` |
 
 ## What is still refused
 
