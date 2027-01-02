@@ -33,3 +33,8 @@ Main's tests changed, each by the user's word above:
 |---|---|---|
 | `test_gear.cpp`, a piece is worn and taken off | on a bench with no gear, goggles are refused | they go on |
 | `test_gear_pill.cpp`, a piece not put out | "not on this bench"; a click changes nothing | "not worn"; a click puts it on |
+
+## On the white card (Stage 1941)
+
+Stage 1941 makes the bars' pill a white card in look B's colours, so what this stage draws over it takes them: the line's end and its arrow are `look_b::BAD_INK`, a piece not worn is drawn in `look_b::INK`, a worn one as 1941 has it. 1941's grey for a piece
+"not on this bench" is gone with the rule it showed: every piece is out on every bench.

@@ -5,6 +5,25 @@
 - `docs/TDD_1957_GEAR_ALWAYS.md`. Goggles, lab coat, gloves and gas mask can be put on and taken off on every bench, in puzzles, lessons, the free lab and
   labs saved before. Point at the red "hot: it burns bare hands", or click it, and a line shows the gloves that stop it. What a bench asks is as it was.
 
+## Unreleased (2027-01-02, Stage 1941; the puzzle's help is a question mark in the top row)
+
+- `docs/TDD_1941_HELP_TOP.md`. A small square with a question mark beside the bars of health and the clock opens a puzzle's hints and
+  walk-through, in place of the "help" tab over the room. Its card stands under it, with the same contents.
+
+## Unreleased (2027-01-02, Stage 1918; the top of the screen in look B)
+
+- `docs/TDD_1918_LOOK_B_TOP.md`. The clock and its menu, the bars of the air and the person, a puzzle's help, "fit", "whole" and the spoilt
+  bench's card are white cards in look B's colours; the clock's menu stands clear of the side tabs.
+
+## Unreleased (2027-01-02, Stage 1917; the names in Supplies)
+
+- `docs/TDD_1917_SUPPLY_NAMES.md`. Each tile of Supplies says its everyday name, whole: washing soda, silver nitrate, phenolphthalein. Two of
+  one name tell their strength (caustic soda, 0.1 M and 2 M).
+
+## Unreleased (2027-01-02, Stage 1878; Supplies and Storage in look B)
+
+- `docs/TDD_1878_SUPPLIES_STORAGE.md`. Supplies and Storage are white cards, their tabs, searches, goals and trash in look B's colours.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

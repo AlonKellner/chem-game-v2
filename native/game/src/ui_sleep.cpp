@@ -3,6 +3,7 @@
 // over the screen and the sound glides to silence; then it sleeps, its frames doing nothing, the lab's clock standing.
 // Any input wakes it and does nothing else; the veil lifts.
 #include "lab/ui.hpp"
+#include "lab/look_b.hpp"
 #include "ui_impl.hpp"
 
 #include <algorithm>
@@ -162,10 +163,12 @@ auto Ui::Impl::paint_spoilt() -> void {
 		return;
 	}
 	rect_fill(Rect{ 0, 0, 1920, 1080 }, rgba(0, 0, 0, 90));
+	const size_t painted_from = list.commands.size();
 	const Rect c = spoil_card();
-	rect_fill(c, PANEL_FILL);
-	outline(c, GUIDE, 2);
-	text(c.x + 40, c.y + 50, "The bench is spoilt", INK, 24);
+	card(c, look_b::CARD, look_b::corner_of(c.h), static_cast<int>(CARD_SHADOW)); // (Stage 1918, look B: the menus' white card, its heading a bar)
+	const Rect head{ c.x, c.y, c.w, 48 };
+	card(head, look_b::BAD_INK, look_b::corner_of(head.h));
+	bold(c.x + 40, c.y + 33, "The bench is spoilt", look_b::HEADING_INK, 24);
 	text(c.x + 40, c.y + 86, g->name, INK, 19);
 	float y = c.y + 126;
 	for (const std::string &line : wrapped("Hint: " + g->hint, 62)) {
@@ -174,6 +177,7 @@ auto Ui::Impl::paint_spoilt() -> void {
 	}
 	button(spoil_button(true), "start again", false, 20);
 	button(spoil_button(false), "go on", false, 20);
+	look_b_from(painted_from);
 }
 
 auto Ui::Impl::fall_asleep() -> void {
