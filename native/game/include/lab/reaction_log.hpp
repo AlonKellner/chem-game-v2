@@ -38,7 +38,7 @@ struct LoggedReaction {
 	Hidden hidden = Hidden::None;
 	// (Stage 1873, §13.28) the reaction that names its sign (ReactionSign::main) and whether it ran backward: what its page is opened
 	// by. Empty in a row of an older file
-	std::string main;
+	std::string main = {};
 	bool backward = false;
 	bool operator==(const LoggedReaction &) const = default;
 };
