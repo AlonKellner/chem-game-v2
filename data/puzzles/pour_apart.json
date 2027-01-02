@@ -16,7 +16,7 @@
 				19,
 				22
 			],
-			"label": "hydrochloric acid (bromothymol blue)",
+			"label": "hydrochloric acid, dyed",
 			"contents": {
 				"water": {
 					"g": 20
@@ -31,7 +31,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "hydrochloric acid (bromothymol blue)"
+					"text": "hydrochloric acid, dyed"
 				}
 			]
 		},
@@ -46,7 +46,7 @@
 				23,
 				22
 			],
-			"label": "oil (iodine) on water (bromothymol blue)",
+			"label": "dyed oil on dyed water",
 			"contents": {
 				"water": {
 					"g": 50
@@ -70,7 +70,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "oil (iodine) on water (bromothymol blue)"
+					"text": "dyed oil on dyed water"
 				}
 			]
 		},
@@ -213,6 +213,32 @@
 					},
 					"compare": "at_most",
 					"value": 0.5
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "mixed",
+			"name": "the acid and the water met",
+			"hint": "The water is acid now and will not part from it again: which liquid has to leave its cup first, and where does it have to stop?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 26
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.001
 				}
 			]
 		}

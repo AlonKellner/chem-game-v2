@@ -773,8 +773,7 @@ void body_water_tap(Ui::Impl &, const KindBody &b) {
 	bodies.back().depth = 0.5f * behind;
 	// (Stage 1373) its sink's rim, set in the bench about its spout (its span, 40 pixels a square)
 	if (!in_hand) {
-		const float half = 0.5f * static_cast<float>(instruments::water_tap().sink_squares) * 40.0f * s;
-		thing(who, "sink", OpticsBody::Slab, Rect{ mx - half, bench_y - 3 * s, 2 * half, 6 * s }, 2.0f * s, "powder_dark", nullptr, in_hand);
+		thing(who, "sink", OpticsBody::Slab, tap_sink(r), 2.0f * s, "powder_dark", nullptr, in_hand);
 	}
 }
 
@@ -868,6 +867,13 @@ std::span<const UiKind> ui_kinds() {
 Rect tap_pillar(const Rect &r) {
 	const float s = r.w / TAP_W, x = r.x + 0.5f * r.w;
 	return Rect{ x - 11 * s, r.y + 14 * s, 22 * s, TAP_STANDS_SQUARES * 40.0f * s - 14 * s };
+}
+
+Rect tap_sink(const Rect &r) {
+	const float s = r.w / TAP_W, half = 0.5f * static_cast<float>(instruments::water_tap().sink_squares) * 40.0f * s, bench_y = r.y + TAP_STANDS_SQUARES * 40.0f * s;
+	float mx = 0, my = 0;
+	tap_mouth(r, mx, my);
+	return Rect{ mx - half, bench_y - 3 * s, 2 * half, 6 * s };
 }
 
 void tap_mouth(const Rect &r, float &x, float &y) {

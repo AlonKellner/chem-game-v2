@@ -9,7 +9,9 @@
 // sounds (Stage 715)").
 #include <array>
 #include <cstdint>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lab::sound {
@@ -74,6 +76,10 @@ struct Data {
 	// (Stage 959) a stopper's grip in a vessel's neck (m: how far it must move to let the gas go; a design number), and the
 	// share of a release's physical pressure heard (the inbox's question 634)
 	double stopper_grip_m = 0.015, release_share = 1.0;
+	// (Stage 1820, AU2) what an account is paid with where the lab keeps no figure of it: a gas tap's pressure over the
+	// room's (Pa), a match struck (J)
+	double cap_g = 5.0; // (Stage 1820) a screw cap, g
+	double supply_pa = 2000.0, match_j = 10.0;
 	double pull_m_s = 0.2; // (Stage 1011) a hand's pull on a stopper (a design number)
 	// (Stage 959; the inbox's q634 B) a peak limiter before the output's soft clip: down at once to what comes out at
 	// limit_dbfs, back up over limit_release_s
@@ -147,6 +153,30 @@ struct Collapse {
 	double seconds = 0.0, pa = 0.0;
 };
 Collapse collapse(double radius_m, double rho, double dp_pa);
+
+// (Stage 1820, GAME_SPEC §18 AU2; the user, 2026-12-31: "If sounds are produced without enough energy spent to make
+// them, the invariant should fail") what a sound comes of, each paid by one body: what fell into a vessel (a stream, its
+// drops, a solid's grains), a body set down (its own motion, stopped), a stopper pushed in, steam's bubbles, a gas's, a
+// flame, the gas that feeds it, a vessel's gas let out, glass breaking
+enum class Cause { Landing, Motion, Push, Steam, Gas, Flame, Flow, Release, Break };
+constexpr int CAUSES = 9;
+const char *name(Cause c);
+// what a body lost by a cause since the last frame (J), by what the lab says moved, not by what the sound was told
+struct Spent {
+	std::string id;
+	Cause cause = Cause::Landing;
+	double joules = 0.0;
+};
+// a body's account of a cause: what it lost and what was heard of it, all told (J); what was heard past what it had,
+// and when first (a second of the sound's own; below 0: never)
+struct Share {
+	std::string id;
+	Cause cause = Cause::Landing;
+	double spent_j = 0.0, heard_j = 0.0, over_j = 0.0, over_at_s = -1.0;
+};
+// what a body has lost is heard within this (s): what of it was not falls away by e in each (longer than any ring of the
+// lab's lasts, so a stream that is no more does not sound on a real one's account)
+constexpr double ACCOUNT_S = 0.5;
 
 // What one vessel sounds by, this frame (from its view: §11's bubbles)
 struct Source {
@@ -222,6 +252,7 @@ double barrel_hz(double length_m, double kelvin);
 struct Pop {
 	std::string id;
 	double pa = 0.0, noise_s = 0.0;
+	Cause cause = Cause::Flame; // (Stage 1820) what its body pays it by
 };
 
 // (Stage 959) a vessel's gas let out at once (a stopper popped): its flow out of its mouth rising and falling over
@@ -274,6 +305,10 @@ struct Strike {
 	// (Stage 980) the vessel's own stop, heard straight (its acceleration noise): its peak at listener_m (Pa) and its time
 	double knock_pa = 0.0, knock_s = 0.0;
 	std::array<double, 6> weight{};
+	// (Stage 1820) the blow's energy is the body's that moved: whose ("": its own), and by what. Its knock is its own stop's,
+	// paid by itself whoever struck it: one that stood still had nothing to lose
+	std::string by{};
+	Cause cause = Cause::Motion;
 };
 
 // (Stage 1796, GAME_SPEC §13.22 "Pouring") a drop landing in a vessel's liquid since the last frame: the vessel, the drop's
@@ -290,6 +325,7 @@ struct Scene {
 	std::vector<Pop> pops; // (Stage 769)
 	std::vector<Release> releases; // (Stage 959)
 	std::vector<Drop> drops{}; // (Stage 1796)
+	std::vector<Spent> spent{}; // (Stage 1820) where the sound is audited
 };
 
 // (Stage 948) the listener's two ears, m (as `Source::at`); off: each source panned by its `pan`
@@ -321,6 +357,11 @@ public:
 	uint64_t rings_made() const { return rings_made_; }
 	uint64_t collapses_made() const { return collapses_made_; }
 	uint64_t drops_made() const { return drops_made_; } // (Stage 1796) drops that have landed
+	// (Stage 1820, AU2) from now, each body's account of each cause is kept: the same samples, each cause's own share of
+	// them beside (the filters are linear: their parts add up to what is heard). A test's: it costs each filter again
+	void audit() { auditing_ = true; }
+	bool auditing() const { return auditing_; }
+	std::vector<Share> account() const;
 	size_t voices() const { return rings_.size() + pulses_.size() + blows_.size() + bursts_.size(); }
 
 private:
@@ -330,6 +371,18 @@ private:
 		bool rung() const { return gain > 0.0 || ringing(); }
 		bool ringing() const { return z1 != 0.0 || z2 != 0.0; }
 		double run(double x); // what it adds to x
+	};
+	// (Stage 1820) one cause's share of a track's sound, audited: its sample's sums as the track's, its filters' states
+	struct Part {
+		std::string by;
+		Cause cause = Cause::Landing;
+		double sum = 0.0, pops = 0.0, squares = 0.0; // (Pa^2 since the last block)
+		std::array<double, 6> struck{};
+		std::array<std::array<double, 2>, 8> rung{}; // its column's, its cloud's, its wall's
+	};
+	struct Tally {
+		double has = 0.0;
+		Share share;
 	};
 	struct Track { // a vessel's slot: its voices add into it, its column rings it, it is panned
 		std::string id;
@@ -352,6 +405,7 @@ private:
 		std::array<double, 6> struck{}; // what blows give each mode this sample
 		Resonator roar, roar_low, hiss, barrel; // (Stage 769) its flame's
 		double flicker = 0.0; // its flicker's phase, turns
+		std::vector<Part> parts; // (Stage 1820) audited alone
 		double flame_in = 0.0, hiss_in = 0.0, pops = 0.0; // this sample's noise into its flame's bands, and its pops
 	};
 	struct Voice {
@@ -362,35 +416,44 @@ private:
 		size_t slot = 0; // its vessel's
 		int until_tune = 0;
 		int n = 0, attack = 1; // its samples made, and its swell's
+		int part = -1; // (Stage 1820) audited, its cause's in its track
 	};
 	struct Knock { // (Stage 980) a vessel stopped: half a cosine's cycle over its stop (no mean), straight to the ears
 		size_t slot = 0;
 		double pa = 0.0, at = 0.0, length = 0.0;
+		int part = -1;
 	};
 	struct Pulse { // a collapse: one cycle of a sine over its time (no mean: the liquid rests after it)
 		double pa = 0.0;
 		size_t slot = 0;
 		double re = 1.0, im = 0.0, step_re = 1.0, step_im = 0.0; // its cycle as a turning phasor (no sine a sample)
 		double at = 0.0, length = 0.0; // samples, fractional: each collapse its own (no comb of equal pulses)
+		int part = -1;
 	};
 	struct Blow { // a strike: half a sine over its contact, into its vessel's modes
 		double pa = 0.0, at = 0.0, length = 1.0;
 		std::array<double, 6> weight{};
 		size_t slot = 0;
+		int part = -1;
 	};
 	struct Burst { // (Stage 769) a burner's pop: a thump at pop_hz and a crack of noise, or a match's strike
 		double pa = 0.0, at = 0.0, noise_s = 0.0;
 		size_t slot = 0;
+		int part = -1;
 	};
 	struct Click { // a bubble's film bursting at the surface: noise, falling away over its time
 		double pa = 0.0, fall = 0.0;
 		size_t slot = 0;
 		int left = 0;
+		int part = -1;
 	};
+	int part_of(size_t slot, const std::string &by, Cause cause); // (Stage 1820) -1: not audited
+	void hear_parts(Track &t) const; // a sample of each cause's share
+	void settle(double seconds); // a block's shares charged to their bodies
 	double uniform();
 	double exponential();
-	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0, double cycles = 0.0);
-	void start_ring(size_t slot, double r, const Ring &g, double swing, int rate); // a bubble of this very size and swing
+	void spawn_ring(size_t slot, double radius, int rate, Cause cause, double excitation = 1.0, double cycles = 0.0);
+	void start_ring(size_t slot, double r, const Ring &g, double swing, int rate, Cause cause); // a bubble of this very size and swing
 	void spawn_collapse(size_t slot, double radius, int rate);
 	void tune(Track &t, int rate) const;
 
@@ -438,10 +501,19 @@ private:
 	double brown_ = 0.0, brown_lp_ = 0.0;
 	std::array<double, 4> cue_bp_{}; // (x1, x2, y1, y2)
 	uint64_t rings_made_ = 0, collapses_made_ = 0;
+	bool auditing_ = false; // (Stage 1820)
+	double audited_s_ = 0.0;
+	std::vector<Spent> spent_due_;
+	std::map<std::pair<std::string, int>, Tally> tallies_;
 };
 
 // AU1 (GAME_SPEC §18): the sound is bounded and a silent bench silent: every sample finite and in [-1, 1], and from
 // `silent_from` (a frame index) on, every sample exactly 0; "" when it holds
 std::string check_AU1(const float *lr, int frames, int silent_from);
+
+// AU2 (GAME_SPEC §18, Stage 1820): every sound is charged to a body that lost the energy for it: in no account was more
+// heard (its pressure over a sphere at the listener's distance, before the volume and the limiter) than the body had
+// lost by that cause within ACCOUNT_S; "" when it holds
+std::string check_AU2(const std::vector<Share> &account);
 
 } // namespace lab::sound

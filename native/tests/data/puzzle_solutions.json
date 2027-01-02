@@ -166,39 +166,55 @@
 		],
 		"nothing_takes": [
 			{
-				"do": "pour",
-				"from": "water",
-				"to": "salty",
-				"ml": 50
+				"do": "tip",
+				"from": "salty",
+				"to": "water",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "salty",
+				"to": "water",
+				"species": "sodium_chloride",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "chalky",
+				"to": "acid",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "chalky",
+				"to": "acid",
+				"species": "calcium_carbonate",
+				"all": true
 			},
 			{
 				"do": "stir",
-				"vessel": "salty",
+				"vessel": "water",
 				"on": true
 			},
 			{
-				"do": "pour",
-				"from": "acid",
-				"to": "chalky",
-				"ml": 50
-			},
-			{
 				"do": "stir",
-				"vessel": "chalky",
+				"vessel": "acid",
 				"on": true
 			},
 			{
 				"do": "wait",
-				"seconds": 180
+				"seconds": 240
 			},
 			{
 				"do": "stir",
-				"vessel": "salty",
+				"vessel": "water",
 				"on": false
 			},
 			{
 				"do": "stir",
-				"vessel": "chalky",
+				"vessel": "acid",
 				"on": false
 			},
 			{
@@ -208,47 +224,71 @@
 			},
 			{
 				"do": "pour",
-				"from": "salty",
+				"from": "acid",
 				"to": "funnel",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "salty",
-				"to": "funnel",
-				"species": "quartz",
-				"all": true
+				"ml": 35
 			},
 			{
 				"do": "wait",
-				"seconds": 120
+				"seconds": 60
 			},
 			{
 				"do": "pour",
-				"from": "chalky",
+				"from": "acid",
 				"to": "funnel",
-				"all": true
-			},
-			{
-				"do": "tip",
-				"from": "chalky",
-				"to": "funnel",
-				"species": "quartz",
 				"all": true
 			},
 			{
 				"do": "wait",
-				"seconds": 120
+				"seconds": 60
+			},
+			{
+				"do": "tip",
+				"from": "acid",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
 			},
 			{
 				"do": "pour",
 				"from": "water",
 				"to": "funnel",
-				"ml": 20
+				"ml": 50
 			},
 			{
 				"do": "wait",
-				"seconds": 120
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 50
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "tip",
+				"from": "water",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 180
 			}
 		],
 		"wait_pour": [
@@ -813,186 +853,20 @@
 			}
 		],
 		"water_three_ways": [
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "cup"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.3
-			},
-			{
-				"do": "stand",
-				"item": "tube",
-				"in": "bath"
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "wait",
-				"seconds": 30
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			}
+			{"do": "heat", "burner": "burner", "vessel": "cup"},
+			{"do": "valve", "burner": "burner", "to": 1},
+			{"do": "tip", "from": "ice", "to": "cool", "species": "ice", "all": true},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60},
+			{"do": "wait", "seconds": 60}
 		],
 		"empty_flask": [
 			{
@@ -1416,10 +1290,14 @@
 						"burner": "burner"
 					},
 					{
-						"do": "pour",
-						"from": "cup_1",
-						"to": "jug_salt",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_1"
+						],
+						"by": [
+							4,
+							-11
+						]
 					},
 					{
 						"do": "pour",
@@ -1454,10 +1332,14 @@
 						"burner": "burner"
 					},
 					{
-						"do": "pour",
-						"from": "cup_2",
-						"to": "jug_water",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_2"
+						],
+						"by": [
+							23,
+							-11
+						]
 					},
 					{
 						"do": "pour",
@@ -1492,10 +1374,14 @@
 						"burner": "burner"
 					},
 					{
-						"do": "pour",
-						"from": "cup_3",
-						"to": "jug_salt",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_3"
+						],
+						"by": [
+							2,
+							-11
+						]
 					},
 					{
 						"do": "pour",
@@ -1530,10 +1416,14 @@
 						"burner": "burner"
 					},
 					{
-						"do": "pour",
-						"from": "cup_4",
-						"to": "jug_water",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_4"
+						],
+						"by": [
+							21,
+							-11
+						]
 					},
 					{
 						"do": "pour",
@@ -1568,10 +1458,14 @@
 						"burner": "burner"
 					},
 					{
-						"do": "pour",
-						"from": "cup_5",
-						"to": "jug_salt",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_5"
+						],
+						"by": [
+							0,
+							-11
+						]
 					},
 					{
 						"do": "pour",
@@ -1606,10 +1500,14 @@
 						"burner": "burner"
 					},
 					{
-						"do": "pour",
-						"from": "cup_6",
-						"to": "jug_water",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_6"
+						],
+						"by": [
+							19,
+							-11
+						]
 					},
 					{
 						"do": "wait",
@@ -1643,7 +1541,7 @@
 					{
 						"do": "pour",
 						"from": "dish",
-						"to": "jug_salt",
+						"to": "cup_1",
 						"all": true
 					},
 					{
@@ -1676,7 +1574,7 @@
 					{
 						"do": "pour",
 						"from": "dish",
-						"to": "jug_water",
+						"to": "cup_2",
 						"all": true
 					},
 					{
@@ -1709,7 +1607,7 @@
 					{
 						"do": "pour",
 						"from": "dish",
-						"to": "jug_salt",
+						"to": "cup_3",
 						"all": true
 					},
 					{
@@ -1742,7 +1640,7 @@
 					{
 						"do": "pour",
 						"from": "dish",
-						"to": "jug_water",
+						"to": "cup_4",
 						"all": true
 					},
 					{
@@ -1775,7 +1673,7 @@
 					{
 						"do": "pour",
 						"from": "dish",
-						"to": "jug_salt",
+						"to": "cup_5",
 						"all": true
 					},
 					{
@@ -1808,7 +1706,7 @@
 					{
 						"do": "pour",
 						"from": "dish",
-						"to": "jug_water",
+						"to": "cup_6",
 						"all": true
 					},
 					{
@@ -1879,40 +1777,64 @@
 						}
 					},
 					{
-						"do": "pour",
-						"from": "cup_1",
-						"to": "jug_salt",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_1"
+						],
+						"by": [
+							4,
+							-11
+						]
 					},
 					{
-						"do": "pour",
-						"from": "cup_2",
-						"to": "jug_water",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_2"
+						],
+						"by": [
+							23,
+							-11
+						]
 					},
 					{
-						"do": "pour",
-						"from": "cup_3",
-						"to": "jug_salt",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_3"
+						],
+						"by": [
+							2,
+							-11
+						]
 					},
 					{
-						"do": "pour",
-						"from": "cup_4",
-						"to": "jug_water",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_4"
+						],
+						"by": [
+							21,
+							-11
+						]
 					},
 					{
-						"do": "pour",
-						"from": "cup_5",
-						"to": "jug_salt",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_5"
+						],
+						"by": [
+							0,
+							-11
+						]
 					},
 					{
-						"do": "pour",
-						"from": "cup_6",
-						"to": "jug_water",
-						"all": true
+						"do": "move",
+						"items": [
+							"cup_6"
+						],
+						"by": [
+							19,
+							-11
+						]
 					},
 					{
 						"do": "wait",
@@ -7582,31 +7504,30 @@
 		],
 		"red_out_of_black": [
 			{
+				"do": "pour",
+				"from": "acid",
+				"to": "black",
+				"ml": 30
+			},
+			{
 				"do": "stir",
-				"vessel": "acid",
+				"vessel": "black",
 				"on": true
 			},
 			{
-				"do": "tip",
-				"from": "black",
-				"to": "acid",
-				"species": "copper_oxide",
-				"all": true
-			},
-			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7625,17 +7546,17 @@
 			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7654,17 +7575,17 @@
 			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7683,133 +7604,17 @@
 			{
 				"do": "heat",
 				"burner": "burner",
-				"vessel": "acid"
+				"vessel": "black"
 			},
 			{
 				"do": "valve",
 				"burner": "burner",
-				"to": 0.15
+				"to": 0.1
 			},
 			{
 				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
-				"timeout": 3000
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0
-			},
-			{
-				"do": "unheat",
-				"burner": "burner"
-			},
-			{
-				"do": "wait",
-				"seconds": 100
-			},
-			{
-				"do": "heat",
-				"burner": "burner",
-				"vessel": "acid"
-			},
-			{
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.15
-			},
-			{
-				"do": "wait_until",
-				"item": "acid",
-				"above_c": 92,
+				"item": "black",
+				"above_c": 85,
 				"timeout": 3000
 			},
 			{
@@ -7832,7 +7637,7 @@
 			},
 			{
 				"do": "pour",
-				"from": "acid",
+				"from": "black",
 				"to": "funnel",
 				"all": true
 			},
@@ -7862,11 +7667,11 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 3600
+				"seconds": 900
 			},
 			{
 				"do": "pour",
-				"from": "acid_2",
+				"from": "acid",
 				"to": "flask",
 				"all": true
 			},
@@ -7916,6 +7721,14 @@
 				"to": "funnel",
 				"species": "copper",
 				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "flask",
+				"to": "funnel",
+				"species": "iron",
+				"all": true,
+				"optional": true
 			},
 			{
 				"do": "wait",

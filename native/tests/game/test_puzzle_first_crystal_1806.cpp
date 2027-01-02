@@ -97,7 +97,7 @@ TEST_CASE("puzzle Where a crystal starts: seeded after 5, 10 or 20 minutes of co
 			run(*l, wait_s(stirred));
 			run(*l, { { "do", "stir" }, { "vessel", "cup" }, { "on", false } });
 			const double came = solid(*l, "cup");
-			CHECK(came > 1.2 * 2.0);
+			CHECK(came > 1.2 * 2.0); // (2.0 and 1.4 g were the goals; 1.4 and 1.2 since Stage 1816)
 			CHECK(met(*l, "grown"));
 			run(*l, { { "do", "place" }, { "item", "cup" }, { "at", { 5, 22 } } });
 			run(*l, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
@@ -133,4 +133,31 @@ TEST_CASE("puzzle Where a crystal starts: an hour in the bath is not too long fo
 		came = came || met(*warm, "grown");
 	}
 	CHECK(came);
+}
+
+TEST_CASE("puzzle Where a crystal starts: with the lower share asked on the paper, no cup without the seed meets either goal once it is filtered: still or stirred, with the table salt or not, 15 minutes to an hour (Stage 1822)") {
+	struct Way {
+		const char *dish;
+		bool stirred;
+		double seconds;
+	};
+	for (const Way &w : { Way{ nullptr, false, 900 }, Way{ nullptr, false, 3600 }, Way{ nullptr, true, 1800 }, Way{ nullptr, true, 3600 }, Way{ "salt_grain", true, 900 }, Way{ "salt_grain", true, 3600 } }) {
+		auto l = started(600.0, w.dish);
+		const json off = { { "do", "stir" }, { "vessel", "cup" }, { "on", false } };
+		if (!w.stirred) { // (started() stirs)
+			run(*l, off);
+		}
+		run(*l, wait_s(w.seconds));
+		if (w.stirred) {
+			run(*l, off);
+		}
+		run(*l, { { "do", "place" }, { "item", "cup" }, { "at", { 5, 22 } } });
+		run(*l, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
+		run(*l, { { "do", "pour" }, { "from", "cup" }, { "to", "funnel" }, { "all", true } });
+		run(*l, wait_s(120)); // (as the seeded cups' paper; about 25 minutes there trip T1, a fault of the kernel's: the error ledger, 2027-01-01)
+		CHECK_FALSE(met(*l, "grown"));
+		CHECK_FALSE(met(*l, "crystals"));
+		const double pure = lab::measure(l->view(), lab::Quantity{ "funnel", "potassium_nitrate", "purity" }).value_or(0.0);
+		MESSAGE(std::string(w.dish == nullptr ? "no seed" : w.dish) << (w.stirred ? ", stirred " : ", still ") << w.seconds << " s: " << solid(*l, "funnel") << " g on the paper, " << pure << " %");
+	}
 }

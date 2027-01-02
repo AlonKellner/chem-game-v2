@@ -619,6 +619,12 @@ struct ReasonWords : std::string {
 	}
 };
 
+struct BarOpts { // (Stage 1832, onebars) what a caller asks of the one bar, a value of the call, not a member flag the callers set and reset
+	bool hides_mL = false; // (Stage 1776) no mL of what is in the vessel: a secret bench keeps its volume; a caller may add its own reason (the pour's target)
+	bool tagged = false; // (Stage 1798) the hover bar: every note, the volume held too, is a tag over the liquid
+	bool faint = false; // all of it through FAINT_ALPHA x faint_level
+};
+
 struct Ui::Impl {
 	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
 	// lab's species table is its set's, and this is made before the lab and gone after it
@@ -905,6 +911,13 @@ struct Ui::Impl {
 	// ticks heard as it grows
 	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
+	// (Stage 1820, AU2) what each body has lost since the last frame, for the sound's accounts: by the lab's own view of what
+	// moved and what was given off (ui_sound_spent.cpp); each vessel's liquid and solid (g) the frame before
+	void sound_spent(sound::Scene &out, const std::map<std::string, bool> &shut_before, const std::map<std::string, std::pair<double, double>> &gas_before) const;
+	double crack_j(const ItemView &v) const; // what its glass lets go as it cracks (J)
+	mutable std::map<std::string, double> sound_held_g;
+	mutable int64_t sound_spent_ticks = -1;
+	mutable std::map<std::string, bool> sound_striking, sound_broke;
 	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
 	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
@@ -1369,6 +1382,23 @@ struct Ui::Impl {
 	void slot_card_settle();
 	bool slot_card_press(float x, float y);
 	void paint_slot_card(int i, const Rect &first);
+	std::vector<std::pair<std::string, std::string>> share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const;
+	// (Stage 1812) the parts card: a rest of CARD_REST_S on a vessel's title opens a list of every part of the whole, each with its share, largest first
+	struct PartsCard {
+		int item = -1; // the vessel whose title it is
+		bool open = false;
+		Rect at, way; // the card, and the hull of the title and the card (the pointer's way)
+		std::vector<std::pair<std::string, Rect>> rows;
+		std::vector<std::string> row_words;
+		std::string words;
+	} parts_card;
+	std::vector<std::pair<int, Rect>> title_rects; // the titles painted this frame, by item
+	int parts_pend = -1;
+	double parts_pend_since = 0.0;
+	float parts_rest_x = 0.0f, parts_rest_y = 0.0f;
+	void parts_card_follow();
+	bool parts_card_press(float x, float y);
+	void paint_parts_card();
 	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
@@ -2342,7 +2372,7 @@ struct Ui::Impl {
 	static constexpr double LETGO_TURN_ACCEL = 13.0;
 	static constexpr double LETGO_HAND_ACCEL = 24.0;
 	static constexpr double HOLD_BELOW = 5.0e-4; // (Stage 1754: the share of full tilt, under where the lip first lets anything go, at which a stopped pour is held: 0.07 of a degree)
-	static constexpr double POUR_AGAIN_SECONDS = 0.68; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
+	static constexpr double POUR_AGAIN_SECONDS = 0.66; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -2448,6 +2478,7 @@ struct Ui::Impl {
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_WIDE = 24, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
+	static constexpr uint32_t BAR_FRAME_HOVER = 0x464c54ebu, BAR_FRAME_POUR = 0xe6e8ebffu; // (Stage 1832: the bar's outline in one place; stage B makes it one colour, the dark, by the user's words of 2027-01-01)
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
 	static constexpr double STILL_S = 0.5; // (a person's stillness, the screen's clock: as at twice the pace it was 1 / 2)
 	// within this of its target what is in it is at it (mL): a segment begins only for more
@@ -2530,6 +2561,9 @@ struct Ui::Impl {
 	double bars_gone_at = 0.0;
 	View bars_gone_view; // (the kept pair's view and vessels: another view or other vessels, and it is dropped at once)
 	std::string bars_gone_from, bars_gone_into;
+	Rect bars_gone_rect{ 0, 0, 0, 0 }; // (Stage 1830, Fl-3) the kept pair's rectangle as the faint pair's is, and the height of its foot: a press in it in the hand's way back is at that height
+	float bars_gone_foot = 0.0f;
+	bool bars_gone_takes(float x, float y) const; // the kept pair stands (drawn as it goes) and the point is in its rectangle above its foot
 	int64_t bars_gone_step = 0; // (the lab's step it was kept at: the lab put back before it, an undo or a load, and it is dropped)
 	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
 	void bars_gone_follow(size_t from);
@@ -2562,9 +2596,6 @@ struct Ui::Impl {
 	Rect pair_zone() const;
 	bool zone_has(float x, float y) const;
 	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
-	bool bar_tagged = false; // (Stage 1798) the hover bar: every note, the volume held too, is a tag over the liquid
-	bool bar_hides_mL = false; // (Stage 1776: paint_bar writes no mL of what is in the vessel: a secret bench keeps its volume)
-	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
@@ -2733,7 +2764,7 @@ struct Ui::Impl {
 	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr, const BarOpts &opts = {}); // (Stage 1832: what a call asks of the one bar is a value of the call, `opts`; `outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
@@ -2863,6 +2894,7 @@ struct Ui::Impl {
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
+	Rect seen_now(int index) const; // (Stage 1812) where a vessel is SEEN, whatever holds it: in the hand by its lift, else `seen`; tags, titles, labels and signs ask this one
 	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
@@ -3001,6 +3033,15 @@ struct Ui::Impl {
 	void chip_let_go();
 	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
+	// (Stage 1844, the user: "holding over the sink should trigger a pour interaction where the held object is pouring") the
+	// tap whose sink the place is over, under what hangs and with no vessel there, for what the hand carries; pressed
+	// there it is put down as ever, held SINK_HOLD_S it pours, by the one pour's hand and bar
+	int sink_under(float x, float y) const;
+	void sink_hold_frame();
+	Rect poured_at(int carried, int target) const; // the mouth a hand's pour comes down into: the target's, or over its sink
+	static constexpr double SINK_HOLD_S = 0.25; // (a click is shorter: it stands the vessel under the tap)
+	int sink_press = -1;
+	double sink_since = 0.0;
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
 	// a tutorial (§13.2), and real time for its pointer's pulse
@@ -3370,6 +3411,7 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		bool judged = false; // (Stage 1825) on a vessel a rectangle has judged: what it held alone, no tick or cross of its own beside the rectangle's
 		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
 		// word on its second line, and the lab's own sentence heard with it in the tree
 		bool lost = false;
@@ -4338,6 +4380,15 @@ struct Ui::Impl {
 
 	// a vessel's stirring button, while it stands on the bench with liquid in it
 	bool stir_rect(int index, Rect &r) const;
+	// (Stage 1808 A) what the right button does on a thing with an empty hand: "stir", "light", "snuff", "flame on", "flame off" ("": it chooses it and opens its controls, as before)
+	std::string right_action(int index) const;
+	bool right_act(int index);
+	void paint_hand_words(int index);
+	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
+	int hand_settings_of = -1;
+	Rect hand_plate{};
+	Rect hand_keep{}; // (Stage 1808) the mouse outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
+	int hand_keep_of = -1; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;
@@ -4537,6 +4588,11 @@ struct Ui::Impl {
 	void tell_hand(); // (Stage 1559)
 	void paint_rectangles(); // (Stage 1799) the dashed outlines of the marks that are rectangles, painted under all
 	void paint_marks(); // (Stage 1559) a mark's letter
+	void paint_sorted(); // (Stage 1825) a sorting goal's ticks and crosses, and its "start again"
+	Rect sort_again_rect(const Goal &g) const;
+	const Goal *sort_again_shown() const; // the failed sorting goal whose "start again" stands on the screen
+	static constexpr const char *SORT_LOW = "too little left"; // said of a vessel that stands in the rectangle and does not belong for it (Stage 1837)
+	std::map<std::string, float> sort_low_eased; // such vessels, each's words' share (SM1)
 	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
 	static constexpr float MARK_CHIP_H = 24.0f;
 
@@ -4754,6 +4810,7 @@ struct Ui::Impl {
 	std::string goal_hover_now() const; // the id of the row under the pointer now, "" for none
 	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
 	std::string goal_lost_line() const;
+	std::string goal_waits_for(const Goal &g) const; // (Stage 1829)
 	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
 	mutable std::string goal_lost_said; // the last words shown, kept while goal_lost_alpha eases back to nought
 	// (Stage 1644) whether a LOST verdict may be shown at all: never while the hand still carries something, so a player

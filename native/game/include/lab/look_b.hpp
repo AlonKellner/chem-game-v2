@@ -1,0 +1,31 @@
+// (Stage 1842, GAME_SPEC §13.1; the user, 2027-01-01 21:43Z to 22:13Z, user_words.md: "look B") The one place where look B's numbers stand: the one
+// corner radius, the property icons' square, section and colours, the reactions' heads. Every look-B painter reads these and none has a number of its
+// own; another choice of the user's is a change here. Colours are 0xRRGGBBAA like the draw list's; lengths are pixels of the 1920 x 1080 screen.
+#pragma once
+
+#include <cstdint>
+
+namespace lab::look_b {
+
+// the one corner radius of every box (the user 22:12Z: 2 px everywhere; where it is more than a quarter of the height, a quarter)
+inline constexpr float CORNER = 2.0f;
+constexpr float corner_of(float height) { return height * 0.25f < CORNER ? height * 0.25f : CORNER; }
+
+// a property icon: a rounded square of one colour, the white shape on it, the figure and unit black; its lower or upper section holds the trend
+inline constexpr float ICON_SQUARE = 46.0f, ICON_MARGIN = 3.5f, ICON_CIRCLE = 30.0f, ICON_GAP = 4.0f;
+inline constexpr float TREND_SECTION_H = 13.0f; // the section under an icon and a reaction's tab: one height
+inline constexpr float TREND_TRIANGLE_W = 10.0f, TREND_TRIANGLE_H = 9.0f, TREND_PAD = 2.0f;
+inline constexpr float ICON_TO_TITLE = 3.0f;
+inline constexpr uint32_t ICON_INK = 0x15181cffu;
+
+enum class Property { Volume, Mass, Temperature, Ph };
+inline constexpr uint32_t ICON_COLOUR[4] = { 0x2f9bf2ffu, 0x8b949effu, 0xf7b500ffu, 0x56b62affu }; // option A, upper row
+inline constexpr uint32_t ICON_TINT[4] = { 0xe6f3feffu, 0xeef0f2ffu, 0xfff4d6ffu, 0xe7f6dfffu }; // the section's pale tint
+constexpr uint32_t icon_colour(Property p) { return ICON_COLOUR[static_cast<int>(p)]; }
+constexpr uint32_t icon_tint(Property p) { return ICON_TINT[static_cast<int>(p)]; }
+
+// a reaction's rectangle: its name alone on one colour by its heat (OKLCH lightness 0.89, the three alike)
+inline constexpr uint32_t REACTION_EXO = 0xffc9dfffu, REACTION_ENDO = 0xb4e2feffu, REACTION_NEUTRAL = 0xd8dbdfffu;
+inline constexpr uint32_t REACTION_INK = 0x1a1420ffu;
+
+} // namespace lab::look_b

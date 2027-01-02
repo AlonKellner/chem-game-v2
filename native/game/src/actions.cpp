@@ -34,6 +34,12 @@ bool could_join(const ItemView &a, const ItemView &b) {
 	return (a.syringe && b.kind == "vessel" && !a.screwed && a.tube < 0 && a.on < 0 && (b.syringe ? b.tube < 0 && b.on < 0 && !b.screwed : b.holds < 0)) || could_rest(a, b);
 }
 
+// (Stage 1824, the user, 2027-01-01: "a funnel with contents cannot be rigged again") a drained paper with its residue, off its flask, on a
+// free mouth again: dropped there it is scraped into the vessel, so its way back is a chip (`attach` never refused it)
+bool could_return(const ItemView &a, const ItemView &b) {
+	return residue_only(a) && a.place == "bench" && a.on < 0 && b.kind == "vessel" && b.place == "bench" && b.holds < 0 && !b.syringe && !has_outlet(b);
+}
+
 PairAction drop_of(const char *name, const char *label, std::string warn = "") { return PairAction{ name, label, std::move(warn), false, false }; }
 
 // a vessel over a vessel: the pour panel's, a chip each (Stage 27, 47, 50, 52, 71, 79, 110)
@@ -72,7 +78,7 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 	if (!v.glassware.empty() && !t.glassware.empty() && t.nominal_ml > v.nominal_ml) {
 		out.push_back(PairAction{ "stand", "stand it in", "", false, true }); // (Stage 71)
 	}
-	if (could_join(v, t)) {
+	if (could_join(v, t) || could_return(v, t)) {
 		out.push_back(t.syringe ? PairAction{ "tube", "tube to it", "", false, true } : PairAction{ "attach", "on its mouth", "", false, true });
 	}
 	out.push_back(PairAction{ "invert", "upside down, with a cap", "", false, true }); // (Stage 40)

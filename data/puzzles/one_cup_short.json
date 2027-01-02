@@ -38,7 +38,7 @@
 				},
 				{
 					"type": "given",
-					"text": "water (bromothymol blue, bicarbonate)"
+					"text": "dyed water with baking soda"
 				}
 			]
 		},
@@ -69,7 +69,7 @@
 				},
 				{
 					"type": "given",
-					"text": "oil (iodine)"
+					"text": "oil with iodine"
 				}
 			]
 		},
@@ -103,7 +103,7 @@
 				},
 				{
 					"type": "given",
-					"text": "hydrochloric acid (bromothymol blue)"
+					"text": "hydrochloric acid, dyed"
 				}
 			]
 		}

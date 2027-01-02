@@ -2032,11 +2032,15 @@
           "maximum": 6.0
         },
         "terms": {
-          "description": "one to eight terms, all to be met",
+          "description": "one to eight terms, all to be met; only a sorting goal has none",
           "type": "array",
           "items": {
             "$ref": "#/$defs/goal_s_term"
           }
+        },
+        "sort": {
+          "description": "(Stage 1825) a sorting goal: vessels put in a rectangle by what they are, judged once",
+          "$ref": "#/$defs/sorting_goal_s_vessels"
         },
         "item": {
           "description": "(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in",
@@ -2050,6 +2054,10 @@
           "description": "(Stage 1802) once met it stays met, though what met it changes after: a stage on the way",
           "type": "boolean"
         },
+        "after": {
+          "description": "(Stage 1829) the id of a kept goal listed before it: this one counts only once that one has been reached",
+          "type": "string"
+        },
         "shown": {
           "description": "(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)",
           "type": "string"
@@ -2057,8 +2065,7 @@
       },
       "required": [
         "id",
-        "name",
-        "terms"
+        "name"
       ],
       "additionalProperties": false
     },
@@ -2114,10 +2121,48 @@
         "measure": {
           "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
           "type": "string"
+        },
+        "item": {
+          "description": "(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named",
+          "type": "string"
         }
       },
       "required": [
         "what"
+      ],
+      "additionalProperties": false
+    },
+    "sorting_goal_s_vessels": {
+      "type": "object",
+      "description": "a sorting goal's vessels",
+      "properties": {
+        "place": {
+          "description": "the rectangle they are put in: a mark of the bench with a \"size\"",
+          "type": "string"
+        },
+        "of": {
+          "description": "the vessels it counts",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "right": {
+          "description": "those of them that belong there; as many standing there are judged, once",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "left": {
+          "description": "a vessel holding under this share of its first liquid is wrong there, whatever it was, 0 to 1 (none: no vessel is)",
+          "type": "number"
+        }
+      },
+      "required": [
+        "place",
+        "of",
+        "right"
       ],
       "additionalProperties": false
     },
@@ -2145,7 +2190,7 @@
           }
         },
         "item": {
-          "description": "a vessel of the bench judged where it stands",
+          "description": "a vessel of the bench judged where it stands, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)",
           "type": "string"
         },
         "for_s": {

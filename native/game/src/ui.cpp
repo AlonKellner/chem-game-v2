@@ -878,6 +878,14 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
+		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y)) { // (Stage 1825)
+			m.spoil_release = true; // (the release that follows is this press's, not the fresh bench's)
+			m.reset_bench();
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		if (down && !m.down && m.drag < 0 && m.goal_strip_press(x, y)) { // (Stage 1513) a goal's chip: Storage at its slot
 			m.down = down;
 			m.px = x;
@@ -885,7 +893,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		m.mods = mods; // (the review: the press's own buttons, read by slot_card_press)
-		if (down && !m.down && m.drag < 0 && !m.menu && m.slot_card_press(names_x, names_y)) { // (Stage 1773) a compound on the second card: its page
+		if (down && !m.down && m.drag < 0 && !m.menu && (m.slot_card_press(names_x, names_y) || m.parts_card_press(names_x, names_y))) { // (Stage 1773) a compound on the second card: its page
 			m.down = down;
 			m.px = x;
 			m.py = y;
@@ -1369,6 +1377,7 @@ void Ui::frame(double seconds) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
 	}
 	m.tell_hand(); // (Stage 1559) the lab told what is in the hand (lift, set_down)
+	m.sink_hold_frame(); // (Stage 1844)
 	m.chip_hold_frame(); // (Stage 738) a chip held: a hand's pour
 	m.chips_rest_frame(); // (Stage 738) the hand rested on an element: its chips
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
@@ -3281,6 +3290,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);
 	}
+	if (what == "sorted:again") { // (Stage 1825)
+		const Goal *again = m.sort_again_shown();
+		return again != nullptr && centre(m.sort_again_rect(*again));
+	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
 	}
@@ -3499,6 +3512,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		return i >= 0 && i == m.drag && centre(m.drawn(i));
 	}
+	if (after("seen:", rest)) { // (Stage 1812) the item where it is seen now, in the hand or not
+		const int i = index_of(rest);
+		return i >= 0 && centre(m.on_screen(m.seen_now(i)));
+	}
 	if (after("item:", rest)) {
 		const int i = index_of(rest);
 		return i >= 0 && m.view.items[static_cast<size_t>(i)].kind != "tray" && m.visible(i) && !m.hidden(i) && centre(m.rect(i)); // (not scrolled out of the cabinet's sight: Stage 48)
@@ -3598,6 +3615,47 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		const double open = std::atof(std::string(rest.substr(at + 1)).c_str());
 		x = r.x + r.w * static_cast<float>(open);
+		y = r.cy();
+		covers(r);
+		return true;
+	}
+	if (after("vessel-title:", rest)) { // (Stage 1812) a vessel's title as drawn this frame, its middle
+		const int i = index_of(rest);
+		for (const auto &[k, r] : m.title_rects) {
+			if (k == i) {
+				x = r.cx();
+				y = r.cy();
+				covers(r);
+				return true;
+			}
+		}
+		return false;
+	}
+	if (after("parts-card:", rest)) { // (Stage 1812) the parts card: "parts-card:card" its middle, "parts-card:<n>" its nth part's row
+		if (!m.parts_card.open) {
+			return false;
+		}
+		if (rest == "card") {
+			x = m.parts_card.at.cx();
+			y = m.parts_card.at.cy();
+			covers(m.parts_card.at);
+			return true;
+		}
+		const size_t n = static_cast<size_t>(std::atoi(std::string(rest).c_str()));
+		if (n >= m.parts_card.rows.size()) {
+			return false;
+		}
+		x = m.parts_card.rows[n].second.cx();
+		y = m.parts_card.rows[n].second.cy();
+		covers(m.parts_card.rows[n].second);
+		return true;
+	}
+	if (what == "hand:settings" || what == "hand:plate") { // (Stage 1808 A) the mouse outline's plate and its "settings", where drawn
+		const Rect &r = what == "hand:settings" ? m.hand_settings : m.hand_plate;
+		if (r.w <= 0.0f) {
+			return false;
+		}
+		x = r.cx();
 		y = r.cy();
 		covers(r);
 		return true;

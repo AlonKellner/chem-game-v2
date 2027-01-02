@@ -2,6 +2,7 @@
 // place a click; a press carried from one place to another a drag; an item picked up by a click and put down by the
 // next a drag from it to where it went; keys in a row one typing.
 #include "lab/recorder.hpp"
+#include "lab/text_metrics.hpp"
 #include "chem/math.hpp"
 
 #include <cmath>
@@ -478,7 +479,7 @@ Drafted draft(const std::vector<TutorialGesture> &gestures, const LabView &view)
 	}
 	d.title = said.empty() ? std::string("Wait") : said.front();
 	if (d.title.size() > 48) {
-		d.title = d.title.substr(0, 45) + "...";
+		d.title = typeset::start_of(d.title, 45) + "...";
 	}
 	return d;
 }

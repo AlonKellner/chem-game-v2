@@ -964,6 +964,40 @@ auto Ui::Impl::layer_title_of(const ItemView &v, int layer, int phases) const ->
 	return !named.empty() ? named : Title{ std::string(), one ? std::string("its liquid") : text_of("layer %.0f", static_cast<double>(layer + 1)), std::string(), std::string() };
 }
 
+// (Stage 1812) the rows of a list of parts: each "share  everyday name  formula", largest first (`in` is sorted so), at most `most`;
+// a trace is "< 0.1 %", a mass the bench hides "? %"; the shares are of the whole of `in`
+auto Ui::Impl::share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const -> std::vector<std::pair<std::string, std::string>> {
+	double total_g = 0.0;
+	for (const SubstanceView &c : in) {
+		total_g += c.g;
+	}
+	std::vector<std::pair<std::string, std::string>> rows;
+	std::vector<SubstanceView> ordered = in; // (Stage 1812) where the mass is hidden, the order would tell it: by name then
+	if (mass_hidden) {
+		std::stable_sort(ordered.begin(), ordered.end(), [](const SubstanceView &a, const SubstanceView &b) { return a.species < b.species; });
+	}
+	for (const SubstanceView &c : ordered) {
+		if (rows.size() == most) {
+			break;
+		}
+		std::string share;
+		const double pct = total_g > 0.0 ? 100.0 * c.g / total_g : 0.0;
+		if (mass_hidden) {
+			share = "? %";
+		} else if (pct < 0.1) {
+			share = "< 0.1 %";
+		} else {
+			char buf[32];
+			std::snprintf(buf, sizeof buf, pct < 10.0 ? "%.1f %%" : "%.0f %%", std::min(pct, 100.0));
+			share = buf;
+		}
+		cards::Content of;
+		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
+		rows.emplace_back(c.species, share + "  " + (known ? of.label : c.species) + "  " + c.formula);
+	}
+	return rows;
+}
+
 auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	slot_card.rows.clear();
 	slot_card.row_words.clear();
@@ -1003,14 +1037,8 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	constexpr size_t MOST_ROWS = 8;
 	constexpr float ROW_H = 24.0f, PAD = 14.0f, SUB_H = 20.0f;
 	std::vector<std::pair<std::string, std::string>> rows; // species, words
-	for (const SubstanceView &c : in) {
-		if (rows.size() == MOST_ROWS) {
-			break;
-		}
-		cards::Content of;
-		const bool known = cards::content_of("name:" + c.species, lab_table(), of);
-		rows.emplace_back(c.species, (known ? of.label : c.species) + "  " + c.formula);
-	}
+	// (Stage 1812) each row leads with its share of the layer's mass, largest first: the whole decomposition the title only names the top of
+	rows = share_rows(in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS);
 	// (the words' real widths, as the screen sets them: the same margin at the right as at the left, Judge's look 3)
 	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
 	float widest = title_width(title, 15.0f);
@@ -1036,7 +1064,7 @@ auto Ui::Impl::paint_slot_card(int i, const Rect &first) -> void {
 	const auto fit = [&](const std::string &t, float size, lab::typeset::Face f) { // (cut to the card's width, by the real widths)
 		std::string r = t;
 		while (r.size() > 1 && wide(r, size, f) > w - 2.0f * PAD) {
-			r.pop_back();
+			typeset::drop_last(r);
 		}
 		return r.size() < t.size() ? r + "." : r;
 	};
@@ -1106,6 +1134,9 @@ auto Ui::Impl::paint_focus_card() -> void {
 	hud_hover_settle(); // (a pointer at rest: what it has stayed with, shown once it has stayed long enough)
 	slot_card_settle();
 	hud_cards.clear();
+	hand_settings = Rect{};
+	hand_settings_of = -1;
+	hand_plate = Rect{};
 	bar_told.clear();
 	hud_bars_last = std::move(hud_bars);
 	hud_bars.clear();
@@ -1113,6 +1144,11 @@ auto Ui::Impl::paint_focus_card() -> void {
 	paint_vessel_tags(); // (Stage 1792) the title and readings stand over every vessel, hovered or not
 	for (const int i : hud_items()) {
 		paint_item_card(i);
+	}
+	if (hud_hover >= 0 && hud_hover < supply_base && hud_hover < static_cast<int>(view.items.size())) {
+		paint_hand_words(hud_hover);
+	} else {
+		hand_keep_of = -1;
 	}
 	focus_cards_to = list.commands.size();
 }
@@ -1124,9 +1160,124 @@ bool rects_meet(const Rect &a, const Rect &b) {
 }
 } // namespace
 
+// (Stage 1808 A, the user's 12-29 mouse outline) at rest on a thing with an empty hand: one mouse outline, its left button saying
+// what the left click does at its left, its right button what the right does at its right, and "settings" as a line below it
+void Ui::Impl::paint_hand_words(int i) {
+	hand_settings = Rect{};
+	hand_settings_of = -1;
+	if (!puzzle_shown() || carrying || drag >= 0 || pouring || panel || !visible(i)) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const std::string right_raw = right_action(i);
+	if (v.clamped && right_raw.empty()) {
+		return;
+	}
+	const std::string right = right_raw == "snuff" ? "put out" : right_raw == "stop stirring" ? "stop stir" : right_raw;
+	const std::string left = "take";
+	constexpr float CH = 8.7f, MOUSE_W = 28.0f, MOUSE_H = 40.0f, PAD = 10.0f, GAP = 10.0f, SETTINGS_H = 22.0f;
+	const float side = CH * static_cast<float>(std::max(left.size(), right.size()));
+	const float w = 2.0f * (PAD + side + GAP) + MOUSE_W, h = PAD + MOUSE_H + 8.0f + SETTINGS_H + 8.0f;
+	const Rect e = on_screen(drawn(i));
+	// its place: clear of every label, bar and vessel of the screen, near the thing: beside it on the side its bar does not take,
+	// else beside it on the other, else under the labels with a gap, else over it
+	std::vector<Rect> avoid = label_keep_clear();
+	for (const HudLabel &l : hud_labels) {
+		if (!l.gone) {
+			avoid.push_back(l.rect());
+		}
+	}
+	for (const auto &[k, t] : title_rects) { // (a vessel's title, and its readings' chips over it)
+		avoid.push_back(Rect{ t.x - 4.0f, t.y - 54.0f, t.w + 8.0f, t.h + 54.0f });
+	}
+	int bar_side = 0;
+	for (const auto *bars : { &hud_bars, &hud_bars_last }) {
+		for (const auto &[item, b] : *bars) {
+			avoid.push_back(b.zone());
+			if (item == i) {
+				bar_side = b.out;
+			}
+		}
+	}
+	for (int k = 0; k < static_cast<int>(view.items.size()); ++k) {
+		if (k != i && visible(k) && !hidden(k) && view.items[static_cast<size_t>(k)].kind != "mark") {
+			avoid.push_back(on_screen(drawn(k)));
+		}
+	}
+	const auto clear = [&](const Rect &r) {
+		if (r.x < 4.0f || r.y < 4.0f || r.x + r.w > 1916.0f || r.y + r.h > 1076.0f) {
+			return false;
+		}
+		if (rects_meet(Rect{ r.x + 1.0f, r.y + 1.0f, r.w - 2.0f, r.h - 2.0f }, e)) { // (the thing itself: touched at its edge, not lain on)
+			return false;
+		}
+		for (const Rect &o : avoid) {
+			if (rects_meet(Rect{ r.x - 4.0f, r.y - 4.0f, r.w + 8.0f, r.h + 8.0f }, o)) {
+				return false;
+			}
+		}
+		return true;
+	};
+	// the nearest place to the thing that lies clear (a grid of places about it, the side its bar takes costing more), where none is
+	// clear the one that meets the least
+	const float tx = e.x + e.w * 0.5f, ty = e.y + e.h * 0.5f;
+	Rect r{ std::clamp(tx - w * 0.5f, 4.0f, 1916.0f - w), std::clamp(e.y + e.h + 10.0f, 4.0f, 1076.0f - h), w, h };
+	float best = 1e30f;
+	// (the place stands while it is for one thing and still clear: a bar easing in must not move it under the hand going to "settings")
+	const bool kept = hand_keep_of == i && hand_keep.w == w && hand_keep.h == h && clear(hand_keep);
+	if (kept) {
+		r = hand_keep;
+		best = -1.0f;
+	}
+	for (float dy = -520.0f; dy <= 520.0f && !kept; dy += 12.0f) {
+		for (float dx = -700.0f; dx <= 700.0f; dx += 12.0f) {
+			const Rect t{ tx + dx - w * 0.5f, ty + dy - h * 0.5f, w, h };
+			if (!clear(t)) {
+				continue;
+			}
+			// (the distance from the thing's edge, not its middle: a plate hugging the thing is near)
+			const float gx = std::max({ e.x - (t.x + t.w), t.x - (e.x + e.w), 0.0f }), gy = std::max({ e.y - (t.y + t.h), t.y - (e.y + e.h), 0.0f });
+			float cost = gx * gx + gy * gy;
+			if (bar_side != 0 && ((t.x + t.w * 0.5f > tx) == (bar_side > 0))) {
+				cost += 60.0f * 60.0f; // (on its bar's side)
+			}
+			if (cost < best) {
+				best = cost;
+				r = t;
+			}
+		}
+	}
+	hand_keep = r;
+	hand_keep_of = i;
+	card(r, rgba(255, 255, 255, 245), 8.0f, 2);
+	rounded_outline(r, rgba(200, 212, 224), 8.0f, 1.0f);
+	const uint32_t ink = rgba(34, 48, 60), blue = rgba(42, 127, 192), deep = rgba(23, 70, 107);
+	const float mx = r.x + r.w * 0.5f - MOUSE_W * 0.5f, my = r.y + PAD, mcx = mx + 14.0f, mcy = my + 14.0f;
+	// the two buttons, each in its own blue (the left a light, the right a deep one; an action of none leaves its button bare)
+	polygon({ mx, my + 16.0f, mx, mcy, mcx - 12.93f, mcy - 5.36f, mcx - 9.9f, mcy - 9.9f, mcx - 5.36f, mcy - 12.93f, mcx, my, mcx, my + 16.0f }, blue);
+	if (!right.empty()) {
+		polygon({ mcx, my + 16.0f, mcx, my, mcx + 5.36f, mcy - 12.93f, mcx + 9.9f, mcy - 9.9f, mcx + 12.93f, mcy - 5.36f, mx + MOUSE_W, mcy, mx + MOUSE_W, my + 16.0f }, deep);
+	}
+	rounded_outline(Rect{ mx, my, MOUSE_W, MOUSE_H }, ink, 14.0f, 2.0f);
+	line(mx, my + 16.0f, mx + MOUSE_W, my + 16.0f, ink, 2.0f);
+	line(mcx, my, mcx, my + 16.0f, ink, 2.0f);
+	text(mx - GAP - CH * static_cast<float>(left.size()), my + 14.0f, left, blue, 15);
+	if (!right.empty()) {
+		text(mx + MOUSE_W + GAP, my + 14.0f, right, deep, 15);
+	}
+	const float sw = CH * 8.0f + 20.0f;
+	const Rect sr{ r.x + r.w * 0.5f - sw * 0.5f, my + MOUSE_H + 8.0f, sw, SETTINGS_H };
+	card(sr, blue, 5.0f);
+	text(sr.x + (sw - 8.0f * 0.58f * 14.0f) * 0.5f, sr.y + 16.0f, "settings", rgba(255, 255, 255), 14);
+	hud_cards.emplace_back(i, r); // (the pointer may go onto the plate: its card stays)
+	hand_settings = sr;
+	hand_plate = r;
+	hand_settings_of = i;
+}
+
 auto Ui::Impl::paint_item_card(int i) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(i)];
-	const Rect e = on_screen(drawn(i));
+	const Rect e = on_screen(seen_now(i)); // (Stage 1832, owed from 1812: the bar stands at the vessel SEEN, on its way back too)
 	std::vector<Told> told;
 	if (told_of(i, told) && !told.empty()) {
 		// the card, as the mockup's: its name; the first reading large (the temperature, as told), the rest of that line under
@@ -1277,12 +1428,11 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			// outlined is the one the second card tells while it is open (the hand may have gone to its rows)
 			const bool ml_hidden = lab_view.secret && lab_view.limits.hides(v.id, "volume");
 			const bool kept_here = lab_view.secret && lab_view.limits.hides(v.id, "contents"); // (a kept vessel's slot outlines no layer: which it is stays hidden)
+			BarOpts hover_opts;
+			hover_opts.hides_mL = ml_hidden;
+			hover_opts.tagged = bar_only;
 			const int lit = kept_here ? -1 : slot_card.open && slot_card.item == i ? slot_card.layer : hud_layer_of == i ? hud_layer : -1;
-			bar_hides_mL = ml_hidden;
-			bar_tagged = bar_only;
-			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit);
-			bar_hides_mL = false;
-			bar_tagged = false;
+			paint_bar(bar, std::min(held, bar.capacity), ml_hidden ? std::string("hidden") : text_of("%.0f mL", held * bar.scale), BAR_WRITING, GUIDE, colours, c != card_colours.end() ? c->second.second : BED_COLOUR, lit, false, nullptr, hover_opts);
 			float reach = 0.0f;
 			if (bar_only) { // (Stage 1798) each layer's title right of its slot, the slots evenly spaced as the bar draws them
 				const std::vector<int> &held_by = slot_layers[i];
@@ -1333,7 +1483,7 @@ auto Ui::Impl::paint_item_card(int i) -> void {
 			hud_bars.emplace_back(i, bar).second.titles_w = reach;
 			paint_slot_card(i, Rect{ x, y, w, h });
 		}
-		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
+		const auto fit = [](const std::string &t, size_t most) { return most > 0 && t.size() > most ? typeset::start_of(t, most - 1) + "." : t; };
 		const size_t most = static_cast<size_t>(std::max(0.0f, (w - left - 20.0f) / 7.4f)); // (Stage 1798: a bar alone is narrower than its margins: never a negative to size_t)
 		if (!bar_only) {
 			text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
@@ -1952,7 +2102,9 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 	if (alongside.on && alongside.drag >= 0) { // (the same, while the command runs beside the frames: the pour panel's source)
 		cheap(alongside.drag, 1.0f);
 	}
-	if (pouring && pour_over >= 0) {
+	// (Stage 1844) poured into a tap's sink, the tap's head is not what takes it: no ring on it
+	const int sink = pouring && pour_over >= 0 && view.items[static_cast<size_t>(pour_over)].kind == "water_tap" ? pour_over : -1;
+	if (pouring && pour_over >= 0 && sink < 0) {
 		cheap(pour_over, 1.0f);
 	}
 	if (panel || (alongside.on && alongside.panel)) { // (the pour panel's target, while the command runs beside the frames too)
@@ -1963,7 +2115,9 @@ void Ui::Impl::focus_targets(std::map<int, float> &out) const {
 			cheap(static_cast<int>(i), 1.0f);
 		}
 	}
-	cheap(outlined_item(), HOVER_LEVEL);
+	if (const int over = outlined_item(); over != sink || sink < 0) {
+		cheap(over, HOVER_LEVEL);
+	}
 }
 
 // (Stage 1749, review: SM1) the outlines ease with the frame's own seconds, every frame, a frame that keeps the batch's too

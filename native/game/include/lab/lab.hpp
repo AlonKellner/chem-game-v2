@@ -803,6 +803,23 @@ struct GoalTerm {
 	double seen = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal") vessels put in a rectangle of the bench by what they are, judged once: when as
+// many of them stand in it as belong there. Each is known by its id, so by what it was, not by what was mixed into it since
+struct GoalSort {
+	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
+	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
+	double left = 0.0; // a vessel holding under this share of its first liquid does not belong, whatever it was (Stage 1837: it counts, and is wrong)
+	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
+	bool judged = false; // for good, until the bench is begun again
+	std::vector<std::string> in{}; // the vessels it was judged by
+	std::vector<std::string> few{}; // (Stage 1837) those of `in` that had too little left
+	std::vector<std::string> standing{}, low{}; // now: those that stand there, and those of them with too little left (derived)
+	bool belongs(const std::string &id) const { return std::find(right.begin(), right.end(), id) != right.end(); }
+	size_t good() const { return static_cast<size_t>(std::count_if(in.begin(), in.end(), [this](const std::string &id) { return fits(id); })); }
+	bool fits(const std::string &id) const { return belongs(id) && std::find(few.begin(), few.end(), id) == few.end(); } // (Stage 1837) as it was judged
+	bool passed() const { return judged && in.size() == right.size() && good() == right.size(); }
+	bool operator==(const GoalSort &) const = default;
+};
 struct Goal {
 	// (Stage 1644, GAME_SPEC §13.5) LOST FOR GOOD: a safety term whose bar's worst has fallen past what the goal asks,
 	// and so can never be met again however long the bench stands. `lost_says` is the lab's own sentence for it, drawn
@@ -831,6 +848,9 @@ struct Goal {
 	// or gone (copper burnt black, then dissolved); and whether it has been (history: saved). The bench begun again takes it back
 	bool kept = false;
 	bool reached = false;
+	// (Stage 1829, GAME_SPEC §13.5 "A goal in its turn") the kept goal of its bench that must have been reached before this one
+	// counts ("": none): until then it is not met and has no progress, whatever its terms read
+	std::string after{};
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench"; puzzle system 7) a spoil: a mistake its bench declares (the same
 	// terms, item and time as a goal's), its hint, and whether it has spoilt the bench (once met, kept: history)
@@ -843,6 +863,7 @@ struct Goal {
 	// shares, in the terms' order (none: a goal of one term, or nothing to read)
 	double progress = 0.0;
 	std::vector<double> shares{};
+	GoalSort sort{}; // (Stage 1825) a sorting goal: no terms, no slot and no item
 	bool operator==(const Goal &) const = default;
 };
 

@@ -1199,7 +1199,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (of_person) {
 				g.slot = 0;
 			}
-			if ((!of_person && !Impl::slot_of(j, g.slot, why)) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			const bool sorts = j.contains("sort"); // (Stage 1825) vessels put in a rectangle: no terms, no slot, no item
+			if (sorts && (!of_person || j.contains("terms") || j.contains("for_s"))) {
+				why = "the bench's goal \"" + g.id + "\": one with a \"sort\" has no \"terms\", \"slot\", \"item\" or \"for_s\"";
+				return nullptr;
+			}
+			if ((!of_person && !Impl::slot_of(j, g.slot, why)) || !(sorts ? impl->sort_from(j.at("sort"), g.sort, why) : impl->terms_from(j.value("terms", json()), g.terms, why))) {
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
@@ -1230,6 +1235,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					return nullptr;
 				}
 				g.kept = j.at("kept").get<bool>();
+			}
+			if (j.contains("after")) { // (Stage 1829) its turn comes once that goal has been reached
+				const int before = j.at("after").is_string() ? impl->find_goal(j.at("after").get<std::string>()) : -1;
+				if (before < 0 || !impl->goals[static_cast<size_t>(before)].kept) {
+					why = "the bench's goal \"" + g.id + "\": its \"after\" is the id of a goal listed before it that is \"kept\"";
+					return nullptr;
+				}
+				g.after = j.at("after").get<std::string>();
 			}
 			if (j.contains("label")) { // (Stage 1722) the goal list's row
 				if (!j.at("label").is_string() || j.at("label").get<std::string>().empty() || chars_of(j.at("label").get<std::string>()) > 40) {
@@ -1272,14 +1285,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			g.id = j.at("id").get<std::string>();
 			g.name = j.at("name").get<std::string>();
 			g.hint = j.at("hint").get<std::string>();
-			if (!impl->terms_from(j.value("terms", json()), g.terms, why)) {
+			if (!impl->terms_from(j.value("terms", json()), g.terms, why, true)) {
 				why = "the bench's spoil \"" + g.id + "\": " + why;
 				return nullptr;
 			}
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel) {
-					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench";
+				if (j.at("item") != Impl::ANY_VESSEL && (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel)) {
+					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench, or \"any\"";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();

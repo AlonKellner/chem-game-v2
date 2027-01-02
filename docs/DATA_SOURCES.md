@@ -6264,6 +6264,10 @@ on glass or steel touches it for Hertz's time instead, T = 2.8683 (m² / (R E*²
 Matter 10, 2264, 2014, eq. 1a, read in arXiv 1306.4952), at 0.1 m/s on a foot rounded by 2 mm: both choices, no measured figure found;
 the user heard the result and took it (docs/TDD_1810_SET_DOWN_ONCE.md).
 
+**What a sound is paid with** (Stage 1820, AU2): a crack lets go pi sigma^2 a^2 t / E, a the half of its length, t the wall's thickness (Griffith
+1921, a through crack in a thin stretched plate), sigma the glass's strength and E its stiffness, both `data/walls.json`'s; from the
+textbook's form, the paper not read. A gas tap's 20 mbar, a match's 10 J and a screw cap's 5 g are choices (docs/TDD_1820_SOUND_ENERGY.md).
+
 **A burner's flame** (Stage 769, calibrated): the lab's Bunsen is laminar (Re of order 400), so its sound is its
 flame's own roar, a small share of its heat release radiated, its gas's hiss and its flicker. Held by its spectrum's
 shape to the one Bunsen recording found, "Bunsen burner" (eduardvlog, CC BY-NC 4.0, freesound.org 766176; analysed

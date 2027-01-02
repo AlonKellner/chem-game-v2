@@ -375,6 +375,14 @@ auto Lab::Impl::find_binned(const std::string &id) const -> int {
 	return -1;
 }
 
+auto Lab::Impl::level_grams(SpeciesId s, bool stored) const -> double {
+	double g = 0.0;
+	for (const Item &x : items) {
+		g += x.kind == Kind::Vessel && !x.retired && (stored || x.place != Place::Cabinet) && x.place != Place::Trash ? grams(x, s) : 0.0;
+	}
+	return g;
+}
+
 auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	// (Stage 1550, GAME_SPEC §13.24) the person's four bars: theirs, not any item's, so they are read before any item
 	// is looked for and whatever item a goal is judged on is ignored.
@@ -441,12 +449,7 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;
 	}
 	if (of_level(table(), q)) { // (Stage 1783) a goal of the level: its grams in every vessel, as `measure` reads them of the view
-		const SpeciesId s = table().find(q.what);
-		double g = 0.0;
-		for (const Item &x : items) {
-			g += x.kind == Kind::Vessel && !x.retired && x.place != Place::Cabinet && x.place != Place::Trash ? grams(x, s) : 0.0;
-		}
-		return g;
+		return level_grams(table().find(q.what), false);
 	}
 	if (!item_read_view(q)) {
 		return std::nullopt;
@@ -577,7 +580,85 @@ auto Lab::Impl::held_in(int slot) const -> int {
 	return -1;
 }
 
+// (Stage 1829, GAME_SPEC §13.5 "A goal in its turn")
+auto Lab::Impl::goal_turn(const Goal &g) const -> bool {
+	const int before = g.after.empty() ? -1 : find_goal(g.after);
+	return g.after.empty() || (before >= 0 && goals[static_cast<size_t>(before)].reached);
+}
+
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal") what stands in its rectangle, and the one judgement of it. What is still in the hand
+// stands nowhere (on_mark), so the last one is judged as it is let go, not as it is carried over
+auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge` false, after a load: read again, never judged by it)
+	GoalSort &s = g.sort;
+	const auto liquid = [&](const std::string &id) { return reading(Quantity{ id, "liquid_ml", "" }).value_or(0.0); };
+	if (s.first.size() != s.of.size()) { // as the bench is opened
+		s.first.clear();
+		for (const std::string &id : s.of) {
+			s.first.push_back(liquid(id));
+		}
+	}
+	s.standing.clear();
+	s.low.clear();
+	for (size_t k = 0; k < s.of.size(); ++k) {
+		// (Stage 1837; the user, 2027-01-01: three in a rectangle and nothing was said) one stands there by its middle, not whole inside, and
+		// whatever it still holds: three that stand there are always judged
+		const int at = find(s.of[k]), m = find(s.place);
+		if (at < 0 || m < 0) {
+			continue;
+		}
+		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
+		if (i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand && middle_in(i.col, i.row, i.w, i.h, mark.col, mark.row, mark.w, mark.h)) {
+			s.standing.push_back(s.of[k]);
+			if (liquid(s.of[k]) < s.left * s.first[k]) {
+				s.low.push_back(s.of[k]);
+			}
+		}
+	}
+	const bool told = s.judged; // (said once, as it is judged)
+	if (judge && !s.judged && s.standing.size() >= s.right.size()) {
+		s.judged = true;
+		s.in = s.standing;
+		s.few = s.low;
+	}
+	g.lost = s.judged && !s.passed();
+	if (g.lost) {
+		const size_t good = s.good(), few = s.few.size(), bad = s.in.size() - good - few;
+		std::string &says = g.lost_says;
+		says = good == 0 && few == 0 ? "None of these belongs here" : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
+		const auto add = [&](const std::string &part) { says += (says.empty() ? "" : ", ") + part; };
+		if (bad > 0 && good > 0) {
+			add(std::to_string(bad) + (bad == 1 ? " does not" : " do not"));
+		} else if (bad > 0 && few > 0) {
+			add(std::to_string(bad) + (bad == 1 ? " of these does not belong here" : " of these do not belong here"));
+		}
+		if (few > 0) { // (Stage 1837)
+			add(std::to_string(few) + (few == 1 ? " has too little left" : " have too little left"));
+		}
+		says += ". Start the puzzle again.";
+		if (!told && !quiet) {
+			note(Notice::Warning, g.id, g.name + ": " + g.lost_says);
+		}
+	}
+}
+
 auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
+	if (!goal_turn(g)) {
+		return false;
+	}
+	if (!g.sort.place.empty()) {
+		return g.sort.passed();
+	}
+	if (g.item == ANY_VESSEL) { // (Stage 1840) a spoil's: some one vessel, wherever it is, of which all its terms hold
+		return std::any_of(items.begin(), items.end(), [&](const Item &x) {
+			if (x.kind != Kind::Vessel || x.retired || x.place == Place::Trash) {
+				return false;
+			}
+			return std::all_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) {
+				const std::optional<double> v = reading(Quantity{ t.quantity.item.empty() ? x.id : t.quantity.item, t.quantity.what, t.quantity.measure });
+				return v && meets(t.comparison, *v, std::nullopt);
+			});
+		});
+	}
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item); // (Stage 1169) a bench vessel where it stands
 	// (Stage 1644) A GOAL ABOUT THE PERSON NEEDS NO VESSEL. The four bars (§13.24) are the person's, not a vessel's:
 	// `reading` takes them whatever item is named, so a goal or spoil that names no item and no slot was asking about
@@ -590,7 +671,10 @@ auto Lab::Impl::goal_holds(const Goal &g) const -> bool {
 	}
 	const std::string of = i >= 0 ? items[static_cast<size_t>(i)].id : std::string();
 	for (const GoalTerm &t : g.terms) {
-		const std::optional<double> v = reading(Quantity{ of, t.quantity.what, t.quantity.measure });
+		// (Stage 1840) a spoil's term may name its own thing; and what a spoil's term reads of the whole level counts Storage too: what is
+		// put away is not lost
+		const Quantity q{ t.quantity.item.empty() ? of : t.quantity.item, t.quantity.what, t.quantity.measure };
+		const std::optional<double> v = !g.hint.empty() && of_level(table(), q) ? std::optional<double>(level_grams(table().find(q.what), true)) : reading(q);
 		// (Stage 1644) A SAFETY TERM IS JUDGED BY THE WORST ITS BAR HAS READ, not by its reading now. The four bars
 		// fill again when nothing is harming the person (Stage 1550), so a goal read in the moment is met again a few
 		// minutes after a burn -- Watch played puzzle 2a bare-handed and found exactly that: the hands emptied, and
@@ -694,6 +778,11 @@ static double term_share(const GoalTerm &t, double v) {
 }
 
 auto Lab::Impl::goal_progress(Goal &g, bool track) const -> void {
+	if (!goal_turn(g)) { // (Stage 1829) not its turn: no way yet, and where its terms begin is read when its turn comes
+		g.progress = 0.0;
+		g.shares.clear();
+		return;
+	}
 	const int i = g.item.empty() ? held_in(g.slot) : find(g.item);
 	const bool level = of_level(table(), g); // (Stage 1783) of no one vessel: what every vessel holds
 	const bool there = i >= 0 || level;
@@ -903,6 +992,9 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 		}
 	}
 	for (Goal &g : goals) {
+		if (!g.sort.place.empty()) { // (Stage 1825)
+			sort_goal(g, quiet);
+		}
 		if (g.for_s > 0.0) { // (Stage 1169) since when its terms hold
 			const bool holds = goal_holds(g);
 			g.since = !holds ? -1 : g.since >= 0 ? g.since : world().ticks();
@@ -952,7 +1044,40 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 	}
 }
 
-auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const -> bool {
+// (Stage 1825) a bench's "sort": {"place", "of", "right", "left"}
+auto Lab::Impl::sort_from(const json &j, GoalSort &out, std::string &why) const -> bool {
+	const auto ids = [&](const char *key, std::vector<std::string> &into) {
+		if (!j.contains(key) || !j.at(key).is_array() || j.at(key).empty()) {
+			return false;
+		}
+		for (const json &x : j.at(key)) {
+			const int at = x.is_string() ? find(x.get<std::string>()) : -1;
+			if (at < 0 || items[static_cast<size_t>(at)].kind != Kind::Vessel || std::find(into.begin(), into.end(), x.get<std::string>()) != into.end()) {
+				return false;
+			}
+			into.push_back(x.get<std::string>());
+		}
+		return true;
+	};
+	const int m = j.is_object() && j.contains("place") && j.at("place").is_string() ? find(j.at("place").get<std::string>()) : -1;
+	if (m < 0 || items[static_cast<size_t>(m)].kind != Kind::Mark) {
+		why = "its sort's \"place\" is a mark of the bench";
+		return false;
+	}
+	out.place = j.at("place").get<std::string>();
+	if (!ids("of", out.of) || !ids("right", out.right) || !std::all_of(out.right.begin(), out.right.end(), [&](const std::string &id) { return std::find(out.of.begin(), out.of.end(), id) != out.of.end(); })) {
+		why = "its sort's \"of\" are vessels of the bench, each once, and its \"right\" some of those";
+		return false;
+	}
+	if (j.contains("left") && !(j.at("left").is_number() && j.at("left").get<double>() >= 0.0 && j.at("left").get<double>() <= 1.0)) {
+		why = "its sort's \"left\" is a share, 0 to 1";
+		return false;
+	}
+	out.left = j.value("left", 0.0);
+	return true;
+}
+
+auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why, bool own_items) const -> bool {
 	if (!j.is_array() || j.empty() || j.size() > 8) {
 		why = refuse("goal_has_terms_one_eight_quantity", "a goal has \"terms\": one to eight of {{\"quantity\": {{\"what\", \"measure\"}}, \"compare\", \"value\" | \"values\"}}");
 		return false;
@@ -966,6 +1091,14 @@ auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::strin
 		}
 		term.quantity.what = t.at("quantity").at("what").get<std::string>();
 		term.quantity.measure = t.at("quantity").value("measure", std::string("g"));
+		if (t.at("quantity").contains("item")) { // (Stage 1840) a spoil's alone
+			const json &of = t.at("quantity").at("item");
+			if (!own_items || !of.is_string() || find(of.get<std::string>()) < 0) {
+				why = own_items ? "a spoil's term reads an \"item\" of the bench" : "only a spoil's term names its own \"item\"";
+				return false;
+			}
+			term.quantity.item = of.get<std::string>();
+		}
 		if (term.quantity.what == "met" || !valid(table(), term.quantity, why)) {
 			why = why.empty() ? refuse("goal_s_term_quantity_what_handed", "a goal's term is a quantity of what is handed in") : why;
 			return false;

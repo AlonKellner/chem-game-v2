@@ -274,9 +274,9 @@
 			"hints": [
 				"Pour a little water into each cup and stir. What goes, and what stays? Then ask the same of the acid.",
 				"Each cup is two solids: find the liquid that takes the sand's partner. One cup does not hold enough sand for the goal, so you need the sand of both.",
-				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask, pour both cups onto the one paper, tip over any sand left behind, and then rinse the sand with clean water: wet sand keeps some of the last liquid, with the acid and the salt in it. An acid rinse only leaves more acid."
+				"Water into the sand with salt, acid into the sand with chalk, and stir until nothing more goes. Put the funnel over the flask and pour both cups onto the one paper, with any sand left behind. Wet sand keeps some of the last liquid and what is in it, so use plenty of water for the salt; if the goal still says too much, rinse the sand with clean water."
 			],
-			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper, and clean water after them. Wet sand keeps some of the liquid it lay in, with the salt and the acid that are in it; only water can take their place. That is why acid alone is not enough, though it would take the salt too. The sand of both cups lies there together. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
+			"explain": "First: water into both cups. In one the salt goes and sand is left; in the other nothing goes at all. Then: acid into that one. It fizzes, the chalk goes, and sand is left again. Solved: both cups through one paper. The sand of both cups lies there together. Wet sand keeps a little of the liquid it lay in: salt water, or what the chalk left of the acid, is thin enough to pass. Acid alone is not, though it would take the salt too: then the sand keeps the acid and all that salt at once, until clean water rinses it. Water did not take it and the acid did not either, not even a bubble. Some solids go into nothing on the bench; sand is one."
 		},
 		{
 			"id": "wrong_kept",
@@ -362,17 +362,17 @@
 			"id": "water_three_ways",
 			"title": "Where the number waits",
 			"number": 15,
-			"summary": "Boil one cup empty, and freeze the water in the tube.",
+			"summary": "Hold one cup of water at 100 °C and the other at 0 °C, five minutes each.",
 			"kind": "I",
 			"section": "ice",
 			"bench": "puzzles/water_three_ways.json",
 			"tutorial": null,
 			"hints": [
-				"Put the burner under the cup and stand the tube in the cold bath. Watch the two thermometers: do they keep moving?",
-				"Each thermometer stops for a while, though the burner still heats and the bath is still cold. Look at what is happening to the water while the number stands still (cold water may dip below 0 °C for a while before the ice starts).",
-				"Heat the cup until all its water has boiled away, and leave the tube in the cold bath until it is ice all through."
+				"The burner goes under one cup, the ice into the other. Then watch the two thermometers: do they keep moving?",
+				"Each thermometer stops by itself, though the burner still heats and the room still warms the ice. Look at what the water is doing while the number stands still.",
+				"Put the burner under the water and turn it on; tip all of the ice into the cool water. Leave both alone until five minutes have passed on each."
 			],
-			"explain": "First: the burner under the cup. The thermometer climbs to 100 °C and stops there. The water boils, and the number does not move until the cup is empty. Then: the tube in the cold bath does the same at the other end. It may dip a few degrees below 0 °C first, then jump back to 0 °C as the ice starts; it waits there while ice grows, and only when it is all ice does it fall further. Solved: leave the cup on the burner until it is empty, and the tube in the bath until it is all ice. Water is ice, water or steam, depending on its temperature. While it is changing from one to another, the temperature waits."
+			"explain": "First: the burner under the water. The thermometer climbs to 100 °C and stops there: the water boils, and however long it is heated the number does not move while there is water left. Then: the ice into the cool water. It falls to 0 °C and stops there too, and stays while there is ice left. Solved: leave both alone for five minutes. While water is turning to steam, or ice to water, the heat goes into the change and not into the number. An open cup with plenty in it holds its own temperature."
 		},
 		{
 			"id": "too_little_water",
@@ -484,7 +484,7 @@
 				"The cold water holds more than it has room for, yet nothing comes. When saltpetre came back before, there were grains at the bottom. What is in the two dishes? And think when to add it: water that is still warm would dissolve the grains.",
 				"First cool the cup in the ice bath, five minutes or more: in warm water the grains only dissolve. Then tip in the spoonful of saltpetre and stir the cup. The first goal fills as the crystals come. Once it is met, stir on a while for more to spare, but not until the ice is gone: in warm water the crystals dissolve again. Then take the cup out, pour it through the funnel on the flask, and tip in the crystals left in the cup."
 			],
-			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes, a pinch of table salt and a spoonful of saltpetre. The water has to be cold before the grains go in: warm water still has room for them, and they dissolve. Solved: the salt's pinch in the cup, and stir the cup: nothing. The spoonful of saltpetre, and stir the cup: crystals run out from it, and in a quarter of an hour over 2 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts far sooner on one of its own kind. With no seed the water stays clear until the ice is gone, and then it is warm enough to hold all its saltpetre."
+			"explain": "First: the ice bath, as before. Nothing comes. The water is cold, and still clear: it holds more than it should. Then: what was different when saltpetre came back before? The grains at the bottom. And on the bench are two dishes, a pinch of table salt and a spoonful of saltpetre. The water has to be cold before the grains go in: warm water still has room for them, and they dissolve. Solved: the salt's pinch in the cup, and stir the cup: nothing. The spoonful of saltpetre, and stir the cup: crystals run out from it, and in a quarter of an hour over 2 g lie in the cup. Take the cup out of the bath, and filter. A crystal starts at once on one of its own kind. Without that start the water waits long: with the spoonful dissolved in it while it was warm, some three quarters of an hour of ice and stirring go by before the first crystal. With no spoonful at all the ice is gone first, and then the water is warm enough to hold all its saltpetre."
 		},
 		{
 			"id": "salt_fire",
@@ -506,17 +506,17 @@
 			"id": "hold_salt",
 			"title": "A little tells all",
 			"number": 27,
-			"summary": "The salt water cups into the salt water jug, the water cups into the water jug.",
+			"summary": "Put each cup in the rectangle it belongs to. When three stand in one, they are judged, once.",
 			"kind": "R",
 			"section": "back",
 			"bench": "puzzles/hold_salt.json",
 			"tutorial": null,
 			"hints": [
-				"Boil one cup over the burner and see what stays. Then think about whether that cup can still go into its jug.",
-				"A cup boiled away is lost to its jug. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
-				"Pour a few drops of each cup into the quartz dish, one cup at a time, and boil it dry: a new white crust means salt water. Then pour each cup into its jug."
+				"Boil one cup over the burner and see what stays. Then think about whether that cup can still be put in its rectangle.",
+				"A cup boiled away no longer counts. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
+				"Pour a few drops of each cup into the quartz dish, one cup at a time, and boil it dry: a new white crust means salt water. Then put each cup in its rectangle."
 			],
-			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and the jug goes short. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then pour each cup into its jug. A little of a cup tells about all of it."
+			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and no longer counts. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then put each cup in its rectangle. A little of a cup tells about all of it."
 		},
 		{
 			"id": "full_or_not",
@@ -576,7 +576,7 @@
 			"bench": "puzzles/same_room.json",
 			"tutorial": null,
 			"hints": [
-				"Put each lump into the density jar, one at a time, and read its scale: what goes in, and how far the water rises.",
+				"Put each lump into the density jar, one at a time, and read its scale: what goes in, and how far the water rises. To take a lump out again, carry the jar over the lump's own empty beaker and press \"tip in the solid\": the water stays.",
 				"Each lump raises the water the same 5 mL: they take the same room. So what still tells them apart?",
 				"Same room, different weight: the scale reads about 13.5 g, 39.4 g and 56.7 g. The lightest is aluminium, the heaviest lead."
 			],
@@ -592,7 +592,7 @@
 			"bench": "puzzles/same_weight.json",
 			"tutorial": null,
 			"hints": [
-				"Put each lump into the density jar and read its scale. Can the weight sort them this time?",
+				"Put each lump into the density jar and read its scale. Can the weight sort them this time? To take a lump out again, carry the jar over the lump's own empty beaker and press \"tip in the solid\": the water stays.",
 				"The scale says 15 g each time, so weight cannot sort them. Watch the water instead: how far does each lump push it up?",
 				"The water rises about 5.6, 1.9 and 1.3 mL. The same weight in the most room is aluminium, in the least room lead."
 			],
@@ -608,7 +608,7 @@
 			"bench": "puzzles/heavier_for_size.json",
 			"tutorial": null,
 			"hints": [
-				"Sort the lumps by weight, as in the first set, and see whether the trays accept it.",
+				"Sort the lumps by weight, as in the first set, and see whether the trays accept it. To take a lump out again, carry the jar over the lump's own empty beaker and press \"tip in the solid\": the water stays.",
 				"The first set sorted by weight because the room was the same, the second by room because the weight was. Here both differ. The trays' labels give the grams in each mL.",
 				"Put each lump into the density jar: the scale reads its weight and, beside it, how far the water rose. Weight divided by the rise, and into the tray with that figure."
 			],
@@ -800,7 +800,7 @@
 			"bench": "puzzles/salt_from_two.json",
 			"tutorial": null,
 			"hints": [
-				"Boil a little of the acid in the dish until no more steam comes, let the dish cool, and do the same with a little of the soda. Is either one salt?",
+				"Boil a few drops of the acid, no more than 2 mL, in the dish until no more steam comes, let the dish cool, and do the same with the soda. Is either one salt?",
 				"Neither liquid has salt in it. But when an acid and a base undo each other they do not vanish: they become something.",
 				"Let the dish cool, then pour all of the acid and all of the soda into it, and boil it dry over the burner."
 			],
@@ -836,7 +836,7 @@
 				"The dye is blue above pH 7.6 and yellow below 6. One of your liquids pushes the pH up, the other pulls it down, and each can undo the other.",
 				"Pour in caustic soda until blue, then acid, more than a drop, until yellow, then soda until blue again."
 			],
-			"explain": "First: the cup is yellow already, at about pH 5.5, from the carbon dioxide of the air. The label says blue is above 7.6. Then: which liquid goes that way? Solved: caustic soda, and it turns blue. Acid, more than a drop, and it is yellow. Soda again, and it is blue. The colour follows the number, as often as you like. A dye shows the pH by its colour."
+			"explain": "First: the cup is yellow already, at about pH 5.5, from the carbon dioxide of the air. The label says blue in base, yellow in acid. Then: which liquid goes that way? Solved: caustic soda, and it turns blue. Acid, more than a drop, and it is yellow. Soda again, and it is blue. The colour follows the number, as often as you like. A dye shows the pH by its colour."
 		},
 		{
 			"id": "two_dyes",
@@ -1346,9 +1346,9 @@
 			"hints": [
 				"Bring together what you know: burnt copper goes into acid, one metal can push another out of water, and acid eats some metals and not others.",
 				"Iron will bring the copper out, but you cannot tell just how much to use. Use too much, and think how to be rid of what is left over.",
-				"Dissolve the black in hot sulfuric acid, filter, stir in all the iron for an hour, filter, then warm the metal in the hydrochloric acid for twenty minutes near 85 °C and filter."
+				"Dissolve the black in half of the acid, hot, and filter. Stir in all the iron for a quarter of an hour. Then add the rest of the acid, keep it near 85 °C for twenty minutes, and filter."
 			],
-			"explain": "First: heat the sulfuric acid to about 90 °C, tip in the black powder until it has gone, and filter. Then: stir in all of the iron dust for an hour. Red copper comes down, with spare grey iron among it. Solved: put that metal into the hydrochloric acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.48 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
+			"explain": "First: pour half of the acid on the black powder, keep it near 85 °C until the black has gone, and filter. Then: stir in all of the iron dust for a quarter of an hour. Red copper comes down, with spare grey iron among it. Solved: add the rest of the acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.46 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
 		},
 		{
 			"id": "not_that_one",

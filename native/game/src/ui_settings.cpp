@@ -839,7 +839,7 @@ auto Ui::Impl::paint_settings() -> void {
 				const Rect c = settings_rect("settings:law:" + one.id);
 				std::string name = one.id;
 				std::replace(name.begin(), name.end(), '_', ' ');
-				text(c.x - 326, c.y + 21, name.size() > 40 ? name.substr(0, 39) + "." : name, INK, 14);
+				text(c.x - 326, c.y + 21, name.size() > 40 ? typeset::start_of(name, 39) + "." : name, INK, 14);
 				const bool set = kv.laws.count(one.id) != 0;
 				button(c, one.law + (here ? "" : " (held)"), here && set, 14);
 			}

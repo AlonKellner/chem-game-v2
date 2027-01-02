@@ -102,7 +102,7 @@
 				23,
 				23
 			],
-			"label": "vinegar's salt (sodium acetate)",
+			"label": "vinegar's salt",
 			"contents": {
 				"sodium_acetate": {
 					"g": 5,
@@ -118,7 +118,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				32,
+				30,
 				15
 			],
 			"label": "funnel with paper"
@@ -131,7 +131,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				32,
+				30,
 				22
 			],
 			"label": "flask"
