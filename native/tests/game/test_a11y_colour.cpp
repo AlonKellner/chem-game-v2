@@ -325,11 +325,21 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard with its clock runni
 	// (Watch, 2026-12-23: with the tutorial strict the clock stood at nought, and the test above heard a flask that never
 	// changed; running, the Storage panel open over the flask was read and said as its colour, "white, lightness 87", and
 	// nothing more was said in 24 s while the copper dissolved: its temperature's digits moved in the same value)
+	// (Stage 1955, docs/TDD_1955_TWO_HELD_CLOCKS.md) the reader traces for a millisecond of the machine's clock a frame, so what it
+	// has settled at a frame went by how busy the machine was. Played at both ends of that: a clock that stands still, every
+	// frame's rays all read, and one a second on at each look, a frame's least read
+	bool slow = false;
+	SUBCASE("a machine that reads all a frame may") { slow = false; }
+	SUBCASE("a machine that reads a frame's least") { slow = true; }
+	CAPTURE(slow);
 	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json", false);
+	double ms = 0.0;
+	p.ui->set_clock([&ms, slow] { return slow ? ms += 1000.0 : 0.0; });
 	lab::Play play;
 	std::string why;
 	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/keyboard_colour.json"), play, why), why);
 	int coloured = 0, told_after = 0;
+	std::string last; // (the last colour said of it)
 	bool listened = false;
 	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
 		p.ui->frame(1.0 / 60.0);
@@ -343,6 +353,7 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard with its clock runni
 			CHECK(said.compare(at + 8, lab::colour_words(now.told).size(), lab::colour_words(now.told)) == 0); // (said as it last read settled)
 			CHECK(now.told.name != "white"); // (the copper's, never a panel's over it)
 			++coloured;
+			last = said;
 			told_after += listened ? 1 : 0;
 			MESSAGE("frame " << i << ": " << said);
 		}
@@ -351,5 +362,9 @@ TEST_CASE("a11y colour: the fizz experiment by the keyboard with its clock runni
 	CHECK(play.over());
 	CHECK_MESSAGE(play.refused().empty(), play.refused());
 	MESSAGE(coloured << " colours said of the flask, " << told_after << " of them after the move to it");
-	CHECK(told_after >= 2); // (its colour, darkening as the copper dissolves, told again as it settles: the clock runs)
+	// (its colour, darkening as the copper dissolves, told again as it settles: the clock runs. Read fast, the step between
+	// its first colour and its last may be over before it has held long enough to be told)
+	CHECK(told_after >= (slow ? 2 : 1));
+	const lab::Ui::ColourRead end = p.ui->colour_read();
+	CHECK_MESSAGE(last.find("colour: " + lab::colour_words(end.told)) != std::string::npos, last << " | " << lab::colour_words(end.told));
 }

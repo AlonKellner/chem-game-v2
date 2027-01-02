@@ -79,6 +79,7 @@ TEST_CASE("set down: a beaker put down while the clock is paused in the middle o
 	CHECK(p.ui->paused());
 	CHECK(!item().aloft.empty());
 	CHECK_FALSE(p.ui->hand_busy());
+	CHECK(item().place == "bench");
 	REQUIRE(p.ui->press("pause"));
 	for (int k = 0; k < 120; ++k) {
 		p.ui->frame(1.0 / 60.0);

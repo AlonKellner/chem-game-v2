@@ -19,6 +19,8 @@ using Ids = std::vector<std::string>;
 json pour(const char *from, const char *to) { return { { "do", "pour" }, { "from", from }, { "to", to }, { "all", true } }; }
 json pour_ml(const char *from, const char *to, double ml) { return { { "do", "pour" }, { "from", from }, { "to", to }, { "ml", ml } }; }
 json stir(const char *v) { return { { "do", "stir" }, { "vessel", v }, { "on", true } }; }
+json under_tap(const char *v) { return { { "do", "place" }, { "item", v }, { "at", { 22, 23 } } }; }
+json to_ml(double ml) { return { { "do", "fill" }, { "tap", "tap" }, { "to_ml", ml } }; }
 json wait(double s) { return { { "do", "wait" }, { "seconds", s } }; }
 json valve(double to) { return { { "do", "valve" }, { "burner", "burner" }, { "to", to } }; }
 
@@ -47,7 +49,8 @@ const std::vector<json> BURNT = { { { "do", "heat" }, { "burner", "burner" }, { 
 } // namespace
 
 TEST_CASE("mistake hints: all the clean water at once, the baryta water into the soda's cup, the acid past the white, the soda into the acid, the copper burnt and its iron gone: each is said (Stage 1848)") {
-	CHECK(after("small_jug", { pour("jug", "dish"), wait(5) }) == Ids{ "jug_spent_at_once" });
+	// (Stage 1854: a tap and its sink in place of the jug and the waste beaker: left running, it uses more than the puzzle allows)
+	CHECK(after("small_jug", { under_tap("dish"), { { "do", "cap" }, { "item", "tap" }, { "to", 1 } }, wait(5) }) == Ids{ "water_gone" });
 	CHECK(after("pure_water", { pour("soda", "acid_1"), pour("baryta", "acid_1"), stir("acid_1"), wait(300) }) == Ids{ "baryta_in_salt" });
 	CHECK(after("white_vanishes", { pour("soda", "zinc"), stir("zinc"), wait(300), pour("acid", "zinc"), wait(600) }) == Ids{ "white_gone" });
 	CHECK(after("too_much", { pour("soda", "water"), stir("water"), wait(600), pour("acid", "water"), wait(600) }) == Ids{ "white_gone" });
@@ -59,7 +62,7 @@ TEST_CASE("mistake hints: all the clean water at once, the baryta water into the
 }
 
 TEST_CASE("mistake hints: what can still be won says nothing: two rinses, the soda in one acid of two, the white taken by the soda, acid not yet past it, half the soda in the acid, burnt copper with its iron beside it (Stage 1848)") {
-	CHECK(after("small_jug", { pour_ml("jug", "dish", 15), wait(60), pour("dish", "waste"), pour_ml("jug", "dish", 15), wait(60), pour("dish", "waste") }).empty());
+	CHECK(after("small_jug", { under_tap("dish"), to_ml(21), wait(60), pour("dish", "tap"), wait(20), to_ml(21), wait(60), pour("dish", "tap"), wait(20) }).empty());
 	CHECK(after("pure_water", { pour("soda", "acid_1"), stir("acid_1"), wait(300) }).empty());
 	CHECK(after("white_vanishes", { pour("soda", "zinc"), stir("zinc"), wait(600), pour_ml("acid", "zinc", 40), wait(300) }).empty());
 	CHECK(after("too_much", { pour("soda", "water"), stir("water"), wait(600), pour_ml("acid", "water", 20), wait(300) }).empty());

@@ -90,7 +90,9 @@ const std::vector<Mystery> &mysteries() {
 		{ "one_dye_a_little_base", { "cup_1", "cup_2", "cup_3", "cup_4" }, acid_base },
 		{ "rust_tells", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak", "acid" } }, // ("strong acid" is the guess all four wear: taken off before it is looked for)
 		{ "who_goes_first", { "black", "grey", "dish" }, { "oxide", "cuo", "fe(s)", "cu(s)" } }, // (their labels name the powders; what is left of them is test_puzzles_1760.cpp's)
+		{ "white_and_white", { "cloudy" }, { "quartz", "sio2", "potassium", "nitrate", "kno3", "saltpet", "calcium", "carbonate", "caco3", "chalk" } }, // (Stage 1900; the goal asks for the sand by name)
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
+		{ "sooner_or_later", { "cup_1", "cup_2", "cup_3" }, { "aluminium", "zinc", "magnesium", "hydroxide", "chloride", "nitrate" } }, // (Stage 1916)
 		{ "what_a_balloon_weighs", { "full", "empty", "flask" }, { "carbon", "dioxide", "co2", "nitrogen", "oxygen" } }, // (Stage 1895: the flask too, which a balloon on it breathes into)
 	};
 	return all;
