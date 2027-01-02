@@ -2,6 +2,7 @@
 // dye has as the first white comes; each cup put in its rectangle and judged once.
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
+#include "lab/smell.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -215,4 +216,38 @@ TEST_CASE("sooner or later: the three cups begin alike: in grams, in mL to a ten
 		CHECK(turns[1] == turns[0]);
 		CHECK(turns[2] == turns[0]);
 	}
+}
+
+TEST_CASE("sooner or later: no nose tells the three cups apart: over each, just above its mouth, nothing smells (Stage 1916)") {
+	std::string why;
+	const auto smells = lab::Smells::read(pupil::read("data/smell/table.json"), why);
+	REQUIRE_MESSAGE(smells != nullptr, why);
+	// the smell's strength over CUP's mouth, two seconds after the bench opens
+	const auto over = [&](const nlohmann::json &b, const std::string &cup) {
+		auto ui = lab::Ui::open(b.dump(), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view();
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+			(void)ui->optics();
+		}
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate("item:" + cup, x, y));
+		double most = 0.0;
+		for (int up = 0; up <= 120; up += 10) {
+			most = std::max(most, ui->smell_at(x, y - static_cast<float>(up), 0.0f, smells.get()).intensity);
+		}
+		return most;
+	};
+	nlohmann::json b = nlohmann::json::parse(pupil::read(BENCH));
+	for (const std::string &cup : CUPS) {
+		const double smelled = over(b, cup);
+		MESSAGE(cup << " smells " << smelled);
+		CHECK(smelled < 1e-9); // (some 1e-15: the acid's trace)
+	}
+	// it fires: a gram of acetone in one cup is smelled over it
+	b["items"][0]["contents"]["acetone"] = { { "g", 1.0 } };
+	const double smelled = over(b, CUPS[0]);
+	MESSAGE("with acetone " << smelled);
+	CHECK(smelled > 0.01);
 }
