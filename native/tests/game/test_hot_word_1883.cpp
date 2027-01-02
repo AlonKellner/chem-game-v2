@@ -19,6 +19,22 @@ std::string bench(double celsius, const std::string &gear) {
 }
 const char *const SAID = "\"the dish\" is hot and burns your bare hands: put it down and let it cool.";
 
+// the thing taken as a person takes it: the pointer walked to it in 0.4 s, pressed, and carried some way up and held there
+void carried_off(lab::Ui &ui, const std::string &name) {
+	float x = 0, y = 0;
+	REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+	for (int f = 1; f <= 24; ++f) {
+		ui.pointer(960.0f + (x - 960.0f) * static_cast<float>(f) / 24.0f, 540.0f + (y - 540.0f) * static_cast<float>(f) / 24.0f, false, 0);
+		ui.frame(1.0 / 60.0);
+	}
+	ui.pointer(x, y, true, 0);
+	ui.frame(1.0 / 60.0);
+	for (int f = 1; f <= 30; ++f) {
+		ui.pointer(x + 3.0f * static_cast<float>(f), y - 4.0f * static_cast<float>(f), true, 0);
+		ui.frame(1.0 / 60.0);
+	}
+}
+
 } // namespace
 
 TEST_CASE("hot word: lifted bare from a bench with no gear, a hot beaker says it burns, once, and its bar falls; a cool one says nothing (Stage 1883)") {
@@ -55,9 +71,6 @@ TEST_CASE("hot word: on screen the words stand in the message line as the hand t
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
-	REQUIRE(ui->lab().command(R"({"do": "lift", "item": "cup"})", why));
-	for (int f = 0; f < 3; ++f) {
-		ui->frame(1.0 / 60.0);
-	}
+	carried_off(*ui, "item:cup");
 	CHECK(ui->message() == SAID);
 }
