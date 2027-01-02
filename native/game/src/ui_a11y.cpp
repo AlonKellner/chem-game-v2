@@ -70,6 +70,12 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "slot-card:")) {
 		return Role::Button; // a compound's row on it: pressed to open its page
 	}
+	if (starts(name, "goalplate:")) {
+		return Role::Region; // (Stage 1850)
+	}
+	if (name == "puzzle:name") {
+		return Role::Region; // (Stage 1859) read alone: the pointer on it grows it
+	}
 	if (starts(name, "goals:")) {
 		return Role::Item; // (Stage 1513) a goal's chip: read, and pressed to open Storage at its slot
 	}
@@ -231,13 +237,19 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
 	}
-	if (sort_again_shown() != nullptr) {
+	if (const Goal *again = sort_again_shown(); again != nullptr && !label_covered(Rect{ sort_again_rect(*again).cx(), sort_again_rect(*again).cy(), 1.0f, 1.0f })) { // (Stage 1882: not under a panel)
 		add("sorted:again"); // (Stage 1825) a failed sorting goal's button
 	}
 	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
+		if (!strip_title().empty()) {
+			add("puzzle:name"); // (Stage 1859) the open puzzle's name, over them
+		}
 		for (const GoalChip &c : goal_chips) {
 			add("goals:" + c.id);
 		}
+	}
+	for (const GoalPlate &p : goal_plates()) {
+		add("goalplate:" + p.g->id); // (Stage 1850) a goal that hangs on no vessel: its plate, told as its row is
 	}
 	if (hand_plate.w > 0.0f) { // (Stage 1808 A) the mouse outline, and its "settings"
 		add("hand:plate");
@@ -446,6 +458,13 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		for (const double at : said.bounds) {
 			e.value += text_of("; a boundary at %.0f mL", at);
 		}
+		// (Stage 1862) which liquid is which: each layer's title as its card has it, from the top; none where the bench keeps what it holds
+		const ItemView &v = view.items[static_cast<size_t>(bar->item)];
+		if (v.layers.size() > 1 && !view.instruments && !(view.secret && view.limits.hides(v.id, "contents"))) {
+			for (size_t k = 0; k < v.layers.size(); ++k) {
+				e.value += (k == 0 ? "; from the top: " : ", then ") + layer_title_of(v, static_cast<int>(k)).words();
+			}
+		}
 		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
 		out.push_back(std::move(e));
 	};
@@ -523,7 +542,10 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
-	if (starts(name, "goals:")) {
+	if (starts(name, "goalplate:")) {
+		return "goals"; // (Stage 1850)
+	}
+	if (starts(name, "goals:") || name == "puzzle:name") {
 		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
 	}
 	if (starts(name, "booknote:")) {
@@ -733,6 +755,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += (e.value.empty() ? "" : "; ") + st->second.words;
 				}
 			}
+			if (const auto ht = tags.of.find(v.id); ht != tags.of.end() && ht->second.hot > 0.5f) {
+				e.value += (e.value.empty() ? "" : "; ") + std::string(HOT_WORDS); // (Stage 1888)
+			}
 			if (const auto bt = bar_told.find(i); bt != bar_told.end() && !bt->second.empty()) {
 				e.value += (e.value.empty() ? "" : "; ") + bt->second; // (Stage 1798) what its hover bar writes beside its layers
 			}
@@ -779,9 +804,15 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			// not as a node of its own (Element has no description: its value carries both, in reading order)
 			e.label = lost_label->text;
 			e.value = "lost" + (lost_label->lost_says.empty() ? std::string() : ". " + lost_label->lost_says);
+		} else if (Rect plate_at; const Goal *plate_goal = starts(name, "goalplate:") ? goal_plate_of(name, plate_at) : nullptr) {
+			e.label = plate_goal->label.empty() ? plate_goal->name : plate_goal->label; // (Stage 1850)
+			e.value = goal_state(*plate_goal);
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->label.empty() || strip_goal->label == strip_goal->name ? strip_goal->name : strip_goal->name + ": " + strip_goal->label; // (Stage 1722: the row's own words too) (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
+			if (const std::string words = goal_row_words(*strip_goal), own = goal_words(*strip_goal); words.size() > own.size()) { // (Stage 1854) "met; so far 67 mL"
+				e.value += "; so far" + words.substr(own.size() + 1);
+			}
 			if (const int part = goal_part(*strip_goal); part >= 0) { // (Stage 1814) and the part furthest from met, as its under line says it
 				const GoalTerm &t = strip_goal->terms[static_cast<std::size_t>(part)];
 				e.value += "; furthest from met: " + part_name(t) + part_words(*strip_goal, t);
@@ -810,6 +841,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			const size_t k = static_cast<size_t>(std::atoi(std::string(name.substr(10)).c_str()));
 			e.label = k < slot_card.row_words.size() ? slot_card.row_words[k] : std::string(name);
 			e.value = "opens its page";
+		} else if (name == "puzzle:name") {
+			e.label = strip_title();
+			e.value = "of the section " + strip_section();
 		} else if (name == "puzzle:next_solved") {
 			e.label = next_label(); // (Stage 1670) what the press does, in words
 			const int after = puzzle_beside(shown_k, 1);
@@ -1009,16 +1043,17 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
-			const bool whose_room = name == "safety:room";
+			const bool whose_room = name == "safety:room", caution = name == "safety:caution";
 			int k = 3;
 			for (int g = 0; g < 4; ++g) {
 				k = name == std::string("safety:") + GEAR[g].part ? g : k;
 			}
-			const double left = whose_room ? view.room_air : part_left(k); // (Stage 1570: the person's four)
-			e.label = whose_room ? "the room's air" : GEAR[k].said;
+			const double left = whose_room ? view.room_air : caution ? view.caution : part_left(k); // (Stage 1570: the person's four)
+			e.label = whose_room ? "the room's air" : caution ? "your caution" : GEAR[k].said;
 			char at[96];
 			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
 					left <= 0.0                                ? ", gone"
+							: caution ? ""
 							: left < lab::breath::law().danger_share ? ", in danger"
 							: left < lab::breath::law().warn_share   ? ", warned"
 																	 : "");

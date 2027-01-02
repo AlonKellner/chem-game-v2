@@ -371,6 +371,7 @@ std::vector<std::string> secret_puzzles() {
 }
 
 const char *const CHALK = "CaCO3(s) + 2 HCl(aq) -> CO2(g) + CaCl2(aq) + H2O(l)";
+const char *const SALTPETRE = "KNO3(s) -> K+(aq) + NO3-(aq)"; // (Stage 1900)
 
 } // namespace
 
@@ -462,15 +463,19 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		// first moment, where before (600 g of ice in 200 g) its log said water froze in it. Its row is that melting, once
 		{
 			const nlohmann::json rows = logged(*ui);
-			int chalk = 0, bath = 0, freezing = 0, melting = 0;
+			// (Stage 1900) 23a's cloudy water opens a little short of full of saltpetre, so some dissolves from the first
+			// moment: that row, once, is its bench's own, and is as secret as the chalk's (below)
+			int chalk = 0, bath = 0, freezing = 0, melting = 0, saltpetre = 0;
 			for (const nlohmann::json &r : rows) {
 				chalk += r.at("equation") == CHALK ? 1 : 0;
 				bath += r.at("vessel") == "ice bath" ? 1 : 0;
 				freezing += r.at("vessel") == "ice bath" && r.at("equation") == "H2O(l) -> H2O(s)" ? 1 : 0;
 				melting += r.at("vessel") == "ice bath" && r.at("equation") == "H2O(s) -> H2O(l)" ? 1 : 0;
+				saltpetre += r.at("vessel") == "cloudy water" && r.at("equation") == SALTPETRE ? 1 : 0;
 			}
 			REQUIRE(chalk == 1);
-			REQUIRE(static_cast<size_t>(chalk + bath) == rows.size());
+			CHECK(saltpetre == (id == "white_and_white" ? 1 : 0));
+			REQUIRE(static_cast<size_t>(chalk + bath + saltpetre) == rows.size());
 			REQUIRE(rows_of(*ui).size() == rows.size());
 			CHECK(melting == (id == "four_clear_cups" ? 1 : 0));
 			CHECK(freezing == 0);
@@ -478,6 +483,9 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		}
 		if (whole) {
 			tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
+			if (id == "white_and_white") {
+				tab_keeps_secret(*ui, { SALTPETRE }, names_of({ "potassium_nitrate", "potassium_ion", "nitrate_ion" }));
+			}
 		} else {
 			tab_keeps_products(*ui, CHALK, names_of({ "carbon_dioxide", "calcium_chloride_aq", "calcium_ion" }));
 		}
@@ -504,6 +512,7 @@ TEST_CASE("secret log: at a person's pace: chalk tipped into acid on a secret pu
 		{ "sharp_or_deep", R"({"do": "tip", "from": "chalk", "to": "cup_a", "species": "calcium_carbonate", "g": 0.5})", "cup_a" },
 		{ "one_dye_a_little_base", R"({"do": "pour", "from": "dropper", "to": "cup_2", "ml": 2})", "" },
 		{ "two_dyes", R"({"do": "pour", "from": "c2", "to": "c3", "ml": 10})", "" },
+		{ "sooner_or_later", R"({"do": "pour", "from": "soda", "to": "cup_2", "ml": 2})", "" },
 		{ "hold_salt", R"({"do": "pour", "from": "cup_1", "to": "cup_2", "ml": 5})", "" },
 		{ "heavier_for_size", R"({"do": "tip", "from": "lump_3", "to": "cylinder", "species": "aluminium", "all": true})", "" },
 	};

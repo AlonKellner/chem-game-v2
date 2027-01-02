@@ -440,6 +440,98 @@ func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -
 	lab.free()
 	_clear(folder)
 
+func test_the_last_ten_games_journals_stay_without_asking_beside_the_kept_ones() -> void:
+	# (Stage 1942, GAME_SPEC §13.9) discarded: among the last ten games'; the kept ones, and a file the game did not name, untouched
+	var folder := "user://journals-recent-test"
+	var recent := folder.path_join("recent")
+	_clear(recent)
+	_clear(folder)
+	DirAccess.make_dir_recursive_absolute(recent)
+	for k in 10:
+		FileAccess.open(recent.path_join("2026-01-%02d_00-00-00.jsonl" % (k + 1)), FileAccess.WRITE).store_string("old")
+	FileAccess.open(recent.path_join("a note.txt"), FileAccess.WRITE).store_string("mine")
+	FileAccess.open(folder.path_join("2025-12-01_00-00-00.jsonl"), FileAccess.WRITE).store_string("kept")
+	var lab := _journalling(folder)
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.close_asked()
+	assert_true(lab.asking(), "asked as before")
+	var name := lab.journal_path().get_file().trim_suffix(".part")
+	_click_on(lab, "journal:discard")
+	await wait_process_frames(2)
+	assert_false(lab.asking())
+	assert_eq(lab.journal_path(), "", "not among the kept")
+	assert_eq(DirAccess.get_files_at(folder), PackedStringArray(["2025-12-01_00-00-00.jsonl"]), "the kept one alone, and no .part")
+	assert_eq(FileAccess.get_file_as_string(folder.path_join("2025-12-01_00-00-00.jsonl")), "kept")
+	var games := DirAccess.get_files_at(recent)
+	assert_eq(games.size(), 11, "ten games and the note")
+	assert_true(games.has(name) and games.has("a note.txt") and games.has("2026-01-02_00-00-00.jsonl"))
+	assert_false(games.has("2026-01-01_00-00-00.jsonl"), "the oldest gone")
+	assert_string_contains(FileAccess.get_file_as_string(recent.path_join(name)), '"r":"cmd"')
+	remove_child(lab)
+	lab.free()
+	# a player whose setting is never to keep one: none
+	var settings := "user://settings-recent-test.json"
+	FileAccess.open(settings, FileAccess.WRITE).store_string('{"format": "chem-settings/1", "journals": "never"}')
+	DirAccess.copy_absolute(recent.path_join(name), folder.path_join("2025-12-01_00-00-00.jsonl")) # (one with frames: what the library lists)
+	lab = _journalling(folder, settings, "res://data/experiments.json")
+	await wait_process_frames(2)
+	_click_on(lab, "menu:experiments")
+	if lab.locate("library:filter") == Vector2(-1, -1):
+		_click_on(lab, "menu:replays")
+	lab.frame(1.0 / 60.0)
+	assert_ne(lab.locate("library:row:0"), Vector2(-1, -1), "the library lists the kept one")
+	assert_eq(lab.locate("library:row:1"), Vector2(-1, -1), "and none of the last ten, though one has the same frames")
+	_done_something(lab)
+	lab.close_asked()
+	assert_false(lab.asking())
+	assert_eq(DirAccess.get_files_at(recent).size(), 11, "nothing more")
+	assert_eq(DirAccess.get_files_at(folder).size(), 1)
+	remove_child(lab)
+	lab.free()
+	DirAccess.remove_absolute(settings)
+	_clear(recent)
+	_clear(folder)
+
+func test_f5_writes_the_situation_into_a_folder_of_its_own_and_the_last_ten_stay() -> void:
+	# (Stage 1870, GAME_SPEC §13.9 "A report") the state and the journal so far; no picture is taken headless, and it says so
+	var folder := "user://journals-report-test"
+	var reports := "user://reports-test"
+	_clear(folder)
+	DirAccess.make_dir_recursive_absolute(reports.path_join("mine")) # (no report: it stays, and is none of the ten)
+	for name in DirAccess.get_directories_at(reports): # (what a run before left)
+		if name != "mine":
+			_clear(reports.path_join(name))
+	for k in 11:
+		DirAccess.make_dir_recursive_absolute(reports.path_join("2026-01-%02d_00-00-00.000" % (k + 1)))
+		FileAccess.open(reports.path_join("2026-01-%02d_00-00-00.000/about.txt" % (k + 1)), FileAccess.WRITE).store_string("old")
+	var lab := _journalling(folder)
+	lab.reports_folder = reports
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.key(15, 0) # (CG_KEY_REPORT, F5's; not pushed to the viewport: the suite's other lab would write one too)
+	for i in 30:
+		lab.frame(1.0 / 60.0)
+	var made := DirAccess.get_directories_at(reports)
+	assert_eq(made.size(), 11, "ten reports and what is none")
+	assert_true(made.has("mine"))
+	assert_false(made.has("2026-01-02_00-00-00.000"))
+	var newest := ""
+	for name in made:
+		if name != "mine" and name > newest:
+			newest = name
+	var state = JSON.parse_string(FileAccess.get_file_as_string(reports.path_join(newest).path_join("lab.json")))
+	assert_eq(state["format"], "chem-resume/1")
+	assert_string_contains(FileAccess.get_file_as_string(reports.path_join(newest).path_join("journal.jsonl")), "\"r\":\"cmd\"")
+	assert_string_contains(FileAccess.get_file_as_string(reports.path_join(newest).path_join("about.txt")), "no picture could be taken")
+	assert_false(lab.asking(), "no question")
+	remove_child(lab)
+	lab.free()
+	for name in DirAccess.get_directories_at(reports):
+		_clear(reports.path_join(name))
+	DirAccess.remove_absolute(reports)
+	_clear(folder)
+
 func test_a_journal_a_run_left_unasked_is_asked_about_at_the_next_launch() -> void:
 	# (Stage 200) freed without the question (as a run that ends badly): asked about at the next launch, discarded
 	# on "discard"; one with nothing done in it discarded unasked
@@ -587,6 +679,14 @@ func _click(what: String) -> void:
 func test_a_timer_typed_in_rings_an_alarm_and_pauses_the_clock() -> void:
 	_drag("drawer:timer", "square:15,16")
 	_click("edit:value")
+	# (Stage 1861) Ctrl+V asks for the clipboard (none, headless) and types no "v"
+	var ask := InputEventKey.new()
+	ask.pressed = true
+	ask.ctrl_pressed = true
+	ask.keycode = KEY_V
+	ask.unicode = "v".unicode_at(0)
+	get_viewport().push_input(ask, true)
+	assert_eq(_lab.message(), "the clipboard holds no text")
 	# the engine's own key events reach the editor's field
 	for c in "3":
 		var press := InputEventKey.new()

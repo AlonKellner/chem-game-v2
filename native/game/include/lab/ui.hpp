@@ -45,7 +45,8 @@ struct DrawCommand {
 	int32_t type = Rect;
 	uint32_t color = 0xffffffff; // 0xRRGGBBAA
 	// Outline, Line: the line's width. (Stage 779, the mockup) Rect: from 2 up, its corners' radius, `count` its shadow's
-	// reach (px, soft, below and around it). Text: its style, 1 plain, 2 bold, 3 turned a quarter to read upward, 4 both
+	// reach (px, soft, below and around it). Text: its style, 1 plain, 2 bold, 3 turned a quarter to read upward, 4 both;
+	// (Stage 1846) 10 n + k: the k-th of its n equal upright strips alone
 	float width = 1.0f;
 	int32_t first = 0; // Polygon: its first point (a pair of floats). Text: the offset of its string
 	int32_t count = 0; // Polygon: how many points. (Stage 779) Outline: from 1 up, its corners' radius (px)
@@ -134,8 +135,12 @@ public:
 	// recorded as the pointer's.
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
 		KeyRight = 11, KeyMenu = 12,
-		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */ };
+		KeyFrameLog = 13, KeyFrameLogSave = 14 /* (Stage 1653) F3: the frame-time overlay on or off (its file written as it goes off); F4: the file now */,
+		KeyReport = 15 /* (Stage 1870) F5: the situation written for a report (take_report) */ };
 	void key(Key key, uint32_t codepoint = 0);
+	// (Stage 1861, GAME_SPEC §13.3 Pasting) text from outside (the host's clipboard, UTF-8) typed into the field being typed in, as
+	// one line of the characters it takes; with no field, or nothing that fits, the message says so and nothing else is done
+	void paste(std::string_view utf8);
 	// (Stage 1653, lab/frame_log.hpp) the host's measured frame (its delta, the window in pixels, the display's scale, the
 	// machine's load: negative unknown) into the ring of the last 600; the overlay (off as opened) shows its statistics in a
 	// corner and draws nothing while off. The file's folder and the name it goes by (<stamp>.json): set by the host; written as
@@ -201,6 +206,9 @@ public:
 	// and waits for none of them: the picture stands as the lab stood. The same steps (D1). Off as opened.
 	void set_unwaited(bool on);
 	int64_t frames_kept() const; // how many frames kept their time so
+	// (Stage 1861) a test's: a batch with the thread counts as running however fast this machine ran it, so unwaited frames are kept
+	// short on any machine, as on one whose steps outlast a frame (a quarter second at most; what waits for the steps still has them)
+	void hold_steps(bool on);
 	// (Stage 586) whether the last frame's steps still run on their thread: what asks of the lab now waits for them
 	bool steps_running();
 	bool threaded() const;
@@ -447,6 +455,7 @@ public:
 	// (Stage 1820, AU2) from now the sound keeps its accounts, and what they say (a test's: lab/sound.hpp)
 	void audit_sound();
 	std::vector<sound::Share> sound_account() const;
+	void sound_false_set_down(const std::string &id); // (Stage 1893) the fault its check is for: a set-down heard, and nothing moved
 	uint64_t drops_heard() const; // (Stage 1796) how many drops the sound has let land (a test's count)
 	// (Stage 1079, GAME_SPEC §13.23) asleep: the player away, the game spends next to nothing. Watched (a host's window a
 	// person plays, not a play's), it falls asleep after the settings' `sleep_min` of the screen's clock with no input (0:
@@ -562,6 +571,11 @@ public:
 	// The lab's save, once the debug panel's "export" was pressed (GAME_SPEC
 	// §13.6), for the host to write; "" when it was not since the last call.
 	std::string take_export();
+	// (Stage 1870, GAME_SPEC §13.9 "A report") once the player asks (F5, the clock's menu: "situation"): the resume point (as the debug
+	// panel's export), for the host to write with a picture and the journal so far; "" else. At any time: a puzzle, paused, a
+	// hand full. What came of it is said in the screen's corner: the folder, or why not
+	std::string take_report();
+	void report_written(std::string_view folder, std::string_view why);
 	// (Stage 196, GAME_SPEC §13.9) The screen's work ("chem-screen/1": the report's answers, predictions and checks, the
 	// plot, the notebook's unwritten row, the calculator, the tutorial and where it stands, the speed, the view, the
 	// panels), and set from it (refused, with why: nothing is set). A resume point ("chem-resume/1": the lab's save and

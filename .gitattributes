@@ -49,3 +49,13 @@ tools/pass_budget.json merge=budget
 # from data/sources.json and data/references.json (tools/credits.py --write): the same, kept, marked and written again
 # on the merged data; ctest credits_drift holds the result
 data/CREDITS.md merge=budget
+# (Stage 1919) each puzzle's place, written from data/puzzles.json (tools/puzzle_places.py --write): the same. Two puzzle stages
+# always both change it, so each held the next out of the queue until it had landed
+docs/roadmap/PUZZLE_PLACES.md merge=budget
+# (Stage 1937; the Judge, audit 2027-01-02 decision 2) what every puzzle stage edits, merged a puzzle at a time (tools/merge_sections.py), one
+# both sides changed stopping: the walk-throughs, and the tests' lists of the puzzles; and the written table by value
+docs/roadmap/PUZZLE_WALKTHROUGHS.md merge=sections
+native/tests/data/puzzle_floors.txt merge=sections
+native/tests/data/puzzle_goals.txt merge=sections
+native/tests/data/puzzle_mysteries.txt merge=sections
+docs/roadmap/puzzles_written.json merge=tables

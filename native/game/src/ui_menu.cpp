@@ -771,13 +771,20 @@ auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
 	if (shaking.asked && target < 0 && BENCH.has(x, y)) {
 		return true; // (Stage 560) what a step asked to be shaken by hand, put down again
 	}
-	for (const TutorialGesture &g : tutorial->gestures()) {
+	// (Stage 1803) what the hand HOLDS lands where the step itself asked it to, even once that step's check has fallen
+	// due. Lifting the dish out of the oven is the case: "out of the oven" is done the moment the hand takes it, which
+	// leaves the step waiting for the lab and drops its gestures -- and the release was answered "Not now: wait for the
+	// lab", a hand frozen over the bench holding a hot dish (yield, step 22, and six other experiments). The step's own
+	// gestures are still its own while it waits (step_gestures, Stage 560); a gesture the step never asked for is
+	// refused exactly as before (Stage 689).
+	const bool in_hand = index >= 0 && index < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(index)].in_hand;
+	for (const TutorialGesture &g : in_hand ? tutorial->step_gestures() : tutorial->gestures()) {
 		if (!g.drag || g.what != "item:" + id(index)) {
 			continue;
 		}
 		const std::string &where = g.to;
 		if ((where.rfind("item:", 0) == 0 && target >= 0 && id(target) == where.substr(5)) || (target >= 0 && where.rfind("depth:" + id(target) + ":", 0) == 0) || (where.rfind("square:", 0) == 0 && target < 0 && BENCH.has(x, y)) ||
-				(where == "outbox" && OUTBOX.has(x, y)) || (where.rfind("slot:", 0) == 0 && slot_at(x, y) == std::atoi(where.c_str() + 5)) || (where == "cabinet" && CABINET.has(x, y))) {
+				(where == "outbox" && OUTBOX.has(x, y)) || (where.rfind("slot:", 0) == 0 && slot_at(x, y) == std::atoi(where.c_str() + 5)) || (where == "cabinet" && CABINET.has(x, y)) || (where == "trash" && TRASH.has(x, y))) { // (Stage 1913: thrown out)
 			return true;
 		}
 	}

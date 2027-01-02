@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/atom_tints.hpp"
 #include "lab/bar_monotone.hpp"
 #include "lab/pour_plan.hpp"
 #include "lab/pour_range.hpp"
@@ -900,7 +901,20 @@ struct Ui::Impl {
 	void paint_shown_text();
 	// (Stage 1173, §13.29) laid runs painted: a Text command a run with text, a mark (the reaction arrow) a Line and a
 	// Polygon; each colour's alpha times `fade` (0 to 1)
-	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f);
+	void paint_laid(const std::vector<typeset::Laid> &laid, float fade = 1.0f, const atoms::Glow &glow = {});
+	// (Stage 1846, §13.24) an equation's letters in the colours of the molecules their atoms came from: a sign's open panel's always,
+	// a list's row's while the pointer is on it
+	struct AtomGlow {
+		float from = 0.0f; // its share when it last turned, at `since`
+		double since = 0.0, began = 0.0;
+		bool on = false, painted = false;
+		float share(double now) const { return cards::share(from, on, since, now); }
+	};
+	std::map<std::string, AtomGlow> glows;
+	void paint_run(const typeset::Run &run, const typeset::Placed &at, const atoms::Glow &glow);
+	atoms::Glow glow_of(const std::string &name, bool on);
+	void forget_glows();
+	bool glows_moving() const;
 	// a run's text drawn in its face (the Text command's w 1 + its face: 1 the regular, 2 the bold; the screen's own text 0)
 	void text_in(float x, float y, const std::string &s, uint32_t color, float size, typeset::Face face);
 	bool sleep_frame(double seconds);
@@ -929,6 +943,16 @@ struct Ui::Impl {
 	mutable std::map<std::string, double> sound_held_g;
 	mutable int64_t sound_spent_ticks = -1;
 	mutable std::map<std::string, bool> sound_striking, sound_broke;
+	// (Stage 1893) where each thing was the frame before, by the lab (its place, its square, what it stands in; in the hand),
+	// and those moved since whose way down the picture has not ended: the energy of it is theirs as they stop
+	struct Whereabouts {
+		std::string place, in;
+		int col = 0, row = 0;
+		bool in_hand = false;
+		bool operator==(const Whereabouts &) const = default;
+	};
+	mutable std::map<std::string, Whereabouts> sound_where;
+	mutable std::set<std::string> sound_moved;
 	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
 	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
@@ -1046,6 +1070,7 @@ struct Ui::Impl {
 	int64_t kept_frames = 0; // how many frames kept theirs (Ui::frames_kept)
 	static constexpr double KEPT_MOST_S = 0.25; // past it a frame waits: the lab's clock behind the screen's by no more
 	bool batch_done(); // (the screen's thread's) whether the batch in flight has ended: asked, not waited for
+	bool steps_held = false; // (Ui::hold_steps)
 	bool at_rest() const; // nothing on the screen moves by itself this frame: no hand at work, no shake, the view still
 	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
 	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing
@@ -1393,7 +1418,7 @@ struct Ui::Impl {
 	void slot_card_settle();
 	bool slot_card_press(float x, float y);
 	void paint_slot_card(int i, const Rect &first);
-	std::vector<std::pair<std::string, std::string>> share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const;
+	std::vector<std::pair<std::string, std::string>> share_rows(const ItemView &v, const std::vector<SubstanceView> &in, bool mass_hidden, size_t most, size_t *counted = nullptr) const; // counted: how many parts there are in all
 	// (Stage 1812) the parts card: a rest of CARD_REST_S on a vessel's title opens a list of every part of the whole, each with its share, largest first
 	struct PartsCard {
 		int item = -1; // the vessel whose title it is
@@ -1493,6 +1518,7 @@ struct Ui::Impl {
 		std::string name, vessel, key; // name "sign:<vessel>:<slot>"; key signs::key_of
 		int slot = 0;
 		ReactionSign sign; // as last made (a sign stopped keeps its last words while it fades)
+		signs::Named named; // (Stage 1867) what it is called now
 		bool lit = false; // running now
 		bool up = false; // its vessel on the bench, not carried, in the view, its badge under no panel
 		float lit_share = 0.0f, hand_share = 0.0f;
@@ -1782,6 +1808,7 @@ struct Ui::Impl {
 		float size = 13.0f;
 		std::vector<typeset::Run> runs; // (Stage 1404) a Runs part's
 		int8_t layer = 0; // (Stage 1404) 0 the page's; 1 the prediction's result (faded in), 2 below it (moved as its height eases); (Stage 1488) 3, 4, 5 the reactions seen's (seen_dy)
+		Rect seen{}; // (Stage 1846) an equation's: its reaction's whole row, from this part's corner
 	};
 	struct PageKept {
 		std::string key;
@@ -2116,20 +2143,48 @@ struct Ui::Impl {
 		// poured in one step has its drops in the air), drawn swelling to its size over ARRIVE_S; first seen so: whole
 		bool drips = false;
 		Eased drip;
+		// (Stage 1892, SM1) a syringe's plunger: the lab moves it by its whole step at once (flung out by its gas, a thirtieth of
+		// the screen's height in 25 ms); drawn going from where it was seen to there, over PLUNGER_S of the screen's clock
+		struct Plunger { double from_ml = 0.0, to_ml = 0.0, since = -1.0e9; };
+		std::optional<Plunger> plunger;
 		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; double melt_ml = 0.0; }; // (Stage 1752: melt_ml: the liquid that froze to it)
 		std::vector<Change> changes;
 		// (Stage 1752, SM1) what floats in it as the lab packs it anew within a step (its last grains come to rest, a stirring
 		// takes it up): its span, and how much is held up, drawn going from as they were drawn to as they are, over ARRIVE_S
+		// (Stage 1911, SM1) a glass tube's liquid, by the tube's id: each column of it where the lab has it, and what of each
+		// change of its ends is still to be drawn, each going over ARRIVE_S of the screen's clock (a 2 mm tube left without its
+		// water drains 0.7 cm in one step of a sixtieth). `gone`: no longer the lab's, drawn closing
+		struct Column {
+			struct Way { double since = 0.0, from = 0.0, to = 0.0; };
+			TubingView::Slug holds;
+			double from = 0.0, to = 0.0; // cm along the tube
+			bool gone = false;
+			std::vector<Way> ways;
+		};
+		std::vector<Column> columns;
+		double tube_cm = -1.0; // (the tube's length, as last seen; under nought: not seen)
 		struct Span { Eased at; ItemView::Slab was; double over_ml = 0.0, suspended = 0.0, rise_held = 0.0; };
 		Span span;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
 		// (Stage 1738: `mixing`, `layers_mixing`: what each took beyond its own volumes, its solutes' part and its liquids')
-		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; std::array<double, 2> mixing{}; std::vector<std::array<double, 2>> layers_mixing; };
-		Tint tint;
-		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
-		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; std::array<double, 2> mixing{}; std::vector<std::array<double, 2>> layers_mixing; bool follows = false; };
+		Tint tint; // (Stage 1906: `follows`: the lab's steps turning it, each too little for that and seen all the same)
+		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids (a stirred mixture's: in
+		// the lab its grains lie on its floor by the pour's end): drawn going from as it was drawn then
 		// to as it is, over ARRIVE_S, as its level is (hold_up)
+		// (Stage 1906, SM1) its vortex as drawn: it follows the lab's, over ARRIVE_S at most (gap_left; the lab turns a
+		// liquid up or down step by step, and at 60 times the clock a step is a jump seen; a fill at once is another vortex)
+		struct Spin { double since = 0.0, from = 0.0, to = 0.0; };
+		Spin spin;
+		// (Stage 1906, SM1) the last of a heap that goes (ItemView::going_ml): the lab lets it down by a reach a step, and at 60
+		// times the clock the whole of it is gone in a few. Drawn on its way from as it was drawn, by gap_left; what it was of
+		struct Sink { double since = 0.0, from = 0.0, to = 0.0; std::vector<SubstanceView> of; std::vector<ItemView::Stratum> strata; };
+		Sink sink;
+		// (Stage 1906, SM1) what it holds up by height (ItemView::held_by_height) where a step of the lab moves a sample of it by a
+		// PROFILE_STEP of its mean or more (a pile's edge passing the lowest): from as it was drawn, following as a tint's steps do
+		struct Profile { double since = -1.0e9; std::vector<float> from; };
+		Profile profile;
 		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
 		Held held;
 		struct Heaped {
@@ -2159,13 +2214,27 @@ struct Ui::Impl {
 			double since = 0.0;
 		};
 		std::vector<Grown> grown;
+		// (Stage 1857, GAME_SPEC §12.3 The air between, SM1) what is seen in its outlet's stem, from its cone or its tap down to
+		// the tip its drops leave (ui_compose, note_stem): from the stem's top down to `front`, and from its tip up to `stands`
+		// (shares of the stem, from its tip up): run full while it lets liquid go, its front coming down as that begins; what
+		// stands in it falling out as that ends, but the plug its bore holds. Each way is run to its end before another begins.
+		// Of what left last, kept while it is seen
+		struct Stem {
+			bool fills = false;
+			double from = 0.0, to = 0.0; // where what stood in it stood as it began, and where that goes as it empties
+			Eased at;
+			LayerView of;
+		};
+		Stem stem;
 		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)
 		std::array<int, 2> side_count{ -1, -1 };
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
 		bool framed = false; // (Stage 933) noted last with a frame drawn before it: else nothing of it was seen, and nothing eases
 	};
-	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
+	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04, TINT_STEP = 0.01, PROFILE_STEP = 1.0 / 16.0; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double PLUNGER_S = 0.05; // (Stage 1892) a design number: two of the lab's steps, so a hand's pull is seen at once
+	double plunger_shown(const ItemView &v) const; // where its plunger is drawn, mL
 	static constexpr double SPAN_PX = 2.0; // (Stage 1752) a raft's edge moved by this much within a step went at once (a design number)
 	static constexpr double DRIP_JUMP_S = 0.05; // (Stage 1743) more of the lab's time than this between two looks: three frames of 60 Hz
 	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
@@ -2175,6 +2244,12 @@ struct Ui::Impl {
 	void note_plumes(const ItemView &v, Flowing &f);
 	auto plume_met(const ItemView &at, const glass::Vessel &g, const std::string &source_id, double &x_cm, double &top) const -> double;
 	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
+	// (Stage 1857) a stem's liquid: a step's change of it; where it stands now (Stem's `stands` and `front`); how long its way
+	// down the stem takes it, and its way out as it empties (s: design numbers)
+	static constexpr double STEM_FILLS_S = 0.25, STEM_EMPTIES_S = 0.8, STEM_INTO_CM = 0.3; // (the last: how far its column reaches into the liquid over it)
+	void note_stem(const ItemView &v, Flowing &f, bool seen_before);
+	auto stem_at(const Flowing::Stem &s) const -> std::array<double, 2>;
+	static double stem_cm(const glass::Vessel *g) { return g != nullptr && g->outlet && g->stem > 0.0 && g->tip_bore > 0.0 ? g->floor : 0.0; } // (from its tip to where its liquid stands; 0: it stands at its tip)
 	// what of a plume is drawn at the lab's second `at`: all of it from its landing (Stage 1190), fading as its vessel blends it
 	// and as its run ends
 	double plume_kept(const Flowing &f, const Flowing::Plume &p, double at) const;
@@ -2196,11 +2271,17 @@ struct Ui::Impl {
 	double eased_s(const Flowing::Eased &e) const;
 	double heap_yet(const Flowing::Heaped &h) const; // (Stage 720) the share of a tip's heap yet to come (or go), as its grains fall
 	double held_left(const Flowing &f) const; // (Stage 1710)
+	double tint_share(const Flowing::Tint &t) const; // (Stage 1906) how much of its way a tint has gone (1: there)
+	void by_height(const Flowing &f, std::vector<float> &is) const; // (Stage 1906) IS, what a vessel holds up by height, as it is drawn now
+	double sink_left(const Flowing &f) const; // (Stage 1906) how much more of a heap that goes is drawn than the lab's picture has (mL)
+	double spin_left(const Flowing &f) const; // (Stage 1906) how far its vortex as drawn is from the lab's (0: there)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back
 	double eased_u(const Flowing::Eased &e) const;
 	void spans(ItemView &at, const Flowing::Span &from) const; // (Stage 1752)
+	void note_tubes(); // (Stage 1911)
+	std::vector<TubingView::Slug> tube_drawn(const TubingView &t) const;
 	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
@@ -2226,6 +2307,7 @@ struct Ui::Impl {
 	static constexpr double FLAME_EASE_K = 1000.0;
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
+		double air = 0.0; // (Stage 1931) its air's opening as drawn: its collar's, or its valve's
 		double celsius = 0.0, screen_s = 0.0; // (Stage 1014) as drawn, and the screen's time it was last brought to
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
 		bool shows = false; // whether the lab had it burning then
@@ -2292,6 +2374,8 @@ struct Ui::Impl {
 	// panel, the notebook), px and py are the screen's pixels there, and what is in hand, drawn in the room, was laid out
 	// from them as if they were the room's: the hand's point is the room's wherever the view is (hand_px, hand_py)
 	bool hand_held = false;
+	std::string home_in; // (Stage 1803) the vessel what is in hand was taken out of: no square of its own to wait on while the chips ask; let go with no place given, it goes down into it again
+	bool home_after = false; // (Stage 1803) held for chips its let-go opened: shut with nothing chosen, it goes back where it was
 	float held_x = 0, held_y = 0, hand_px = 0, hand_py = 0;
 	double held_since = -1.0e9; // (and over HAND_S from then, its foot to over the other's mouth)
 	float hand_x() const { return hand_held && drag >= 0 ? held_x : hand_px; }
@@ -2450,7 +2534,7 @@ struct Ui::Impl {
 	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
 	double hold_tilt = -1.0; // (Stage 1754, Judge 2026-12-31: once a plan has run its length, the tilt below which nothing leaves, liquid or solid: the hand holds there, eased to it from the stop's tilt)
 	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
-	// (Judge, 2026-12-31) a vessel with any undissolved solid in it is poured as Stage 1673 poured, whole: its bell over 4 s of the screen at twice the lab's clock, two turns of the hand a frame, no command told its flow or line; the 1.5 s plan is for liquids alone. Decided at the press and kept to the let-go: a last grain gone does not change the plan
+	// (Stage 1849 A) Stage 1673's old pour, whole: 4 s of the screen at twice the lab's clock, no plan. Kept, until part B, for a heap with no liquid over it, a line under the bed's top, or all of it. Decided at the press
 	bool legacy_pour = false;
 	double lab_kept = 1.0; // (Stage 1754) the share of the last frame's asked ticks the lab ran: the plan counts the lab's own time, 1.5 s of it, the line always reached (the user, 2026-12-30: time and line strict, 1x at most; Judge 2026-12-31)
 	double plan_flow(double left_ml, double dt) {
@@ -2786,15 +2870,21 @@ struct Ui::Impl {
 		std::string words() const { return (share.empty() ? std::string() : share + " ") + name + (formula.empty() ? std::string() : " " + formula) + (more.empty() ? std::string() : " " + more); }
 		bool empty() const { return share.empty() && name.empty(); }
 	};
+	struct TitlePart { // (Stage 1880, F42) one entry of the title's count: a salt's ions are one, as the title says; `species` the page it opens
+		std::string species, name, formula;
+		double g = 0.0;
+	};
 	Title vessel_title(const ItemView &v, bool hint = false) const; // (hint: the "+N" of what the title leaves out, Stage 1792) // the title above a vessel's hover card
-	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false, int *others = nullptr) const; // by the share of the mass (GAME_SPEC 13.1)
+	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false, int *others = nullptr, std::vector<TitlePart> *parts = nullptr) const; // by the share of the mass (GAME_SPEC 13.1); parts: every entry the title weighs, as it counts them (Stage 1880)
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
 	Tags tags; // (Stage 1792) the standing tags' whole state
+	bool covered_by_panels(float x, float y) const; // (Stage 1880) a panel drawn over the cards holds the point (ui_tags.cpp)
 	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
 	Title layer_title_of(const ItemView &v, int layer, int phases = 0) const; // phases: 0 all, 1 the liquid's own, 2 the solids'
 	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
+	void paint_title_in(float x, float baseline, float w, const Title &t, uint32_t colour); // (Stage 1880) in `w` px: whole, smaller, or on two lines
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr, const BarOpts &opts = {}); // (Stage 1832: what a call asks of the one bar is a value of the call, `opts`; `outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
@@ -2874,7 +2964,6 @@ struct Ui::Impl {
 		Rect held, under; // that, as drawn; and what it stands by (a burner, the vessel under)
 		Rect foot; // where what it holds stands on the bench: one put elsewhere is not on it
 		float hangs = 0.0f; // (Stage 1752) how far its clamp reaches down to the rim of what it holds in a bath
-		bool bath = false; // (Stage 1752) it holds a vessel in a bath: behind the vessels
 		float ground = 0.0f, grip = 0.0f, stands = 0.0f; // the bench; a clamp's height; a tripod's gauze, unfolded
 		double since = -1.0e9; // the clock as it was last wanted, or no longer
 		double from = 0.0; // how much of it stood then (0 to 1)
@@ -2910,6 +2999,11 @@ struct Ui::Impl {
 		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
 		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
 		double hand_s = HAND_S;
+		// (Stage 1946, SM1) and how long it waits over its place for what it let go of to land; `down`: on its way down from there
+		double waits_s = 0.0;
+		bool down = false;
+		// (Stage 1904, SM1) let go straight into a vessel, nothing asked: first over its mouth (HAND_S), then down into it
+		bool over = false;
 	};
 	// (Stage 768) how fast a hand lowers glass into a vessel, cm/s: slowly, its liquid rising as it goes in (a choice)
 	static constexpr double INTO_CM_S = 25.0;
@@ -2958,6 +3052,7 @@ struct Ui::Impl {
 	// it rises no lower for the pointer coming back
 	float risen = 0.0f;
 	float lift_need() const; // how far it rises before it is the hand's: 0, at once
+	float rose = 0.0f; // (Stage 1803) what it needed to get clear, as it was the moment it did: not asked again in this hold
 	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
 	// clock about its foot on the housing (the lab's is open or shut at once); by the item
@@ -3627,6 +3722,10 @@ struct Ui::Impl {
 	int reference_page = 1; // (Stage 1487) 1 the compendium (its list, or its table: the "elements" entry's), 2 reactions; (Stage 1486) 3 to 6 the tables (PAGES' order)
 	// (Stage 60) the planner: its target's fields, its route (each step's reaction and its yield's field), what is typed in
 	std::string plan_target, plan_grams, plan_purity = "99";
+	const plan::Target &plan_found() const; // (Stage 1898) what plan_target asks for
+	mutable plan::Target plan_kept;
+	mutable std::string plan_kept_for;
+	mutable uint64_t plan_kept_of = 0;
 	std::vector<int> plan_reactions;
 	std::vector<std::string> plan_yields;
 	std::string plan_focus;
@@ -3638,6 +3737,7 @@ struct Ui::Impl {
 	bool infrared = false; // the debug infrared view (Stage 46): the whole pass in the long-wave range
 	int debug_from = 0;
 	std::string exported;
+	bool report_asked = false; // (Stage 1870) the situation is to be written (Ui::take_report)
 	std::vector<exports::File> asked_exports; // (Stage 145) the set the notebook's "export" asked for, for the host to write
 	// (Stage 205) the export panel: open by "export"; a box a format (EXPORT_FORMATS), its "save to..." the chosen set
 	static constexpr const char *EXPORT_FORMATS[] = { "docx", "html", "md", "tex", "csv", "json", "svg" }; // (Stage 206: Word first)
@@ -3656,6 +3756,7 @@ struct Ui::Impl {
 	bool circuit_press(float x, float y);
 
 	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
+	static Rect situation_button() { return Rect{ MENU_X + 16, 392, 312, 36 }; } // (Stage 1870: the clock's menu, above the newest notice)
 	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 312, 36 }; } // (Stage 779: the clock's menu)
 	static Rect notices_close() { return Rect{ NOTICES.x + NOTICES.w - 106, NOTICES.y + 12, 90, 30 }; }
 	static Rect hear_rect(int k) { return Rect{ NOTICES.x + 20 + static_cast<float>(k) * 122, NOTICES.y + 56, 114, 30 }; }
@@ -3851,6 +3952,7 @@ struct Ui::Impl {
 		std::string said;
 		const MetalRow *metal = nullptr;
 		const AcidRow *acid = nullptr; // (Stage 1368) "acid:<its most acid form>"
+		int logged = -1; // (Stage 1846) a reaction's: its row in the log, the oldest 0
 		float fade = 1.0f; // 1 wholly in the list; fading as it leaves it, 0 with half of it out
 	};
 	std::vector<ListRow> list_rows() const; // the tab shown's (none on another)
@@ -4221,6 +4323,14 @@ struct Ui::Impl {
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	// (Stage 588: of its flame as drawn, where that is given: going down, its floor was lost while it was still tall)
 	double flame_gap_m(int i, const ItemView *as = nullptr) const;
+	// (Stage 1803) the one reading the four are of: what stands over its flame, its gap and its half width, each by the share
+	// of it that is a floor (floor_share: its nearness to the bench's plane, and what of the flame it covers)
+	struct FlameFloor {
+		double gap_m = 0.0, over_m = 0.0;
+		int item = -1;
+	};
+	FlameFloor flame_floor(int i, const ItemView *as = nullptr) const;
+	float floor_share(int j, const Rect &a, const Rect &f) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
 	double flame_over_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)
@@ -4260,7 +4370,7 @@ struct Ui::Impl {
 	double plunger_ml_at(int index, float y) const;
 	bool plunger_grab(int index, float x, float y) const {
 		Rect h;
-		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
+		return plunger_handle(index, plunger_shown(view.items[static_cast<size_t>(index)]), h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
 	}
 	void plunge(float y);
 	bool frame_grab(int index, float x, float y) const;
@@ -4424,9 +4534,9 @@ struct Ui::Impl {
 	void paint_hand_words(int index);
 	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
 	int hand_settings_of = -1;
-	Rect hand_plate{};
-	Rect hand_keep{}; // (Stage 1808) the mouse outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
-	int hand_keep_of = -1; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
+	Rect hand_plate{}; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
+	Rect hand_keep{}; // (Stage 1808) the outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
+	int hand_keep_of = -1;
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;
@@ -4533,8 +4643,9 @@ struct Ui::Impl {
 		return Rect{ g.x + GEAR_ICON + 6, g.y + 3, PERSON_BAR, 14 };
 	}
 	static Rect safety_bar(bool room) { // the lungs' (beside the mask), or the room's air
-		return room ? Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 19, 128, 14 } : person_bar(3);
+		return room ? Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 7, PERSON_BAR, 14 } : person_bar(3);
 	}
+	static Rect caution_rect() { return Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 31, PERSON_BAR, 14 }; } // (Stage 1874) under the air, in the person's rows
 	static bool safety_wide() { return true; } // room for the words beside the bars, not in them
 	static int gear_of(std::string_view piece) {
 		for (int k = 0; k < 4; ++k) {
@@ -4783,7 +4894,7 @@ struct Ui::Impl {
 	void sensed_point(int part, int item, float &x, float &y) const;
 	// where a wire comes into a part, and where a rig acts on a control
 	void in_point(int index, float &x, float &y) const {
-		const Rect body = drawn(index);
+		const Rect body = seen_now(index); // (Stage 1899)
 		x = body.x;
 		y = body.cy();
 	}
@@ -4860,6 +4971,15 @@ struct Ui::Impl {
 	float goal_strip_x() const;
 	float goal_chip_w() const; // (Stage 1722) as wide as the widest label, at least GOAL_CHIP_W
 	float goal_strip_y() const; // (Stage 1574)
+	// (Stage 1859; the user, 2026-12-31) the pointer on the open puzzle's name: the name grows and its section's stands over it, smaller;
+	// 0 to 1, eased over 0.2 s (SM1)
+	float title_hover_a = 0.0f;
+	bool title_hovered() const; // the pointer is on it now: on the name as it rests, or on its card once that stands
+	float title_grown() const { return title_hover_a * title_hover_a * (3.0f - 2.0f * title_hover_a); }
+	float title_size() const; // the name's letters now, px
+	Rect title_rect(float grown) const; // the name's own box (0) to the card's (1)
+	std::string strip_section() const; // its section's title
+	void paint_strip_title();
 	std::string strip_title() const; // (Stage 1790) the open puzzle's number and title, above the checklist; "" for an experiment
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;
@@ -4867,6 +4987,7 @@ struct Ui::Impl {
 	bool goal_asks_name(const Goal &g) const; // (Stage 1760) on a secret bench, a goal by the player's own label: its terms are the answer
 	std::string held_in_slot(int slot) const;
 	std::string goal_words(const Goal &g) const;
+	std::string goal_row_words(const Goal &g, bool widest = false) const; // (Stage 1854) with what a tap has used so far
 	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
 	std::string goal_held(const Goal &g) const; // (Stage 1722) what the goal reads: its vessel where it stands, or what its slot is handed; "" for a goal of the person
 	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
@@ -4908,6 +5029,19 @@ struct Ui::Impl {
 		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
 	};
 	void paint_goal_look(const GoalLook &k);
+	// (Stage 1850) a goal that hangs on no vessel has its plate: by the gear and bars, by the Storage tab, or on the rectangle round the grid
+	struct GoalPlate {
+		enum Kind { Person, Storage, Grid };
+		const Goal *g;
+		std::size_t k; // its row
+		Rect r; // the plate, in screen pixels
+		Rect at; // what it points at
+		Kind kind;
+	};
+	std::vector<GoalPlate> goal_plates() const;
+	const Goal *goal_plate_of(const std::string &name, Rect &r) const;
+	GoalLook look_of_plate(const GoalPlate &p) const;
+	Rect goal_grid_rect() const;
 	float goal_lit(const std::string &id) const;
 	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
 	uint32_t goal_colour(const Goal &g) const; // (Stage 1799) the one table of goals' colours: blue open, green met, red lost
@@ -5062,7 +5196,7 @@ struct Ui::Impl {
 			return m + " nm"; // (Stage 288) an absorbance's wavelength
 		}
 		// (Stage 1047, Playtest: a volume's button named "purity", beside purity's own) each its own name
-		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "solid_share" ? "share of the solids" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m; // (Stage 1682)
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "solid_share" ? "share of the solids" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m == "spent_g" ? "used" : m; // (Stages 1682, 1854)
 	}
 	void choose_kind(QuantityKind k);
 	void choose_quantity(const std::string &what);
@@ -5133,6 +5267,16 @@ struct Ui::Impl {
 	void drop_wiring(int source, float x, float y);
 
 	void type(Ui::Key key, uint32_t codepoint);
+	// (Stage 1861, GAME_SPEC §13.3 Pasting; ui_paste.cpp) the field the next character typed goes to, and what it takes: letters of a
+	// keyboard, any the font draws, or a number (with a sign, a power of ten, of so many signs)
+	struct TypedField {
+		enum Kind { None, Plain, Words, Number } kind = None;
+		bool sign = false, exponent = false;
+		size_t most = 0;
+	};
+	TypedField field_typed() const;
+	static bool inspects_number(std::string_view field);
+	void paste(std::string_view utf8);
 
 	// a writer's words: any character, in UTF-8, up to MAX_SAYS bytes
 	void type_words(Ui::Key key, uint32_t codepoint);

@@ -2678,7 +2678,9 @@ bool stands(const SpeciesTable &table, const CellMixtures &mixtures, std::span<c
 
 namespace {
 
-// what a quantum of extent adds, that way, to the sum of z^2 times each particle's quanta and to the liquid's quanta
+// what a quantum of extent adds, that way, to the sum of z^2 times each particle's quanta and to the solvent's (Stage 1853: the
+// liquids that hold what is dissolved, by weight, as cell_mixtures counts what a molality is per: a quantum of dodecane beside
+// two of water let those two hold three quanta's ions)
 void range_steps(const SpeciesTable &table, std::span<const Term> terms, bool forward, double &d_charges, double &d_liquid) {
 	const std::vector<IonDef> &ions = table.solution().ions;
 	d_charges = d_liquid = 0.0;
@@ -2689,7 +2691,7 @@ void range_steps(const SpeciesTable &table, std::span<const Term> terms, bool fo
 			continue;
 		}
 		if (def.phase == Phase::Liquid) {
-			d_liquid += way * t.nu;
+			d_liquid += def.dissolves ? way * t.nu * def.solvent_weight : 0.0;
 		} else if (def.phase == Phase::Aqueous) {
 			for (const IonCount &ion : def.ions) {
 				if (ion.count <= 0) {
@@ -2721,8 +2723,8 @@ int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, st
 		return most;
 	}
 	const std::vector<IonDef> &ions = table.solution().ions;
-	// sum of z^2 times each particle's quanta, and the liquid's quanta: now, and what a quantum of extent adds
-	double charges = 0.0, liquid = mixtures.liquid;
+	// sum of z^2 times each particle's quanta, and the solvent's: now, and what a quantum of extent adds
+	double charges = 0.0, liquid = mixtures.solvent;
 	for (size_t k = 0; k < mixtures.present_count; ++k) {
 		const size_t j = mixtures.present[k];
 		const double z = static_cast<double>(ions[j].charge);
@@ -3037,6 +3039,30 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 			}
 		});
 		total -= held;
+	}
+	return total;
+}
+
+double head_potential(const SpeciesTable &table, const CellState &was, const CellState &is, double temperature, const CellMeta *meta) {
+	const double head = head_of(meta);
+	if (head == 0.0) {
+		return 0.0;
+	}
+	// its pressure without its head: a sealed vessel's layer at its own, an open one at its room's (as entropy's)
+	const double ratio = is_pressed(meta) ? pressed_ratio(table, is, *meta, temperature, false) : meta->room / P_STANDARD;
+	const double over = over_room(meta, ratio, false), of_gas = GAS_CONSTANT * temperature * log(1.0 + head / (ratio * P_STANDARD));
+	std::vector<size_t> there; // what changed
+	for (size_t s = 0; s < is.amount.size(); ++s) {
+		if (is.amount[s] != was.amount[s]) {
+			there.push_back(s);
+		}
+	}
+	const std::vector<double> mixing = mixing_partials(table, is, there);
+	double total = 0.0;
+	for (const size_t s : there) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		const double n = static_cast<double>(is.amount[s] - was.amount[s]) * MOL_PER_QUANTUM;
+		total += n * (def.phase == Phase::Gas ? of_gas : potential_over(table, def, temperature, over + head, mixing[s]) - potential_over(table, def, temperature, over, mixing[s]));
 	}
 	return total;
 }

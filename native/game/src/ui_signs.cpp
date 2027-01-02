@@ -151,6 +151,9 @@ auto Ui::Impl::follow_signs() -> void {
 			met[static_cast<size_t>(at - sign_badges.begin())] = true;
 			at->key = key;
 			at->sign = s;
+			at->named.follow(s, a11y_clock);
+			at->sign.main = at->named.main;
+			at->sign.backward = at->named.backward;
 			at->lit = s.running;
 		}
 		int past = 0;

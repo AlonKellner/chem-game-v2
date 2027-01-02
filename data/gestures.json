@@ -2,6 +2,7 @@
 	"format": "chem-gestures/1",
 	"note": "Every gesture of the screen (GAME_SPEC §13.21, Every gesture; tools/gestures.py): a row's script is data/gestures/<id>.txt.",
 	"no_gesture": {
+		"goalplate": "a label only (Stage 1850): a goal that hangs on no vessel, told as a screen reader's region; pressing it does nothing, its chip at the top does (goal_chip)",
 		"do lift": "the screen tells the lab what is in the hand (Stage 1559, Ui's tell_hand), no hand asks it: taking a thing up does (take_up)",
 		"do set_down": "the screen tells the lab what is in the hand (Stage 1559, Ui's tell_hand), no hand asks it: putting a thing down does (put_down)",
 		"do wait": "the clock runs by itself: no hand waits for the lab (its speed and its pause are rows)",
@@ -232,13 +233,15 @@
 		{"id": "burner_gas_knob", "since": 779, "at": "boiling", "does": "light a burner and set its flame by the gas knob on the burner's own card", "marks": ["drag square", "do valve"]},
 		{"id": "burner_air_knob", "since": 779, "at": "boiling", "does": "set a burner's air by the air knob on the burner's own card", "marks": ["drag square", "do collar"]},
 		{"id": "clock_menu", "since": 779, "at": "fizz", "does": "pin the clock's menu open at the top of the screen, and read all it holds", "marks": ["click booknote"]},
-		{"id": "reaction_sign", "since": 1367, "at": "one_burner", "does": "press the sign of a process over a cup, and read its equation and its heat", "marks": ["click sign"]},
+		{"id": "reaction_sign", "since": 1869, "at": "one_burner", "does": "press the sign of a process over a cup, and read its equation and its heat", "marks": ["click sign"]},
 		{"id": "tables_tab", "since": 1712, "at": "fizz", "does": "open the tables' tab under the details' and press its button for a reference table, then open a row of it", "marks": ["click booknote", "click tables", "click reference"]},
 		{"id": "mixtures_view", "since": 1730, "at": "fizz", "does": "open the page of a mixture met, from its row and from its name", "marks": ["click mixtures", "click mixture"]},
 		{"id": "reference_row", "since": 1486, "at": "fizz", "does": "find a substance's density in the reference's table, and open its row", "marks": ["click reference"]},
 		{"id": "element_slot", "since": 1411, "at": "fizz", "does": "look at a substance of copper, then find copper in the periodic table and open its page", "marks": ["click ptable"]},
 		{"id": "tap_stand", "since": 1400, "at": "tap", "does": "fill the beaker that stands under the tap, part of the way", "marks": ["click fill", "do fill"]},
 		{"id": "tap_held", "since": 1398, "at": "tap", "does": "hold the small beaker under the tap in your hand, and let the tap fill it part of the way", "marks": ["drag item", "do fill"]},
-		{"id": "goal_chip", "since": 1513, "at": "sharp_or_deep", "does": "press a goal's chip at the top of the bench, and see its slot in Storage", "marks": ["click goals"]}
+		{"id": "goal_chip", "since": 1513, "at": "sharp_or_deep", "does": "press a goal's chip at the top of the bench, and see its slot in Storage", "marks": ["click goals"]},
+		{"id": "situation", "since": 1870, "at": "fizz", "does": "save the situation for a report from the clock's menu", "marks": ["click situation"]},
+		{"id": "situation_key", "since": 1870, "at": "fizz", "does": "save the situation for a report with the F5 key", "marks": ["key report"]}
 	]
 }
