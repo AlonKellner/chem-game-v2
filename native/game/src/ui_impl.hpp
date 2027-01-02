@@ -1035,6 +1035,7 @@ struct Ui::Impl {
 	int64_t kept_frames = 0; // how many frames kept theirs (Ui::frames_kept)
 	static constexpr double KEPT_MOST_S = 0.25; // past it a frame waits: the lab's clock behind the screen's by no more
 	bool batch_done(); // (the screen's thread's) whether the batch in flight has ended: asked, not waited for
+	bool steps_held = false; // (Ui::hold_steps)
 	bool at_rest() const; // nothing on the screen moves by itself this frame: no hand at work, no shake, the view still
 	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
 	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing

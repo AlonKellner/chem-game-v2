@@ -24,5 +24,9 @@ a replay needs no clipboard. The host reads the clipboard at the press alone (ne
 **Left out.** Copying out of the game, and choosing part of a field's text: not asked. A browser may refuse the clipboard to the web build; the
 press then says it holds no text.
 
+**With it, a test's mend.** `hover outline: on a busy bench ...` (Stage 1749) was red in main's sanitizers and now and then in trains: it needs
+frames kept short, and had them only where the machine's step outlasts a frame. `Ui::hold_steps` has a batch count as running, so the case is
+reached on any machine; every check stands. The same line in `test_tables_front.cpp`'s case of that kind. No host calls it.
+
 Tests: `test_paste.cpp` (a case a kind of field, numbers, no field, the journal); `capi/smoke.c` (a timer's preset); the Godot host's
 (`test_host_smoke.gd`): Ctrl+V types no "v".

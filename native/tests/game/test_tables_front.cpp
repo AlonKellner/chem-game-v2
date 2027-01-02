@@ -727,6 +727,7 @@ TEST_CASE("tables front: on a busy bench whose step outlasts a frame, its steps 
 	}
 	hand.ui->set_threaded(true);
 	hand.ui->set_unwaited(true);
+	hand.ui->hold_steps(true); // (Stage 1861: busy on any machine)
 	for (int f = 0; f < 30; ++f) {
 		hand.ui->frame(1.0 / 120.0);
 	}
