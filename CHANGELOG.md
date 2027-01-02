@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1955; a test alone)
+
+- The test of a colour read aloud while the copper dissolves went by how busy the machine was; it is played under two held
+  clocks instead (docs/TDD_1955_TWO_HELD_CLOCKS.md).
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
