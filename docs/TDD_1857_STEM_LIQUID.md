@@ -23,3 +23,5 @@ Each way is run to its end before another begins, so a tap tapped quickly never 
 filtration's first drop by a second or two and move every filtering experiment's record: a stage of its own if wanted.
 
 Tests: `test_stem_liquid.cpp` (seen down both stems; opened and shut, no step at once; none for a burette or a pipette).
+
+passes on base: stem: an outlet whose liquid stands at its tip has no stem's column (Stage 1857): it guards what must not change: main draws no column anywhere.
