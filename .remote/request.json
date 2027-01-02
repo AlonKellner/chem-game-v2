@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1992",
+ "kind": "check",
+ "lsf": "test_smell_card_1992.cpp,test_gas_share.cpp,test_smells.cpp,test_smell_point.cpp,test_settings.cpp,test_a11y.cpp,test_a11y_twins.cpp",
+ "ltc": "*",
+ "made": 1798911600,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=* lsf=test_smell_card_1992.cpp,test_gas_share.cpp,test_smells.cpp,test_smell_point.cpp,test_settings.cpp,test_a11y.cpp,test_a11y_twins.cpp",
+ "worktree": "stage-1992"
+}
