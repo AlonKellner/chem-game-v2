@@ -31,4 +31,13 @@ that fails on golden records alone is made again before its failures are kept.
 
 `strategies.jsonl` had six begun and three ended, by `review_audit.py strategy`.
 
-Tests: `train.py --self-test`: 367 (a tip with no record changed names the two in doubt; fails without the change), 618 (what is owed), 841; `landing_kind.py --self-test` (the subjects above); `review_audit.py --self-test`: `read_since`, and the two new columns in the trend's row.
+## A parted play's debt over a new cut
+
+The same train made alum's points again, and every part of it came out with no `owed`. Its last part, whose goal was 155 steps in a sample at 100x, stood at 1691 as if that were its goal. `check_pace.py --update` dropped a parted
+play's old parts whenever its whole was made again, so `--make-parts` found nothing to hold the new ones to.
+
+- The old parts now wait beside the whole (`parts_before`) until the new ones are made.
+- A new part that lies within an old one that owed (by their samples) keeps that one's ceilings and its why; its own figures are what is owed. On the train's own figures this gives alum's last part back: 155 to reach, 1691 owed.
+- A new part across a border of the old ones cannot be compared with them. That is said, and the whole's debt alone holds it (alum's parts 1 and 2).
+
+Tests: `check_pace.py --self-test` (`self_test_1938`; fails without the change); `train.py --self-test`: 367 (a tip with no record changed names the two in doubt; fails without the change), 618 (what is owed), 841; `landing_kind.py --self-test` (the subjects above); `review_audit.py --self-test`: `read_since`, and the two new columns in the trend's row.
