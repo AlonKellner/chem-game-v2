@@ -213,7 +213,7 @@ TEST_CASE("sound: AU2 by the screen: a set-down heard of a beaker that never mov
 		Played p(BEAKER);
 		if (moved) {
 			p.carry("item:v", "square:34,15");
-			p.frames(180);
+			p.frames(360); // (what it lost falls away by e each ACCOUNT_S: 5e-4 J is under the 1e-6 J heard after 3.1 s; 6 s)
 			p.holds("set down once", Cause::Motion);
 		}
 		p.ui->sound_false_set_down("v");
@@ -224,7 +224,7 @@ TEST_CASE("sound: AU2 by the screen: a set-down heard of a beaker that never mov
 	}
 }
 
-TEST_CASE("sound: AU2 holds as a beaker is set down where it stood, taken out of another, and carried again before it is down: each way down is paid once (Stage 1893)") {
+TEST_CASE("sound: AU2 holds as a beaker is set down where it stood, taken out of another, and carried again before it is down: each way down it ends is heard once and paid once (Stage 1893)") {
 	{
 		Played p(BEAKER);
 		for (int k = 0; k < 3; ++k) {
@@ -232,7 +232,11 @@ TEST_CASE("sound: AU2 holds as a beaker is set down where it stood, taken out of
 			p.frames(8); // (it is still on its way down, or just there)
 		}
 		p.frames(90);
-		p.holds("carried three times in a row", Cause::Motion);
+		const double thrice = p.holds("carried three times in a row", Cause::Motion);
+		Played once(BEAKER); // taken up twice before it was down: it came down once, and is heard as one that did
+		once.carry("item:v", "square:34,15");
+		once.frames(90);
+		CHECK(thrice == doctest::Approx(once.holds("carried once", Cause::Motion)).epsilon(0.05));
 	}
 	Played p(std::string(BEAKER) + R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [34, 15], "contents": {"water": {"g": 300}}})");
 	p.tell(R"({"do": "stand", "item": "v", "in": "big"})");

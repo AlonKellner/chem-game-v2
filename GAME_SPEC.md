@@ -11181,7 +11181,8 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   energy conservation to sounds"): each sound is charged to the body that lost the energy for it, by the lab's own account of what
   moved or was given off: what fell, by the mass its vessel gained; a thing set down, by its own motion; a stopper or a cap put on, by
   its; bubbles, by their surfaces and their rise; a flame and its gas; a gas let out; a crack, by the strain it lets go (Griffith's
-  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock. The clock's cue (above) is no event of the lab's: none pays.
+  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock, nor
+  does one taken up again before it was down (Stage 1893). The clock's cue (above) is no event of the lab's: none pays.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).

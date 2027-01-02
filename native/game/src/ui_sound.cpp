@@ -298,16 +298,18 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			landing_now[who] = l.since;
 		}
 	}
-	for (const auto &[who, since] : sound_landings) {
-		const auto at = landing_now.find(who);
-		if (at != landing_now.end() && at->second == since) {
-			continue; // (still on its way down)
+	for (const auto &[who, _] : sound_landings) {
+		if (landing_now.contains(who)) {
+			continue; // (still on its way down; or taken up before it was down, and on its way again: Stage 1893)
 		}
 		const int i = index_of(who);
 		if (i < 0 || view.items[static_cast<size_t>(i)].place == "cabinet" || view.items[static_cast<size_t>(i)].place == "trash") {
 			continue;
 		}
 		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.in_hand) {
+			continue; // (Stage 1893: taken up again before it was down, it struck nothing)
+		}
 		const int in = v.stands_in.empty() ? -1 : index_of(v.stands_in);
 		bool on_metal = false;
 		for (const ItemView &u : view.items) {
