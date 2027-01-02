@@ -2502,6 +2502,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1931, `docs/TDD_1931_COLLAR_EASED.md`, GAME_SPEC §12.5) no header: `FlameShown::air` (`ui_impl.hpp`), in `flame_shown` (`ui_compose.cpp`). Test: `test_collar_eased_1931.cpp`
 - (Stage 1913, `docs/TDD_1913_THE_BATH_THROWN_OUT.md`) a condition's `place` may be `"trash"` (`conditions_json.cpp`, `schema_tables.cpp`), and a strict step's drag may end there (`Ui::Impl::guided_drop`).
 - (Stage 1907, `docs/TDD_1907_SUPPLY_GROWS.md`, GAME_SPEC §13) no header: the size a fresh copy begins from, in `Ui::Impl::drawn` (`ui_controls.cpp`). Test: `test_supply_grows_1907.cpp`
+- (Stage 1978, `docs/TDD_1978_POINTED_ONCE.md`) `ui.hpp` `Ui::names_sought` (a test's count of a frame's cost); `ui_signs.cpp` `follow_signs` asks `hovered_item` once a frame;
+  `kb_square_point`'s `item_alone`: what stands on a square, no point sought (`keys_item`). Test: `test_keys_cost_1978.cpp`.
 - (Stage 1863, `docs/TDD_1863_OVEN_STAYS.md`, GAME_SPEC §13) no header: `heat` takes `onto` (`lab_commands.cpp`: the vessel to the burner); `sm1_walk.hpp` walks from a step's first frame whatever the hand does. Test: `test_oven_stays.cpp`
 - (Stage 1892, `docs/TDD_1892_PLUNGER_SEEN_TO_MOVE.md`, GAME_SPEC §13) `src/ui_impl.hpp`, `src/ui_compose.cpp`: `Flowing::Plunger`, `plunger_shown`: where a syringe's plunger is drawn and grasped, noted in `note_flows`. Test: in `test_sm1_rows.cpp`
 - (Stage 1946, `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`, GAME_SPEC §13.18) no header: `Landing::waits_s` in place of `falls_near` (`ui_compose.cpp`). Test: `test_stream.cpp` (Stage 1354's)

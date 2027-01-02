@@ -20,4 +20,14 @@ The same vessel is found as before, so nothing drawn and nothing said changes.
 `test_keys_cost_1978.cpp`: with the keys on a vessel, 30 frames seek no more names on a bench of sixteen vessels than on a bench of one
 (`Ui::names_sought`, a count, no clock).
 
-MEASURED_HERE
+With the fault put back it fails: 630 names sought with sixteen vessels against 180 with one (run 53321842383). With the fix, 60 and 60 (run 53322221613).
+
+## Measured
+
+One run each on GitHub's runners, whose speeds differ, so each run's ratio to the same experiment played by mouse at a person's pace on the same runner
+stands beside its seconds.
+
+| Played by keys | Before Stage 1838 | Main, e0fb405a1 (run 53318566292) | This stage (run 53321839224) |
+|---|---|---|---|
+| `activity_series` | 126 s, 4.4 times the mouse's | 207 s, 7.3 times | 70 s, 3.5 times |
+| `demo` | 314 s, 5.1 times | 625 s, 12.7 times | 285 s, 5.4 times |
