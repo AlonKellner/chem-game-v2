@@ -43,7 +43,7 @@ is used up" is told. The whole road, the powder, the second paper and the boilin
 ## Tests
 
 `test_clean_up_the_spill_1903.cpp`: the written way, with its room; one rinse and two; too little powder, half and all of it unfiltered, and stopped early. PZ1 plays the
-solution. Counts of main's tests: `test_labelwords_1815.cpp`, `test_goal_labels_seen.cpp`; the puzzle named in `test_puzzle_labels.cpp`.
+solution. Counts of main's tests: `test_labelwords_1815.cpp`, `test_goal_labels_seen.cpp`; the puzzle named in `test_puzzle_labels.cpp`, and its wet sand in `test_tip_slurry_1689.cpp`.
 
 ## Not covered
 

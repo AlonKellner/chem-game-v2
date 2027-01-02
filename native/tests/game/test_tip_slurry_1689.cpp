@@ -235,6 +235,7 @@ TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurrie
 		"benches/thermometer.json:cold",
 		"puzzles/ammonia_keeps_copper.json:water",
 		"puzzles/blue_into_brown.json:water",
+		"puzzles/clean_up_the_spill.json:spill", // (Stage 1903)
 		"puzzles/cloud.json:cloudy",
 		"puzzles/count_the_acid.json:big",
 		"puzzles/count_the_acid.json:small",
