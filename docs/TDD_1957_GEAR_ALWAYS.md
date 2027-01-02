@@ -33,6 +33,7 @@ Main's tests changed, each by the user's word above:
 |---|---|---|
 | `test_gear.cpp`, a piece is worn and taken off | on a bench with no gear, goggles are refused | they go on |
 | `test_gear_pill.cpp`, a piece not put out | "not on this bench"; a click changes nothing | "not worn"; a click puts it on |
+| `test_look_b_bars_1918.cpp`, the top in look B (Stage 1941's branch) | a piece not on this bench is grey, 3 to 1 on white and 3 to 1 from one that is there | it is drawn as one that is there, for it can be worn as well |
 
 ## On the white card (Stage 1941)
 
