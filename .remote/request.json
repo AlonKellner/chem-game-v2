@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1858",
+ "kind": "check",
+ "made": 1798910275,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(lab_tests\\.bath_held\\.4|lab_tests\\.controller\\.4|lab_tests\\.experiments_e\\.1|lab_tests\\.experiments_e\\.2|lab_tests\\.experiments_e\\.20|lab_tests\\.experiments_e\\.21|lab_tests\\.experiments_e\\.22|lab_tests\\.experiments_e\\.3|lab_tests\\.experiments_e\\.4|lab_tests\\.experiments_e\\.5|lab_tests\\.experiments_e\\.6|lab_tests\\.gear\\.4|lab_tests\\.in_hand\\.16|lab_tests\\.in_hand\\.17|lab_tests\\.in_hand\\.18|lab_tests\\.in_hand\\.19|lab_tests\\.in_hand\\.26|lab_tests\\.in_hand\\.27|lab_tests\\.into_pot_1904\\.2|lab_tests\\.lab\\.13|lab_tests\\.lab\\.18|lab_tests\\.lab\\.9|lab_tests\\.liquids_lab\\.4|lab_tests\\.liquids_lab\\.5|lab_tests\\.liquids_lab\\.6|lab_tests\\.over_brim\\.9|lab_tests\\.pour\\.14|lab_tests\\.pressure_lab\\.3|lab_tests\\.resting_lab\\.6|lab_tests\\.sm1_rows\\.10|lab_tests\\.sm1_rows\\.8|lab_tests\\.supplies\\.12|lab_tests\\.supplies\\.15|lab_tests\\.supplies\\.16|lab_tests\\.supplies\\.17|lab_tests\\.supplies\\.5|lab_tests\\.syringe_lab\\.13|lab_tests\\.tip_slurry_1689\\.7\\.1|lab_tests\\.tip_slurry_1689\\.7\\.2|lab_tests\\.tip_slurry_1689\\.7\\.3|lab_tests\\.tip_slurry_1689\\.7\\.5|lab_tests\\.walls\\.5)$",
+ "reuse": {
+  "branch": "stage-1858",
+  "gate": "c7c3e264d41b5f246732ce62755fb5bea5ba2ef7",
+  "main": "",
+  "run": 53318189367
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=^(lab_tests\\.bath_held\\.4|lab_tests\\.controller\\.4|lab_tests\\.experiments_e\\.1|lab_tests\\.experiments_e\\.2|lab_tests\\.experiments_e\\.20|lab_tests\\.experiments_e\\.21|lab_tests\\.experiments_e\\.22|lab_tests\\.experiments_e\\.3|lab_tests\\.experiments_e\\.4|lab_tests\\.experiments_e\\.5|lab_tests\\.experiments_e\\.6|lab_tests\\.gear\\.4|lab_tests\\.in_hand\\.16|lab_tests\\.in_hand\\.17|lab_tests\\.in_hand\\.18|lab_tests\\.in_hand\\.19|lab_tests\\.in_hand\\.26|lab_tests\\.in_hand\\.27|lab_tests\\.into_pot_1904\\.2|lab_tests\\.lab\\.13|lab_tests\\.lab\\.18|lab_tests\\.lab\\.9|lab_tests\\.liquids_lab\\.4|lab_tests\\.liquids_lab\\.5|lab_tests\\.liquids_lab\\.6|lab_tests\\.over_brim\\.9|lab_tests\\.pour\\.14|lab_tests\\.pressure_lab\\.3|lab_tests\\.resting_lab\\.6|lab_tests\\.sm1_rows\\.10|lab_tests\\.sm1_rows\\.8|lab_tests\\.supplies\\.12|lab_tests\\.supplies\\.15|lab_tests\\.supplies\\.16|lab_tests\\.supplies\\.17|lab_tests\\.supplies\\.5|lab_tests\\.syringe_lab\\.13|lab_tests\\.tip_slurry_1689\\.7\\.1|lab_tests\\.tip_slurry_1689\\.7\\.2|lab_tests\\.tip_slurry_1689\\.7\\.3|lab_tests\\.tip_slurry_1689\\.7\\.5|lab_tests\\.walls\\.5)$",
+ "worktree": "filter-paper"
+}
