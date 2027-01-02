@@ -78,8 +78,8 @@ TEST_CASE("in the way: a guided step takes the gesture that clears the lab's own
 		{ "a stopper in the flask to pour from", { flask, beaker, other, { { "id", "bung" }, { "kind", "stopper" }, { "wall", "latex" }, { "wall_g", 8 }, { "hold_n", 30 }, { "loss", 0.1 }, { "at", { 34, 20 } } } },
 				{ { { "drag", { "item:bung", "item:flask" } } } }, pours, { { "drag", { "item:bung", "square:34,20" } } }, "", "" },
 		// (Stage 1803) a tube standing in a bath was the fourth case here, its pour refused "take it out first" until the
-		// player dragged it out. That refusal is the one the user had taken away (2026-12-31: "when holding a vessel
-		// inside another one and lifting it ... pouring should be possible"): the hand lifts it out of the bath and
+		// player dragged it out. That refusal is the one the user had taken away (2026-12-31: "it should be treated as
+		// if it's just in the hand. So pouring should be possible"): the hand lifts it out of the bath and
 		// pours, so nothing is in the way any more and the row had nothing left to test. What it held of Stage 689 --
 		// a refusal, then the gesture that clears it -- the three rows below still hold. The pour from the hand itself
 		// is held by test_in_hand.cpp ("pour from the hand is the pour from the bench, to the digit").
