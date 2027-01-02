@@ -4164,8 +4164,9 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 		p.ui->pointer(fx, k < static_cast<int>(fps / 2) ? foot : y, true);
 		p.ui->frame(dt);
 		const lab::ItemView m = p.item("bed");
-		if (trace && k % 6 == 0 && k < 200) {
-			MESSAGE("trace k " << k << " held " << m.held_ml() << " bed " << m.bed_ml() << " liquid " << m.liquid_ml << " solid " << m.solid_ml << " flow " << m.pours_ml_s << " solid flow " << m.pours_solid_ml_s);
+		if (trace && k >= 138 && k < 200 && k % 3 == 0) {
+			const lab::Lab::PlanRan ran = p.ui->lab().pour_plan_ran("bed");
+			MESSAGE("trace k " << k << " held " << m.held_ml() << " bed " << m.bed_ml() << " liquid " << m.liquid_ml << " solid " << m.solid_ml << " flow " << m.pours_ml_s << " solid flow " << m.pours_solid_ml_s << " tilt " << m.tilt << " planned " << ran.planned_ml << " forced " << ran.forced_ml << " owed " << ran.owed_ml);
 		}
 		if (m.pours_ml_s > 0.0 || m.pours_solid_ml_s > 0.0) {
 			if (r.first < 0) {
