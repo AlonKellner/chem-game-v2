@@ -1,0 +1,172 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 1803 (GAME_SPEC S13.24, the rows heldnested and heldoff): puzzle 22's own bench, \"Cooling for a change\". The cup stood in the ice bath, lifted straight out of it by the hand, carried over the funnel, poured into it with both readings in sight, and let go over nothing, which puts it back in the bath. The moments of the stage's rule, as the built screen draws them (LAB_SHOTS). The whole view is taken before the cup is: a target past the view presses \"whole\", and that lets go of what is held.",
+	"steps": [
+		{
+			"frames": 20
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "menu:puzzles",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:cold_back",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": [
+				960,
+				640
+			],
+			"frames": 5
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "settled",
+			"shot": "inhand-1-the-puzzle-bench"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "stand",
+				"item": "cup",
+				"in": "bath"
+			},
+			"frames": 2
+		},
+		{
+			"to": "view:whole",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "settled",
+			"shot": "inhand-2-cup-in-the-ice-bath"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:cup",
+			"frames": 10,
+			"button": "down",
+			"mark": "lift"
+		},
+		{
+			"to": "item:cup@0,-0.6",
+			"frames": 20,
+			"mark": "lift"
+		},
+		{
+			"to": "item:cup@0,-1.6",
+			"frames": 30,
+			"mark": "lift"
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "lift",
+			"shot": "inhand-3-lifted-out-of-the-bath"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:funnel@0.5,-0.8",
+			"frames": 40,
+			"mark": "carry"
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "carry",
+			"shot": "inhand-4-over-the-funnel"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "cup",
+				"to": "funnel",
+				"ml": 5
+			},
+			"frames": 2
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 30
+			},
+			"frames": 2
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "pour",
+			"shot": "inhand-5-poured-into-the-funnel"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:funnel",
+			"frames": 20,
+			"mark": "pour"
+		},
+		{
+			"rest": true,
+			"frames": 90,
+			"mark": "pour",
+			"shot": "inhand-5b-the-funnel-took-it"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:bath",
+			"frames": 40,
+			"mark": "back"
+		},
+		{
+			"to": "item:bath",
+			"frames": 10,
+			"button": "up",
+			"mark": "back"
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "back",
+			"shot": "inhand-6-let-go-over-the-bath-the-chips-ask"
+		},
+		{
+			"frames": 30
+		}
+	]
+}
