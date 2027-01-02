@@ -51,3 +51,7 @@ puzzle named in `test_puzzle_labels.cpp`.
 ## Not covered
 
 No person has played it yet.
+
+## Passes on base
+
+- passes on base: secret log: at a person's pace: on each puzzle that hides anything, the reactions tab names nothing of a reaction run there until the puzzle is done, then names it whole (Stage 1514): what it gained is asked on this puzzle alone, which main does not have; with the puzzle and without the gained lines it fails (run 53241702899)
