@@ -55,7 +55,7 @@ a film drying, where m has no end and ln gamma rises only as a logarithm. Refitt
 Then the three hydrates' entropies follow from their curves, and the drying steps go in.
 What moves with it: every bench with more than 7 mol/kg of calcium chloride, its boiling point and how far it dries in air. Each is looked at.
 
-## The law past the edge: its form (2027-01-02, checked on paper, not in the kernel yet)
+## The law past the edge: its form (2027-01-02, in the kernel since)
 
 With `H(n, p)` a pair's own excess (Pitzer's), `n` the solvent, `p` the salt, `n_edge` the solvent that puts it at its edge and
 `n_eff = (n^8 + n_edge^8)^(1/8)` as `excess_of` has it:
@@ -80,3 +80,22 @@ Calcium chloride at 25 C with the game's own numbers, its edge at 7 mol/kg (ioni
 This shows the form does what Pitzer and Shi's abstract says, not that 3.37 is right: no measured activity past 7 mol/kg is at hand. Near the edge
 it moves a solution by up to 3.5 % in phi (at 7 mol/kg), which reaches fits made through the game's activities. Open: a mixture's share of
 the second term (by the pair's weight), `phi_edge` with temperature, and `slopes_of`'s second derivatives.
+
+## In the kernel, and what it does to the hydrates (2027-01-02)
+
+`test_excess_models.cpp`: six mixtures under, at and past the edge, a film, mixed salts and ethanol, at 25 and 67 C: the activities are one energy's, the slopes theirs,
+within 1e-6. The game's osmotic coefficient is 3.35 at 9 mol/kg and 3.32 at 30; water's activity at 11.73 mol/kg 0.120.
+
+The hydrates' entropies follow from their solubilities, as before, with nothing fitted to them anew (J/mol/K):
+
+| | before | now | expected (section 3) |
+|---|---|---|---|
+| hexahydrate | 351.8 | 351.7 | |
+| tetrahydrate | 251.8 | 266.1 | |
+| dihydrate | 136 | 184.6 | 185 to 198 |
+
+Where each step would stand under a room's 12 mbar, by heats and entropies at 25 C alone: 6 to 4 at 40.4 C, 4 to 2 at 59.7 C, 2 to the dry salt (NBS's) at 59.4 C. Over the dihydrate at 21 C
+the dry salt's steam is 0.65 mbar, so its crystals no longer dry on a bench.
+
+Open: the dihydrate is at the low end. Eberbach's bracket for 2 to 1 is 60 to 81 C, and the mean of both steps must not lie under the first, or the monohydrate would never stand. 59.4 is just under it. The
+solubility curve's own error and the edge (from "about 7") move it by more than that; neither is turned to make it fit before the error is reckoned.
