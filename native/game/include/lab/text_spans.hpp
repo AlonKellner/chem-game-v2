@@ -25,6 +25,14 @@ inline constexpr float ARROW_AXIS_EM = 0.32f; // its shaft over the baseline: th
 inline constexpr float ARROW_HEAD_EM = 0.32f; // its head's length; half as high on each side of the shaft
 inline constexpr float ARROW_PAD_EM = 0.12f; // room at each end
 
+// (Stage 1846, §13.24) a part of a run's text that may take other colours (lab/atom_tints.hpp): in each of two colourings
+// one, or one an upright strip; none: the run's own
+struct Tint {
+	size_t at = 0, size = 0; // bytes of the run's text
+	std::vector<uint32_t> first, second;
+	bool operator==(const Tint &) const = default;
+};
+
 struct Run {
 	std::string text;
 	Face face = Face::Regular;
@@ -37,6 +45,7 @@ struct Run {
 	bool glued = false; // on the line of the run before it, always (a word's subscript, a name's formula)
 	float gap_em = 0.0f; // room before it, in ems of the line's size
 	Mark mark = Mark::None; // (Stage 1173) a mark in place of its text (its text then "")
+	std::vector<Tint> tints{}; // (Stage 1846) none, or the whole text's in its order; the layout never reads them
 	bool operator==(const Run &) const = default;
 };
 
