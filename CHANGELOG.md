@@ -1,9 +1,9 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1946; a liquid's stream stays on its glass's layer as the glass is let go)
+## Unreleased (2027-01-02, Stage 1946; a vessel set down while its tip still falls stays on its tip's layer)
 
-- `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a let-go vessel's liquid stream on the
-  hand's layer, apart from its glass. Its rule is for solids still falling (powder, ice); it is held to those.
+- `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a tip's falling powder on the hand's
+  layer, apart from the glass it had left. The glass stays there with it until it has landed, a third of a second.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
