@@ -10990,6 +10990,8 @@ takes one line for what a hand does and answers with what the screen then shows.
   `bar:pour` and `bar:into`, each a region where its bar stands: the mL in it, its liquids' boundaries, the target ("to be left: 51 mL", "after
   the pour: 28 mL", "the pour would spill 4 mL"), and its scale: what the foot and the top of its part on the screen read. Once a pour stops (at its target, emptied, or let
   go), it is said once: "The pour has stopped: 28 mL poured into cup c, 51 mL left in layers".
+  (Stage 1862, `docs/TDD_1862_LAYERS_TOLD.md`) Each bar tells its layers' titles too, from the top, but for a vessel whose
+  contents the bench keeps secret.
 - **What lies under a side panel is said to** (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`): by name, a press on a thing a pinned
   panel lies over answers which panel, as one under the notices does (Stage 1151).
 - **And by hand** (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`): `screen` says of a thing behind an open side panel, or

@@ -567,6 +567,15 @@ TEST_CASE("pour told: puzzle 1's oil poured off its water by hand from the words
 	CHECK(boundary == doctest::Approx(50.0).epsilon(0.02)); // the water under the oil
 	CHECK(has(held, "\"target bar, cup c\""));
 	CHECK(has(held, "to be left: none"));
+	// (Stage 1862) and which liquid is which: the oil over the water
+	const size_t layers = held.find("from the top: ", bar);
+	REQUIRE(layers != std::string::npos);
+	const std::string said = held.substr(layers, held.find(';', layers) - layers);
+	INFO(said);
+	const size_t oil = said.find("oil"), water = said.find("water");
+	REQUIRE(oil != std::string::npos);
+	REQUIRE(water != std::string::npos);
+	CHECK(oil < water);
 	// the target bar stands whole (Stage 1685; before it ran past the screen's foot, the part on it told): what its foot reads
 	place(held, "\"target bar, cup c\"", x, y, w, h);
 	double foot = -1.0, top = 0.0;
@@ -614,4 +623,32 @@ TEST_CASE("pour told: by name, a held pour let go says how much went over and wh
 		there = v.id == "cup_a" ? v.liquid_ml : there;
 	}
 	CHECK(std::fabs(ml - there) <= 1.0); // (what fell as it was said lands after)
+}
+
+TEST_CASE("pour told: a secret bench's bar tells no layer of a vessel whose contents it keeps (Stage 1862)") {
+	nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/pour_apart.json"));
+	for (const bool secret : { false, true }) {
+		bench["limits"] = nlohmann::json::object();
+		if (secret) {
+			bench["limits"]["secret"] = true;
+		}
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		lab::HandPlayer t(std::move(ui), {}, "test");
+		const auto at = [&](const char *what) {
+			const std::string words = t.look();
+			const size_t from = words.find(what);
+			REQUIRE_MESSAGE(from != std::string::npos, what << " is not told in: " << words);
+			double x = 0, y = 0;
+			REQUIRE(std::sscanf(words.c_str() + words.find("middle at ", from), "middle at %lf,%lf", &x, &y) == 2);
+			return "move " + std::to_string(std::lround(x)) + "," + std::to_string(std::lround(y));
+		};
+		took(t, at("\"layers, beaker\""));
+		took(t, "click");
+		took(t, at("\"cup c, beaker\""));
+		const std::string held = took(t, "press");
+		REQUIRE(has(held, "pour bar"));
+		CHECK(has(held, "from the top: ") == !secret);
+	}
 }
