@@ -132,7 +132,11 @@ TEST_CASE("pinch of each: pointed at, the three jars say the same, word for word
 		bool grams = false;
 		for (const lab::DrawCommand &c : d.commands) {
 			if (c.type == lab::DrawCommand::Text) {
-				texts.emplace_back(d.text.c_str() + c.first);
+				const std::string t = d.text.c_str() + c.first;
+				if (t.size() == 7 && t[2] == ':' && t[5] == '.') { // (the clock, which goes on)
+					continue;
+				}
+				texts.push_back(t);
 				grams = grams || texts.back().find("4.0") != std::string::npos || texts.back().find("4 g") != std::string::npos;
 			}
 		}

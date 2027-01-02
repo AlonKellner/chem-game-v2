@@ -67,16 +67,22 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				10,
+				3,
 				23
 			],
-			"label": "a white powder",
+			"label": "powder",
 			"contents": {
 				"potassium_nitrate": {
 					"g": 4,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "powder"
+				}
+			]
 		},
 		{
 			"id": "jar_2",
@@ -86,16 +92,22 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				14,
+				8,
 				23
 			],
-			"label": "a white powder",
+			"label": "powder",
 			"contents": {
 				"calcium_carbonate": {
 					"g": 4,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "powder"
+				}
+			]
 		},
 		{
 			"id": "jar_3",
@@ -105,16 +117,22 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				18,
+				13,
 				23
 			],
-			"label": "a white powder",
+			"label": "powder",
 			"contents": {
 				"sodium_chloride": {
 					"g": 4,
 					"particles": 1000000
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "powder"
+				}
+			]
 		},
 		{
 			"id": "water_1",
@@ -124,7 +142,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				26,
+				18,
 				23
 			],
 			"label": "water",
@@ -132,7 +150,13 @@
 				"water": {
 					"g": 20
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "water_2",
@@ -142,7 +166,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				30,
+				23,
 				23
 			],
 			"label": "water",
@@ -150,7 +174,13 @@
 				"water": {
 					"g": 20
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "water_3",
@@ -160,7 +190,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				34,
+				28,
 				23
 			],
 			"label": "water",
@@ -168,17 +198,23 @@
 				"water": {
 					"g": 20
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "place_salt",
 			"kind": "mark",
 			"at": [
-				8,
-				11
+				3,
+				14
 			],
 			"size": [
-				9,
+				8,
 				7
 			],
 			"label": "table salt"
@@ -187,11 +223,11 @@
 			"id": "place_nitre",
 			"kind": "mark",
 			"at": [
-				19,
-				11
+				12,
+				14
 			],
 			"size": [
-				9,
+				8,
 				7
 			],
 			"label": "saltpetre"
@@ -200,11 +236,11 @@
 			"id": "place_chalk",
 			"kind": "mark",
 			"at": [
-				30,
-				11
+				21,
+				14
 			],
 			"size": [
-				9,
+				8,
 				7
 			],
 			"label": "chalk"
