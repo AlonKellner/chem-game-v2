@@ -109,7 +109,9 @@ puzzle on main dries anything in a porcelain dish over a flame; alum's crucible 
 ## What a lesson now warns of
 
 Three lessons have a first warning main has not, each of a strained glass and each after what the lesson itself told the player to do: the demo at step 8 (6.7 s in, a
-fully open valve), `antacid` at step 9 (1449 s, fully open), `heating_curve` at step 10 (43.7 s, half open). Each step has a sentence for it now. `precipitate` and
+fully open valve), `antacid` at step 9 (1449 s, fully open), `heating_curve` at step 10 (43.7 s, half open). Each step has a sentence for it now. The demo has a second new one, at step 34 as its crystals cool (2508 s): they "are losing water and turning pale". The
+hotter glass boils off 1.3 g more water once the flame is out (6.0 g left, was 7.3), the crop comes from a drier liquor (9.9 g, was 9.4), and at 55 C 0.3 mg of it is
+the pale trihydrate, gone by the end. That step has its sentence too; a warning that fires at 25 micrograms is the ledger's. `precipitate` and
 `specific_heat` lose theirs.
 
 ## The pace
