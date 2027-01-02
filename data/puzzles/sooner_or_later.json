@@ -99,7 +99,7 @@
 			"wall_g": 40,
 			"at": [
 				3,
-				23
+				18
 			],
 			"label": "dyed water",
 			"contents": {
@@ -131,8 +131,8 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				8,
-				23
+				7,
+				18
 			],
 			"label": "dyed water",
 			"contents": {
@@ -164,8 +164,8 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				13,
-				23
+				11,
+				18
 			],
 			"label": "dyed water",
 			"contents": {
@@ -194,8 +194,8 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				18,
-				23
+				17,
+				18
 			],
 			"label": "caustic soda",
 			"contents": {
@@ -222,7 +222,7 @@
 			"wall_g": 40,
 			"at": [
 				22,
-				23
+				18
 			],
 			"label": "acid",
 			"contents": {
@@ -245,7 +245,7 @@
 			"kind": "mark",
 			"at": [
 				4,
-				17
+				12
 			],
 			"size": [
 				6,
@@ -258,7 +258,7 @@
 			"kind": "mark",
 			"at": [
 				11,
-				17
+				12
 			],
 			"size": [
 				6,
@@ -271,7 +271,7 @@
 			"kind": "mark",
 			"at": [
 				18,
-				17
+				12
 			],
 			"size": [
 				6,
