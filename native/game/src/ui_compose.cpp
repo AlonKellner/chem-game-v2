@@ -289,6 +289,8 @@ double Ui::Impl::plunger_shown(const ItemView &v) const {
 	}
 	const Flowing::Plunger &p = *f->second.plunger;
 	return p.from_ml + (p.to_ml - p.from_ml) * std::clamp((clock - p.since) / PLUNGER_S, 0.0, 1.0);
+}
+
 // (Stage 1857) where the liquid in its stem is: from its tip up to the first, and from the second up to the stem's top
 auto Ui::Impl::stem_at(const Flowing::Stem &s) const -> std::array<double, 2> {
 	const double u = smooth_share(std::clamp(eased_s(s.at) / (s.fills ? STEM_FILLS_S : STEM_EMPTIES_S), 0.0, 1.0));
