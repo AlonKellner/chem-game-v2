@@ -1039,6 +1039,16 @@ def after_landing(t, here, refused, taken):
                            (["for (int k = 0; k < 5; ++k)"], ["for (int k = 0; k < 100; ++k)"], "")):
         got = W.not_stricter(stood, stands, w)
         assert (word in got) if word else got == "", (stood, stands, got)
+    # (Stage 1915; request 2392) a new case put in right under a changed line of main's is none of what stands for that line
+    was, line, case = ["CHECK(head(rest, kelvin) == 0.0);"], "CHECK(head(rest, moved, kelvin) == 0.0);", ['TEST_CASE("new") {', "if (x) {", "CHECK(a < -1e-9);", "}", "CHECK(b > 0.0);"]
+    less = lambda was, now: (lambda own, new: W.elsewhere(was, own, new) or W.loosens(was, own))(*W.replacing(was, now))
+    assert W.loosens(was, [line, "}", *case]) and less(was, [line, "}", *case]) == "", "a new case under the line is counted"
+    assert less(was, [line, "}", *case, "}"]) == "" and W.replacing(was, [line, "}", *case, "}", "int k;"])[0] == [line, "}", "int k;"], "what follows the new case stands for main's"
+    for now, word in (([line.replace("0.0", "0.1"), "}", *case], "what it is held to"), ([was[0].replace("0.0", "0.1"), "}", *case], "alone changed"), (["}", *case], "checks taken out"),
+                      (["}", *case, was[0].replace("0.0", "0.1")], "alone changed"), (["}", *case, "}", was[0].replace("0.0", "0.1")], "alone changed")):
+        assert word in less(was, now), (now, less(was, now))
+    assert less(["const double most = 0.1;", *was], [line, "}", *case, "const double most = 0.5;"]), "a limit that stands in the new case alone, wider"
+    assert less(['TEST_CASE("old") {', "CHECK(a < 1);"], ['TEST_CASE("new") {', "CHECK(a < 2);"]), "a case renamed, its limit wider"
     # a known wrong put in: the user's alone
     kept = open(W.path(branch)).read()
     k = W.pend(branch, [{"file": W.KNOWN, "line": 1, "was": [], "now": ["{x}"], "hunk": W.key(W.KNOWN, [], ["{x}"]), "basis": "main", "record": True, "why": "a record"}], lambda put: 9999)

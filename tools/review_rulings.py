@@ -349,6 +349,37 @@ def loosens(was, now, stands=lambda line: False):
     return ""
 
 
+NEW_CASE = re.compile(r"\s*(?:TEST_CASE|SCENARIO)\w*\s*\(")
+
+
+def replacing(was, now):
+    """(Stage 1915; request 2392) NOW in two: the lines that stand for WAS, main's, and those of new cases put in with them, whose limits change none of
+    main's: each from its TEST_CASE to the brace that closes it, or to the end. All of NOW stands for WAS where WAS has a case's head too (one renamed)."""
+    own, new, depth, inside, opened = [], [], 0, False, False
+    if any(NEW_CASE.match(line) for line in was):
+        return list(now), []
+    for line in now:
+        if not inside and NEW_CASE.match(line):
+            depth, inside, opened = 0, True, False
+        (new if inside else own).append(line)
+        if inside:
+            s = code(line)
+            depth, opened = depth + s.count("{") - s.count("}"), opened or "{" in s
+            inside = not (opened and depth <= 0)
+    return own, new
+
+
+def elsewhere(was, own, new):
+    """(Stage 1915) Why a line of main's (WAS) that stands no more among OWN, the lines in its place, but in a case NEW beside them, may be loosened: its number changed."""
+    bones = lambda line: re.sub(COMPARED, "~", re.sub(NUMBER, "#", line)).replace(" ", "")
+    have, others = {bones(code(line)) for line in own}, [line for line in map(code, new) if re.search(NUMBER, line)]
+    for a in map(code, was):
+        alike = [b for b in others if a and bones(a) == bones(b)] if bones(a) not in have else []
+        if alike and not any(re.sub(r"\s", "", a) == re.sub(r"\s", "", b) for b in alike):
+            return f"a number or a comparison alone changed: {a[:120]} -> {alike[0][:120]}"
+    return ""
+
+
 KNOWN = "native/tests/known_wrongs.json"
 FIGURE = re.compile(r"(?<![\w.])(?:\d[\d']*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 
@@ -501,18 +532,19 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
             raise ValueError(f"not {ruling}: a known wrong put in or changed is the user's alone to accept: allowed, by their words")
         if ruling != "reasonable" and aside(p):
             raise ValueError(f"not {ruling}: a test may be put aside here, or left early ({p['why']}). That is the user's alone to allow, by their words; else refuse it")
+        own, new = replacing(p["was"], p["now"])
         if ruling == "reasonable":
-            if own := users_own(p, text_of, spoken_of(text_of)):
-                raise ValueError(f"not reasonable: {own}. Looser there is the user's own to allow, by their words")
+            if theirs := users_own(p, text_of, spoken_of(text_of)):
+                raise ValueError(f"not reasonable: {theirs}. Looser there is the user's own to allow, by their words")
             if len(why.strip()) < REASONABLE_LEAST:
                 raise ValueError(f"reasonable says the old, the new, what no longer fails and why that is plain to one who does not know the reading ({REASONABLE_LEAST} letters or more)")
             if lacks := not_reasonable(p["was"], p["now"], why):
                 raise ValueError(f"not reasonable: {lacks}")
         elif ruling == "stricter":
             stands = {code(line) for line in text_of(p["file"])}.__contains__
-            if less := "a record is not a line that judges: no_less, or allowed" if p.get("record") else not_stricter(p["was"], p["now"], why, stands):
+            if less := "a record is not a line that judges: no_less, or allowed" if p.get("record") else elsewhere(p["was"], own, new) or not_stricter(p["was"], own, why, stands):
                 raise ValueError(f"not stricter: {less}. What is looser in any respect takes the user's own words")
-        elif not p.get("record") and (less := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__)):
+        elif not p.get("record") and (less := elsewhere(p["was"], own, new) or loosens(p["was"], own, {code(line) for line in text_of(p["file"])}.__contains__)):
             raise ValueError(f"not no_less: {less}. It may be a loosening, which takes the user's own words; else a refusal")
         p["ruled_by"] = by
         if ruling in ("no_less", "stricter") and not p.get("record"):  # (Stage 1871: the checks gone from here that stand elsewhere in the file: what the ruling leans on)
