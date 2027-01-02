@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 #include "pupil.hpp"
 #include "reach.hpp"
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -181,4 +182,14 @@ TEST_CASE("parts card, person-paced: the card open over its own vessel names its
 	}
 	CHECK_MESSAGE(ui->name_at(cx, cy) == "parts-card:0", "a press on the card's first row is named " << ui->name_at(cx, cy));
 	CHECK_MESSAGE(reach::locate(*ui, "parts-card:0", x, y), "the card shut on the way to its row");
+	// the press itself, as a person makes it: the row's page opens, and the vessel under the card is not the one taken
+	CHECK(ui->compendium_page().empty());
+	ui->pointer(cx, cy, true);
+	frames(*ui, 6);
+	ui->pointer(cx, cy, false);
+	frames(*ui, 6);
+	CHECK_MESSAGE(!ui->compendium_page().empty(), "a press on the card's row opened no page (went to the vessel behind it?)");
+	float ax = 0.0f, ay = 0.0f;
+	REQUIRE(reach::locate(*ui, "item:beaker", ax, ay));
+	CHECK_MESSAGE(std::fabs(ax - bx) < 1.0f && std::fabs(ay - by) < 1.0f, "the vessel under the card was taken by the press");
 }
