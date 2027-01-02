@@ -2171,6 +2171,7 @@ struct Lab::Impl {
 	static constexpr double PAPER_ML = 35.0;
 	const glass::Vessel *glass_of(const Item &x) const;
 	double paper_holds_m3(const Item &x, const glass::Vessel &g) const;
+	void tell_person(const Item &x, const std::string &words); // (Stage 1858) a warning, told by the screen's notice line too
 	bool names_lining(const json &c, std::string &id) const;
 	bool hand_over(CellId from, CellId to, const std::string &from_id, const std::string &to_id, bool solids, double liquid, std::string &why);
 	void forget_ways(Item &x);

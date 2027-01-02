@@ -14,6 +14,9 @@ supplied. New glassware: `funnel`, `filter_paper`; new species, last in the tabl
 **Sand down the stem** (main's, the Judge's 2412): a bed seen through is read at its vessel's floor by a ray that meets the glass under it, as a beaker's base bends
 it up. A funnel's floor is its cone's foot, so its whole stem was read as sand. Now only through a base (under 2 cm: bases are 1 cm at most, stems 7.5 at least).
 
+**Warned where the player reads it:** the two warnings (no paper; a second paper) stood in the notices' list alone, which is shut in play. They go by the screen's
+notice line too, as Stage 1713's do (`tell_person`).
+
 **Main's tests changed:** the free lab has a paper among its supplies (`test_lab.cpp`'s `made_as`, `test_supplies.cpp`'s list); a paper set down is silent, every other
 vessel is still heard (`test_sound.cpp`).
 
