@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1865",
+ "kind": "check",
+ "lsf": "test_menus_1865.cpp,test_list_lines_1855.cpp,test_puzzle_search_1860.cpp,test_puzzles.cpp,test_puzzle_help.cpp,test_puzzle_sequence.cpp,test_puzzle_numbers.cpp,test_puzzle_guide.cpp,test_puzzle_next_1670.cpp,test_puzzles_1209.cpp,test_experiments.cpp,test_experiments_ui.cpp,test_settings.cpp,test_packs.cpp,test_model_switch.cpp,test_model_identity.cpp,test_library.cpp,test_compare.cpp,test_trust.cpp,test_author.cpp,test_level.cpp,test_recorder.cpp,test_a11y.cpp,test_text_panels.cpp,test_help_fold.cpp",
+ "made": 1798853443,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_menus_1865.cpp,test_list_lines_1855.cpp,test_puzzle_search_1860.cpp,test_puzzles.cpp,test_puzzle_help.cpp,test_puzzle_sequence.cpp,test_puzzle_numbers.cpp,test_puzzle_guide.cpp,test_puzzle_next_1670.cpp,test_puzzles_1209.cpp,test_experiments.cpp,test_experiments_ui.cpp,test_settings.cpp,test_packs.cpp,test_model_switch.cpp,test_model_identity.cpp,test_library.cpp,test_compare.cpp,test_trust.cpp,test_author.cpp,test_level.cpp,test_recorder.cpp,test_a11y.cpp,test_text_panels.cpp,test_help_fold.cpp",
+ "worktree": "stage-1865"
+}
