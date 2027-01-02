@@ -335,7 +335,7 @@ auto Lab::Impl::set_spirits() -> void {
 		const double kg_s = lit ? flame::wick_kg_s(s) * spirit_wick(x) : 0.0; // (Stage 587: by its wick's height)
 		const double m3_s = kg_s / kg_mol * molar_volume_at(table(), fuel, kelvin(x.spirit.fuel));
 		if (x.spirit.feed.index >= 0 && edges[static_cast<size_t>(x.spirit.feed.index)].rate != m3_s) {
-			world().set_drain(x.spirit.feed, m3_s, 0.0);
+			drain_set(world().set_drain(x.spirit.feed, m3_s, 0.0));
 		}
 		// the match: its power for what is left of its seconds (its whole energy, whatever the steps)
 		const int64_t step = sim->step_ticks();

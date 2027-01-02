@@ -543,6 +543,8 @@ add_custom_command(
 # second time in each build tree (0.7 GB, 83 GB over the machine's 116). chem_lab names the objects and what they need, for
 # whatever links it, itself or through chem_capi (whose own archive does not take them).
 add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_BALLOON_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+# (Stage 1939) a refusal the world marks [[nodiscard]] (a drain's rate) is read where it is asked, or the lab does not build
+target_compile_options(chem_lab_objects PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/we4834,-Werror=unused-result>")
 target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 1778, GAME_SPEC §18 DL1) Godot's rule for a polygon, to the last bit: its areas summed as Godot's own build sums them, a product
 # rounded before it is added (fused, 7,069 of 300,000 pieces were answered otherwise)
@@ -1098,6 +1100,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
     set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
     set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data")
+    # (Stage 1953) the scene a play gives the pass is the same at every run of one program: nothing in it is made of an
+    # address in memory or of bytes never set (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md)
+    add_test(NAME scene_every_run COMMAND bash ${CHEM_REPO_ROOT}/tools/test_scene_every_run.sh "$<TARGET_FILE:chem_tool>")
+    set_tests_properties(scene_every_run PROPERTIES PROCESSORS 4)
+    set_property(TEST scene_every_run APPEND PROPERTY LABELS "reads:tools/test_scene_every_run.sh" "reads:data")
     # (Stage 702) a coloured liquid's surface seen from below, under the game's ray limits, is not a stripe of yellow: a
     # ray cut at a limit takes its turn and its chord through the liquid (docs/TDD_702_THE_MENISCUS_STRIPE.md)
     add_test(NAME meniscus_stripe COMMAND bash ${CHEM_REPO_ROOT}/tools/test_meniscus_stripe.sh "$<TARGET_FILE:chem_tool>")

@@ -3449,6 +3449,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (!room.held || was.id != now.id || nth-- != 0) {
 					continue;
 				}
+				// (Stage 1887) What it holds up mixed through (no samples by height, Stage 568's), its haze drawn as it was until it has
+				// moved visibly from the one drawn: every pixel whose rays may cross it is keyed by it (bubbles_told), and a powder
+				// dissolving thins at every step. Gone, it is none at once.
+				if (const size_t its = static_cast<size_t>(at) * 4, from = static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS) * 4; from + BODY_VECS * 4 <= scene.table.size()) {
+					const float *drawn = &scene.table[from];
+					float &haze = t[its + MORE * 4];
+					if (haze > 0.0f && drawn[MORE * 4] > 0.0f && t[its + FORM * 4] < 0.5f && drawn[FORM * 4] < 0.5f && !(t[its + FLOCS_DRAWN * 4 + 3] > 0.0f) && !(drawn[FLOCS_DRAWN * 4 + 3] > 0.0f) &&
+							std::equal(&t[its + FLOCS_DRAWN * 4], &t[its + FLOCS_DRAWN * 4] + 4, drawn + FLOCS_DRAWN * 4) && haze_alike(static_cast<double>(drawn[MORE * 4]), static_cast<double>(haze), static_cast<double>(now.across_cm))) {
+						haze = drawn[MORE * 4];
+					}
+				}
 				const bool same_sets = was.sets.size() == now.sets.size();
 				const size_t all = static_cast<size_t>(ROWS_PER_SET * ROW);
 				const auto from_of = [&](size_t k) { return static_cast<size_t>(was.sets[k]) * all; };
@@ -4396,6 +4407,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// them, and the rays that reach it from here see them wherever they meet it
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + STEAM_VEC) * 4], 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + 8) * 4], 4 * sizeof(float), h);
+				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + MORE) * 4], sizeof(float), h); // (Stage 1887: and what it holds up, its haze: the same)
 			}
 		}
 		put(HEADER_VECS + b * BODY_VECS + SET, 2, lower ? tag(h) : 0.0);
@@ -4503,7 +4515,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const double shape[4] = { made->height, made->diameter, made->wall, made->floor };
 				h = fnv(shape, sizeof shape, h);
 			} else {
-				h = fnv(&made, sizeof made, h);
+				// (Stage 1953) by its shape, not by where it lies in memory: a tag made of an address was another at every run
+				const uint64_t shape = made != nullptr ? glass::shape_key_kept(*made) : 0;
+				h = fnv(&shape, sizeof shape, h);
 			}
 			h = fnv(lie + DEPTH_LIE, 2 * sizeof(double), h); // (Stage 83: its depth, and what it stands in)
 			// (Stage 96) a tube's section: its path, bore, wall and stretch are its shape (two paths may have one box); its
@@ -5708,6 +5722,11 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 					if (!haze_alike(held_haze(body_as, table_as, row), hazed, across, 1.01 * OPTICS_COLOUR_HELD + 0.016 * hazed * across)) {
 						return say("what body " + std::to_string(b) + " holds up is drawn visibly from what it is at the row " + std::to_string(row));
 					}
+				}
+				// (Stage 1887) and mixed through: its haze alone
+				if (body_is[FORM * 4] < 0.5f && !(body_is[FLOCS_DRAWN * 4 + 3] > 0.0f) && !(body_as[FLOCS_DRAWN * 4 + 3] > 0.0f) && body_is[MORE * 4] > 0.0f &&
+						!haze_alike(static_cast<double>(body_as[MORE * 4]), static_cast<double>(body_is[MORE * 4]), static_cast<double>(held->across_cm), 1.001 * OPTICS_COLOUR_HELD)) {
+					return say("what body " + std::to_string(b) + " holds up, mixed through, is drawn visibly from what it is");
 				}
 			}
 		}

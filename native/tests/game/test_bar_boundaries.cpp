@@ -2612,7 +2612,23 @@ TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and 
 				}
 				double sum = 0.0;
 				const double ps = jv.print_scale > 0.0 ? jv.print_scale : 1.0; // (its marks' print scale: a tag tells mL by the marks)
+				// (Stage 1851: a bed under two liquids, salt_from_beach's sand under its brine and oil) the lowest layer's solids lie as a bed: as
+				// under one liquid, the bed is told with its pores and the liquid as what is over it, and not the grains' or the liquid's volume alone
+				const lab::LayerView *low = nullptr;
 				for (const lab::LayerView &l : jv.layers) {
+					low = l.solid_ml > 0.0 ? &l : low;
+				}
+				const double bed = jv.bed_ml();
+				const bool bed_under = jv.layers.size() >= 2 && low != nullptr && bed * ps >= 1.5 && low->liquid_ml + low->solid_ml - bed >= 1.5;
+				if (bed_under) {
+					own.push_back(bed * ps);
+					own.push_back((low->liquid_ml + low->solid_ml - bed) * ps);
+					CHECK_MESSAGE(std::any_of(told.begin(), told.end(), [&](double t) { return std::fabs(t - bed * ps) <= 1.01; }), where << ": the bed (" << bed * ps << " mL) under its liquids is told by no layer's tag");
+				}
+				for (const lab::LayerView &l : jv.layers) {
+					if (bed_under && &l == low) {
+						continue;
+					}
 					if (l.liquid_ml > 0.0) {
 						own.push_back(l.liquid_ml * ps);
 					}
