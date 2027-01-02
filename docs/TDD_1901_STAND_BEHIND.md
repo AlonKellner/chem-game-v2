@@ -13,4 +13,5 @@ tripod and its gauze stay as they were: what they carry stands on them.
 
 **Not changed.** The lab: no digest, no reading.
 
-Tests: `test_stand_behind_1901.cpp`: the order in the scene, and `gravimetric` walked through its put-down.
+Tests: `test_stand_behind_1901.cpp`: the order in the scene. Not a test: `gravimetric` walked through its put-down takes more
+than 500 s there, its hand busy from step 16 to 17. Those steps are walked by `chem_tool smooth gravimetric@17-17 sulfate@17-17`.

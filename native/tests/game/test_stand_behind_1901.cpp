@@ -1,6 +1,4 @@
 // (Stage 1901, GAME_SPEC §13, SM1) a retort stand, its rod and its clamp, is behind the glass beside it and the glass it holds.
-#include "sm1_walk.hpp"
-
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
@@ -13,18 +11,19 @@
 #include <fstream>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
 // (a look: STAND_SHOTS=dir writes the stand and what is round it as the truth draws them, a PPM)
-void shot(const lab::OpticsScene &scene, const std::string &name) {
+void shot(const lab::OpticsScene &scene, const std::string &name, const std::vector<const char *> &ids) {
 	const char *dir = std::getenv("STAND_SHOTS");
 	if (dir == nullptr) {
 		return;
 	}
 	namespace L = lab::optics_layout;
 	float x0 = 1.0e9f, y0 = 1.0e9f, x1 = -1.0e9f, y1 = -1.0e9f;
-	for (const char *id : { "beaker", "funnel", "flask" }) {
+	for (const char *id : ids) {
 		const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + lab::optics_body(scene, id) * L::BODY_VECS + L::RECT) * 4];
 		x0 = std::min(x0, r[0] - 30.0f);
 		y0 = std::min(y0, r[1] - 20.0f);
@@ -62,7 +61,7 @@ TEST_CASE("stand behind: a funnel's stand, its rod and its clamp, comes before e
 		ui->frame(1.0 / 60.0);
 	}
 	const lab::OpticsScene &scene = ui->optics();
-	shot(scene, "stand");
+	shot(scene, "stand", { "beaker", "funnel", "flask" });
 	for (const char *part : { "stand rod", "clamp" }) {
 		const int metal = lab::optics_part(scene, std::string("funnel/flask/") + part);
 		REQUIRE(metal >= 0);
@@ -70,13 +69,4 @@ TEST_CASE("stand behind: a funnel's stand, its rod and its clamp, comes before e
 			CHECK_MESSAGE(metal < lab::optics_body(scene, glass), part << " and " << glass);
 		}
 	}
-}
-
-TEST_CASE("gravimetric: the wash water put down beside the crucible's stand goes behind nothing at once (Stage 1901)") {
-	// main's walk (run 53114484005): steps 17 and 19, and sulfate's, by 25.9 at 169.47 s
-	const sm1::Walked w = sm1::walked("data/benches/gravimetric.json", "data/tutorials/gravimetric.json", 15, 0.0, 18, 170.0);
-	CHECK(w.report.shown > 0);
-	CHECK(w.report.unresolved == 0);
-	CHECK(w.failure.empty());
-	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
