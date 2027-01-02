@@ -25,10 +25,11 @@ std::string lower(std::string s) {
 }
 
 // the names of the signs of the cup holding CONTENTS, from its first second to SECONDS
-std::set<std::string> names_in(const std::string &contents, double seconds) {
+std::set<std::string> names_in(const std::string &contents, double seconds, const std::string &jar = "") {
 	const std::string bench = R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": [
 		{"id": "cup", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {)" +
-			contents + "}}]}";
+			contents + "}}" + (jar.empty() ? "" : R"(, {"id": "jar", "at": [20, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9, "contents": {)" + jar + "}}") + "]" +
+			(jar.empty() ? "" : R"(, "setup": [{"do": "tip", "from": "jar", "to": "cup", "species": "calcium_carbonate", "g": 6}])") + "}";
 	std::string why;
 	const auto l = lab::Lab::open(bench, why);
 	REQUIRE_MESSAGE(l != nullptr, why);
@@ -65,7 +66,10 @@ TEST_CASE("reaction names: every reaction of the table has one for each way it r
 		const std::string id(r.id());
 		CAPTURE(id);
 		const lab::ReactionName *n = lab::reaction_name_of(id);
-		REQUIRE(n != nullptr);
+		CHECK(n != nullptr);
+		if (n == nullptr) {
+			continue; // (each told, not the first alone)
+		}
 		++known;
 		for (const bool backward : { false, true }) {
 			CAPTURE(backward);
@@ -113,7 +117,7 @@ TEST_CASE("reaction names: what a bench that hides its products may say names no
 
 TEST_CASE("reaction names: a sign is named by the one reaction in it that is no mere step (Stage 1867)") {
 	SUBCASE("chalk in hydrochloric acid") {
-		const std::set<std::string> names = names_in(R"("water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.05}, "calcium_carbonate": {"g": 2, "particles": 20000})", 5);
+		const std::set<std::string> names = names_in(R"("water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1})", 5, R"("calcium_carbonate": {"g": 20, "particles": 20000})");
 		CHECK(names.count("Chalk and acid") == 1);
 	}
 	SUBCASE("table salt in water") {

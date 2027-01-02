@@ -5,7 +5,7 @@ user's behalf) took the rules below from ten samples.
 
 ## 1. The names
 
-`data/reaction_names.json`: each of the 207 reactions of `data/reactions.json`, forward and backward (the kernel runs any of them
+`data/reaction_names.json`: each of the 207 reactions of `data/reactions.json` and the 26 the tables make from a substance's phases, forward and backward (the kernel runs any of them
 past its equilibrium, so each needs both). At most 28 characters, none twice, in the words of `data/names.json` where a substance
 has an everyday name. Written by hand; the game's own words, no source.
 
@@ -25,7 +25,10 @@ Five reactions are one to the eye, iron(II) going to rust in air by five ways of
 ## 2. A sign's name
 
 A sign is a net of several reactions. It is named by the one that is no mere step: a step is an acid giving up its hydrogen, a gas
-dissolving, a part joining an ion. Of two such, the one that turns most mol a second. Baking soda and vinegar are steps alone; the
+dissolving, a part joining an ion. Of several such, the one whose own terms the sign's equation has
+most of, the same way, among those that turn at least a tenth of the most; then the one that turns most mol a second. By turns
+alone, chalk in hydrochloric acid was "Chalk dissolving": its dissolving into carbonate, which goes on at once to carbon
+dioxide, turned more than its reaction with the acid, and the equation the panel shows has the acid in it. Baking soda and vinegar are steps alone; the
 one of them that says both, carbonic acid forming, is marked as no step that way ("Acid and baking soda").
 
 A name shown stands 2 s (`NAME_HOLD_S`) before another of the same sign takes its place.
@@ -39,7 +42,7 @@ A name shown stands 2 s (`NAME_HOLD_S`) before another of the same sign takes it
 
 `test_reaction_names_1867.cpp`: every reaction has its names, each within its length, none twice; no kind gives a substance away; four
 cups named by what is in them; the two seconds; the panel and the tree, open, hidden and secret.
-`test_reaction_signs_screen.cpp`: four labels begin with the name now.
+`test_reaction_signs_screen.cpp`: five of its lines changed, each since the label begins with the name now.
 
 ## 5. Left
 
