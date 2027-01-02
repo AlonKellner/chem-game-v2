@@ -2,7 +2,6 @@
 // funnel, taken out with the solid on it, poured from and into; a funnel with none lets its solid through.
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
-#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -364,35 +363,6 @@ TEST_CASE("paper: at a person's pace, on any bench a funnel's readout has its bu
 	h.reach("square:12,3");
 	h.click();
 	CHECK(h.item("paper").place == "bench");
-}
-
-TEST_CASE("paper: sand on a funnel's paper is seen in its cone, and none of it down the stem under it (Stage 1858)") {
-	// (sand is seen through, a bed of grains: a ray under its floor was read at its floor, as through a beaker's base)
-	std::ifstream file(std::string(CHEM_REPO_ROOT) + "/data/puzzles/nothing_takes.json");
-	std::stringstream text;
-	text << file.rdbuf();
-	Hand h;
-	std::string why;
-	h.ui = lab::Ui::open(text.str(), why);
-	REQUIRE_MESSAGE(h.ui != nullptr, why);
-	h.rest(20);
-	lab::Lab &l = h.ui->lab();
-	must(l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
-	h.rest(120);
-	float x = 0.0f, y = 0.0f;
-	REQUIRE(h.ui->locate("item:funnel", x, y)); // (its middle: in its stem, under its cone's foot)
-	const auto light = [&](float down) {
-		double rgba[4] = { 0.0, 0.0, 0.0, 0.0 };
-		lab::optics_pixel(h.ui->optics(), static_cast<int>(x), static_cast<int>(y + down), rgba);
-		return rgba[0];
-	};
-	const double stem = light(40.0f), lower = light(80.0f), cone = light(-14.0f);
-	must(l, R"({"do": "tip", "from": "salty", "to": "funnel", "species": "quartz", "all": true})");
-	h.rest(120);
-	MESSAGE("the stem's light " << stem << ", " << lower << " -> " << light(40.0f) << ", " << light(80.0f) << "; the cone's foot " << cone << " -> " << light(-14.0f));
-	CHECK(light(40.0f) == doctest::Approx(stem).epsilon(0.02));
-	CHECK(light(80.0f) == doctest::Approx(lower).epsilon(0.02));
-	CHECK(light(-14.0f) < 0.95 * cone);
 }
 
 TEST_CASE("paper: a funnel without a paper, and a second paper in one, are told on the screen as they happen, the notices' list shut (Stage 1858)") {

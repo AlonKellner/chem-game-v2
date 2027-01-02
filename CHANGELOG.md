@@ -5,6 +5,7 @@
 - A filter paper is taken from a supply, set in a funnel, and taken out again with the solid on it, to be poured from or into (GAME_SPEC
   §13.36; `docs/TDD_1858_FILTER_PAPER.md`). A funnel without one lets its solid through and says so; a second one is warned.
   The paper in a funnel is drawn. Every bench keeps its paper where it was.
+  Sand on a paper still shows down the funnel's stem, as before this stage; Stage 1956 mends that.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
