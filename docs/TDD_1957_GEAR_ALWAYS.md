@@ -17,6 +17,9 @@ always be available. Hovering or clicking the danger warning should point toward
   over 0.4 s each way. Nothing is put on by it. The line of words stays while the pointer is on it: before, it left with the vessel's hover.
 - **A press on the screen's own things, in a zoomed view.** The mouse outline's "settings" (Stage 1808) was looked for in the room's coordinates, so in a view
   fitted to the bench, as every puzzle opens, a click on it took the vessel behind it. It is looked for where it is drawn now, as the warning is.
+- **The warning stays under the pointer.** Its beaker, pointed at, stands nearer and its titles with it; pointed at no more it settled back, and took the line 13 pixels up from under the pointer that had come to it (the line is 22
+  high): the gloves were ringed, and a click a moment later took the beaker. The line is held where it was while the pointer is on it, and goes back a little each frame once the pointer has gone. The first gate found it, by the gesture `warning_to_gear`.
+- What lies under a point is named `warning:ID` on the line (it was named the thing behind it), so a play of the hand records the press as what it is.
 - By the screen reader: the warning is a button, and the piece says "not worn, it stops what the warning says".
 
 ## Tests

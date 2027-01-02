@@ -428,6 +428,7 @@ struct ItemView {
 	// (Stage 1888, 1952) carrying it three seconds, dressed as the person is, would take a hundredth or more of a bar: by its heat, or by
 	// the corrosive liquid in it (never told of a secret vessel's)
 	bool burns_bare = false, corrodes_bare = false;
+	bool burns_ungeared = false, corrodes_ungeared = false; // (Stage 1952) and were nothing worn: what the gear on is keeping from a bar
 	std::string lifted_from; // (Stage 1803) while it is in the hand: the vessel it was lifted out of, which a step's `place` and `stands_in` go on reading until it is put down
 	bool hazard_hold = false; // (Stage 1708) it has had a hazardous hold (hot or corrosive); hold_unguarded: the worn pieces it asked and missed
 	std::vector<std::string> hold_unguarded;

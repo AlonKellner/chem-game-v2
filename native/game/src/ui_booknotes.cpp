@@ -1896,8 +1896,8 @@ Ui::Impl::FocusPart Ui::Impl::focus_part(int j) const {
 	return p;
 }
 
-std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width) const {
-	std::string key = text_of("%.2f", width);
+std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, float skip) const {
+	std::string key = text_of("%.2f", width) + (skip > 0.0f ? text_of(" from %.2f", skip) : std::string());
 	for (size_t n = 0; n < parts.size(); ++n) {
 		const int j = parts[n];
 		const FocusPart &f = placed[n];
@@ -1912,7 +1912,7 @@ std::string Ui::Impl::focus_ring_key(const std::vector<int> &parts, const std::v
 // glassware by its outside's profile, row by row, upright; anything else by its drawn rectangle), each pixel's distance
 // from them (a chamfer of 3 and 4, a pixel 3), and the pixels FOCUS_GAP to FOCUS_GAP + width away white, the next
 // FOCUS_EDGE dark; as spans a row, a span the same in the next rows one span
-auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, bool relative) const -> FocusRing {
+auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, bool relative, float skip) const -> FocusRing {
 	FocusRing ring;
 	if (parts.empty()) {
 		return ring;
@@ -1995,7 +1995,7 @@ auto Ui::Impl::focus_ring(const std::vector<int> &parts, const std::vector<Focus
 			}
 		}
 	}
-	const float white_in = 3.0f * FOCUS_GAP, white_out = 3.0f * (FOCUS_GAP + width), dark_out = 3.0f * (FOCUS_GAP + width + FOCUS_EDGE);
+	const float white_in = 3.0f * (FOCUS_GAP + skip), white_out = 3.0f * (FOCUS_GAP + width), dark_out = 3.0f * (FOCUS_GAP + width + FOCUS_EDGE);
 	// each row's spans of a kind; one the same as the row before's lengthens that row's
 	const auto spans = [&](float lo, float hi, std::vector<std::array<float, 4>> &out) {
 		std::vector<size_t> open; // the spans of the row before, by their index in `out`
@@ -2219,6 +2219,20 @@ void Ui::Impl::focus_follow(double seconds) {
 	for (auto it = focus_level.begin(); it != focus_level.end();) {
 		it = it->second <= 0.0f ? focus_level.erase(it) : std::next(it);
 	}
+	std::map<int, float> danger_want;
+	danger_targets(danger_want);
+	for (auto &[i, level] : danger_level) {
+		if (danger_want.count(i) == 0) {
+			level = std::max(0.0f, level - step);
+		}
+	}
+	for (const auto &[i, target] : danger_want) {
+		float &level = danger_level[i];
+		level = level < target ? std::min(target, level + step) : std::max(target, level - step);
+	}
+	for (auto it = danger_level.begin(); it != danger_level.end();) {
+		it = it->second <= 0.0f ? danger_level.erase(it) : std::next(it);
+	}
 	// (review of e8519e662, SM1) the thin line of what is joined has a level of its own, from 0 up to 1 while its vessel is chosen
 	// and the pointer on it, down to 0 when not: it never takes its vessel's ring level in one frame
 	std::map<int, float> joined_want;
@@ -2237,6 +2251,18 @@ void Ui::Impl::focus_follow(double seconds) {
 	}
 }
 
+// (Stage 1952) what would lower a bar if it were carried as the person is dressed; a ring too dear to build eases away, as a hovered one's does
+void Ui::Impl::danger_targets(std::map<int, float> &want) const {
+	for (std::size_t k = 0; k < view.items.size() && static_cast<int>(k) < supply_base; ++k) {
+		const ItemView &v = view.items[k];
+		const int i = static_cast<int>(k);
+		if ((v.burns_bare || v.corrodes_bare) && on_the_bench(v) && visible(i)) {
+			const double cells = static_cast<double>(focus_cells(i, DANGER_SKIP + DANGER_WIDTH));
+			want[i] = static_cast<float>(std::clamp((FOCUS_BUILD_CELLS - cells) / (0.7 * FOCUS_BUILD_CELLS), 0.0, 1.0));
+		}
+	}
+}
+
 // (the joined line's wants) each chosen vessel the pointer is on, a level of 1
 void Ui::Impl::joined_targets(std::map<int, float> &want) const {
 	for (const int i : focus_chosen()) {
@@ -2252,6 +2278,21 @@ void Ui::Impl::joined_targets(std::map<int, float> &want) const {
 
 // (at_rest) an outline still on its way to its level
 bool Ui::Impl::focus_moving() const {
+	std::map<int, float> danger_want;
+	danger_targets(danger_want);
+	if (danger_want != danger_level) { // (each at its target, and no other: one at 0 is dropped)
+		for (const auto &[i, target] : danger_want) {
+			const auto it = danger_level.find(i);
+			if ((it == danger_level.end() ? 0.0f : it->second) != target) {
+				return true;
+			}
+		}
+		for (const auto &[i, level] : danger_level) {
+			if (danger_want.count(i) == 0 && level > 0.0f) {
+				return true;
+			}
+		}
+	}
 	std::map<int, float> joined_want;
 	joined_targets(joined_want);
 	for (const auto &[i, level] : joined_level) {
@@ -2281,7 +2322,7 @@ void Ui::Impl::paint_focus_outline() {
 	if (focus_rings.size() > 64) {
 		focus_rings.clear();
 	}
-	const auto paint_ring = [&](const std::vector<int> &all_parts, float width, float alpha) {
+	const auto paint_ring = [&](const std::vector<int> &all_parts, float width, float alpha, float skip = 0.0f, uint32_t ink = 0xffffff00u, uint32_t edge = 0x14181e00u) {
 		if (alpha <= 0.0f || all_parts.empty()) {
 			return;
 		}
@@ -2324,10 +2365,10 @@ void Ui::Impl::paint_focus_outline() {
 				f.at.x -= ox, f.at.y -= oy, f.angle = 0.0f, f.pivot_x = 0.0f, f.pivot_y = 0.0f;
 			}
 		}
-		const std::string key = focus_ring_key(parts, made, width) + (together ? "|relative" : "");
+		const std::string key = focus_ring_key(parts, made, width, skip) + (together ? "|relative" : "");
 		auto found = focus_rings.find(key);
 		if (found == focus_rings.end()) {
-			found = focus_rings.emplace(key, focus_ring(parts, made, width, together)).first;
+			found = focus_rings.emplace(key, focus_ring(parts, made, width, together, skip)).first;
 			++focus_rings_made;
 		}
 		const int a = static_cast<int>(std::lround(255.0f * alpha));
@@ -2393,13 +2434,18 @@ void Ui::Impl::paint_focus_outline() {
 			polygon(xy, 2 * n, colour);
 		};
 		for (const auto &s : found->second.dark) {
-			fill(s, rgba(20, 24, 30, a));
+			fill(s, edge | static_cast<uint32_t>(a));
 		}
 		for (const auto &s : found->second.white) {
-			fill(s, rgba(255, 255, 255, a));
+			fill(s, ink | static_cast<uint32_t>(a));
 		}
 		room_paint = was;
 	};
+	for (const auto &[i, level] : danger_level) { // (Stage 1952: under the white ones, which stand inside it)
+		if (i >= 0 && i < static_cast<int>(view.items.size()) && visible(i)) {
+			paint_ring({ i }, DANGER_SKIP + DANGER_WIDTH, level, DANGER_SKIP, 0xd0202800u, 0xffffff00u);
+		}
+	}
 	for (const auto &[i, level] : focus_level) {
 		if (i < 0 || i >= static_cast<int>(view.items.size()) || !visible(i)) {
 			continue;

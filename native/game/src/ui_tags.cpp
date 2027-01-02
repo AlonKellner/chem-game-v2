@@ -77,35 +77,47 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	tags.lit_hazard = !over.empty() ? over_hazard : tags.told_hazard;
 	tags.hazards.clear();
 	std::map<int, Rect> titles; // (by item: its title's pill this frame)
+	const auto words_wide = [](const char *words) { return static_cast<float>(lab::typeset::width(words, L::HOT_SIZE, lab::typeset::Face::Bold)) + 2.0f * L::TITLE_PAD; };
+	const auto meet = [](const Rect &a, const Rect &b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; };
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const ItemView &v = view.items[k];
 		const auto known = tags.of.find(v.id);
 		const bool pointed = (hovered == static_cast<int>(k) || v.id == tags.lit) && drag < 0;
-		const std::array<bool, 2> says{ pointed && v.burns_bare, pointed && v.corrodes_bare };
+		// (Stage 1952; the user, 2027-01-02: "always visible, even without hovering ... after wearing the safety equipment ... only visible on focus")
+		const bool stands = on_the_bench(v);
+		const std::array<bool, 2> says{ (stands && v.burns_bare) || (pointed && v.burns_ungeared), (stands && v.corrodes_bare) || (pointed && v.corrodes_ungeared) };
 		if (!says[0] && !says[1] && (known == tags.of.end() || known->second.hazards() <= 0.0f)) {
 			continue;
 		}
 		Tags::One &t = tags.of[v.id];
-		if (t.hazards() <= 0.0f) {
-			t.clear_left = -1.0e9f;
-			t.clear_right = 1.0e9f;
-		}
+		const bool newly = t.hazards() <= 0.0f;
+		float clear_left = -1.0e9f, clear_right = 1.0e9f;
 		const float mid = on_screen(seen_now(static_cast<int>(k))).cx();
 		for (const auto *bars : { &hud_bars_last, &hud_bars }) { // (its bars stand beside it, and are painted after: a long line went under them)
 			for (const auto &[item, b] : *bars) {
 				if (item == static_cast<int>(k)) {
 					const Rect z = b.zone();
-					(z.cx() > mid ? t.clear_right : t.clear_left) = z.cx() > mid ? z.x - 4.0f - mid : z.x + z.w + 4.0f - mid;
+					(z.cx() > mid ? clear_right : clear_left) = z.cx() > mid ? z.x - 4.0f - mid : z.x + z.w + 4.0f - mid;
 				}
 			}
 		}
-		const double dt = std::clamp(a11y_clock - t.hazard_seen, 0.0, t.hazards() > 0.0f ? 0.1 : 1.0 / 60.0); // (SM1: newly said, it was not watched before: a frame's worth, no more)
+		const double dt = std::clamp(a11y_clock - t.hazard_seen, 0.0, newly ? 1.0 / 60.0 : 0.1); // (SM1: newly said, it was not watched before: a frame's worth, no more)
 		t.hazard_seen = a11y_clock;
+		t.line_dt = dt;
+		float widest = 0.0f;
 		for (size_t h = 0; h < says.size(); ++h) {
 			t.hazard[h] += ((says[h] ? 1.0f : 0.0f) - t.hazard[h]) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
 			if (!says[h] && t.hazard[h] < 0.01f) {
 				t.hazard[h] = 0.0f;
 			}
+			widest = says[h] ? std::max(widest, words_wide(HAZARD_WORDS[h])) : widest;
+		}
+		if (v.id != over) { // (the one pointed at stays where it is)
+			const float aside = std::max(std::min(-widest / 2.0f, clear_right - widest), clear_left) + widest / 2.0f;
+			t.slide = newly ? aside : t.slide + (aside - t.slide) * static_cast<float>(std::min(1.0, dt / L::MOVE_S));
+		}
+		if (t.hazards() <= 0.0f) {
+			t.line_y = t.line_off = t.line_lift = 0.0f;
 		}
 	}
 	const auto hazards_of = [&](const std::string &id) {
@@ -225,12 +237,20 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const auto meets = [&](const Rect &r) {
 			return std::any_of(placed.begin(), placed.end(), [&](const Rect &p) { return p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h; });
 		};
+		// (Stage 1952) what has to be clear of the others: the title, and under it the lines that say what it harms, as narrow as they are written
+		const auto block = [&](const Rect &p) {
+			float w = p.w;
+			for (size_t h = 0; h < HAZARD_SHORT.size(); ++h) {
+				w = t.hazard[h] > 0.0f ? std::max(w, words_wide(HAZARD_SHORT[h])) : w;
+			}
+			return Rect{ p.cx() - w / 2.0f, p.y, w, p.h + L::HOT_H * t.hazards() };
+		};
 		const auto row_rect = [&](const Rect &p) { return Rect{ std::clamp(e.cx() - row_w / 2.0f, 8.0f, 1880.0f - row_w), (tw > 0.0f ? p.y - L::TAG_GAP : p.y + L::TITLE_H) - L::TAG_H, row_w, L::TAG_H }; };
 		// crowded: the tags give way first, then the title steps up (it is never left out)
 		bool with_tags = !tags_of.empty();
 		const float base_y = pill.y;
 		const bool row_wanted = with_tags; // (Stage 1838: the readings are over the neighbours' titles when open: they give way to nothing)
-		for (int step = 0; step < L::STEPS_MOST && tw > 0.0f && meets(pill); ++step) {
+		for (int step = 0; step < L::STEPS_MOST && tw > 0.0f && meets(block(pill)); ++step) {
 			pill.y -= L::STEP_UP;
 		}
 		// (Stage 1798, SM1) the title's step up and the tags' giving way are eased, not done in one frame
@@ -239,6 +259,10 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		t.lift = t.share < 0.05f ? want_lift : t.lift + (want_lift - t.lift) * ease_k;
 		t.row = t.share < 0.05f ? (row_wanted ? 1.0f : 0.0f) : t.row + ((row_wanted ? 1.0f : 0.0f) - t.row) * ease_k;
 		pill.y = base_y - t.lift;
+		if (v.id == over && t.line_y > 0.0f) { // (Stage 1957) the red line pointed at stays where it is: its beaker, pointed at no more, settles back, and took it from under the pointer
+			pill.y = t.line_y - L::TITLE_H;
+			t.lift = base_y - pill.y; // (and eased from there once the pointer has gone)
+		}
 		with_tags = !tags_of.empty() && t.row > 0.02f && t.open > 0.01f;
 		const float row_share = share * t.row * t.open;
 		const auto under_drawer = [&](const Rect &r) { // (a drawer's panel is over the bench: what stands over it is not drawn, as a label is not; the tree still tells it)
@@ -259,7 +283,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			continue;
 		}
 		if (tw > 0.0f) {
-			placed.push_back(pill);
+			placed.push_back(block(pill));
 			titles.emplace(i, pill);
 			tags.zones.push_back(Tags::Zone{ v.id, pill.x, pill.y, pill.w, pill.h });
 			if (share > 0.5f) {
@@ -299,28 +323,85 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	for (const auto &paint_row : open_rows) {
 		paint_row();
 	}
-	for (size_t k = 0; k < view.items.size(); ++k) { // (Stage 1888) the line itself: under the title, or where the title would be (an empty dish, a tripod)
-		const int i = static_cast<int>(k);
+	// (Stage 1888) the lines themselves: under the title, or where the title would be (an empty dish, a tripod). (Stage 1952) The one pointed at is last,
+	// over its neighbours; another is written whole where that covers no title, no label, no goal and no line before it, else by its first word
+	std::vector<Rect> taken;
+	for (const HudLabel &l : hud_labels) {
+		if (l.alpha > 0.0f) {
+			taken.push_back(l.rect());
+		}
+	}
+	std::vector<int> lines;
+	int last = -1;
+	for (size_t k = 0; k < view.items.size(); ++k) {
 		const auto known = tags.of.find(view.items[k].id);
-		if (known == tags.of.end() || known->second.hazards() <= 0.0f || !visible(i)) {
+		if (known == tags.of.end() || known->second.hazards() <= 0.0f || !visible(static_cast<int>(k))) {
 			continue;
 		}
+		const bool pointed = (hovered == static_cast<int>(k) || view.items[k].id == tags.lit) && drag < 0;
+		if (pointed && last < 0) {
+			last = static_cast<int>(k);
+		} else {
+			lines.push_back(static_cast<int>(k));
+		}
+	}
+	if (last >= 0) {
+		lines.push_back(last);
+	}
+	if (!lines.empty()) {
+		for (const GoalPlate &p : goal_plates()) {
+			taken.push_back(p.r);
+		}
+	}
+	for (const int i : lines) {
+		const size_t k = static_cast<size_t>(i);
+		Tags::One &t = tags.of[view.items[k].id];
 		const Rect e = on_screen(seen_now(i));
 		const auto title = titles.find(i);
-		float y = title != titles.end() ? title->second.y + title->second.h : std::max(e.y - L::ABOVE - L::HOT_H * known->second.hazards(), 72.0f);
+		const float ease = static_cast<float>(std::min(1.0, t.line_dt / L::MOVE_S));
+		const bool newly = t.line_y <= 0.0f;
+		const auto free_of_all = [&](const Rect &r) {
+			return std::none_of(taken.begin(), taken.end(), [&](const Rect &o) { return meet(o, r); }) &&
+					std::none_of(titles.begin(), titles.end(), [&](const auto &o) { return o.first != i && meet(o.second, r); });
+		};
+		float y = title != titles.end() ? title->second.y + title->second.h : std::max(e.y - L::ABOVE - L::HOT_H * t.hazards(), 72.0f);
+		if (title == titles.end()) { // (no title to stand under: up clear of the others by itself, and held there under the pointer as a titled one is)
+			float up = 0.0f;
+			for (int step = 0; step < L::STEPS_MOST; ++step) {
+				const float w = words_wide(HAZARD_SHORT[t.hazard[1] > 0.0f ? 1 : 0]);
+				if (free_of_all(Rect{ e.cx() - w / 2.0f, y - up, w, L::HOT_H * t.hazards() })) {
+					break;
+				}
+				up += L::STEP_UP;
+			}
+			t.line_lift = newly ? up : t.line_lift + (up - t.line_lift) * ease;
+			y -= t.line_lift;
+			t.line_off = view.items[k].id == over && !newly ? t.line_y - y : t.line_off * (1.0f - ease);
+			y += t.line_off;
+		}
+		t.line_y = y;
 		for (size_t h = 0; h < HAZARD_WORDS.size(); ++h) { // (Stage 1952: hot, corrosive, or both, a line each)
-			const float share = known->second.hazard[h];
+			const float share = t.hazard[h];
 			if (share <= 0.0f) {
 				continue;
 			}
-			const float w = static_cast<float>(lab::typeset::width(HAZARD_WORDS[h], L::HOT_SIZE, lab::typeset::Face::Bold)) + 2.0f * L::TITLE_PAD;
-			const float free = std::max(std::min(-w / 2.0f, known->second.clear_right - w), known->second.clear_left);
-			const Rect at{ std::clamp(e.cx() + free, 8.0f, 1880.0f - w), y, w, L::HOT_H };
+			const float full = words_wide(HAZARD_WORDS[h]), brief = words_wide(HAZARD_SHORT[h]);
+			const auto place = [&](float w) { return Rect{ std::clamp(e.cx() + t.slide - w / 2.0f, 8.0f, 1880.0f - w), y, w, L::HOT_H }; };
+			const float want = i == last || free_of_all(place(full)) ? 1.0f : 0.0f;
+			t.whole[h] = newly ? want : std::clamp(t.whole[h] + (want > t.whole[h] ? ease : -ease), std::min(want, t.whole[h]), std::max(want, t.whole[h]));
+			const Rect at = place(brief + (full - brief) * t.whole[h]);
 			constexpr uint32_t PAPER = 0xffffffffu, RED = 0xc0262cffu; // (a label's ground and its "dangerous": red on the dark card was hard to read)
 			card(at, weak(PAPER, share), CARD_RADIUS);
 			rounded_outline(at, weak(RED, share), CARD_RADIUS, 1.0f);
-			bold(at.x + L::TITLE_PAD, at.y + 16.0f, HAZARD_WORDS[h], weak(RED, share), L::HOT_SIZE);
+			const auto write = [&](const char *words, float wide, float part) { // (one fades out before the other comes: never two writings over each other)
+				if (part > 0.0f) {
+					bold(at.cx() - wide / 2.0f + L::TITLE_PAD, at.y + 16.0f, words, weak(RED, share * part), L::HOT_SIZE);
+				}
+			};
+			write(HAZARD_SHORT[h], brief, 1.0f - 2.0f * t.whole[h]);
+			write(HAZARD_WORDS[h], full, 2.0f * t.whole[h] - 1.0f);
 			tags.hazards.push_back(Tags::Zone{ view.items[k].id, at.x, at.y, at.w, at.h, h });
+			taken.push_back(at);
 			if (view.items[k].id == tags.lit && h == tags.lit_hazard) { // (Stage 1957) where its line to the gear starts: its right end
 				gear_way_x = at.x + at.w;
 				gear_way_y = at.cy();

@@ -68,6 +68,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (int k = 0; k < 4; ++k) {
 		add(std::string("notices:") + level_name(static_cast<Notice::Level>(k)));
 	}
+	for (const Tags::Zone &z : tags.hazards) {
+		add("warning:" + z.warning()); // (Stage 1957) the red line over a thing that burns: a press there is its own, not the thing's behind it
+	}
 	if (author.on && author.tutoring) {
 		for (const InspectWidget &w : tutor_layout()) {
 			if (!w.name.empty()) {
@@ -349,6 +352,27 @@ auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool throu
 	}
 	if (std::string card; begun.empty() && name_card_at(x, y, card)) {
 		return card; // (Stage 1254, §13.26) a name's card, over everything: a name in it, or the card
+	}
+	// (Stage 1954) the second cards' rows and the parts card's, over a vessel they lie on (the card opens below its title, over its own
+	// vessel): a press there is the card's (parts_card_press, slot_card_press), so the place is named for it, as `locate` has it
+	if (begun.empty() && !covered_by_panels(x, y)) {
+		const auto in_card = [&](const char *family, bool open, const Rect &at, size_t rows, const auto &row) -> std::string {
+			if (!open || !at.has(x, y)) {
+				return {};
+			}
+			for (size_t k = 0; k < rows; ++k) {
+				if (row(k).has(x, y)) {
+					return std::string(family) + std::to_string(k);
+				}
+			}
+			return std::string(family) + "card";
+		};
+		if (std::string n = in_card("parts-card:", parts_card.open, parts_card.at, parts_card.rows.size(), [&](size_t k) { return parts_card.rows[k].second; }); !n.empty()) {
+			return n;
+		}
+		if (std::string n = in_card("slot-card:", slot_card.open, slot_card.at, slot_card.rows.size(), [&](size_t k) { return slot_card.rows[k].second; }); !n.empty()) {
+			return n;
+		}
 	}
 	to_panel(x, y, through_right);
 	const bool point = starts(begun, "probe:");

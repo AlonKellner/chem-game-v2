@@ -104,9 +104,9 @@ auto Lab::Impl::item_burn(const Item &i) const -> double {
 
 // (Stage 1888; the inbox, q2307) said before the lift: the burn law would take something from the hands' bar within a carry of
 // three seconds, "something" being the hundredth the bar is read to
-auto Lab::Impl::carry_burns_bare(const Item &i) const -> bool {
+auto Lab::Impl::carry_burns_bare(const Item &i, const std::set<std::string> &dressed) const -> bool {
 	constexpr double CARRY_S = 3.0, READ_TO = 0.01;
-	return !(worn.count("gloves") != 0 && burn::gloves_stop()) && item_burn(i) * CARRY_S >= READ_TO;
+	return !(dressed.count("gloves") != 0 && burn::gloves_stop()) && item_burn(i) * CARRY_S >= READ_TO;
 }
 
 auto Lab::Impl::held_burn() const -> double {
@@ -129,13 +129,13 @@ auto Lab::Impl::held_burn() const -> double {
 // (Stage 1874, GAME_SPEC §13.24, docs/TDD_1874_THE_CAUTION_BAR.md) the caution bar's one rule: what the hand holds asks
 // pieces (hold_asks: no list of items), one of them is not worn, and caution falls, hurt or not. The worst of what is
 // held, not their sum. A danger of another kind joins by what it asks.
-auto Lab::Impl::hold_takes(const Item &i) const -> HoldTakes {
+auto Lab::Impl::hold_takes(const Item &i, const std::set<std::string> &dressed) const -> HoldTakes {
 	bool corrosive = false;
 	const std::set<std::string> asks = hold_asks(i, &corrosive);
 	// (each hazard by the pieces it asks: gloves on, a hot acid without goggles is the acid's alone)
 	const auto unguarded = [&](const char *hazard) {
 		const std::vector<std::string> by = burn::guards(hazard);
-		return std::any_of(by.begin(), by.end(), [&](const std::string &g) { return asks.count(g) != 0 && worn.count(g) == 0; });
+		return std::any_of(by.begin(), by.end(), [&](const std::string &g) { return asks.count(g) != 0 && dressed.count(g) == 0; });
 	};
 	HoldTakes takes;
 	if (!asks.empty()) {
@@ -149,7 +149,7 @@ auto Lab::Impl::held_caution() const -> double {
 	double worst = 0.0;
 	for (const Item &i : items) {
 		if (i.in_hand) {
-			const HoldTakes takes = hold_takes(i);
+			const HoldTakes takes = hold_takes(i, worn);
 			worst = std::max({ worst, takes.heat, takes.corrosive });
 		}
 	}
@@ -159,11 +159,11 @@ auto Lab::Impl::held_caution() const -> double {
 // (Stage 1952, GAME_SPEC §13.24; the user, 2027-01-02: "I want the same with anything which could cause a health bar to deteriorate,
 // including the caution bar") what a carry of three seconds would take a hundredth or more from, as the person is dressed: read from
 // what the bars themselves take, with no list of things. A secret vessel's liquid is not told: only what its glass is, hot, which a hand feels
-auto Lab::Impl::carry_warns(const Item &i) const -> CarryWarns {
+auto Lab::Impl::carry_warns(const Item &i, const std::set<std::string> &dressed) const -> CarryWarns {
 	constexpr double CARRY_S = 3.0, READ_TO = 0.01;
-	const HoldTakes takes = hold_takes(i);
+	const HoldTakes takes = hold_takes(i, dressed);
 	const bool kept = limits.withholds("ph") || (secret_now() && (limits.hides(i.id, "contents") || limits.hides(i.id, "ph")));
-	return { carry_burns_bare(i) || takes.heat * CARRY_S >= READ_TO, !kept && takes.corrosive * CARRY_S >= READ_TO };
+	return { carry_burns_bare(i, dressed) || takes.heat * CARRY_S >= READ_TO, !kept && takes.corrosive * CARRY_S >= READ_TO };
 }
 
 // heat: a wall past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (a warm beaker,

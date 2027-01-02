@@ -28,6 +28,10 @@ json file(const std::string &path) {
 	return json::parse(in);
 }
 
+struct Box {
+	float x, y, w, h;
+};
+
 int shown(lab::Ui &ui, const std::string &words, float *y = nullptr) {
 	const lab::DrawList &d = ui.draw();
 	int most = 0;
@@ -70,6 +74,33 @@ int rest_on(lab::Ui &ui, const std::string &item) {
 	return jump;
 }
 
+// how strongly a red outline is drawn about a thing: the spans of its own red beside the thing's box
+int red_about(lab::Ui &ui, const std::string &item) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(ui.locate("item:" + item, x, y), item);
+	int most = 0;
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && (c.color & 0xffffff00u) == 0xd0202800u && std::fabs(c.x - x) < 120.0f && c.y < y + 10.0f && c.y + c.h > y - 10.0f) {
+			most = std::max(most, static_cast<int>(c.color & 0xffu));
+		}
+	}
+	return most;
+}
+
+// the pointer on nothing for a second and a half; the most either line's strength changes from one frame to the next
+int away(lab::Ui &ui) {
+	ui.pointer(5.0f, 5.0f, false);
+	int jump = 0, was[2] = { shown(ui, HOT), shown(ui, CORROSIVE) };
+	for (int f = 0; f < 90; ++f) {
+		ui.frame(1.0 / 60.0);
+		const int is[2] = { shown(ui, HOT), shown(ui, CORROSIVE) };
+		jump = std::max({ jump, std::abs(is[0] - was[0]), std::abs(is[1] - was[1]) });
+		was[0] = is[0];
+		was[1] = is[1];
+	}
+	return jump;
+}
+
 void wear(lab::Ui &ui, const std::string &piece, bool on = true) {
 	std::string why;
 	REQUIRE_MESSAGE(ui.lab().command(json{ { "do", on ? "wear" : "take_off" }, { "gear", piece } }.dump(), why), why);
@@ -84,40 +115,120 @@ lab::ItemView of(const lab::Lab &l, const std::string &id) {
 
 } // namespace
 
-TEST_CASE("hazard words: in Carry it safely the acid says it is corrosive before the lift, as the hot beaker says it is hot; the empty one says nothing, and no label calls it dangerous (Stage 1952)") {
+TEST_CASE("hazard words: with no gear on, the acid says it is corrosive and the hot beaker that it is hot with no pointer near, and each has a red outline; the empty one has neither, and no label calls one dangerous (Stage 1952)") {
 	const json bench = file("carry_safely.json");
 	CHECK(bench.dump().find("dangerous") == std::string::npos);
 	auto ui = opened(bench);
-	CHECK(shown(*ui, CORROSIVE) == 0);
-	CHECK(rest_on(*ui, "acid") < 40); // (SM1: eased in)
+	away(*ui);
 	CHECK(shown(*ui, CORROSIVE) > 240);
-	CHECK(shown(*ui, HOT) == 0);
-	CHECK(rest_on(*ui, "hot") < 40); // (one out, the other in)
 	CHECK(shown(*ui, HOT) > 240);
-	CHECK(shown(*ui, CORROSIVE) == 0);
-	rest_on(*ui, "empty");
-	CHECK(shown(*ui, HOT) == 0);
-	CHECK(shown(*ui, CORROSIVE) == 0);
+	CHECK(red_about(*ui, "acid") > 240);
+	CHECK(red_about(*ui, "hot") > 240);
+	CHECK(red_about(*ui, "empty") == 0);
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(ui->locate("warning:empty", x, y));
+	CHECK_FALSE(ui->locate("warning:empty:corrosive", x, y));
+	CHECK(rest_on(*ui, "acid") < 40); // (SM1)
+	CHECK(shown(*ui, CORROSIVE) > 240); // (and pointed at: the white ring inside the red one)
+	CHECK(red_about(*ui, "acid") > 240);
 }
 
-TEST_CASE("hazard words: each goes once all it asks is worn, and is back with any piece of it off (Stage 1952)") {
+TEST_CASE("hazard words: once all it asks is worn its outline goes and its words wait for the pointer; any piece off, both are back; neither comes or goes at once (Stage 1952)") {
 	auto ui = opened(file("carry_safely.json"));
 	for (const char *piece : { "gloves", "goggles", "lab_coat" }) {
-		rest_on(*ui, "acid");
+		away(*ui);
 		CHECK(shown(*ui, CORROSIVE) > 240); // (not yet all)
+		CHECK(red_about(*ui, "acid") > 240);
 		wear(*ui, piece);
 	}
-	rest_on(*ui, "acid");
+	CHECK(away(*ui) < 60);
 	CHECK(shown(*ui, CORROSIVE) == 0);
-	rest_on(*ui, "hot");
 	CHECK(shown(*ui, HOT) == 0);
+	CHECK(red_about(*ui, "acid") == 0);
+	CHECK(red_about(*ui, "hot") == 0);
+	rest_on(*ui, "acid"); // (on focus alone)
+	CHECK(shown(*ui, CORROSIVE) > 240);
+	CHECK(red_about(*ui, "acid") == 0);
+	rest_on(*ui, "hot");
+	CHECK(shown(*ui, HOT) > 240);
+	CHECK(shown(*ui, CORROSIVE) == 0);
 	for (const char *piece : { "gloves", "goggles", "lab_coat" }) {
 		INFO(piece);
 		wear(*ui, piece, false);
-		rest_on(*ui, "acid");
+		CHECK(away(*ui) < 60);
 		CHECK(shown(*ui, CORROSIVE) > 240);
+		CHECK(red_about(*ui, "acid") > 240);
 		wear(*ui, piece);
+		away(*ui);
 	}
+}
+
+TEST_CASE("hazard words: on every puzzle's bench as it opens, with no gear on, no warning covers a vessel's title, a label, a goal or another warning (Stage 1952)") {
+	int benches = 0, warned = 0, most = 0, titles = 0;
+	std::string most_on;
+	for (const auto &entry : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		const std::string name = entry.path().filename().string();
+		if (entry.path().extension() != ".json") {
+			continue;
+		}
+		const json bench = file(name);
+		if (!bench.is_object() || !bench.contains("items")) {
+			continue;
+		}
+		INFO(name);
+		std::string why;
+		const auto lab = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(lab != nullptr, why);
+		const lab::LabView v = lab->view();
+		if (std::none_of(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.burns_bare || i.corrodes_bare; })) {
+			continue;
+		}
+		++benches;
+		auto ui = opened(bench);
+		away(*ui);
+		std::vector<std::pair<std::string, Box>> lines, others;
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name.rfind("warning:", 0) == 0) {
+				lines.emplace_back(e.name, Box{ e.x, e.y, e.w, e.h });
+			} else if (e.name.rfind("label:", 0) == 0 || e.name.rfind("goal:", 0) == 0) {
+				others.emplace_back(e.name, Box{ e.x, e.y, e.w, e.h });
+			}
+		}
+		const lab::DrawList &d = ui->draw();
+		for (const lab::ItemView &i : v.items) { // (a title's words as written, about its middle)
+			float x = 0.0f, y = 0.0f;
+			if (!ui->locate("vessel-title:" + i.id, x, y)) {
+				continue;
+			}
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type != lab::DrawCommand::Text || (c.color & 0xffu) < 128u || std::fabs(c.y - 5.0f - y) > 9.0f) {
+					continue;
+				}
+				const float w = static_cast<float>(lab::typeset::width(d.text.c_str() + c.first, c.h, lab::typeset::Face::Bold));
+				if (c.x <= x && x <= c.x + w) {
+					others.emplace_back("vessel-title:" + i.id, Box{ c.x, c.y - 0.75f * c.h, w, 0.9f * c.h });
+					++titles;
+				}
+			}
+		}
+		warned += static_cast<int>(lines.size());
+		if (static_cast<int>(lines.size()) > most) {
+			most = static_cast<int>(lines.size());
+			most_on = name;
+		}
+		const auto meet = [](const Box &a, const Box &b) { return a.x + 1.0f < b.x + b.w && b.x + 1.0f < a.x + a.w && a.y + 1.0f < b.y + b.h && b.y + 1.0f < a.y + a.h; };
+		for (size_t a = 0; a < lines.size(); ++a) {
+			for (size_t b = a + 1; b < lines.size(); ++b) {
+				CHECK_MESSAGE(!meet(lines[a].second, lines[b].second), lines[a].first << " over " << lines[b].first);
+			}
+			for (const auto &o : others) {
+				CHECK_MESSAGE(!meet(lines[a].second, o.second), lines[a].first << " over " << o.first);
+			}
+		}
+	}
+	MESSAGE(benches << " benches open with a thing that harms, " << warned << " warnings; the most, " << most << ", on " << most_on);
+	CHECK(benches > 0);
+	CHECK(titles > 0);
 }
 
 TEST_CASE("hazard words: they are the bars' own: a thing that says one costs a bar when it is carried three seconds, and one that says none costs none (Stage 1952)") {

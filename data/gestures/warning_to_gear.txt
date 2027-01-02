@@ -1,5 +1,6 @@
 move <item:hot>
 wait 1
 move <warning:hot>
-click
 says it stops what the warning says
+wait 1
+click

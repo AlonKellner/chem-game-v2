@@ -664,7 +664,6 @@ struct Ui::Impl {
 				of->landings.clear();
 				of->instruments_at.clear();
 				of->nearness.clear();
-				of->falls_near.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -2977,6 +2976,9 @@ struct Ui::Impl {
 		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
 		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
 		double hand_s = HAND_S;
+		// (Stage 1946, SM1) and how long it waits over its place for what it let go of to land; `down`: on its way down from there
+		double waits_s = 0.0;
+		bool down = false;
 		// (Stage 1904, SM1) let go straight into a vessel, nothing asked: first over its mouth (HAND_S), then down into it
 		bool over = false;
 	};
@@ -2991,7 +2993,6 @@ struct Ui::Impl {
 		bool up = false;
 		double share(double now) const;
 	};
-	std::set<std::string> falls_near; // (Stage 1897, SM1) what was the hand's, and what left it then still falling: that stays on the hand's layer until it lands
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
@@ -3480,12 +3481,17 @@ struct Ui::Impl {
 		std::vector<int> focus_parts_in_sight(const std::vector<int> &all, std::vector<FocusPart> &placed, float width) const;
 	FocusPart focus_part(int j) const;
 	// (the parts' places taken once, `placed` beside `parts`; relative: not cut to the view, to be drawn moved and turned)
-	FocusRing focus_ring(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, bool relative) const;
-	std::string focus_ring_key(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width) const;
+	FocusRing focus_ring(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, bool relative, float skip = 0.0f) const; // (`skip`: of its width, how much from the inside is left clear)
+	std::string focus_ring_key(const std::vector<int> &parts, const std::vector<FocusPart> &placed, float width, float skip = 0.0f) const;
 	// (Stage 1749) each vessel's outline level, eased 0..1 toward its target: 1 chosen, held, a pour's target, stirred; HOVER_LEVEL the one
 	// the pointer (or the keys) is on, a little weaker (the hovered vessel is one state, hovered_item(), that the card reads too; the action arc, a later stage, will)
 	std::map<int, float> focus_level;
 	std::map<int, float> joined_level; // (review of e8519e662) a chosen vessel's joined line, eased on its own
+	// (Stage 1952; the user, 2027-01-02: "red outlines for those vessels which are dangerous to health bars. After wearing the safety equipment, the red
+	// outlines should be gone") a red ring, its level eased as the others', outside where the white one stands, so that both are read at once
+	std::map<int, float> danger_level;
+	static constexpr float DANGER_WIDTH = 3.0f, DANGER_SKIP = FOCUS_WIDTH + FOCUS_EDGE;
+	void danger_targets(std::map<int, float> &want) const;
 	double focus_at = -1.0e9;
 	static constexpr float HOVER_LEVEL = 0.55f;
 	int outlined_item() const; // (Stage 1764) hovered_item() with the pointer's thing at once: the hover outline's
@@ -4760,6 +4766,7 @@ struct Ui::Impl {
 		return v.place == "held" || (v.place == "trash" && index != trash_top()) || (v.place == "cabinet" && !cabinet_box(slot(index, "cabinet"))); // (scrolled out of sight: Stage 48)
 	}
 	bool visible(int index) const;
+	static bool on_the_bench(const ItemView &v) { return v.place != "cabinet" && v.place != "supplies" && v.place != "outbox" && v.place != "trash" && v.place != "retired"; } // (Stage 1952) standing, held or in hand: not put away
 	// what shows a part: itself, or the circuit around it that is on the screen; -1 for none
 	int shown_as(int index) const;
 	// whether a circuit holds a part, at any depth

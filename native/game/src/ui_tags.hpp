@@ -32,9 +32,10 @@ struct TagLook {
 	static constexpr double EPS_ML = 0.05, EPS_C = 0.2, EPS_PH = 0.02, EPS_G = 0.01;
 };
 
-// (Stage 1888; the inbox, q2307; Stage 1952) what a thing says under its title while the pointer rests on it and carrying it, dressed as the
-// person is, would lower a bar: by its heat, by the corrosive liquid in it (UN GHS H314, "causes severe skin burns and eye damage")
+// (Stage 1888; the inbox, q2307; Stage 1952) what a thing says under its title where carrying it, dressed as the person is, would lower a
+// bar: always, pointed at or not (the user, 2027-01-02); once the gear it asks is worn, while the pointer rests on it alone. By its heat, by the corrosive liquid in it (UN GHS H314, "causes severe skin burns and eye damage")
 inline constexpr std::array<const char *, 2> HAZARD_WORDS{ "hot: it burns bare hands", "corrosive: it burns skin and eyes" };
+inline constexpr std::array<const char *, 2> HAZARD_SHORT{ "hot", "corrosive" }; // (Stage 1952) what stands where the whole has no room
 
 struct Tags {
 	struct Reading {
@@ -48,8 +49,11 @@ struct Tags {
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
 		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
 		std::array<float, 2> hazard{}; // (Stage 1888, 1952) how far each of HAZARD_WORDS is shown, 0 to 1 (any kind of thing, not a vessel alone)
-		double hazard_seen = -1.0e9;
-		float clear_left = -1.0e9f, clear_right = 1.0e9f; // (Stage 1952) how far from its middle those lines reach before they meet its bars, kept while they are shown
+		std::array<float, 2> whole{}; // (Stage 1952) how far each is written whole, 0 to 1: at 0 its first word alone, where the whole would cover a neighbour's title
+		double hazard_seen = -1.0e9, line_dt = 0.0;
+		float slide = 0.0f; // (Stage 1952) how far aside those lines stand, clear of the bars beside it, eased
+		float line_lift = 0.0f; // and how far up, where there is no title to stand under
+		float line_y = 0.0f, line_off = 0.0f; // (Stage 1957) where the first of them stood last, and how far off its place it is held while the pointer is on one
 		float hazards() const { return hazard[0] + hazard[1]; } // (lines: its title stands so many higher)
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
