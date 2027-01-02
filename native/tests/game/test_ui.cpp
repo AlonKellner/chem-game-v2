@@ -4220,7 +4220,7 @@ TEST_CASE("ui: at a person's pace, chalk, quartz and the hydroxide under water a
 	};
 	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 3.3 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
 		for (const double share : { 0.5, 0.8, 0.0 }) {
-			const BedRun r = pour_bed_to(b.species, b.g, b.particles, false, 60.0, 120.0, share, share == 0.5 && b.g == 60.0 && b.particles == 1.0e10);
+			const BedRun r = pour_bed_to(b.species, b.g, b.particles, false, 60.0, 120.0, share, share == 0.5 && b.g == 60.0 && b.particles == 1.0e10); // TEMP
 			const std::string at = std::string(b.species) + (share > 0.0 ? " a line at " + std::to_string(share) + " of its bed" : std::string(" all of it"));
 			CHECK_MESSAGE(r.first >= 0, at, ": it poured");
 			MESSAGE(at << ": " << r.seconds << " s, held " << r.held << " of " << r.line << " mL");

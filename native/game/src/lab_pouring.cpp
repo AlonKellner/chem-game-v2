@@ -4100,6 +4100,12 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	// last of it and the bed leaves by the plan (the lab's order stays: the liquid first, the bed when no more than its own pores' is left)
 	const bool at_line = x.plan_keep_m3 < 0.0 || liquid_m3(x) <= std::max(x.plan_keep_m3 - solid_m3(x), 0.0) + x.owed_m3 + 1.2e-8; // (its liquid is down to its line, to a film of 0.012 mL that the lip holds until the steepest tilt: a line above the bed leaves the bed where it lies)
 	const bool liquid_done = x.plan_ml_s > 0.0 && sediment > 0.0 && at_line && std::max(wet - bed_keeps_m3(x) * 1e6, 0.0) <= x.plan_ml_s * sim->step_seconds();
+	if (x.plan_ml_s > 0.0 && sediment > 0.0) { // TEMP
+		static int n = 0;
+		if (++n % 6 == 0 && n < 1500) {
+			std::fprintf(stderr, "DBG1912 n %d solid %d head %g at_line %d done %d block %d liq %d film %d wet %g keeps %g flow %g step %g liqm3 %g keep %g sol %g\n", n, l.solid ? 1 : 0, l.solid_head, at_line ? 1 : 0, liquid_done ? 1 : 0, block(x) ? 1 : 0, p.liquid > 0.0 ? 1 : 0, film_holds(x, p.runs_ml_s) ? 1 : 0, wet, bed_keeps_m3(x) * 1e6, x.plan_ml_s, sim->step_seconds(), liquid_m3(x) * 1e6, x.plan_keep_m3 * 1e6, solid_m3(x) * 1e6);
+		}
+	}
 	if (l.solid && (l.solid_head > 0.0 || (x.plan_ml_s > 0.0 && liquid_done)) && !block(x) && (liquid_done || !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s)))) { // (Stage 1912: a hand's plan moves a bed that lies under the lip's level too)
 		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
