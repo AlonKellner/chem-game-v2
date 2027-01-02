@@ -96,7 +96,7 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 		"chalk_off_rust", "clean_chalk", "copper_from_blue", "copper_from_dust", "copper_round", "count_the_acid",
 		"everything_back", "four_clear_cups", "full_or_not", "green",
 		"heavier_for_size", "heavier_water", "hold_salt", "hot_without_fire", "make_solids", "not_that_one",
-		"nothing_takes", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved",
+		"nothing_takes", "one_for_the_dye", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved",
 		"pour_apart", "pure_water", "rust_clean", "salt_fire",
 		"saltpetre_from_two", "same_room", "same_weight", "small_jug", "spend_the_acid", "ten_thousand_times",
 		"ten_times", "three_metals", "too_much", "two_dyes", "two_in_one", "two_small_cups",

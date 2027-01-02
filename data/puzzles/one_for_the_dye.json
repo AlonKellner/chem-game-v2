@@ -82,7 +82,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				14,
+				17,
 				22
 			],
 			"label": "acid",
@@ -112,8 +112,8 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				20,
-				13
+				21,
+				16
 			],
 			"label": "25 mL pipette",
 			"labels": [
@@ -131,7 +131,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				25,
+				24,
 				22
 			],
 			"label": "flask",
@@ -150,8 +150,8 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"at": [
-				31,
-				13
+				28,
+				16
 			],
 			"label": "burette",
 			"labels": [
@@ -169,7 +169,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				36,
+				32,
 				22
 			],
 			"label": "caustic soda",
@@ -196,7 +196,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				41,
+				37,
 				23
 			],
 			"label": "dye: yellow in acid, blue in base",

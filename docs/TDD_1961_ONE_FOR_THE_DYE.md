@@ -32,6 +32,9 @@ Passed between pH 3 and 11: 0.2 mL short and 0.2 mL over are met, 0.3 mL either 
 `test_one_for_the_dye_1961.cpp`: two draws solved by one way; the first draw's number fails in the second; dye in the cup fails; the cup untouched, and with all the soda, fail; the burette's volume is told, and contents, pH, conductivity, mass and pressure are not. PZ1 plays the solution. Its name joins the list
 of `test_puzzle_labels.cpp`.
 
+**Where its things stand.** In a row 22 squares wide, 1.17 times the least (29 before, 1.78 times: over the limit of 1.2). At the whole view one plate is cut, so the puzzle is on the list `crowded` of `test_labelwords_1815.cpp`; at the
+opening view none is.
+
 ## Not covered
 
 The table's numbers are of scripted commands. The puzzle was also played once by hand, by the text player (`tools/play.py --hand`): gestures at places of the screen, and what the screen tells.
