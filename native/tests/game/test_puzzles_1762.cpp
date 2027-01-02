@@ -83,35 +83,7 @@ void rinse(lab::Lab &l, double ml) {
 
 } // namespace
 
-TEST_CASE("puzzles: 9, clean sand from a small jug: five small rinses leave under half of what the goal lets stay; four win too, three or fewer do not (Stage 1762)") {
-	const double salt = grams_in(*bench("small_jug"), "dish", "chloride_ion");
-	CHECK(salt == doctest::Approx(1.347).epsilon(0.01));
-	for (const int parts : { 5, 4, 3, 2, 1 }) {
-		CAPTURE(parts);
-		auto l = bench("small_jug");
-		CHECK_FALSE(all_met(*l));
-		for (int k = 0; k < parts; ++k) {
-			if (k + 1 < parts) {
-				pour(*l, "jug", "dish", 75.0 / parts);
-			} else {
-				pour_all(*l, "jug", "dish");
-			}
-			wait_s(*l, 60);
-			pour_all(*l, "dish", "waste");
-		}
-		const double left = grams_in(*l, "dish", "chloride_ion") / salt;
-		MESSAGE(parts << " parts: " << 100.0 * left << " % of the salt left, " << grams_in(*l, "dish", "quartz") << " g of sand");
-		CHECK(grams_in(*l, "dish", "quartz") > 19.0);
-		CHECK(all_met(*l) == (parts >= 4));
-		if (parts == 5) {
-			CHECK(left < 0.005);
-		}
-		if (parts <= 2) {
-			CHECK(left > 0.015);
-		}
-	}
-}
-
+// (puzzle 9: test_puzzles_1854.cpp, a tap and its sink in place of its jug and waste beaker)
 TEST_CASE("puzzles: 59, saltpetre from two salts: hot, cooled, on the paper; unrinsed it carries table salt, rinsed with its own full water it is twice what is asked (Stage 1762)") {
 	auto l = bench("saltpetre_from_two");
 	tip(*l, "chile", "cup");
