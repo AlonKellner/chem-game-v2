@@ -89,3 +89,46 @@ TEST_CASE("side tabs: every page of the tables' panel can be read: each word aga
 		look_b_read::readable(d, panel.x, panel.y, panel.w, page);
 	}
 }
+
+TEST_CASE("side tabs: Supplies under each of its tabs, its search typed in, and Storage are white cards, each word read against what it stands on (Stage 1878)") {
+	refbody::Hand h("data/benches/lab.json");
+	const auto panel_at = [&](const std::string &inside) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(h.seen(inside, x, y), inside);
+		const lab::DrawList &d = h.ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Rect && c.color == b::CARD && c.w > 150.0f && c.h > 150.0f && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) {
+				look_b_read::readable(d, c.x, c.y, c.w, inside);
+				return;
+			}
+		}
+		FAIL("no white card under " << inside);
+	};
+	h.press("booknote:supplies");
+	h.pause(0.8);
+	std::vector<std::string> tabs;
+	for (const lab::a11y::Element &e : h.ui->elements()) {
+		if (e.name.rfind("tab:", 0) == 0) {
+			tabs.push_back(e.name);
+		}
+	}
+	REQUIRE(tabs.size() >= 2);
+	for (const std::string &tab : tabs) {
+		h.press(tab);
+		h.pause(0.5);
+		CHECK_MESSAGE(on(*h.ui, tab), tab);
+		panel_at(tab);
+	}
+	h.press("search:supplies");
+	for (const char c : std::string("salt")) {
+		h.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		h.pause(0.15);
+	}
+	panel_at("search:supplies");
+	h.press("booknote:supplies");
+	h.glide(960.0f, 1000.0f, 0.5);
+	h.pause(1.5);
+	h.press("booknote:storage");
+	h.pause(0.8);
+	panel_at("search:storage");
+}
