@@ -16,3 +16,5 @@ at the port's own column, not at a side.
 **Not changed.** The lab: no digest, no reading.
 
 Test: `test_line_ends_1899.cpp`: a sensed flask carried under its monitor and put down, its line's end followed every frame.
+
+Walked with it (`chem_tool smooth demo@40-41`): SM1 holds.
