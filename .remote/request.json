@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1858",
+ "kind": "check",
+ "lsf": "test_a11y.cpp,test_a11y_colour.cpp,test_a11y_gaps.cpp,test_a11y_spectra.cpp,test_a11y_twins.cpp,test_aloft_boundary.cpp,test_analysis.cpp,test_filter.cpp,test_filter_cake.cpp,test_filter_paper.cpp,test_gestures.cpp,test_gestures_1.cpp,test_gestures_2.cpp,test_gestures_3.cpp,test_gestures_4.cpp,test_glassware.cpp,test_in_hand.cpp,test_lab.cpp,test_mouse_outline_1808.cpp,test_play_notes_1824.cpp,test_pour_reach.cpp,test_pour_tip.cpp,test_provenance.cpp,test_schema.cpp,test_shell.cpp,test_supply_lab.cpp,test_tip_slurry_1689.cpp",
+ "ltc": "*",
+ "made": 1798857051,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=* lsf=test_a11y.cpp,test_a11y_colour.cpp,test_a11y_gaps.cpp,test_a11y_spectra.cpp,test_a11y_twins.cpp,test_aloft_boundary.cpp,test_analysis.cpp,test_filter.cpp,test_filter_cake.cpp,test_filter_paper.cpp,test_gestures.cpp,test_gestures_1.cpp,test_gestures_2.cpp,test_gestures_3.cpp,test_gestures_4.cpp,test_glassware.cpp,test_in_hand.cpp,test_lab.cpp,test_mouse_outline_1808.cpp,test_play_notes_1824.cpp,test_pour_reach.cpp,test_pour_tip.cpp,test_provenance.cpp,test_schema.cpp,test_shell.cpp,test_supply_lab.cpp,test_tip_slurry_1689.cpp",
+ "worktree": "filter-paper"
+}
