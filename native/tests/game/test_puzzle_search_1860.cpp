@@ -74,7 +74,8 @@ std::vector<std::string> found(lab::Ui &ui, const std::string &query) {
 
 std::set<std::string> having(const std::function<bool(const json &entry, const json &bench)> &has) {
 	std::set<std::string> out;
-	for (const json &e : json::parse(pupil::read("data/puzzles.json")).at("experiments")) {
+	const json catalogue = json::parse(pupil::read("data/puzzles.json"));
+	for (const json &e : catalogue.at("experiments")) {
 		if (has(e, json::parse(pupil::read("data/" + e.at("bench").get<std::string>())))) {
 			out.insert(e.at("id").get<std::string>());
 		}
@@ -141,7 +142,8 @@ TEST_CASE("puzzle search: a substance by its everyday name, its scientific name 
 
 TEST_CASE("puzzle search: what a secret bench keeps is never among the words it is found by; its labels are (Stage 1860)") {
 	int secret = 0;
-	for (const json &e : json::parse(pupil::read("data/puzzles.json")).at("experiments")) {
+	const json catalogue = json::parse(pupil::read("data/puzzles.json"));
+	for (const json &e : catalogue.at("experiments")) {
 		const json bench = json::parse(pupil::read("data/" + e.at("bench").get<std::string>()));
 		if (!bench.value("limits", json::object()).contains("secret")) {
 			continue;
@@ -180,17 +182,16 @@ TEST_CASE("puzzle search: what a secret bench keeps is never among the words it 
 TEST_CASE("puzzle search: as near, the puzzle whose title says it goes before one that has it on its bench; typed at a person's pace (Stage 1860)") {
 	std::unique_ptr<lab::Ui> ui = screen();
 	float x = 0.0f, y = 0.0f;
-	for (const char c : std::string("balloon")) { // eight letters a second
+	for (const char c : std::string("burner")) { // eight letters a second
 		ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
 		for (int f = 0; f < 8; ++f) {
 			ui->frame(1.0 / 60.0);
 		}
 	}
-	REQUIRE(ui->locate("experiment:balloon_full", x, y));
+	REQUIRE(ui->locate("experiment:one_burner", x, y));
 	float other = 0.0f, oy = 0.0f;
-	if (ui->locate("experiment:empty_flask", other, oy)) {
-		CHECK(y < oy); // "Fill the balloon, keep it full" over one that has a balloon on its bench
-	}
+	REQUIRE(ui->locate("experiment:water_three_ways", other, oy)); // the 16th, with a burner on its bench
+	CHECK(y < oy); // the 18th, whose title says "burner", over it
 	for (int f = 1; f <= 30; ++f) { // the row, by a hand that glides half a second
 		ui->pointer(960.0f + (x - 960.0f) * static_cast<float>(f) / 30.0f, 1000.0f + (y - 1000.0f) * static_cast<float>(f) / 30.0f, false);
 		ui->frame(1.0 / 60.0);
@@ -199,5 +200,5 @@ TEST_CASE("puzzle search: as near, the puzzle whose title says it goes before on
 		ui->pointer(x, y, f < 6);
 		ui->frame(1.0 / 60.0);
 	}
-	CHECK(ui->experiment() == "balloon_full");
+	CHECK(ui->experiment() == "one_burner");
 }
