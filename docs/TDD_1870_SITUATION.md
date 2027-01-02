@@ -20,5 +20,8 @@ bench, and what of these could not be made.
 **Left out.** Keeping the last games' journals without asking: the user chose on 2026-12-05 that a journal is kept only with their approval, and
 only they change that. Sending a report anywhere: the folder stays on the machine.
 
+The first picture of the built screen found the corner's line running off the right edge, its folder's name cut: it was cut by a count of letters.
+It is cut by its width now, for the frame log's files too (`said_line`), and a test holds it on the screen for three paths.
+
 Tests: `test_situation.cpp` (running, paused, a hand full: given once, opens as it was, nothing changed; the menu's line and the corner);
 `test_host_smoke.gd` (the folder, the ten, a folder that is no report).

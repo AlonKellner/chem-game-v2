@@ -1,5 +1,6 @@
 // (Stage 1653, docs/TDD_1653_FRAME_LOG.md) the screen's frame-time overlay: the host's frames into lab/frame_log.hpp's ring,
 // and a corner of the screen that shows their statistics while it is on (off, it adds nothing to the draw list).
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "ui_impl.hpp"
 
@@ -44,10 +45,22 @@ bool Ui::write_frame_log(std::string &path, std::string &why, bool only_if_used)
 	return ok;
 }
 
-// the last write's words, a long path cut to its tail (its file's name stays whole)
+// the last write's words, a long path cut to its tail (its file's name stays whole). (Stage 1870) Cut by its width on the
+// screen, the corner's box less its margins: by a count of letters a long folder ran off the screen's edge
 auto Ui::Impl::said_line() const -> std::string {
 	const std::string &w = frame_log_said;
-	return w.size() > 56 ? w.substr(0, w.find(": ") + 2) + "..." + typeset::end_of(w, 46) : w;
+	const auto fits = [](const std::string &line) {
+		return typeset::width(line, 14.0f, typeset::Face::Regular) <= frame_log_card().w - 20.0f;
+	};
+	if (fits(w)) {
+		return w;
+	}
+	const std::string head = w.substr(0, w.find(": ") + 2) + "...";
+	size_t kept = w.size() - std::min(w.size(), head.size());
+	while (kept > 1 && !fits(head + typeset::end_of(w, kept))) {
+		--kept;
+	}
+	return head + typeset::end_of(w, kept);
 }
 
 auto Ui::Impl::paint_frame_log() -> void {
