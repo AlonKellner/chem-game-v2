@@ -13,6 +13,7 @@
 #           side staying out
 #   changelog (Stage 358) tools/merge_changelog.py: CHANGELOG.md by git's union, then settled (a released stage's
 #             Unreleased copy dropped, the Unreleased entries first)
+#   sections (Stage 1937) tools/merge_sections.py: the puzzles' walk-throughs a puzzle at a time, and the tests' lists a row at a time
 #
 # The drivers run from a copy in the git directory every worktree shares (its chem-drivers/), not from a worktree's
 # tools/: a branch merging main for the first time has no tools/merge_tables.py in its tree until the merge is done.
@@ -23,7 +24,7 @@ dest="$common/chem-drivers"
 mkdir -p "$dest"
 # (Stage 1144) main's copy where main has one, not this worktree's: every make runs this, and one in a branch from before a
 # driver's change put the old driver back for every session (2026-12-24: merge_records.py, installed again at 08:02)
-for f in merge_tables.py merge_golden.sh merge_added.py merge_changelog.py merge_budget.sh merge_records.py merge_lines.py; do
+for f in merge_tables.py merge_golden.sh merge_added.py merge_changelog.py merge_budget.sh merge_records.py merge_lines.py merge_sections.py; do
 	if ! cmp -s "tools/$f" "$dest/$f"; then
 		new="$dest/$f.tmp.$$"
 		git show "origin/main:tools/$f" > "$new" 2> /dev/null || cp "tools/$f" "$new"
@@ -49,6 +50,7 @@ want changelog "CHANGELOG.md by union, then settled (tools/merge_changelog.py)" 
 want budget "the shader's budgets: ours kept, marked to be written again (tools/merge_budget.sh)" "'$dest/merge_budget.sh' %O %A %B %P"
 want records "an experiment's records by experiment, one both changed marked (tools/merge_records.py)" "python3 -I '$dest/merge_records.py' %O %A %B %P"
 want pending "the shares' pending list by experiment, one taken out staying out (tools/merge_lines.py)" "python3 -I '$dest/merge_lines.py' %O %A %B %P"
+want sections "a document by its sections, a list by its rows (tools/merge_sections.py)" "python3 -I '$dest/merge_sections.py' %O %A %B %P"
 want keep "ours kept: an experiment's golden record, held to by its readings (Stage 204)" "true"
 # a new worktree's godot-cpp (the extension's build and the godot_api check read it): from the clone's own modules
 if [ -f .gitmodules ] && [ ! -f native/extern/godot-cpp/CMakeLists.txt ]; then
