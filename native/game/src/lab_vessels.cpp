@@ -118,7 +118,7 @@ auto Lab::Impl::set_outlets() -> void {
 		// tip's rim, where a drop hangs, is its bore and its glass about it (TIP_GLASS each side). A
 		// filter crucible's frit and a funnel's wet paper have no tip of their own over the liquid: as they were.
 		if (g->frit_area > 0.0 || !(g->tip_bore > 0.0)) {
-			world().set_drain(edge, rate, 0.0, 0.0);
+			drain_set(world().set_drain(edge, rate, 0.0, 0.0));
 		} else {
 			// (The air between) through the air, landing when its fall is over: the outlet's own drain carries nothing
 			Outflow out;
@@ -139,7 +139,7 @@ auto Lab::Impl::set_outlets() -> void {
 			out.bore_cm = g->tip_bore;
 			out.rim_cm = 0.5 * g->tip_bore + TIP_GLASS;
 			aired(x, out, world().edges()[static_cast<size_t>(edge.index)].a, x.drains_to);
-			world().set_drain(edge, 0.0, 0.0, 0.0);
+			drain_set(world().set_drain(edge, 0.0, 0.0, 0.0));
 		}
 	}
 	air_lands(); // (after the pours and the outlets: what is aloft of a vessel neither saw to)
@@ -2736,9 +2736,9 @@ auto Lab::Impl::redrain(EdgeId edge, CellId from) -> EdgeId {
 	if (world().connect_drain(from, old.b, &moved) != Refusal::None) {
 		return EdgeId{};
 	}
-	world().set_drain(moved, old.rate, old.carried, old.solids_rate);
-	world().set_drain_from(moved, old.solids_from); // (Stage 482)
-	world().set_drain_carried(moved, old.carried_of, old.carried_sizes); // (Stage 485)
+	drain_set(world().set_drain(moved, old.rate, old.carried, old.solids_rate));
+	drain_set(world().set_drain_from(moved, old.solids_from)); // (Stage 482)
+	drain_set(world().set_drain_carried(moved, old.carried_of, old.carried_sizes)); // (Stage 485)
 	return moved;
 }
 
