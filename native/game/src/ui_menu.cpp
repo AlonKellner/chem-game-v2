@@ -3,6 +3,40 @@
 
 namespace lab {
 
+namespace {
+
+// (Stage 1855, §13.7) a text of the list cut to `width` pixels as the font measures it, "…" where anything of it is left out
+std::string cut_to(const std::string &s, float width, float size) {
+	if (typeset::width(s, size) <= width) {
+		return s;
+	}
+	std::string cut = s;
+	while (!cut.empty() && typeset::width(cut + "…", size) > width) {
+		typeset::drop_last(cut);
+	}
+	while (!cut.empty() && (cut.back() == ' ' || cut.back() == ',')) {
+		cut.pop_back();
+	}
+	return cut + "…";
+}
+
+// (Stage 1855) as many of s's words, from byte `at` on, as `width` pixels hold (one word at least); `at` is moved past them
+std::string line_of(const std::string &s, size_t &at, float width, float size) {
+	std::string line;
+	while (at < s.size()) {
+		const size_t end = std::min(s.find(' ', at), s.size());
+		const std::string longer = (line.empty() ? std::string() : line + " ") + s.substr(at, end - at);
+		if (!line.empty() && typeset::width(longer, size) > width) {
+			break;
+		}
+		line = longer;
+		at = std::min(end + 1, s.size());
+	}
+	return line;
+}
+
+} // namespace
+
 auto Ui::Impl::menu_filter() -> void {
 	menu_shown.clear();
 	std::vector<int> ranks(catalogue.size(), -1);
@@ -419,21 +453,21 @@ auto Ui::Impl::paint_menu() -> void {
 	const int next = menu_puzzles ? next_puzzle() : next_lesson();
 	if (menu_puzzles) { // (Stage 1180) the puzzles solved, and the next
 		const int solved = static_cast<int>(std::count_if(puzzles.begin(), puzzles.end(), [&](const Experiment &e) { return done.count(e.id) != 0; }));
-		text(r.x + 20, r.y + 60,
+		text(r.x + 20, r.y + 70,
 			text_of("Puzzles: %.0f of %.0f solved", solved, static_cast<double>(puzzles.size())) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
 		button(order_button(), puzzles_in_order ? "in order: on" : "in order: off", puzzles_in_order, 15); // (Stage 1435)
 	} else {
-		text(r.x + 20, r.y + 60,
+		text(r.x + 20, r.y + 70,
 			text_of("%.0f of %.0f with steps done", finished, lessons) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
 	}
 	// the search field (Stage 78), typed into while the list is open
 	const Rect f = menu_field();
 	rect_fill(f, BACKGROUND);
 	outline(f, GUIDE, 2);
-	text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
+	text(f.x + 10, f.y + 22, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
 	const auto listed = static_cast<double>(menu_puzzles ? puzzles.size() : catalogue.size() - puzzles.size()); // (Stage 1180: its own list's)
 	const std::string count = text_of("%.0f of %.0f", static_cast<double>(menu_shown.size()), listed);
-	text(f.x + f.w - 90, f.y + 24, count, DIM, 15);
+	text(f.x + f.w - 90, f.y + 22, count, DIM, 15);
 	if (menu_shown.empty()) {
 		text(r.x + 24, r.y + MENU_TOP + 34, "no experiments match \"" + menu_query + "\" (Escape clears the search)", DIM, 18);
 	}
@@ -446,9 +480,12 @@ auto Ui::Impl::paint_menu() -> void {
 		const Experiment &e = catalogue[static_cast<size_t>(k)];
 		const Rect row = *at;
 		rect_fill(row, k == shown_k ? BUTTON_ON : BUTTON);
-		text(row.x + 12, row.y + 26, e.title, INK, 19);
+		// (Stage 1855) its title on the first line, left of its buttons; under them the summary's first line, the row wide; on the
+		// second the summary goes on, left of the row's note (its minutes, or its section)
+		text(row.x + 12, row.y + 26, cut_to(e.title, row.w - 470 - 24, 19), INK, 19);
+		std::string note;
 		if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) {
-			text(row.x + row.w - 470, row.y + 60, text_of("about %.0f min at a person's pace", minutes->second), DIM, 13); // (Stage 229)
+			note = text_of("about %.0f min at a person's pace", minutes->second); // (Stage 229)
 		}
 		if (!trust_data.simplifications.empty()) {
 			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
@@ -460,7 +497,7 @@ auto Ui::Impl::paint_menu() -> void {
 		if (e.yours) {
 			text(row.x + row.w - 270, row.y + 26, "yours", GUIDE, 16); // (Stage 220) one the player authored
 		} else if (!e.pack.empty()) {
-			text(row.x + row.w - 270, row.y + 26, "pack: " + (e.pack.size() > 14 ? typeset::start_of(e.pack, 13) + "~" : e.pack), GUIDE, 14); // (Stage 245)
+			text(row.x + row.w - 270, row.y + 26, cut_to("pack: " + e.pack, 92, 14), GUIDE, 14); // (Stage 245)
 		}
 		if (e.puzzle) {
 			// (Stage 1180) its kind, and its section's title (its lesson)
@@ -469,7 +506,7 @@ auto Ui::Impl::paint_menu() -> void {
 			text(row.x + row.w - 270, row.y + 26, kind == KIND.end() ? e.kind : kind->second, GUIDE, 15); // (where "yours" is)
 			const SectionView *s = section_of(e.section);
 			if (s && experiment_minutes.count(e.id) == 0) { // (where its minutes are)
-				text(row.x + row.w - 470, row.y + 60, s->title.size() > 56 ? typeset::start_of(s->title, 55) + "~" : s->title, DIM, 13);
+				note = s->title;
 			}
 		}
 		if (e.puzzle && done.count(e.id) != 0) {
@@ -482,16 +519,22 @@ auto Ui::Impl::paint_menu() -> void {
 			outline(row, GUIDE, 2);
 			text(row.x + row.w - 64, row.y + 26, "next", GUIDE, 16);
 		}
+		const float left = row.x + 12;
+		float right = row.x + row.w - 12;
 		if (const std::optional<Rect> b = summary_row_button(j)) {
 			button(*b, "summary", false, 14); // (Stage 1171)
+			right = b->x - 12;
 		}
-		float y = row.y + 48;
-		for (const std::string &l : wrapped(e.summary, 112)) {
-			text(row.x + 12, y, l, DIM, 14);
-			y += 18;
-			if (y > row.y + row.h - 4) {
-				break;
-			}
+		size_t at_word = 0;
+		text(left, row.y + 51, cut_to(line_of(e.summary, at_word, right - left, 14), right - left, 14), DIM, 14);
+		if (!note.empty()) {
+			note = cut_to(note, (right - left) / 2, 13);
+			right -= static_cast<float>(typeset::width(note, 13));
+			text(right, row.y + 69, note, DIM, 13);
+			right -= 24;
+		}
+		if (at_word < e.summary.size()) {
+			text(left, row.y + 69, cut_to(e.summary.substr(at_word), right - left, 14), DIM, 14);
 		}
 	}
 	if (menu_most_from() > 0) {
