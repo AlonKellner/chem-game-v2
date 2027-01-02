@@ -61,6 +61,8 @@ until it lands.
 - `merge_sections_self_test`, `puzzle_goals_self_test` (one goal taken out of one puzzle; the same with another put in elsewhere, so that the sum is right).
 - `test_goal_labels_seen.cpp`, "the tests' lists of the puzzles: a puzzle twice, or out of its place, is a fault".
 
+passes on base: the tests' lists of the puzzles: a puzzle twice, or out of its place, is a fault (Stage 1937 self-test): it is the new list reader's own self-test, on rows written in it; main has no such lists
+
 ## What is left
 
 A branch that added a row to a C++ list before this stage meets it once: its row goes into the file by hand. Tooling and tests only: nothing of the game and no record moves.
