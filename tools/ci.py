@@ -25,8 +25,8 @@
       (Stage 285; gate.yml on land/train) the train's stages (its merges since main: "Merge Stage N"), each one's last
       passed pre-land run on land/stage-N, its gate state (the artifact gate-state-TREE-full) into DIR/<run>/, then
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
-  ci.py trains-first N
-      (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
+  ci.py trains-first N [SECONDS]
+      (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes (or SECONDS) at
       most; main's gate holds so by itself (commit_gate.trains_first); a session's asks wait on its Mac (Stage 1331)
   ci.py early-results SHA TREE DIR
       (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
@@ -1531,6 +1531,36 @@ def self_test_337():
                        fetcher([{"kind": "build-core", "ran": ["a"], "ok": ["a"], "left": {"limit": ["l"], "cover": ["z", "y"]}},
                                 {"kind": "build-core", "ran": ["b"], "ok": ["b"]}]), cache=False)
     assert got["left"] == {"limit": ["l"], "cover": ["y", "z"]} and got["only_tests"] and got["unended"] == 0, got
+    # (Stage 1950) gate 53285725696: failed, asked again under its number, passed: what was kept of the first attempt is not the second's
+    import tempfile as tf
+    with tf.TemporaryDirectory() as d:
+        was, asked = globals()["failures_dir"], []
+        globals()["failures_dir"] = lambda: d
+        try:
+            info = {"head_sha": "h", "status": "completed", "conclusion": "failure", "run_attempt": 1}
+            api = {"runs/9/jobs": {"jobs": [job("g / build-linux", "failure", ["self-tests"])]}, "runs/9": info}
+
+            def asked_of(p):
+                asked.append(p)
+                return next(v for k_, v in api.items() if p.split("?")[0].endswith(k_))
+            first = run_failures(9, asked_of, fetcher([]))
+            n = len(asked)
+            assert first["conclusion"] == "failure" and run_failures(9, asked_of, fetcher([])) == first and len(asked) == n + 1, asked
+            info.update(conclusion="success", run_attempt=2)
+            api["runs/9/jobs"] = {"jobs": [job("g / shard-linux (0)", "success")]}
+            second = run_failures(9, asked_of, fetcher([{"kind": "build-core", "ran": ["a"], "ok": ["a"], "left": {"limit": ["l"]}}]))
+            assert second["conclusion"] == "success" and second["left"] == {"limit": ["l"]} and second["attempt"] == 2, second
+            n = len(asked)
+            assert run_failures(9, asked_of, fetcher([])) == second and len(asked) == n, "one that passed is not asked of GitHub again"
+
+            def offline(_):
+                raise Offline("down")
+            info.update(conclusion="failure", run_attempt=3)
+            os.remove(os.path.join(d, "9.json"))
+            third = run_failures(9, asked_of, fetcher([]))
+            assert run_failures(9, offline, fetcher([])) == third, "GitHub not answering: what was kept"
+        finally:
+            globals()["failures_dir"] = was
     # (Stage 1659) verify-main's run 52086438507: four shards out of time, one failure main knows: not a run of known failures alone
     api["runs/9/jobs"] = {"jobs": [job("g / shard-linux (0)", "failure", ["run"]), job("g / shard-linux (1)", "failure", ["run"])]}
     got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
@@ -2906,15 +2936,25 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     never ended (Stage 1659), "sha", "created_at", "conclusion"}. LOOKUP(path) the API's JSON, FETCH(run, pattern, dir) artifacts downloaded (tests give
     their own). A finished run's kept in ~/Library/Caches/chem-game-v2/ci_failures/."""
     path = os.path.join(failures_dir(), f"{run}.json")
+    kept = None
     if cache:
         try:
-            return json.load(open(path))
+            kept = json.load(open(path))
         except (OSError, ValueError):
             pass
+    if kept and kept.get("conclusion") == "success":
+        return kept
     r = os.environ.get("GITHUB_REPOSITORY") or repo()
     lookup = lookup or (lambda p: json.loads(gh("api", p)))
     fetch = fetch or (lambda run_, pattern, d: gh("run", "download", str(run_), "-R", r, "-p", pattern, "-D", d))
-    info = lookup(f"repos/{r}/actions/runs/{run}")
+    try:
+        info = lookup(f"repos/{r}/actions/runs/{run}")
+    except Offline:
+        if kept:
+            return kept
+        raise
+    if kept and int(info.get("run_attempt") or 1) == kept.get("attempt", 1):
+        return kept  # (Stage 1950) a run that did not pass may be asked again under its own number: what was kept is its attempt's alone
     jobs = lookup(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100").get("jobs", [])
     why, shards, setup, ready, other = [], 0, 0, 0, 0
     for j in jobs:
@@ -2971,7 +3011,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
             left[k] = sorted(set(left.get(k, [])) | set(names))
     out = {"entries": entries, "ran": ran, **({"left": left} if left else {}), "unended": sum(unended), "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
            "sha": info.get("head_sha", ""),
-           "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
+           "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion"), "attempt": int(info.get("run_attempt") or 1)}
     if cache and info.get("status") == "completed":
         os.makedirs(failures_dir(), exist_ok=True)
         json.dump(out, open(path, "w"))
@@ -3356,10 +3396,10 @@ def main(argv):
             name = objects_pack(*argv[1:])
             print(f"name={name or ''}")
             return 0 if name else 1
-        if argv[:1] == ["trains-first"] and len(argv) == 2:  # (Stage 1013)
+        if argv[:1] == ["trains-first"] and len(argv) in (2, 3):  # (Stage 1013; Stage 1927: the seconds at most)
             sys.path.insert(0, os.path.join(ROOT, "tools"))
             import commit_gate
-            commit_gate.trains_first(commit_gate.gh_api(repo()), int(argv[1]))
+            commit_gate.trains_first(commit_gate.gh_api(repo()), int(argv[1]), most=float(argv[2]) if len(argv) > 2 else None)
             return 0
         if argv == ["backstop-owed"]:
             print("true" if backstop_owed(lambda p: json.loads(gh("api", f"repos/{repo()}/{p}"))) else "false")

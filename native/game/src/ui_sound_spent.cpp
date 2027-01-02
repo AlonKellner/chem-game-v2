@@ -34,6 +34,23 @@ void Ui::Impl::sound_spent(sound::Scene &out, const std::map<std::string, bool> 
 			out.spent.push_back(sound::Spent{ id, cause, joules });
 		}
 	};
+	// (Stage 1893) what was set down: a thing the lab had in the hand, or elsewhere, the frame before. It loses its motion once,
+	// as its way down ends (the picture's record of it, `landings`): one that never moved has nothing to lose
+	const bool opening = sound_where.empty();
+	std::map<std::string, Whereabouts> stands;
+	for (const ItemView &v : view.items) {
+		const Whereabouts &now = stands[v.id] = Whereabouts{ v.place, v.stands_in, v.col, v.row, v.in_hand };
+		const auto was = sound_where.find(v.id);
+		if (!opening && !now.in_hand && (was == sound_where.end() || was->second != now)) {
+			sound_moved.insert(v.id);
+		}
+		const auto landing = landings.find(v.id);
+		if (!now.in_hand && (landing == landings.end() || !landing->second.by_hand) && sound_moved.erase(v.id) > 0) {
+			const double whole = lab::set_down_g(v);
+			pays(v.id, sound::Cause::Motion, 0.5 * (whole > 0.0 ? whole : d.set_down_g) * 1e-3 * d.hand_m_s * d.hand_m_s);
+		}
+	}
+	sound_where = std::move(stands);
 	for (const ItemView &v : view.items) {
 		if (v.kind == "burner") {
 			pays(v.id, sound::Cause::Flame, std::max(v.released_w, 0.0) * dt);
