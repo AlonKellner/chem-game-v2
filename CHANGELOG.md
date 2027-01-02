@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1845.3 (2027-01-01, Stage 1838; the title alone at rest)
+
+- `docs/TDD_1838_TITLEONLY.md`. A vessel at rest wears its title alone; its readings and reaction signs open when it is pointed at, in the hand or in a
+  pour, eased in and out and drawn over the neighbours' titles.
+
 ## 0.1845.2 (2027-01-01, Stage 1843; six more puzzles say when a mistake has lost them)
 
 - `docs/TDD_1843_MISTAKE_HINTS_B.md`. The red burnt black, the iron spent alone, the soda in all of the water, the flakes gone black, both portions
