@@ -1154,6 +1154,10 @@ def main(argv):
             if other := written_puzzles.differing(os.getcwd()):
                 print(f"inbox: {other}", file=sys.stderr)
                 args.summary += f" {other}"
+            import puzzle_goals  # (Stage 1937) a goal or a puzzle of main's that went, and is not named in the stage's document
+            if lost := puzzle_goals.gone(os.getcwd())[0]:
+                print(f"inbox: not asked: main's {', '.join(lost)} went with this stage: name each so in its docs/TDD_*.md, with why", file=sys.stderr)
+                return 1
         if old := older_pictures([p for p in re.split(r"[,\s]+", args.evidence or "") if p]):  # (Stage 1748) a warning, never a refusal
             print(f"inbox: {old}", file=sys.stderr)
             args.summary += f" {old}"
