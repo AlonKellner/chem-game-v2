@@ -1,0 +1,51 @@
+# Stage 1959: puzzle 64a, lighter, and white
+
+**Why.** The user's list of ideas of 2027-01-02, number 16, "Water that was hiding". Its new thing: a dry solid can hold water, always the same share of it. Puzzles 26 and 36
+also lose weight, to heat and as a gas; in neither was anything hidden in a dry solid. Blue crystals come before it as a source of copper (63, 64), not as a thing that holds water.
+
+**What changes.** The bench `white_from_blue`, its catalogue row after "Red copper out of blue crystals", its steps and text. The screen's numbers after it move up by one. No line
+of the lab changes.
+
+## The bench
+
+A jar of 15 g of blue crystals, an empty porcelain crucible, a burner, a balance. Asked: 3.2 g of the white powder in the crucible, under 0.03 g of each of the salts that still
+hold water, and 8.8 g of the crystals still blue in the jar. By the molar masses 3.2 g of white are 5.0 g of blue, so from 5.0 to 6.2 g of blue wins.
+
+| What is heated, at a full flame | White | Blue left | Won |
+|---|---|---|---|
+| the whole jar | over 9 g | none | no, told as a mistake |
+| half the jar, 7.5 g | 4.8 g | 7.5 g | no, told as a mistake |
+| as much blue as the white asked, 3.2 g | 2.05 g | 11.8 g | no; more can be added |
+| 1 g first, then the rest by its share | 3.35 g | 9.8 g | yes |
+
+With 10 g in the jar, as first drafted, half of it won without any reckoning.
+
+## The water leaves in three steps
+
+5.3 g in the crucible (a trial, run 53303589243), g of each:
+
+| Full flame, after | Crucible | 5 waters | 3 waters | 1 water | none |
+|---|---|---|---|---|---|
+| 120 s | 103 C | 1.85 | 2.78 | 0.14 | 0 |
+| 240 s | 168 C | 0 | 0.04 | 3.73 | 0 |
+| 360 s | 540 C | 0 | 0 | 0 | 3.39 |
+
+After 240 s the powder is almost white and not done: the trap, and the second hint names it. At the lowest flame tried (0.15 of the valve) the same lot is done by 480 s.
+
+## Too much fire
+
+The Judge asked that the hints say what it does to the powder. Here it does nothing: the crucible comes to rest at 567 C at a full flame, and the tables have no reaction that
+breaks anhydrous copper sulfate down. So no hint speaks of it. The crucible is porcelain, as in puzzle 63; the tests heat it for 40 minutes at a full flame.
+
+## Mistake told
+
+"Too few blue crystals are left": under 8.8 g anywhere, for 5 s. Nothing on the bench turns them blue again.
+
+## Tests
+
+`test_white_from_blue_1959.cpp`: the easy ways played and failing; the powder nearly white not accepted, and more fire ending it; a small lot first and the rest by its share
+winning at a low flame and a full one, still white after half an hour in the room's air. PZ1 plays the solution.
+
+## Not covered
+
+No person has played it yet.
