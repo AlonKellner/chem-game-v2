@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1873; a page for each reaction)
+
+- `docs/TDD_1873_REACTION_PAGE.md`. Press a reaction in the notebook's list and its page opens: its name, its equation, how fast it
+  goes now (mg and mmol a second, watts), what it does to the volume, mass, temperature and pH, why it happens, its substances
+  as links and its sources. Where a puzzle keeps the products to be found out, so does the page.
+
 ## Unreleased (2027-01-02, Stage 1867; a simple name for each reaction)
 
 - `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name". A reaction's panel says what it is in plain words over its

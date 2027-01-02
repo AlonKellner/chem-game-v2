@@ -1269,6 +1269,9 @@ header. The clauses stage by stage follow, a section a layer.
   `name_card_at` (`name_at`), `open_card`, `paint_name_cards` (`src/ui_name_cards.cpp`); the names in `locate_area`,
   `names_now`, the tree (`ui_a11y.cpp`: the group `names`, a grid; a name's label and value its card's; `readout:rows`
   reads a lesson in runs by its words). Tests: `test_name_cards.cpp`.
+- (Stage 1873, `docs/TDD_1873_REACTION_PAGE.md`, GAME_SPEC §13.28 "A reaction's page") `page::reaction_page` (`compendium_page.hpp`), the
+  page's facts; `LoggedReaction::main`, `backward` and `reaction_shown_as` (`reaction_log.hpp`); `signs::used_g_s`, `rate_said`
+  (`sign_cards.hpp`); `Ui::Impl::page_now`'s `reaction:` branch and `reaction_now`, its line of now; `log_press` (`ui_log.cpp`).
 - (Stage 1867, `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name") `reaction_names.hpp`, `src/reaction_names.cpp`: a
   reaction's simple name each way it runs (`data/reaction_names.json`, embedded in parts): `reaction_names`, `reaction_name_of`,
   `name_of` (a sign's, or its kind's alone). `lab.hpp`: `ReactionSign::main`, `backward` (set in `src/lab_signs.cpp`).
