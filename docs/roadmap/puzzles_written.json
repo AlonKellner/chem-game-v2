@@ -79,8 +79,10 @@
   "5": {
    "id": "nothing_takes",
    "text": "1155f6520505ee82",
-   "bench": "c59c6f776453fc43",
-   "says": "same"
+   "bench": "419c63a68db5806c",
+   "says": "differs",
+   "differs": "a tap and its sink in place of the cup of water",
+   "allowed": "the Judge, request 2301, 2027-01-02, for the user's word of 2026-12-27"
   },
   "6": {
    "id": "wait_pour",
@@ -509,10 +511,10 @@
   "66": {
    "id": "own_helper",
    "text": "5d16769125200503",
-   "bench": "c6ae17d137b69c39",
+   "bench": "df692297a987f83b",
    "says": "differs",
-   "differs": "a jug of water and a second funnel stand on the bench, which the text does not name",
-   "allowed": "the Judge, 2026-12-29, who tells the user"
+   "differs": "a tap and its sink, and a second funnel, stand on the bench, which the text does not name",
+   "allowed": "the Judge, 2026-12-29 and request 2301, who tells the user"
   },
   "67": {
    "id": "white_vanishes",
