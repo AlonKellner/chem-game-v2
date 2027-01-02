@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.2 (2027-01-02, Stage 1886; two checks get their limits back)
+
+- `docs/TDD_1886_TWO_LIMITS_BACK.md`. Tests only: the demo distillate's dissolved oxygen is held under 1 mg, and a bubble at rest in a tube in
+  air has a limit on its crossings.
+
 ## 0.1919.1 (2027-01-02, Stage 1855; the list's lines stand apart)
 
 - `docs/TDD_1855_LIST_LINES.md`. In the lists of puzzles and experiments no line runs into another: each text is measured and ends before
