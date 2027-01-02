@@ -1286,6 +1286,16 @@ That a salt can react is not new here. Chalk is a salt and ate acid in 4, and wa
 
 **Name** (round 3): it was "Blue, with no base". The new one points at a salt's two halves and which one wins.
 
+### 61a. The other half (T) (a mystery of the user's round 3: identify the salt)
+**Asked:** each cup in its rectangle: washing soda, sodium sulfate, table salt. *Bench: three clear cups of 20.8 g, alike, each a salt in water; the first dye;
+barium water; six test tubes. Nothing on the bench tells what a cup holds.* A rectangle is judged once, as its cup is put down; a cup with under half left is
+wrong there.
+**First:** the dye in a little of each. One turns blue: washing soda (61). The other two do not, and the dye has no more to say.
+**Then:** all three have sodium for their base half, so the acid half must speak. Which acid half makes a solid that dissolves in nothing (55a, 56)?
+**Solved:** barium water in a little of the other two. One turns white: sodium sulfate. The one that stays clear is table salt. Barium alone is not enough, for
+it turns washing soda white as well.
+*Uses 55a, 58 and 61. One question is seldom enough.*
+
 **Section summary:** a salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A
 salt takes the side of its stronger parent.
 
@@ -1651,7 +1661,7 @@ and bring nothing in, give it more than it can eat of what you want. Plan with t
 
 The user: puzzles of the forms "Identify the mysterious powder", "Isolate X from the mysterious liquid", "Replicate this mysterious gas",
 which ask for open testing, as real chemistry does. Each is a test (T) placed where its tools are known; the unknown wears a mystery tag
-("?"), and the answer is written on its label or handed in. Proposed:
+("?"), and the answer is written on its label or handed in. Built: "Identify the salt", as 61a (Stage 1889). Proposed:
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
@@ -1661,7 +1671,6 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 | 36 | Replicate the gas | fill this balloon with the same gas as the sealed one | its weight on the scale (36), chalk and acid (35) |
 | 42 | Identify the liquid | one cup: acid, base, salt water or water? | chalk (37), acid added (38), the dish (27) |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
-| 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
 | 62 | Replicate the gas | the balloon that rises: the same gas | acid on iron (62): hydrogen, lighter than air |
 | 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
 | 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |

@@ -1111,6 +1111,22 @@
 			"explain": "First: chalk takes away some of the acid. The vinegar climbs from pH 2.4 to 6.6, turns greenish and stops, with chalk left lying. Table salt and saltpetre leave it yellow. Then: washing soda is a salt whose acid half is only a weak gas, so its base half wins. Solved: tip it in. It fizzes, and when the fizz ends the cup is blue, at about pH 9.2. A salt takes the side of its stronger parent: washing soda is a salt and a base."
 		},
 		{
+			"id": "other_half",
+			"title": "The other half",
+			"number": "61a",
+			"summary": "Three salts in water: put each cup in the rectangle it belongs to. Each is judged once.",
+			"kind": "T",
+			"section": "halves",
+			"bench": "puzzles/other_half.json",
+			"tutorial": null,
+			"hints": [
+				"They look the same. What could a little of each do that the others do not? You need the cups themselves later, so use a little.",
+				"All three have the same base half. Which acid half is so weak that the base wins? And which one makes a white solid with barium?",
+				"Dye in a tube of each: the one that turns blue is washing soda. Barium water in fresh tubes of the other two: the one that turns white is sodium sulfate."
+			],
+			"explain": "First: look. Three clear cups, and nothing to tell them by. Then: all three salts have sodium for their base half, so it is the other half that has to speak. Solved: pour a little of each into a tube and add dye. One turns blue: washing soda, whose acid half is only a weak gas. The other two had strong acids for parents, and the dye cannot part them. Barium can: in one it makes barium white, so that one is sodium sulfate, and in table salt the water stays clear. Barium alone would not do either, for it turns washing soda white too. Put each cup in its rectangle. One question is seldom enough."
+		},
+		{
 			"id": "copper_from_dust",
 			"title": "The copper out of a grey dust",
 			"number": 62,

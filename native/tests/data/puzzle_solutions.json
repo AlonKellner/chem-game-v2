@@ -5271,6 +5271,114 @@
 				"seconds": 600
 			}
 		],
+		"other_half": [
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t1",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t2",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t3",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t1",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t2",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t3",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t4",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t5",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "barium",
+				"to": "t4",
+				"ml": 2
+			},
+			{
+				"do": "pour",
+				"from": "barium",
+				"to": "t5",
+				"ml": 2
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					14,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					-2,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					12,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			}
+		],
 		"copper_from_dust": [
 			{
 				"do": "pour",

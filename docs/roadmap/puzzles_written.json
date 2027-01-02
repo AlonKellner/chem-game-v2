@@ -67,11 +67,6 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M62-replicate-the-gas": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
@@ -492,6 +487,12 @@
    "id": "blue_no_base",
    "text": "74109f0fc8a8d9e9",
    "bench": "956e1d510713debc",
+   "says": "same"
+  },
+  "61a": {
+   "id": "other_half",
+   "text": "3f3ae9f8b6ee8981",
+   "bench": "913746772dc1bdef",
    "says": "same"
   },
   "62": {
