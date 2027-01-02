@@ -31,3 +31,5 @@ Each is poured by hand as its puzzle has it, all of it at once (the test: "the w
 
 ## Not yet
 `muddy`, a slurry, the slow computer: each a follow-up test (ledger Fl-4).
+
+passes on base: ui: a hand's pour: a let-go says nothing, an emptied bottle held says it stopped once, a pour held at its mark flashes no warning (Stage 1673): a line of main's own known red (ui.33, `lab_s >= 5.5` written for the lab's clock at twice the screen's, which Stage 1754 ended) mended to 2.95 s; it is the check's own number that was wrong on main, so the case passes on main with the mended line and is not about this stage (Judge put ui.33 with this stage)
