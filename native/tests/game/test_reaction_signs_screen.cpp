@@ -388,7 +388,8 @@ TEST_CASE("reaction signs: at a person's pace, a rest opens the panel after 0.3 
 	const lab::a11y::Element *sign = hand.element(tree, s.name);
 	REQUIRE(sign != nullptr);
 	CHECK(sign->role == lab::a11y::Role::Button);
-	CHECK(sign->label == "Chalk and acid: " + s.equation); // (Stage 1867)
+	CHECK(sign->label.starts_with("Chalk ")); // (Stage 1867: its name first, as its process is then: with acid, or clouding out)
+	CHECK(sign->label.ends_with(": " + s.equation));
 	CHECK_MESSAGE(heat_value(sign->value), sign->value);
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE_MESSAGE(hand.ui->locate("name:calcium_carbonate", nx, ny), "chalk named in the panel");
@@ -527,7 +528,8 @@ TEST_CASE("reaction signs: at a person's pace, Tab comes to a sign after its ves
 	CHECK(e->group == "bench");
 	const auto now = std::find_if(hand.signs.begin(), hand.signs.end(), [&](const lab::Ui::SignView &v) { return v.name == name; });
 	REQUIRE(now != hand.signs.end());
-	CHECK(e->label == "Chalk and acid: " + now->equation); // (Stage 1867: its name first) (the equation as written: its process's now)
+	CHECK(e->label.starts_with("Chalk ")); // (Stage 1867: its name first)
+	CHECK(e->label.ends_with(": " + now->equation)); // (the equation as written: its process's now)
 	CHECK(has(e->label, " -> "));
 	CHECK_MESSAGE(heat_value(e->value), e->value);
 	// Enter pins its panel, as a press does
@@ -556,7 +558,7 @@ TEST_CASE("reaction signs: at a person's pace, a puzzle's bench hides what forms
 	const auto now = std::find_if(hand.signs.begin(), hand.signs.end(), [&](const lab::Ui::SignView &v) { return v.name == s.name; });
 	REQUIRE(now != hand.signs.end());
 	const std::string right = now->equation.substr(now->equation.find(" -> ") + 4);
-	CHECK(e->label.rfind(now->equation.substr(0, now->equation.find(" -> ")), 0) == 0); // (what it takes, as written)
+	CHECK(has(e->label, ": " + now->equation.substr(0, now->equation.find(" -> ")))); // (Stage 1867: after its kind) (what it takes, as written)
 	for (size_t at = 0; at < right.size();) {
 		const size_t plus = right.find(" + ", at);
 		std::string term = right.substr(at, plus == std::string::npos ? std::string::npos : plus - at);

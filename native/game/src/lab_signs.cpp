@@ -850,19 +850,41 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		for (const size_t k : g.members) {
 			sign.reactions.emplace_back(went[k].reaction->id());
 		}
-		// (Stage 1867) the reaction that names it
-		double most_turns = -1.0;
+		// (Stage 1867) the reaction that names it: no mere step where another is; then the one whose own terms the sign's net
+		// has most of, the same way (chalk in acid is its reaction with the acid, not its dissolving into an ion that goes
+		// on), of those that turn a tenth of the most or more; then the one that turns most
+		double most_turns = -1.0, most_met = -1.0, fastest = 0.0;
 		bool by_step = true;
+		for (const size_t k : g.members) {
+			fastest = std::max(fastest, std::fabs(went[k].rate));
+		}
+		std::map<std::string_view, double> by_formula;
+		double largest = 0.0;
+		for (const auto &[sp, d] : g.net) {
+			double &at = by_formula[table.species(SpeciesId{ sp }).formula];
+			at += d;
+			largest = std::max(largest, std::fabs(at));
+		}
 		for (const size_t k : g.members) {
 			const bool backward = went[k].rate < 0.0;
 			const ReactionName *name = reaction_name_of(went[k].reaction->id());
 			const bool step = name == nullptr || name->way(backward).name.empty() || name->way(backward).step;
 			const double turns = std::fabs(went[k].rate);
-			if ((by_step && !step) || (by_step == step && turns > most_turns)) {
+			double met = 0.0;
+			if (turns >= 0.1 * fastest) {
+				for (const Term &t : went[k].reaction->terms()) {
+					const auto in_net = by_formula.find(table.species(t.species).formula);
+					const double way = (t.nu > 0) != backward ? 1.0 : -1.0;
+					met += in_net != by_formula.end() && in_net->second * way > ReactionSign::SHOWN_SHARE * largest ? 1.0 : 0.0;
+				}
+				met /= static_cast<double>(went[k].reaction->terms().size());
+			}
+			if ((by_step && !step) || (by_step == step && (met > most_met || (met == most_met && turns > most_turns)))) {
 				sign.main = went[k].reaction->id();
 				sign.backward = backward;
 				by_step = step;
 				most_turns = turns;
+				most_met = met;
 			}
 		}
 		// one term a formula changing one way, a term under SHOWN_SHARE of the largest left out
