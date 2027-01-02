@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1925.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1925.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7260,7 +7260,8 @@ syringe's by a tube (`tube`, `untube`: gas and liquid both pass). Its plunger is
 scale with at most a hand's force, 79.8 N (`plunger {item, ml}`), let go (`plunger {item, free}`), or locked where the
 hand leaves it, its lock's clamp holding it with up to 300 N (`plunger {item, lock}`). Read: its scale at its plunger
 (`plunger_ml`, by instruments to half a millilitre), its pressure (`kpa`; past next to no gas, the pressure its plunger
-stands at), the hand's force (`hand_n`), its lock (`locked`). On the screen its plunger is a rod of ground glass in its
+stands at), the hand's force (`hand_n`), its lock (`locked`). (Stage 1892, `SM1`) The lab moves it by a step's
+whole way at once; it is drawn going there over 0.05 s from where it was seen. On the screen its plunger is a rod of ground glass in its
 bore and its handle a bar across its top: **a physical control**, dragged along its barrel on the bench, the hand
 pulling the plunger toward the pointer while it is held, let go when the button is (not a slider in the readout:
 `plunger:<id>`, `plunger:<id>@<ml>`); while a hand works it a strict tutorial's clock runs. Its lock and its nozzle's

@@ -280,6 +280,69 @@ TEST_CASE("syringe ui: the plunger's handle is a control on the bench: held and 
 	(void)d;
 }
 
+TEST_CASE("syringe ui: pushed in and let go at a person's pace, the plunger is seen going back in every frame, and taken hold of on its way where it is seen (Stage 1892)") {
+	std::string why;
+	auto ui = lab::Ui::open(bench(syringe("s", 6, 80.0, true)), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto view = [&]() {
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id == "s") {
+				return v;
+			}
+		}
+		FAIL("no syringe");
+		return lab::ItemView{};
+	};
+	namespace L = lab::optics_layout;
+	const auto seen = [&]() { // (its plunger's top as it is drawn, px)
+		const int b = lab::optics_part(ui->optics(), "s/plunger");
+		REQUIRE(b >= 0);
+		return ui->optics().table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4 + 1];
+	};
+	float hx = 0, hy = 0, tx = 0, ty = 0;
+	REQUIRE(reach::locate(*ui, "plunger:s", hx, hy));
+	REQUIRE(reach::locate(*ui, "plunger:s@50", tx, ty));
+	ui->frame(1.0 / 120.0);
+	const float grip = hy - seen(); // (the handle, under the plunger's top)
+	ui->pointer(hx, hy, false);
+	ui->pointer(hx, hy, true);
+	float most_in = 0.0f, was = seen();
+	for (int k = 1; k <= 180; ++k) { // (down to 50 mL in a second and a half, a hundred and twentieth of a second a frame)
+		ui->pointer(hx, hy + (ty - hy) * static_cast<float>(k) / 180.0f, true);
+		ui->frame(1.0 / 120.0);
+		most_in = std::max(most_in, std::fabs(seen() - was));
+		was = seen();
+	}
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(view().plunger_held);
+	const float in = seen();
+	ui->pointer(tx, ty, false); // let go: its air flings it out
+	float most = 0.0f;
+	was = in;
+	int frames = 0;
+	double apart = 0.0;
+	std::string each;
+	while (frames < 120 && in - seen() < 0.6f * (in - (hy - grip))) {
+		ui->frame(1.0 / 120.0);
+		++frames;
+		const float now = seen();
+		each += " " + std::to_string(static_cast<int>(std::lround(was - now)));
+		most = std::max(most, std::fabs(now - was));
+		was = now;
+		apart = view().plunger_ml;
+	}
+	MESSAGE("pushed in by at most " << most_in << " px a frame; let go, out by at most " << most << " px a frame of " << in - (hy - grip) << ":" << each << "; the lab's then at " << apart << " mL");
+	CHECK(frames < 120);
+	CHECK(most < 0.2f * (in - (hy - grip)));
+	// and on its way, pressed where it is seen: held
+	ui->pointer(hx, seen() + grip, false);
+	ui->pointer(hx, seen() + grip, true);
+	CHECK(view().plunger_held);
+}
+
 TEST_CASE("syringe lab: a plunger locked stays where the hand leaves it, held by its clamp; unlocked, it springs back (Stage 79)") {
 	auto l = open(bench(syringe("s", 4, 100.0, true)));
 	ok(*l, R"({"do": "plunger", "item": "s", "lock": true})");

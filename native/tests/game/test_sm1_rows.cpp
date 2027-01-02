@@ -138,3 +138,13 @@ TEST_CASE("separate: the oven stays on its squares as the dish is put into it an
 		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 	}
 }
+
+TEST_CASE("henry: a syringe's plunger goes out on its gas through each of the lab's steps, not at their ends at once (Stage 1892)") {
+	// main's walk (run 53114484005): its gas, over its own pressure, flings it out by 35 px in the lab's first step and more in the
+	// next two, each at once, by 10.5. effusion's step 8 and syringes' 3 and 4 were the same
+	const sm1::Walked w = sm1::walked("data/benches/henry.json", "data/tutorials/henry.json", 2, 0.0, 2, 1.0e9, 0.05, false);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}

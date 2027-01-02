@@ -2109,6 +2109,10 @@ struct Ui::Impl {
 		// poured in one step has its drops in the air), drawn swelling to its size over ARRIVE_S; first seen so: whole
 		bool drips = false;
 		Eased drip;
+		// (Stage 1892, SM1) a syringe's plunger: the lab moves it by its whole step at once (flung out by its gas, a thirtieth of
+		// the screen's height in 25 ms); drawn going from where it was seen to there, over PLUNGER_S of the screen's clock
+		struct Plunger { double from_ml = 0.0, to_ml = 0.0, since = -1.0e9; };
+		std::optional<Plunger> plunger;
 		struct Change { Eased at; double solid_ml = 0.0, liquid_ml = 0.0; ItemView from; double melt_ml = 0.0; }; // (Stage 1752: melt_ml: the liquid that froze to it)
 		std::vector<Change> changes;
 		// (Stage 1752, SM1) what floats in it as the lab packs it anew within a step (its last grains come to rest, a stirring
@@ -2171,6 +2175,8 @@ struct Ui::Impl {
 	};
 	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double PLUNGER_S = 0.05; // (Stage 1892) a design number: two of the lab's steps, so a hand's pull is seen at once
+	double plunger_shown(const ItemView &v) const; // where its plunger is drawn, mL
 	static constexpr double SPAN_PX = 2.0; // (Stage 1752) a raft's edge moved by this much within a step went at once (a design number)
 	static constexpr double DRIP_JUMP_S = 0.05; // (Stage 1743) more of the lab's time than this between two looks: three frames of 60 Hz
 	// (Stage 716) how often a plume's mixes (PLUME_SHARES) are taken again while one is drawn (s: a design number); a
@@ -4290,7 +4296,7 @@ struct Ui::Impl {
 	double plunger_ml_at(int index, float y) const;
 	bool plunger_grab(int index, float x, float y) const {
 		Rect h;
-		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
+		return plunger_handle(index, plunger_shown(view.items[static_cast<size_t>(index)]), h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
 	}
 	void plunge(float y);
 	bool frame_grab(int index, float x, float y) const;

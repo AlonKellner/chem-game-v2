@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1925.1 (2027-01-02, Stage 1892; a syringe's plunger is seen to move)
+
+- `docs/TDD_1892_PLUNGER_SEEN_TO_MOVE.md`. A plunger flung out by its gas is drawn going through each of the lab's steps, not
+  put at the end of each at once (SM1, 10.5 on the eye). The lab's own plunger is as it was.
+
 ## 0.1925.0 (2027-01-02, Stage 1925; saving the situation has its gesture rows)
 
 - `docs/TDD_1925_SITUATION_GESTURES.md`. Main was red: Stage 1870's line in the clock's menu stood in no row of the gestures' list. The line and
