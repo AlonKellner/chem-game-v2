@@ -5,7 +5,7 @@
 	"grid": [56, 30],
 	"room": {"celsius": 20},
 	"items": [
-		{"id": "glass", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [24, 21], "label": "a tall glass", "contents": {"nylon_66": {"g": 0.074, "particles": 1}}},
+		{"id": "glass", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [24, 21], "label": "a tall glass", "contents": {"nylon_66": {"g": 0.074, "particles": 1}}, "labels": [{"type": "given", "text": "bead"}]},
 		{"id": "salt_water", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [27, 23], "label": "salt water", "contents": {"water": {"g": 26.58}, "sodium_chloride_aq": {"mol": 0.15975}}},
 		{"id": "jug", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [30, 22], "label": "water", "contents": {"water": {"g": 100}}}
 	],
