@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_goal_labels_seen.cpp",
+   "name": "goal labels: every shipped puzzle's opening view shows each vessel goal's label whole, on the screen and under nothing (Stage 1781, GL1)",
+   "key": "9c1295597778268b7644eafc56a5082b83ff7c27ea3b7caea891450c71a28d2f"
+  },
+  {
+   "file": "native/tests/game/test_label_pairs_1909.cpp",
+   "name": "label pairs: each jar in its rectangle, the jar's name and the rectangle's stand whole beside one another, at either view (Stage 1909)",
+   "key": "6a38c39695d0793f356bb56aa8d250bc468103d37f1476a74ebb1bb9bc508e24"
+  },
+  {
+   "file": "native/tests/game/test_label_pairs_1909.cpp",
+   "name": "label pairs: at a person's pace: three jars carried into their rectangles and put down leave every name whole (Stage 1909)",
+   "key": "a98e6ae3f91054345ae74090279925eb56d777a8c41325c2ed49d775267829b0"
+  },
+  {
+   "file": "native/tests/game/test_labelwords_1815.cpp",
+   "name": "puzzle hints call a vessel by the label's words, not the ones taken out (Stage 1815)",
+   "key": "31690cbbb2a10dd760c492823927d88768eb640cd84babd8422afdb3806824e5"
+  },
+  {
+   "file": "native/tests/game/test_pinch_of_each_1864.cpp",
+   "name": "pinch of each: of the six ways to put three jars down, one solves it, and a wrong jar loses its rectangle at once (Stage 1864)",
+   "key": "9b7eae217ee3549afe5f4e03821326935dc0f6820d7c0335f96650184445304c"
+  }
+ ]
+}
