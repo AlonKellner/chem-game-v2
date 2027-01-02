@@ -991,13 +991,23 @@ auto Ui::Impl::goal_waits_for(const Goal &g) const -> std::string { // (Stage 18
 	return std::string();
 }
 
+// (Stage 1893) every lost goal's, each a line. A rectangle's words say "these", so what it is for stands before them, as it does
+// before any goal's where more than one is lost; what to do is said once, in the last line
 auto Ui::Impl::goal_lost_words() const -> std::string {
+	const auto said = [](const Goal &g) { return g.game && g.lost && !g.lost_says.empty(); };
+	const bool several = std::count_if(view.goals.begin(), view.goals.end(), said) > 1;
+	const std::string again = " Start the puzzle again.";
+	std::string all;
 	for (const Goal &g : view.goals) {
-		if (g.game && g.lost && !g.lost_says.empty()) {
-			return g.lost_says;
+		if (!said(g)) {
+			continue;
 		}
+		if (!all.empty()) {
+			all = (all.ends_with(again) && g.lost_says.ends_with(again) ? all.substr(0, all.size() - again.size()) : all) + "\n";
+		}
+		all += (several || !g.sort.of.empty() ? (g.label.empty() ? g.name : g.label) + ": " : std::string()) + g.lost_says;
 	}
-	return std::string();
+	return all;
 }
 
 auto Ui::Impl::goal_open_words() const -> std::string { // (Stage 1799) the reason a goal stands open, while the lost one's is none
@@ -1036,7 +1046,14 @@ void Ui::Impl::goal_lost_draw() {
 	}
 	const std::size_t rows = std::min<std::size_t>(goal_chips.size(), GOAL_CHIPS_A_COLUMN);
 	const float top = goal_strip_shown_y + goal_rows_h(0, rows) + 6.0f;
-	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
+	std::vector<std::string> lines; // (wrapped at 46: about 300 px of a 13 px face, the chip less its margins)
+	for (std::size_t begin = 0; begin <= says.size();) { // (Stage 1893: each lost goal's from a line of its own)
+		const std::size_t end = std::min(says.find('\n', begin), says.size());
+		for (std::string &l : wrapped(says.substr(begin, end - begin), 46)) {
+			lines.push_back(std::move(l));
+		}
+		begin = end + 1;
+	}
 	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
 	const Rect r{ goal_strip_shown_x, top, std::max(GOAL_CHIP_W, goal_chip_w()), h };
 	// (Stage 1652, Screen's one card style) a floating card: it sits OVER the bench, where a chip sits IN the strip and

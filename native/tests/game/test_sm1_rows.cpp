@@ -124,6 +124,16 @@ TEST_CASE("freezing_point: the bath's ice taken up by its stirring, the two tube
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
 
+TEST_CASE("prepare: a stirred flask filled to its mark at once, and its stirring spun up at 60 times the clock: its vortex goes smoothly (Stage 1906)") {
+	// main's walks since Stage 1738: 10.711 s, by 11.3 over 5 tiles: drawn, until its next step, with the vortex of the half
+	// flask it had been, 13 cm deep in its neck for 7.5; and 11.896 s, by 16.1: a step of the lab turning it up, half a second long
+	const sm1::Walked w = sm1::walked("data/benches/prepare.json", "data/tutorials/prepare.json", 10, 0.0, 10, 1.0e9, 3.0);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
 TEST_CASE("separate: the oven stays on its squares as the dish is put into it and taken out (Stage 1863)") {
 	// main's walk (run 53114484005): steps 13 and 14, by 78.1: the oven on its own squares in one frame and across the bench
 	// under the dish in the next, and back. copper_cycle's steps 20 and 21 and yield's 21 and 22 are the same. Walked from step 13's first
@@ -143,6 +153,25 @@ TEST_CASE("henry: a syringe's plunger goes out on its gas through each of the la
 	// main's walk (run 53114484005): its gas, over its own pressure, flings it out by 35 px in the lab's first step and more in the
 	// next two, each at once, by 10.5. effusion's step 8 and syringes' 3 and 4 were the same
 	const sm1::Walked w = sm1::walked("data/benches/henry.json", "data/tutorials/henry.json", 2, 0.0, 2, 1.0e9, 0.05, false);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
+TEST_CASE("solution_heat: two beakers stirred up at ten times the clock: their vortices deepen smoothly (Stage 1906)") {
+	// main's walks since Stage 1738: 0.228, 0.370 and 2.270 s of the lab's clock, by 9.3, 58.5 and 12.8: each a step of the lab
+	const sm1::Walked w = sm1::walked("data/benches/solution_heat.json", "data/tutorials/solution_heat.json", 10, 0.0, 12, 2.5);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
+TEST_CASE("yield: the powder tipped out of the beaker goes as it lay, though a trace of salt dries out where it was (Stage 1906)") {
+	// main's walks since Stage 1746: 175.338 s, by 73.3 over 3 tiles: the heap of copper oxide on its way out of the beaker lost
+	// its lay for a small pile, and then all but went, as the last film's copper sulfate came out of it (under a ten-thousandth of a mL)
+	const sm1::Walked w = sm1::walked("data/benches/yield.json", "data/tutorials/yield.json", 14, 0.0, 15, 175.6);
 	CHECK(w.report.shown > 0);
 	CHECK(w.report.unresolved == 0);
 	CHECK(w.failure.empty());
