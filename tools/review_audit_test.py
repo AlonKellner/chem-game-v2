@@ -423,7 +423,7 @@ def self_test():
                 line = int(re.search(rf"^{k}\. .*?, line (\d+)\.", short, re.M)[1])
                 assert words.split("\n")[line - 1].startswith(f"{k}. ") and made["title"] in words.split("\n")[line - 1], (k, line, short)
             assert words.split("\n")[int(re.search(r"the trend line (\d+)", short)[1]) - 1].startswith("THE TREND."), short
-            assert "The meter: list dollars in 1 % of a week" in words and "not settled" in words
+            assert "The meter: list dollars in 1 % of a week" in words and "the mix of work it was fitted on" in words
             many = {**answers, "summary": "s" * 4000, "decisions": [{**answers["decisions"][0], "title": f"decision number {i}", "how": "words\n2. its own, not a decision " * 90} for i in range(9)]}
             long = A.in_short(A.told("d", many, [], A.card(now), 1.0, 1, 0, 9.0), "/kept", many)
             rows = A.told("d", many, [], A.card(now), 1.0, 1, 0, 9.0).split("\n")

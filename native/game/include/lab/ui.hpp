@@ -45,7 +45,8 @@ struct DrawCommand {
 	int32_t type = Rect;
 	uint32_t color = 0xffffffff; // 0xRRGGBBAA
 	// Outline, Line: the line's width. (Stage 779, the mockup) Rect: from 2 up, its corners' radius, `count` its shadow's
-	// reach (px, soft, below and around it). Text: its style, 1 plain, 2 bold, 3 turned a quarter to read upward, 4 both
+	// reach (px, soft, below and around it). Text: its style, 1 plain, 2 bold, 3 turned a quarter to read upward, 4 both;
+	// (Stage 1846) 10 n + k: the k-th of its n equal upright strips alone
 	float width = 1.0f;
 	int32_t first = 0; // Polygon: its first point (a pair of floats). Text: the offset of its string
 	int32_t count = 0; // Polygon: how many points. (Stage 779) Outline: from 1 up, its corners' radius (px)
