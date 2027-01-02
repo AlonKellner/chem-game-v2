@@ -9,12 +9,12 @@ the bench it is the floor the game's sink has had since Stage 1373 (20 cm by 30)
 **Where it stands.** What stands under a spout stands on the sink's floor, and that floor is the bench's line. So the basin rises 147 mm round it, cut open at its front. Sunk under the line it would be 4.3 squares deep, where
 a puzzle's opening view shows about two, and its labels are there.
 
-**What lies in it.** Its liquid is a puddle from wall to wall at its own depth, its solids a heap under the spout: a cone at 35 degrees, half of it powder, as a vessel's heap is. 40 g of table salt is about 3 cm high.
+**What lies in it.** Its liquid is a puddle at its own depth, as wide as the sink is at its surface, its solids a heap under the spout: a cone at 35 degrees, half of it powder, as a vessel's heap is. 40 g of table salt is about 3 cm high.
 
 ## Left out
 
 - Wall thickness, lips, the round foot (18 mm) and greys are a design: the table has none. The maker's side view, which has no scale, shows the lip and the round foot.
-- In that view the walls lean out a little toward the rim; here they stand upright. What lies in the sink is drawn level from wall to wall, over the round of the foot too.
+- In that view the walls lean out a little toward the rim; here they stand upright.
 - A heap wider than the floor (over some 800 g of salt) is drawn steeper, not as a level bed.
 - A heap is drawn under the spout, wherever over the sink it was poured.
 - The bars of the tap and its sink: Stage 1930.

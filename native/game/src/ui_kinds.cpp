@@ -749,7 +749,7 @@ void readout_density_meter(Ui::Impl &ui, const KindReadout &o) {
 // the pillar's side, out level shut, turned up as it opens
 // (Stage 1940) a sink's walls and its lips over the bench's top: a design, as its round foot is (its maker's table gives
 // its inside's length, width and depth; its side view, no scale, draws it with a lip and round at the foot)
-constexpr float SINK_WALL_MM = 10, SINK_LIP_MM = 22, SINK_ROUND_MM = 18;
+constexpr float SINK_WALL_MM = 10, SINK_LIP_MM = 22;
 constexpr float TAP_W = 160, TAP_H = 80, TAP_STANDS_SQUARES = 12, TAP_BEHIND_MM = 150;
 
 // (Stage 1901) its pillar and its foot: of flat things on one layer the later given is in front, whatever its depth, and the

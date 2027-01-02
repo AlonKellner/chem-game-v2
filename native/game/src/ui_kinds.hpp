@@ -94,6 +94,7 @@ void tap_mouth(const Rect &r, float &x, float &y);
 // that nothing drawn in front of it takes
 Rect tap_pillar(const Rect &r);
 Rect tap_basin(const Rect &r); // (Stage 1940) its sink's inside, its floor to its rim
+constexpr float SINK_ROUND_MM = 18; // (Stage 1940) how round it is at its foot, a design
 Rect tap_sink(const Rect &r); // (Stage 1844) its sink's rim, in the bench about its spout
 
 // a kind's screen entry, by its name; none for a kind not written as components

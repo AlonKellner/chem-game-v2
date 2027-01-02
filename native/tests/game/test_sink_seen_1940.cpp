@@ -128,6 +128,8 @@ TEST_CASE("sink seen: salt poured into it lies there as a heap, and the water in
 	REQUIRE(water >= 0);
 	const float *w = rect_of(ui->optics(), water), *in = rect_of(ui->optics(), lab::optics_part(ui->optics(), "tap/sink back"));
 	CHECK(w[1] + w[3] == doctest::Approx(in[1] + in[3]).epsilon(0.005));
-	CHECK(w[2] == doctest::Approx(in[2]).epsilon(0.03)); // (from wall to wall)
+	CHECK(w[2] < in[2]); // (between its walls: narrower where it is shallow, the sink being round at its foot, by no more than that round at each side)
+	CHECK(w[2] > in[2] * (1.0f - 2.0f * 1.8f / 20.3f) - 1.0f);
+	CHECK(w[0] + 0.5f * w[2] == doctest::Approx(in[0] + 0.5f * in[2]).epsilon(0.005));
 	shot(ui->optics(), "sink_water");
 }

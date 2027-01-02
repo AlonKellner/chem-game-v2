@@ -3849,6 +3849,9 @@ auto Ui::Impl::compose() -> void {
 			p.x_cm = floor.x;
 			p.radius_cm = 0.5 * tap.sink_squares * glass::square_cm();
 			p.thick_cm = v.sink_holds.liquid_ml / (2.0 * p.radius_cm * tap.sink_deep_cm);
+			if (const double round = 0.1 * static_cast<double>(SINK_ROUND_MM), up = std::min(p.thick_cm, round); up < round) { // (as wide as the sink is at its surface: round at its foot)
+				p.radius_cm -= round - std::sqrt(round * round - (round - up) * (round - up));
+			}
 			pancake(p, v.id + "~sink", v.sink_holds, 0.5 * tap.sink_deep_cm, floor.z);
 		}
 	}
