@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1974; puzzle 47a, not yet, not yet, now)
-
-- `docs/TDD_1974_NOT_YET_NOW.md`. A puzzle of a wait that is set by an amount: two clear liquids make a blue, and a third eats it as it is made, until it is used up.
-
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
@@ -297,6 +293,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1974.0 (2027-01-02, Stage 1974; puzzle 47a, not yet, not yet, now)
+
+- `docs/TDD_1974_NOT_YET_NOW.md`. A puzzle of a wait that is set by an amount: two clear liquids make a blue, and a third eats it as it is made, until it is used up.
 
 ## 0.1973.4 (2027-01-02, Stage 1958; a vessel put down while the clock is paused comes down, what it poured still in the air)
 
