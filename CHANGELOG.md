@@ -1,8 +1,8 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1935; alum's last part may take 65 steps more at 100x)
+## Unreleased (2027-01-02, Stage 1935; GAME_SPEC §18)
 
-- `docs/TDD_1935_ALUM_OWES_65_STEPS.md`. One number of `data/pace.json`, a slower speed record allowed by the inbox. Nothing of the game changes.
+- Alum's last part owes its pace again (Stage 1376 mends it): a new cut of its play had dropped the debt. No limit is raised.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
