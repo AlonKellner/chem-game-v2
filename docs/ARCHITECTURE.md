@@ -2371,6 +2371,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
 - (Stage 1919, `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`) `.gitattributes`: `docs/roadmap/PUZZLE_PLACES.md merge=budget`; written again by the train, the land and `make budgets`.
+- (Stage 1937, `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`) `tools/merge_sections.py` (the driver `sections`: the walk-throughs by puzzle, the tests' lists by row); `tools/merge_tables.py`: an entry moved by one
+  side stays moved; `tools/puzzle_goals.py` and `native/tests/data/puzzle_goals.txt`; `tests/support/puzzle_lists.hpp`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.

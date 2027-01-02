@@ -289,6 +289,16 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1969.1 (2027-01-02, Stage 1937; puzzle stages edit no line of each other's)
+
+- `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`. The puzzles' walk-throughs merge a puzzle at a time, and the tests' lists of the puzzles a row at a time. An entry a
+  stage moved in a table of `data/` stays moved when main is merged; it went back without a word. The puzzles' goals are
+  counted exactly, by name.
+
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
+
 ## 0.1969.0 (2027-01-02, Stage 1969; the run that an ask tells of counts)
 
 - `docs/TDD_1969_THE_PRINTED_COMMAND_COUNTS.md`. The command an ask prints for the tests its gate left out made a run that the next ask
