@@ -68,6 +68,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (int k = 0; k < 4; ++k) {
 		add(std::string("notices:") + level_name(static_cast<Notice::Level>(k)));
 	}
+	for (const Tags::Zone &z : tags.hot) {
+		add("warning:" + z.id); // (Stage 1957) the red line over a thing that burns: a press there is its own, not the thing's behind it
+	}
 	if (author.on && author.tutoring) {
 		for (const InspectWidget &w : tutor_layout()) {
 			if (!w.name.empty()) {

@@ -47,6 +47,7 @@ struct Tags {
 		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
 		float hot = 0.0f; // (Stage 1888) how far "hot: it burns bare hands" is shown, 0 to 1 (any kind of thing, not a vessel alone)
 		double hot_seen = -1.0e9;
+		float hot_y = 0.0f, hot_off = 0.0f; // (Stage 1957) where that line stood last, and how far off its place it is held while the pointer is on it
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
 	};

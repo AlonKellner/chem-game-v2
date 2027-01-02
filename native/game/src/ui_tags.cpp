@@ -87,6 +87,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		t.hot += ((says ? 1.0f : 0.0f) - t.hot) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
 		if (!says && t.hot < 0.01f) {
 			t.hot = 0.0f;
+			t.hot_y = t.hot_off = 0.0f;
 		}
 	}
 	const auto hot_of = [&](const std::string &id) {
@@ -220,6 +221,10 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		t.lift = t.share < 0.05f ? want_lift : t.lift + (want_lift - t.lift) * ease_k;
 		t.row = t.share < 0.05f ? (row_wanted ? 1.0f : 0.0f) : t.row + ((row_wanted ? 1.0f : 0.0f) - t.row) * ease_k;
 		pill.y = base_y - t.lift;
+		if (v.id == over && t.hot_y > 0.0f) { // (Stage 1957) the red line pointed at stays where it is: its beaker, pointed at no more, settles back, and took it from under the pointer
+			pill.y = t.hot_y - L::TITLE_H;
+			t.lift = base_y - pill.y; // (and eased from there once the pointer has gone)
+		}
 		with_tags = !tags_of.empty() && t.row > 0.02f && t.open > 0.01f;
 		const float row_share = share * t.row * t.open;
 		const auto under_drawer = [&](const Rect &r) { // (a drawer's panel is over the bench: what stands over it is not drawn, as a label is not; the tree still tells it)
@@ -289,7 +294,13 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const Rect e = on_screen(seen_now(i));
 		const float w = static_cast<float>(lab::typeset::width(HOT_WORDS, L::HOT_SIZE, lab::typeset::Face::Bold)) + 2.0f * L::TITLE_PAD;
 		const auto title = titles.find(i);
-		const float y = title != titles.end() ? title->second.y + title->second.h : std::max(e.y - L::ABOVE - L::HOT_H, 72.0f);
+		Tags::One &one = tags.of[view.items[k].id];
+		float y = title != titles.end() ? title->second.y + title->second.h : std::max(e.y - L::ABOVE - L::HOT_H, 72.0f);
+		if (title == titles.end()) { // (Stage 1957: held there as a titled one is, by its title)
+			one.hot_off = view.items[k].id == over && one.hot_y > 0.0f ? one.hot_y - y : one.hot_off * static_cast<float>(1.0 - std::min(1.0, 1.0 / (60.0 * L::MOVE_S)));
+			y += one.hot_off;
+		}
+		one.hot_y = y;
 		const Rect at{ std::clamp(e.cx() - w / 2.0f, 8.0f, 1880.0f - w), y, w, L::HOT_H };
 		constexpr uint32_t PAPER = 0xffffffffu, RED = 0xc0262cffu; // (a label's ground and its "dangerous": red on the dark card was hard to read)
 		card(at, weak(PAPER, share), CARD_RADIUS);

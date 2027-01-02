@@ -266,3 +266,32 @@ TEST_CASE("gear always: White, and white: the cup heated, its warning pointed at
 	CHECK(held);
 	CHECK(ui->lab().view().hands == 1.0);
 }
+
+TEST_CASE("gear always: the red warning stays under the pointer that came to it, though its beaker settles back, and is clicked there; left, it goes back a little each frame (Stage 1957)") {
+	auto ui = opened(pupil::read("data/puzzles/carry_safely.json"));
+	Hand hand(*ui);
+	hand.reach("item:hot");
+	hand.rest(1.0);
+	hand.reach("warning:hot");
+	const float at = hand.y;
+	float x = 0.0f, y = 0.0f, last = 0.0f;
+	REQUIRE(ui->locate("warning:hot", x, last));
+	for (int k = 0; k < 15; ++k) {
+		hand.rest(0.1);
+		REQUIRE(ui->locate("warning:hot", x, y));
+		CHECK(std::fabs(y - at) < 10.0f); // (it is 22 high)
+		CHECK(std::fabs(y - last) < 1.5f); // (held: it does not creep)
+		last = y;
+	}
+	CHECK(ui->name_at(hand.x, hand.y) == "warning:hot"); // (what a press there is, by its name)
+	hand.press();
+	CHECK(told(*ui, "gear:gloves") == "not worn, it stops what the warning says");
+	CHECK(ui->lab().view().worn.empty());
+	hand.reach("safety:room"); // (the click keeps it a while)
+	for (int k = 0; k < 30; ++k) {
+		hand.rest(1.0 / 60.0);
+		REQUIRE(ui->locate("warning:hot", x, y));
+		CHECK(std::fabs(y - last) < 5.0f);
+		last = y;
+	}
+}
