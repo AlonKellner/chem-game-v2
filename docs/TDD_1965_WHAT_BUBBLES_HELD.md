@@ -26,4 +26,8 @@ forms as soon as there is too much of it. It does not win the puzzle, and it is 
 
 ## Not covered
 
-The numbers above are of scripted commands.
+The table's numbers are of scripted commands. The puzzle was also played once by hand, by the text player (`tools/play.py --hand`), and solved: the burner at half for about 4 min, then the paper, 86 g through.
+
+- Boiling is seen to work before the goal says so: the cup's card shows a layer of chalk from 49 °C on, and the conductivity falls from 656 to 123 µS/cm.
+- Poured at 100 °C the cup burns bare hands ("hot: it burns bare hands", and the hands' bar falls). No gloves are on the bench, as on the other puzzles with a burner except `base_leaves`. Waiting avoids it.
+- The funnel drips only once it is set on the flask; the bench opens with it above.
