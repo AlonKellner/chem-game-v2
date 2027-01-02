@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1896.9 (2027-01-02, Stage 1882; "start again" under an open panel)
+
+- `docs/TDD_1882_UNDER_A_PANEL.md`. A click on a panel that lies over a failed rectangle's "start again" is the panel's: it no longer begins the bench again.
+  A replay's words and the readout's message are cut at a character, never inside one.
+
 ## 0.1896.8 (2027-01-02, Stage 1895; puzzle 62c, what a balloon weighs)
 
 - `docs/TDD_1895_WHAT_A_BALLOON_WEIGHS.md`. A mystery puzzle: a shut balloon of an unnamed gas, and acid to make one of two. On the flask, on the scale, it is heavier than an
