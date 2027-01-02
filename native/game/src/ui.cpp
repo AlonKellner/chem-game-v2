@@ -2064,6 +2064,10 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 			return false;
 		}
 		x.sha256 = level_sha256(x.bench, x.tutorial); // (Stage 236, §13.12)
+		if (!x.section.empty()) { // (Stage 1860) a puzzle is found by what stands on its bench, but for what it keeps secret
+			const LabView &bench_view = trial_lab->view();
+			x.holds = lab::search::bench_words(json::parse(x.bench), bench_view.limits, table_of(bench_view.table));
+		}
 		if (e.contains("from")) {
 			x.from_id = e["from"].value("id", "");
 			x.from_sha256 = e["from"].value("sha256", "");
@@ -2106,6 +2110,14 @@ bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::f
 		if (x.kind.empty() || std::none_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == x.section; })) {
 			why = "puzzles: puzzle " + x.id + " has a \"kind\" and a \"section\" the catalogue has";
 			return false;
+		}
+	}
+	for (Impl::Experiment &x : out) { // (Stage 1860) and by its section's title
+		for (const SectionView &s : sections) {
+			if (s.id == x.section) {
+				const std::vector<std::string> title = lab::search::words(s.title);
+				x.words.insert(x.words.end(), title.begin(), title.end());
+			}
 		}
 	}
 	int place = 0;

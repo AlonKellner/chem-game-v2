@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1899.4 (2027-01-02, Stage 1860; the puzzle search finds what stands on the bench)
+
+- `docs/TDD_1860_PUZZLE_SEARCH.md`. The puzzles' list is searched by equipment (pipette, funnel, balance) and by substances under any of
+  their names (saltpetre, potassium nitrate, KNO3) as well as by title; what a puzzle keeps secret finds nothing.
+
 ## 0.1899.3 (2027-01-02, Stage 1870; F5 saves the situation for a report)
 
 - `docs/TDD_1870_SITUATION.md`. F5, or a line in the clock's menu, writes the lab, a picture and the journal so far into one dated folder

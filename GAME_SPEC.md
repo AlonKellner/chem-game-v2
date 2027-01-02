@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1899.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1899.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -9489,6 +9489,9 @@ stand on.
   (`cg_ui_puzzles`).
   (Stage 1859, `docs/TDD_1859_PUZZLE_NAME.md`) The open puzzle's number and name, over its checklist (Stage 1790), grow under
   the pointer, upward and eased, and its section's title stands over them, smaller.
+  (Stage 1860, `docs/TDD_1860_PUZZLE_SEARCH.md`) Their list is searched by title, summary and section, and by what stands on
+  each bench: labels, equipment, substances by every name and formula. What a bench keeps secret, its goals and its hints
+  are not searched.
   **Their help** (Stage 1171, `docs/TDD_1171_PUZZLE_HELP.md`; the inbox's q1088). While a puzzle's bench is open a card
   at the top of the room has "hint", which shows the next hint, in order, the shown ones staying ("hint 1 of 3: ..."),
   and is gone after the last; and "walk-through", which first asks "This shows the solution. Show it?" ("show", "not
