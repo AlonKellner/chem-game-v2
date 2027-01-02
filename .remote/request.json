@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1944",
+ "kind": "check",
+ "made": 1798910270,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(lab_tests\\.flame_brightness\\.4|lab_tests\\.flame_brightness\\.5)$",
+ "reuse": {
+  "branch": "stage-1944",
+  "gate": "a765f9208958a89ae089ce0fd45379e95b2ecf6b",
+  "main": "3a985b0639acc63cb000850b534872157c279c01",
+  "run": 53324205420
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=^(lab_tests\\.flame_brightness\\.4|lab_tests\\.flame_brightness\\.5)$",
+ "worktree": "stage-1944"
+}
