@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1971; the readings of a vessel pointed at are whole, clear of labels and of each other; its own bar does not put them out)
+
+- Repairs F97-F101 of Stage 1838's review (`docs/TDD_1971_READINGS_WHOLE.md`): GAME_SPEC §13.1, §13.24.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

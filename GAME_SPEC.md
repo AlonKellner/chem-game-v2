@@ -8223,6 +8223,13 @@ The screen is engine-free too (`lab/ui.hpp`): a lab, a pointer, and a draw list.
 its pointer, calls a frame, and paints the list. Everything a player does on the screen becomes a
 lab command here, so it is the same on every host and is tested without one.
 
+**A vessel at rest wears its title alone** *(Stage 1838, the user 2027-01-01: "only the title should be visible by
+default ... hovering should open the full info"; Stage 1971)*: its readings (mL, g, °C, pH, each with its trend) and
+its reaction badges (§13.24) open, eased in and out (SM1), on a vessel pointed at, carried or in a pour, and close
+when the pointer leaves it, its title and its open readings counting as the vessel. The open readings are one row of
+every tag, over the neighbours' titles and clear of labels and of another open row; a vessel's own hover bar does not
+put them out.
+
 **Layout** (1920 × 1080): the cabinet on the left; the bench's grid of squares in the middle; the
 outbox under it, as wide as the bench (Stage 241: the drawer of signal parts beside it until then, its parts the
 cabinet's since); on the right the readout; on top the clock.
@@ -11435,7 +11442,13 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   its heat, and colour is never alone: a small flame in it where it gives heat, a tick down where it takes it, "?" where
   not known. It fades in and out over 2 s as its process starts and stops, and over a quarter second as its vessel is
   taken up and set down or leaves the view (SM1, RS2). A badge keeps its slot while it is lit or fading, so none moves
-  along its row.
+  along its row. (Stage 1838, the user 2027-01-01: "only the title should be visible by default ... hovering should open
+  the full info") A badge stands, and is an element of the tree reached by Tab, only while its vessel is pointed at
+  (the pointer on it, on its title or on its open readings), in the hand, or in a pour (the source and the target); at
+  rest the bench shows no badge, and the process's 2 s fade runs on from its start whether it is seen or not. (Stage 1971)
+  The readings of a vessel are one row of every tag it has, mL, g, °C, pH, as wide as they are, not cut to the
+  vessel's width; the vessel's own hover bar never puts them out; the row steps up off a label or another open row
+  and covers only titles.
 - **Its panel** is a card (§13.26): a rest of 0.3 s on the badge opens it, a press pins it, and the pointer leaving the
   badge, the panel and the gap between unpins it (the name cards' fold). It sits over its badge and is flipped beside the
   row, or under the vessel, at the screen's top edge, and never covers its vessel. It says where the sign is and whether
