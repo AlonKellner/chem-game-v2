@@ -132,7 +132,7 @@ auto Ui::Impl::out_point(int index, float &x, float &y) const -> bool {
 		y = r.cy();
 		return true;
 	}
-	r = drawn(shown);
+	r = seen_now(shown); // (Stage 1899)
 	x = r.x + r.w;
 	y = r.cy();
 	return true;

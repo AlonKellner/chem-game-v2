@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1899; lines end on things where they are seen)
+
+- `docs/TDD_1899_LINE_ENDS.md`. A sensing line, a wire and a rig go with a thing as it is carried and put down. Before, a
+  line's end was where the thing would stand, at once as the hand let go (SM1, the demo by 30.1 on the eye).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
