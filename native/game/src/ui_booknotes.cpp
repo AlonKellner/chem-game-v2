@@ -815,6 +815,11 @@ std::string Ui::Impl::share_words(double share) {
 	return buf;
 }
 
+auto Ui::Impl::said_name(const std::string &species) const -> std::string {
+	cards::Content of;
+	return cards::content_of("name:" + species, lab_table(), of) ? of.label : species;
+}
+
 Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden, int *others, std::vector<TitlePart> *parts) const {
 	// (Stage 1787, the user's 12-31 rule) one rule for a vessel and a layer: the species with the most mass, its share of the mass of
 	// everything in (a solid too), its everyday name, its formula small beside it. "100 %" is said only where nothing else is in it at all
@@ -863,10 +868,7 @@ Ui::Impl::Title Ui::Impl::contents_title(const ItemView &v, const std::vector<Su
 			entries.push_back(Entry{ s.g, std::string(), s.formula, &s, std::string() });
 		}
 	}
-	const auto name_of = [&](const std::string &species) {
-		cards::Content of;
-		return cards::content_of("name:" + bare(species), lab_table(), of) ? of.label : bare(species);
-	};
+	const auto name_of = [&](const std::string &species) { return said_name(bare(species)); };
 	for (Entry &e : entries) {
 		e.name = name_of(e.one->species);
 	}

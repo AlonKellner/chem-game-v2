@@ -774,6 +774,7 @@ auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> 
 // (Stage 738, the user's look, inbox request 354) the chips held in space in a ring about the placed element: each as wide
 // as its words, at its own angle about the element's middle, clear of it and of each other; the header (what goes into
 // what, the amount typed, the slider) over it, or under it where the screen's top is near; a ring wider where they meet
+constexpr float CHIP_MOST_W = 440; // (Stage 1983) "tip 1.25 g of the magnesium carbonate trihydrate", whole
 constexpr float CHIP_H = 34, CHIP_GAP = 10, CHIP_CLEAR = 16, HEAD_W = 280, HEAD_H = 84, ZONE_MARGIN = 40;
 
 auto Ui::Impl::chip_names() const -> std::vector<std::string> {
@@ -816,7 +817,7 @@ auto Ui::Impl::chip_words(const std::string &name) const -> std::string {
 	if (name.rfind("tip:", 0) == 0) {
 		const std::string species = name.substr(4);
 		const std::optional<double> g = amount_in_ml() ? std::nullopt : asked;
-		const std::string what = species == "solid" && view.instruments ? "the solid" : "the " + species;
+		const std::string what = "the " + (species == "solid" ? species : said_name(species)); // (Stage 1983) as its card says it
 		return g ? text_of("tip %g g of ", *g) + what : "tip in " + what;
 	}
 	if (name == "cancel") {
@@ -847,7 +848,7 @@ auto Ui::Impl::chip_ring() const -> ChipRing {
 	const Rect r = on_screen(Rect{ l, t, rr - l, bb - t });
 	std::vector<std::pair<std::string, float>> chips;
 	for (const std::string &name : names) {
-		chips.emplace_back(name, std::clamp(8.4f * static_cast<float>(chip_words(name).size()) + 28.0f, 96.0f, 300.0f));
+		chips.emplace_back(name, std::clamp(8.4f * static_cast<float>(chip_words(name).size()) + 28.0f, 96.0f, CHIP_MOST_W));
 	}
 	return ring_about(r, chips, HEAD_W, HEAD_H);
 }

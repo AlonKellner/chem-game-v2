@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1983; a tip says the solid's name)
+
+- `docs/TDD_1983_TIP_SAYS_NAME.md`. The pour menu's button said "tip in the copper_sulfate_pentahydrate", the data's id; it says "tip in the blue crystals", as the card does.
+
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its

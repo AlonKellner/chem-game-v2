@@ -8524,7 +8524,8 @@ with solid on it, off its flask, offers "on its mouth" too over a vessel whose m
 name sorted a mixed powder and solved nine puzzles) **A hand cannot pick one solid out of a mixed heap**: from a vessel
 holding more than one solid (walls aside) the one tip chip is "the solid", all of its solids together in proportion, on
 every bench and by every player's route (the pour panel, the keys, the element tree, the text player); from one holding a
-single solid the chip names it (by instruments, "the solid" still). The lab's own `tip` of a named `species` stays, for
+single solid the chip names it (by instruments, "the solid" still). (Stage 1983) The name is the one its card says, its everyday name
+("tip in the blue crystals"), drawn and spoken alike, and never the data's id; on a bench that keeps a secret every such chip says "the solid". The lab's own `tip` of a named `species` stays, for
 tests and benches. (Stage 1689, the user's play note 14 of 2026-12-27: "The 'tip in X' option should be dropped. It breaks many experiments, and
 makes filtering irrelevant", step 1; the Judge's terms) **Grains in liquid are not tipped apart from it; a single piece goes over the lip whole**, as at a
 real bench. **Where the line lies, and why:** the kernel's own line between a piece and a bed of grains (Stage 316, §11 "A lump",

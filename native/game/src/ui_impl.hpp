@@ -4658,6 +4658,7 @@ struct Ui::Impl {
 	ChipRing chip_ring() const;
 	std::vector<std::string> chip_names() const;
 	std::string chip_words(const std::string &name) const;
+	std::string said_name(const std::string &species) const; // (Stage 1983) a substance by its everyday name, as its card, a vessel's title and a tip's chip say it
 	bool chip_at(float x, float y) const; // on the header or a chip
 	Rect panel_rect() const;
 	std::vector<std::pair<std::string, Rect>> chips() const;
