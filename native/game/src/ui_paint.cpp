@@ -423,15 +423,15 @@ auto Ui::Impl::paint_tile_name(const Rect &box, const std::string &name) -> void
 		return static_cast<float>(typeset::width_of(run, size));
 	};
 	std::vector<std::string> words; // a number keeps its unit beside it ("2 M", "250 mL")
-	for (size_t from = 0; from < name.size();) {
-		const size_t end = std::min(name.find(' ', from), name.size());
-		const std::string word = name.substr(from, end - from);
+	for (size_t start = 0; start < name.size();) {
+		const size_t end = std::min(name.find(' ', start), name.size());
+		const std::string word = name.substr(start, end - start);
 		if (!words.empty() && words.back().front() >= '0' && words.back().front() <= '9' && words.back().find(' ') == std::string::npos) {
 			words.back() += " " + word;
 		} else if (!word.empty()) {
 			words.push_back(word);
 		}
-		from = end + 1;
+		start = end + 1;
 	}
 	// two lines from 13 px down to 11, then three; smaller yet only for what fits no other way
 	std::vector<std::string> lines;
