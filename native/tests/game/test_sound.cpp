@@ -999,8 +999,8 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 		++mine;
 		const nlohmann::json v = nlohmann::json::parse(vessels[n]);
 		const std::string kind = v.at("glassware");
-		// (Stage 1893) what does not stand in a 2 L beaker, and no other: what has an outlet or no foot, and the two too wide for it
-		const bool goes_in = !(std::set<std::string>{ "dropper", "pipette", "burette", "filter_funnel", "filter_crucible", "separating_funnel", "bell_jar" }.contains(kind) || (kind == "beaker" && v.at("volume_ml") == 2000));
+		// (Stage 1893) what does not stand in a 2 L beaker, and no other: what has an outlet or no foot, and the two too wide for it (Stage 1858: a bare funnel, and a paper)
+		const bool goes_in = !(std::set<std::string>{ "dropper", "pipette", "burette", "funnel", "filter_paper", "filter_funnel", "filter_crucible", "separating_funnel", "bell_jar" }.contains(kind) || (kind == "beaker" && v.at("volume_ml") == 2000));
 		for (const Place &p : places) {
 			std::vector<double> x = placed_heard(vessels[n] + p.with, p.on);
 			if (x.empty()) {
