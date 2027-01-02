@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1931; a collar opened takes the flame to blue, not in one frame)
-
-- `docs/TDD_1931_COLLAR_EASED.md`. A burner's collar clicked open, its flame goes from sooty to blue over a quarter of a second of
-  the lab's clock; it was blue in the next frame (SM1, `demo` 15 by 91.5). So does the gas of a Meker and of a cartridge burner.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -286,6 +281,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1938.12 (2027-01-02, Stage 1931; a collar opened takes the flame to blue, not in one frame)
+
+- `docs/TDD_1931_COLLAR_EASED.md`. A burner's collar clicked open, its flame goes from sooty to blue over a quarter of a second of
+  the lab's clock; it was blue in the next frame (SM1, `demo` 15 by 91.5). So does the gas of a Meker and of a cartridge burner.
 
 ## 0.1938.11 (2027-01-02, Stage 1880; the parts card's repairs)
 
