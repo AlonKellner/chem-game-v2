@@ -9,8 +9,10 @@
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/text_server.hpp>
 #include <godot_cpp/classes/text_server_manager.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/theme_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/color.hpp>
@@ -153,6 +155,54 @@ void release_fonts() {
 	}
 }
 
+namespace {
+// (Stage 1846) only the `part`th of `parts` equal upright strips of a text: each glyph's own picture, as the font's drawing
+// places it, its part within the strip alone (a canvas item has no clip of its own for one command)
+void paint_strip(godot::CanvasItem *on, const godot::Ref<godot::Font> &font, const cg_draw_command &c, const godot::String &said, const godot::Color &color, int part, int parts) {
+	const godot::Ref<godot::TextServer> ts = godot::TextServerManager::get_singleton()->get_primary_interface();
+	const godot::TypedArray<godot::RID> faces = font->get_rids();
+	if (ts.is_null() || faces.is_empty() || c.h < 1.0f) {
+		return;
+	}
+	const godot::RID face = faces[0];
+	const int64_t size = static_cast<int64_t>(c.h);
+	// (a screen stretched draws its glyphs at the window's own pixels: so are these, to the nearest whole size)
+	const godot::Viewport *view = on->get_viewport();
+	const float over = view != nullptr && view->get_oversampling() > 0.0f ? view->get_oversampling() : 1.0f;
+	const int drawn = std::max(1, static_cast<int>(std::lround(static_cast<float>(size) * over)));
+	const float to_screen = static_cast<float>(size) / static_cast<float>(drawn);
+	float width = 0.0f;
+	for (int64_t k = 0; k < said.length(); ++k) {
+		width += ts->font_get_glyph_advance(face, size, ts->font_get_glyph_index(face, size, said[k], 0)).x;
+	}
+	const float from = c.x + width * static_cast<float>(part) / static_cast<float>(parts), to = c.x + width * static_cast<float>(part + 1) / static_cast<float>(parts);
+	const float least = part == 0 ? -1.0e9f : from, most = part + 1 == parts ? 1.0e9f : to; // (what reaches past its advance is its end's)
+	float pen = c.x;
+	for (int64_t k = 0; k < said.length(); ++k) {
+		const int64_t plain = ts->font_get_glyph_index(face, size, said[k], 0);
+		// its place on a quarter of a drawn pixel, the glyph made for that quarter (TextServer's own rule)
+		const float at = pen / to_screen + 0.125f, whole = std::floor(at);
+		const int64_t glyph = plain | (static_cast<int64_t>(std::floor(4.0f * (at - whole))) << 27);
+		const godot::Vector2i key(drawn, 0);
+		const godot::RID texture = ts->font_get_glyph_texture_rid(face, key, glyph);
+		const godot::Rect2 uv = ts->font_get_glyph_uv_rect(face, key, glyph);
+		const godot::Vector2 offset = ts->font_get_glyph_offset(face, key, glyph), box = ts->font_get_glyph_size(face, key, glyph);
+		pen += ts->font_get_glyph_advance(face, size, plain).x;
+		if (!texture.is_valid() || !(box.x > 0.0f) || !(box.y > 0.0f)) {
+			continue;
+		}
+		const float x0 = (whole + offset.x) * to_screen, x1 = x0 + box.x * to_screen, y0 = (std::floor(c.y / to_screen) + offset.y) * to_screen;
+		const float a = std::clamp(least, x0, x1), b = std::clamp(most, x0, x1);
+		if (!(b > a)) {
+			continue;
+		}
+		const float u = uv.size.x / (x1 - x0);
+		godot::RenderingServer::get_singleton()->canvas_item_add_texture_rect_region(on->get_canvas_item(), godot::Rect2(a, y0, b - a, box.y * to_screen), texture,
+			godot::Rect2(uv.position.x + (a - x0) * u, uv.position.y, (b - a) * u, uv.size.y), color, false, false);
+	}
+}
+} // namespace
+
 void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Textures *textures, Looks *looks) {
 	Looks made_here; // (a painter that keeps none: made for this list alone, let go after it)
 	Looks &kept = looks != nullptr ? *looks : made_here;
@@ -196,7 +246,9 @@ void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Tex
 					const int style = static_cast<int>(c.width + 0.5f); // (Stage 779) 1 plain, 2 bold, 3 turned, 4 both
 					const godot::Ref<godot::Font> &face = (style == 2 || style == 4) && bold.is_valid() ? bold : font; // (Stage 1240's bold face)
 					const godot::String said = godot::String::utf8(list.text + c.first, c.count);
-					if (style >= 3) {
+					if (style >= 20) { // (Stage 1846) 10 n + k: the k-th of its n strips
+						paint_strip(on, face, c, said, color, style % 10, style / 10);
+					} else if (style >= 3) {
 						on->draw_set_transform(godot::Vector2(c.x, c.y), -1.5707963267948966f);
 						on->draw_string(face, godot::Vector2(0.0f, 0.0f), said, godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, static_cast<int>(c.h), color);
 						on->draw_set_transform(godot::Vector2(0.0f, 0.0f), 0.0f);
