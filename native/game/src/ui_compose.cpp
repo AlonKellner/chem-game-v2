@@ -2492,6 +2492,15 @@ auto Ui::Impl::compose() -> void {
 		if (part_look::has_figure(kind)) {
 			Picture &shows = meters["part/" + who];
 			instruments::plot_display(figure, shows, part_look::DISPLAY_PX);
+			std::vector<uint8_t> fine;
+			fine.reserve(shows.rgb.size() * part_look::DISPLAY_FINE);
+			for (size_t px = 0; px + 2 < shows.rgb.size(); px += 3) {
+				for (int n = 0; n < part_look::DISPLAY_FINE; ++n) {
+					fine.insert(fine.end(), { shows.rgb[px], shows.rgb[px + 1], shows.rgb[px + 2] });
+				}
+			}
+			shows.rgb = std::move(fine);
+			shows.w *= part_look::DISPLAY_FINE;
 			const Rect at{ r.x + part_look::DISPLAY_X * side, r.y + part_look::DISPLAY_Y * side, part_look::DISPLAY_W * side, part_look::DISPLAY_H * side };
 			const size_t k = thing(who, "display", OpticsBody::Screen, at, 1.0f * ks, "lcd_black", nullptr, in_hand);
 			bodies[k].image = shows.rgb.data();

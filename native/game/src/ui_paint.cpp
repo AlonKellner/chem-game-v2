@@ -45,7 +45,7 @@ auto Ui::Impl::part_figure(const ItemView &v) const -> std::string {
 
 // (Stage 1905) a kind's colour on the screen's own panel, near its strip's on the bench (data/optics/media.json: its face)
 static uint32_t part_colour(std::string_view kind) {
-	return kind == "timer" ? 0x2f5585ffu : kind == "monitor" ? 0x2a6e4cffu : kind == "alarm" ? 0x94501cffu : kind == "notice" ? 0x61468cffu : kind == "writer" ? 0x7a3a55ffu : kind == "controller" ? 0x376775ffu : 0x3a4654ffu;
+	return kind == "timer" ? 0x204b66ffu : kind == "monitor" ? 0x1f5f3dffu : kind == "alarm" ? 0x7a3f33ffu : kind == "notice" ? 0x75602cffu : kind == "writer" ? 0x4f3157ffu : kind == "controller" ? 0x8a9350ffu : 0x223a60ffu;
 }
 
 auto Ui::Impl::paint_part(int index, const Rect &r) -> void {

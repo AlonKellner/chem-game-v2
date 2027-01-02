@@ -16,6 +16,7 @@ constexpr const char *CASE = "part_case"; // data/optics/media.json surfaces
 constexpr float DISPLAY_X = 0.10f, DISPLAY_Y = 0.10f, DISPLAY_W = 0.80f, DISPLAY_H = 0.30f; // of its side
 constexpr float STRIP = 0.07f; // its kind's strip, along its foot
 constexpr int DISPLAY_PX = 40; // as wide as five digits (instruments::plot_display)
+constexpr int DISPLAY_FINE = 4; // each of its pixels so many across: the screen's three primaries, side by side in a pixel, are never seen apart
 
 inline bool has_figure(std::string_view kind) { return kind == "timer" || kind == "monitor" || kind == "controller" || kind == "circuit"; }
 
@@ -28,11 +29,12 @@ inline std::vector<std::array<float, 4>> sign(std::string_view kind) {
 		}
 	};
 	const auto ring = [&](float r) {
-		// twelve sides: cosines and sines of thirty degrees' steps
-		constexpr float C[12] = { 1.0f, 0.866f, 0.5f, 0.0f, -0.5f, -0.866f, -1.0f, -0.866f, -0.5f, 0.0f, 0.5f, 0.866f };
-		for (size_t k = 0; k < 12; ++k) {
-			const size_t n = (k + 1) % 12;
-			s.push_back({ r * C[k], r * C[(k + 9) % 12], r * C[n], r * C[(n + 9) % 12] });
+		// twenty-four sides: the cosines of fifteen degrees' steps (a sine is the cosine eighteen steps on)
+		constexpr float C[24] = { 1.0f, 0.9659f, 0.866f, 0.7071f, 0.5f, 0.2588f, 0.0f, -0.2588f, -0.5f, -0.7071f, -0.866f, -0.9659f,
+			-1.0f, -0.9659f, -0.866f, -0.7071f, -0.5f, -0.2588f, 0.0f, 0.2588f, 0.5f, 0.7071f, 0.866f, 0.9659f };
+		for (size_t k = 0; k < 24; ++k) {
+			const size_t n = (k + 1) % 24;
+			s.push_back({ r * C[k], r * C[(k + 18) % 24], r * C[n], r * C[(n + 18) % 24] });
 		}
 	};
 	if (kind == "timer") { // a stopwatch

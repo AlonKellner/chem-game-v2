@@ -56,12 +56,18 @@
 			"frames": 10
 		},
 		{
-			"frames": 2,
-			"button": "click"
-		},
-		{
 			"frames": 20,
 			"type": "\u001b"
+		},
+		{
+			"do": {
+				"do": "part",
+				"kind": "monitor",
+				"at": [
+					34,
+					20
+				]
+			}
 		},
 		{
 			"do": {
