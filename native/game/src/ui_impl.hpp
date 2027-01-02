@@ -4510,9 +4510,9 @@ struct Ui::Impl {
 	void paint_hand_words(int index);
 	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
 	int hand_settings_of = -1;
-	Rect hand_plate{};
-	Rect hand_keep{}; // (Stage 1808) the mouse outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
-	int hand_keep_of = -1; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
+	Rect hand_plate{}; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
+	Rect hand_keep{}; // (Stage 1808) the outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
+	int hand_keep_of = -1;
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;
@@ -5005,6 +5005,19 @@ struct Ui::Impl {
 		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
 	};
 	void paint_goal_look(const GoalLook &k);
+	// (Stage 1850) a goal that hangs on no vessel has its plate: by the gear and bars, by the Storage tab, or on the rectangle round the grid
+	struct GoalPlate {
+		enum Kind { Person, Storage, Grid };
+		const Goal *g;
+		std::size_t k; // its row
+		Rect r; // the plate, in screen pixels
+		Rect at; // what it points at
+		Kind kind;
+	};
+	std::vector<GoalPlate> goal_plates() const;
+	const Goal *goal_plate_of(const std::string &name, Rect &r) const;
+	GoalLook look_of_plate(const GoalPlate &p) const;
+	Rect goal_grid_rect() const;
 	float goal_lit(const std::string &id) const;
 	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
 	uint32_t goal_colour(const Goal &g) const; // (Stage 1799) the one table of goals' colours: blue open, green met, red lost
