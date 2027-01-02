@@ -1,0 +1,42 @@
+{
+ "branch": "stage-1940",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "LAB_ZOOM_PRINT=1 native/build-core/lab_tests -sf=\"*{item}.cpp\"",
+ "items": [
+  "test_sink_seen_1940",
+  "test_stand_behind_1901",
+  "test_ui_tap_front",
+  "test_sink_pour",
+  "test_tap_sink",
+  "test_label_pairs_1909",
+  "test_tap_experiment",
+  "test_ui_tap_stand",
+  "test_fit_closer",
+  "test_water_tap",
+  "test_tap_held",
+  "test_tap_fill",
+  "test_puzzles_1854",
+  "test_puzzle_fit_1725",
+  "test_puzzle_labels",
+  "test_puzzle_mysteries",
+  "test_goal_share",
+  "test_puzzle_solutions",
+  "test_secret_log",
+  "test_goal_labels_seen",
+  "test_labelwords_1815",
+  "test_mystery_labels",
+  "test_view",
+  "test_tutorial"
+ ],
+ "kind": "cmd",
+ "made": 1798895115,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 4,
+ "version": 1,
+ "what": "LAB_ZOOM_PRINT=1 native/build-core/lab_tests -sf=\"*{item}.cpp\"",
+ "worktree": "stage-1940"
+}
