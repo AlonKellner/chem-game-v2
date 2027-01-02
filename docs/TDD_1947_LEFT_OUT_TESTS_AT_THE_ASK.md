@@ -26,8 +26,12 @@ the commit asked: a document changed afterwards asks for no second run. A run th
 **Measured** on main's last stages and the gates they had. 1897: 16 tests of 612, `stream.9` among them. The twelve before it: 0 to 23,
 half of them 5 or fewer.
 
+**Beside it: a commit of digits alone** (Sep, run 53279693423). `tools/ask_gate.py` read a commit cut to nine letters as one only where a
+letter a to f stood in it; once in 70 none does, and a true "The gate passed on 554088094" was called a false claim, in asks and in its
+own self-test. A word of digits that git knows as a commit is one now.
+
 **Not done.** A broken test that no changed line, document or header points at is still found by main. The other half, a run of them by
 itself for each stage, waits for a week's count: `python3 -I tools/left_tests.py --week` says how often an ask waited, and which tests
 failed. To the Judge a week after the land.
 
-Tests: `left_tests_self_test`; `inbox_self_test` (the ask refused, and asked with INCOMPLETE).
+Tests: `left_tests_self_test`; `ask_gate_self_test` (the commit of digits); `inbox_self_test` (the ask refused, and asked with INCOMPLETE).
