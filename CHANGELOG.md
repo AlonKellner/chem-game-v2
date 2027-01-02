@@ -4,6 +4,7 @@
 
 - `docs/TDD_1940_SINK_BASIN.md`. A water tap's sink is a laboratory sink's basin at its maker's size, 203 mm along the bench and 147 mm
   deep, cut open at its front, in place of a flat line; the water and the solids that lie in it are seen.
+  The tap's own bench is set down six rows and the cup of "Too much salt" moved aside, so that both stand clear of the basin.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
