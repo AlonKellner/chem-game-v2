@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1899.3 (2027-01-02, Stage 1870; F5 saves the situation for a report)
+
+- `docs/TDD_1870_SITUATION.md`. F5, or a line in the clock's menu, writes the lab, a picture and the journal so far into one dated folder
+  and says where. In a puzzle and while paused too. The last ten folders stay.
+
 ## 0.1899.2 (2027-01-02, Stage 1876; the filter paper's flask is no warmer than what warms it)
 
 - `docs/TDD_1876_PART_EXTREMES.md`. A cup filtered and left ("Where a crystal starts", without its seed) broke T1: the air of
