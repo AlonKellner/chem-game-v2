@@ -2354,10 +2354,6 @@ auto Lab::Impl::find_contacts(Item &x, const std::vector<CellId> &column) -> voi
 	}
 }
 
-// (Stage 548) the liquid under which a vessel's gas is no longer held at saturation, as a share of the vapour in it. At the
-// whole of it a warm beaker's last tenth of a gram dried by buoyancy at once, 23 K colder; at a hundredth, 2 K
-constexpr double MOUTH_SPECK = 1e-6;
-
 auto Lab::Impl::set_exchanges() -> void {
 	repoint_mouths(); // (Stage 753: a vessel tipped over another opens into it)
 	for (Item &x : items) {
@@ -2402,10 +2398,10 @@ auto Lab::Impl::set_exchanges() -> void {
 		// smaller of the two). A vessel that holds a liquid keeps to diffusion (the user's choice, 2026-12-01): its gas is
 		// held at its liquid's saturation, a real one's far from it (its evaporation is limited at its surface, which is not
 		// yet rated), and buoyancy would carry that saturated gas away many times faster than water evaporates
-		// (Stage 548) as far as it has the liquid to: a speck, under MOUTH_SPECK of what the gas holds of its vapour, adds
-		// nothing to that gas as it goes. Any at all kept it to diffusion: nine quanta of water left in a crucible boiled dry
-		// held its steam in for seconds, and a hundred-thousandth of a degree decided whether they were left
-		double liquid = 0.0, vapour = 0.0; // quanta
+		// (Stage 1891) as far as the liquid covers its floor (film_covers: a film under a micron covers a share of it): over the
+		// rest nothing holds its gas at saturation. (Stage 548: nine quanta left in a crucible boiled dry held its steam in for
+		// seconds; its rule, a millionth of the vapour, still kept a beaker's air in over 0.6 ug of water)
+		double liquid = 0.0; // quanta
 		const CellState &over = world().snapshot_cell(x.cell);
 		for (const CellId c : cells) {
 			const CellState &st = world().snapshot_cell(c);
@@ -2440,7 +2436,6 @@ auto Lab::Impl::set_exchanges() -> void {
 			const SpeciesId of = gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{}, solute = gas ? table().dissolved_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
 			const auto there = [&](SpeciesId in) { return in.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(in.index)] > 0; }); };
 			const bool lies = there(of) || (wet && beyond_room(k) && there(solute));
-			vapour += lies ? static_cast<double>(over.amount[k]) : 0.0;
 			if (lies && over.amount[k] > 0) { // (Stage 721) its liquids' own vapours
 				many = many || vapours_n == vapours.size();
 				if (!many) {
@@ -2448,7 +2443,11 @@ auto Lab::Impl::set_exchanges() -> void {
 				}
 			}
 		}
-		const double dry = !wet ? 1.0 : MOUTH_SPECK * vapour > liquid ? 1.0 - liquid / (MOUTH_SPECK * vapour) : 0.0; // 1: none, or next to none
+		double floors_cm2 = 0.0;
+		for (const walls::Ring &r : shape_of(g).rings) {
+			floors_cm2 += r.floor ? r.inside_cm2 : 0.0;
+		}
+		const double dry = wet ? 1.0 - film_covers(liquid_m3(x), floors_cm2) : 1.0; // (Stage 1891) the share of its floor no liquid covers
 		// (Stage 721) its own gases beyond the room's air (more than twice its share of them; as many as an edge names,
 		// those most beyond it), its liquids' vapours not: (Stage 753) what lies as its gas's layer, and a wet vessel's
 		// gases by buoyancy
