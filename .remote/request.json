@@ -1,0 +1,25 @@
+{
+ "branch": "stage-1857",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "native/build-core/chem_tool smooth {item} --shots $OUT --pictures 8 > $OUT/report.txt 2>&1; true",
+ "items": [
+  "quota",
+  "separating_funnel",
+  "copper_cycle",
+  "gravimetric",
+  "separate",
+  "yield",
+  "triiodide",
+  "extraction"
+ ],
+ "kind": "cmd",
+ "made": 1798854480,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool smooth {item} --shots $OUT --pictures 8 > $OUT/report.txt 2>&1; true",
+ "worktree": "stage-1857"
+}
