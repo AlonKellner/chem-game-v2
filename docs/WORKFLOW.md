@@ -207,6 +207,11 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
 - (Stage 1919) **The puzzles' places** (`docs/roadmap/PUZZLE_PLACES.md`, written from `data/puzzles.json` by
   `tools/puzzle_places.py --write`) the same way; `test_puzzle_numbers.cpp` holds the result.
+- (Stage 1937) **What every puzzle stage edits**, a puzzle at a time: `docs/roadmap/PUZZLE_WALKTHROUGHS.md` and the tests' lists
+  (`native/tests/data/puzzle_floors.txt`, `puzzle_goals.txt`, `puzzle_mysteries.txt`) by `tools/merge_sections.py`, `puzzles_written.json` by
+  `merge_tables.py`. A paragraph or a row both sides changed stops. A new puzzle: its rows, then `python3 -I tools/puzzle_goals.py --write`. A goal or a
+  puzzle taken out is named in the stage's `docs/TDD_*.md` as `puzzle.goal` or `puzzle` (`puzzle_goals.py gone`; `make ask` refuses without).
+- (Stage 1937) In the data's JSON an entry one side moved stays moved; moved by both to two places, it stops.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
