@@ -3144,7 +3144,7 @@ auto Ui::Impl::compose() -> void {
 	// after all of them, and passed before a clamp that was over it once it stood
 	const auto stands_of = [&](bool in_baths) {
 		for (const auto &[who, s] : supports) {
-			if (s.bath != in_baths) {
+			if ((s.bath || s.stand) != in_baths) {
 				continue;
 			}
 			const double share = s.share(clock);
