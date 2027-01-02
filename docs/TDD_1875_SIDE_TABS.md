@@ -15,3 +15,9 @@ the panel, each word against its ground (4.5 to 1). `look_b_read.hpp` is the rea
 
 A reader of main's tests reads less: `whites_of` in `test_booknotes.cpp` finds the outline round what is chosen by its white. The tabs are white
 now, so the tabs' rectangles join its list of bars, and what lies wholly inside a tab is left out as what lies in a card's bar is; everything else white is still read, and what the test asks of the outline is as it was.
+
+**Mended on the train** (2027-01-02, run 53279675194: `structure_cards.3` failed). `look_b_from` painted every drawn line of ink in the
+links' blue, so a substance's page had its structure's bonds blue (#1f6ba5) beside letters of dark ink, and a formula's fraction bar blue
+too. A line of ink is now look B's ink. `test_structure_cards.cpp` looked for the dark card's light ink (e6e6e6) on the page: `bonds_in` takes the ink it
+looks for, and the page's case gives it `look_b::INK`; the small cards' cases, the count of lines, the opacity and the lengths are as they
+were. The stage's gate had left this entry out.
