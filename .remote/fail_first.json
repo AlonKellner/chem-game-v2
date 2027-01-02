@@ -1,0 +1,9 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_stand_behind_1901.cpp",
+   "name": "stand behind: a funnel's stand, its rod and its clamp, comes before every glass in the scene, so behind it (Stage 1901)",
+   "key": "baa3a403636d004d7ec8c1241a27b7da9a1ce139bdcf45d5f340b52c6b4dd636"
+  }
+ ]
+}
