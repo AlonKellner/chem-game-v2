@@ -225,3 +225,37 @@ TEST_CASE("puzzles: 9: the row of the water says how much has been used so far, 
 	CHECK(used(ui->lab()) > 100.0);
 	CHECK(spoilt(ui->lab())); // (its card stands over the screen until it is answered)
 }
+
+// a hand that tips and does not stop: what lies solid goes over the lip with the last of the liquid
+namespace {
+void tipped_out(lab::Lab &l, const char *id) {
+	must(l, { { "do", "hold" }, { "item", id }, { "over", "tap" } });
+	for (int k = 0; k < 60; ++k) {
+		must(l, { { "do", "pour" }, { "from", id }, { "rate", 1.0 } });
+		wait(l, 0.5);
+	}
+	must(l, { { "do", "unpour" }, { "item", id } });
+}
+} // namespace
+
+TEST_CASE("puzzles: 11, too much salt: tipped out salt and all, it lies in the sink and is not lost: the tap run over it takes it down dissolved (Stage 1854)") {
+	auto l = bench("too_much_salt");
+	fill(*l, "salt", 18, 25);
+	tipped_out(*l, "salt");
+	CHECK(solid(*l) < 1.0);
+	CHECK(lab::grams_in(item(*l, "tap"), "sink", "sodium_chloride") > 30.0);
+	CHECK_FALSE(all_met(*l));
+	must(*l, { { "do", "place" }, { "item", "salt" }, { "at", { 12, 23 } } });
+	must(*l, { { "do", "cap" }, { "item", "tap" }, { "to", 1 } });
+	wait(*l, 60);
+	CHECK(all_met(*l));
+}
+
+TEST_CASE("puzzles: 9: the sand tipped into the sink with the water is lost, and the card says so; poured off it by rinses, no card comes (Stage 1854)") {
+	auto l = bench("small_jug");
+	CHECK_FALSE(spoilt(*l));
+	fill(*l, "dish", 22, 21);
+	tipped_out(*l, "dish");
+	CHECK(lab::grams(item(*l, "dish"), "quartz") < 15.0);
+	CHECK(spoilt(*l));
+}
