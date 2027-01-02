@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1847.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1866.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6616,8 +6616,10 @@ gauze beside a beaker, its gas passing it:
   short of the bench's gap is read free.
 - **The floor** (`Ui::Impl::flame_gap_m`, `flame_over`): the lowest bottom of what stands on the bench over its free
   flame, to a 20th of a millimetre, and what it is (a crucible: CRUCIBLE; anything else: on a gauze). (Stage 557, the
-  user) Only what is on the flame's own layer: what is in hand, or on its way from the hand, is before the flame, not over
-  it. What stands over a flame stands at the bench's gap: `Ui::flame_floor` holds every glass the bench has over a Bunsen,
+  user) Only what is on the flame's own layer: what is in the hand is before the flame, not over it. (Stage 1803) On its
+  way between the two a vessel is a floor by how near the bench's plane it still is (its depth, 0 to 1 over the hand's
+  0.15 s), and by how much of the flame it covers, whole from a quarter of the narrower of the two: a floor in part is
+  one that much nearer the free flame's top, so no lift, landing or carry past a flame changes it in one frame. What stands over a flame stands at the bench's gap: `Ui::flame_floor` holds every glass the bench has over a Bunsen,
   and a beaker and a crucible over every other burner, to it (the tests; a lower floor, a lit burner carried under a
   glass, reads the bench's). The field is made again only where the
   parameter, the gap or what stands there moved.
@@ -9306,6 +9308,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   met) and more chloride than the water's goal allows (1 mmol), however little acid it took. (Stage 1840) A spoil with no
   `item` reads a substance's grams in every vessel there is, Storage's too, what is thrown away alone left out; `"item": "any"` is some one vessel of which all the terms hold; a term's
   quantity may name its own `"item"`. Ten more puzzles declare the mistake that loses them; where a further move still wins, none is declared.
+  (Stage 1848) One mistake may be declared more than one way, with one hint: **go on** counts all of them as told.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen
@@ -11446,13 +11449,23 @@ limits and by how much of it is in the air.
     every item of a selection carried with it, picked up by a click or dragged; a lift is a lifting command (refused
     for a clamped thing, and never asked for a part or a clamped thing, nor again within a carry once refused; `set_down`
     names what is in the trash too). `lift` and `set_down` are the journal's and no step of the procedure (the report, the replay
-    library's chapters, the run comparison). The hand is told only of what is lifted from the bench: a copy taken from Supplies, or a
-    tube lifted out of a bath, reads `in_hand` 0 while it is carried. A thing let go with the pointer on a mark's
+    library's chapters, the run comparison). The hand is told only of what is lifted from the bench, or (Stage 1803) out of the vessel it
+    stands in: a copy taken from Supplies reads `in_hand` 0 while it is carried. A thing let go with the pointer on a mark's
     tape stands on the mark by its foot, however it was held (Stage 1612: a selection's by the one carrying it, the
     rest moved with it; and one let go on its own place over a tape it does not stand on is set on it). A mark
     is never taken: a press on it takes nothing, and a rectangle drawn over it takes what stands about it. A thing in the hand reads `in_hand` 1, and nothing of
     where it stands (`square_x`, `square_y`, `on_mark` 0): the lab's fact, not the screen's, which Stage 1551's burn
     reads with what is worn.
+  - **The hand is a place of its own** (Stage 1803, `docs/TDD_1803_THE_HAND_IS_A_PLACE.md`; the user, 2026-12-29 and
+    2026-12-31). A vessel standing in another is lifted as one on the bench is, once it is clear of that one's mouth, with
+    what stands in it. In the hand it is out of its bath and gets nothing from the burner it was over (the heat's path is
+    cut at the lift; the flame burns on), and it is poured from, stood in another vessel, set over a burner or put down as
+    any vessel in the hand is. Let go with no place given it meanwhile, it goes back where it was lifted from, in its bath
+    or over its burner, poured from or not; its old place taken, it is put down beside it and the bench says so. Put
+    somewhere else, the burner it was over stays standing and burning where it is seen, under nothing. The burner's record
+    of the vessel (`under`) is what the picture is drawn by, and goes only when the vessel is really somewhere else. A save
+    keeps the hand, and what it holds goes back from the loaded lab too: by the burner's record of it, or by the square it
+    is held over, which is its bath's. What a thing needs to rise to be clear is fixed the moment it is clear, for that hold.
   - (Stage 1551) the gloves have a cause in the burn table; the goggles and coat wait on the spill stage for any HARM, and
     until then they are asked, not needed, by the hold below.
   - **A hold asks the gear worn** (Stage 1708, `docs/TDD_1708_THE_GEAR_REQUIRED.md`; the user's note 3): a vessel in the hand

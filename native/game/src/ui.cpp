@@ -688,6 +688,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->threaded = std::strcmp(asked, "1") == 0;
 	}
 	impl->refresh();
+	impl->tell_hand(); // (Stage 1803) a game saved with the hand full opens with this screen's hand empty, before its first picture
 	if (!resumed) {
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->opening_view(); // (Stage 290) what is placed, in view from the first frame
@@ -919,6 +920,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
 		}
 		if (!m.panel && m.tap_fill < 0) { // (Stage 1398: nor held under a tap)
+			if (std::exchange(m.home_after, false) && m.hand_held && m.drag >= 0 && !m.pouring) {
+				m.put_back(); // (Stage 1803) the chips shut with nothing chosen: where it was
+			}
 			m.hand_held = false; // (Stage 647: the panel closed)
 		}
 		const bool pressed = down && !m.down, released = !down && m.down;
