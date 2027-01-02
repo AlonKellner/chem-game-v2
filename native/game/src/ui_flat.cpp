@@ -54,6 +54,15 @@ uint32_t through_code(const float *row, double chord_cm, uint32_t alpha) {
 	return flat_code(chem::optics::colour(t), alpha);
 }
 
+// (Stage 1967) the same as a veil over what is behind it: as opaque as the light it takes of the channel it takes most of, so
+// (on a white wall) what shows is the wall through it; a gas that takes next to nothing is clear
+uint32_t veil_code(const float *row, double chord_cm) {
+	const uint32_t through = through_code(row, chord_cm, 0);
+	const uint32_t r = through >> 24 & 0xff, g = through >> 16 & 0xff, b = through >> 8 & 0xff, least = std::min({ r, g, b }), takes = 255 - least;
+	const auto of = [&](uint32_t c) { return takes == 0 ? 0u : (c - least) * 255 / takes; };
+	return of(r) << 24 | of(g) << 16 | of(b) << 8 | takes;
+}
+
 // (Stage 955) erfc, Abramowitz and Stegun's 7.1.26 (within 1.5e-7), as the per-pixel source's erfc_of
 double erfc_of(double x) {
 	const double a = std::abs(x), t = 1.0 / (1.0 + 0.3275911 * a);
@@ -562,7 +571,7 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			}
 			// (Stage 382) the gas over its contents, where it takes any light (iodine's violet)
 			if (const float *gas = row_of(set, GAS_ROW); gas != nullptr && *std::max_element(gas, gas + ROW) > 1e-4f && g->height > liquid_top) {
-				inside(liquid_top, g->height, through_code(gas, 2.0 * g->radius_inside(std::clamp(0.5 * (liquid_top + g->height), g->floor, g->height)), 0xe0));
+				inside(liquid_top, g->height, veil_code(gas, 2.0 * g->radius_inside(std::clamp(0.5 * (liquid_top + g->height), g->floor, g->height))));
 			}
 			// its surface: a line, so a clear liquid reads as one
 			const double surface = liquid_top; // (Stage 261: layered too; the top band's top is no end)

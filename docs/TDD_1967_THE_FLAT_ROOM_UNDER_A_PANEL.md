@@ -12,5 +12,9 @@ test looks at them too.
 
 A body wholly under a panel still counts as painted (`flat_painted`, read by O38): it is seen when the panel shuts, as with the passes.
 
+**A faint vapour is clear** (the inbox, 2027-01-02). The cup of oil in "One cup short" stood white to its rim: the iodine in the oil gives a vapour
+that takes next to no light, and the flat room painted any gas that takes some as a body 88 % opaque of the colour the light has through it. It is
+now a veil (`veil_code`) as opaque as the light it takes, so a deep violet stands as the wall is seen through it and a faint one is clear.
+
 Test: `test_flat_panels_1967.cpp`: each of the five panels opened by a hand, with no pass, and with the rays' passes or the groups' not
-compiled; nothing of the room lies over it.
+compiled; nothing of the room lies over it. A second case: no pale body covers a cup of that puzzle.

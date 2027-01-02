@@ -121,3 +121,31 @@ TEST_CASE("flat panels: with no pass, or only some compiled, an open Supplies an
 		}
 	}
 }
+
+TEST_CASE("flat panels: a vapour that takes next to no light leaves its cup clear, where one that is deep is seen (Stage 1967)") {
+	// (the iodine's faint vapour over the oil of "One cup short": its cup was white to the rim)
+	std::string why;
+	const std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/puzzles/one_cup_short.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_budget(3.0);
+	ui->set_flat(true);
+	for (int f = 0; f < 20; ++f) {
+		ui->pointer(960.0f, 20.0f, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	const lab::DrawList &d = ui->draw();
+	int liquids = 0;
+	for (int32_t i = 0; i < d.above; ++i) {
+		const lab::DrawCommand &c = d.commands[static_cast<size_t>(i)];
+		if (c.type != lab::DrawCommand::Polygon) {
+			continue;
+		}
+		const uint32_t r = c.color >> 24 & 0xff, g = c.color >> 16 & 0xff, blue = c.color >> 8 & 0xff, alpha = c.color & 0xff;
+		const bool pale = std::min({ r, g, blue }) > 220;
+		const Box at = reach(d, c);
+		CHECK_MESSAGE(!(pale && alpha > 0x20), "a pale body at " << at.x << "," << at.y << " " << at.w << "x" << at.h << " covers " << alpha << " of 255");
+		liquids += !pale && alpha >= 0xe0 ? 1 : 0;
+	}
+	CHECK(liquids >= 3); // (the three cups' dyed liquids, as they were)
+}

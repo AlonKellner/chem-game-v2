@@ -3,7 +3,7 @@
 ## Unreleased (2027-01-02, Stage 1967; an open panel stands whole over the flat room)
 
 - `docs/TDD_1967_THE_FLAT_ROOM_UNDER_A_PANEL.md`. While the graphics get ready after a start, or where they cannot run, the bench's front no longer
-  covers an open Supplies or Storage.
+  covers an open Supplies or Storage, and a cup with a faint vapour in it is clear, not white.
 
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
