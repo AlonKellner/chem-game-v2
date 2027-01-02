@@ -2,6 +2,7 @@
 #include "lab/sign_cards.hpp"
 
 #include "chem/species.hpp"
+#include "lab/atom_tints.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -241,6 +242,9 @@ bool content_of(const ReactionSign &s, std::string_view where, bool running, boo
 		return true;
 	}
 	out.over.push_back(cards::Line{ equation_runs(s.equation, products_hidden, cards::INK, table), 18.0f });
+	if (!products_hidden) { // (Stage 1846) where its atoms came from would tell what is hidden
+		atoms::tint(out.over.back().runs, s.equation, table);
+	}
 	std::vector<int32_t> consumed, formed;
 	species_of(s, consumed, formed);
 	typeset::Inks inks;
