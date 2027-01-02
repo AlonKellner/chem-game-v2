@@ -117,5 +117,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "white_gone",
+			"name": "too much acid took the white, and no soda is left",
+			"hint": "The white lives only between too much base and too much acid: how would you know when to stop pouring?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "zinc_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.003
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0385
+				}
+			]
+		}
 	]
 }

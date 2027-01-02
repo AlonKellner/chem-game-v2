@@ -5,13 +5,17 @@ namespace lab {
 
 auto Ui::Impl::menu_filter() -> void {
 	menu_shown.clear();
-	std::vector<int> ranks(catalogue.size(), -1);
+	std::vector<std::pair<int, int>> ranks(catalogue.size(), { -1, 0 });
 	for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
 		if (catalogue[static_cast<size_t>(k)].puzzle != menu_puzzles) {
 			continue; // (Stage 1180) the puzzles in their own list, the experiments in theirs
 		}
-		ranks[static_cast<size_t>(k)] = lab::search::rank(menu_query, catalogue[static_cast<size_t>(k)].words);
-		if (ranks[static_cast<size_t>(k)] >= 0) {
+		const Experiment &e = catalogue[static_cast<size_t>(k)];
+		std::vector<std::string> all = e.words; // (Stage 1860) "pipette chalk": each word of the query by its title's or its bench's
+		all.insert(all.end(), e.holds.begin(), e.holds.end());
+		// as near, one that says it itself goes before one that has it on its bench
+		ranks[static_cast<size_t>(k)] = { lab::search::rank(menu_query, all), lab::search::rank(menu_query, e.words) >= 0 ? 0 : 1 };
+		if (ranks[static_cast<size_t>(k)].first >= 0) {
 			menu_shown.push_back(k);
 		}
 	}
@@ -149,6 +153,9 @@ auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 		return true; // (Stage 200: the replays' list has no field)
 	}
 	if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
+		if (kb_shown) {
+			kb_focus = "experiments:search"; // (Stage 1860) the keys' focus goes where the letters do: on a tab or a row, the next space pressed it
+		}
 		if (menu_query.size() < 40) {
 			menu_query += static_cast<char>(codepoint);
 			menu_filter();
@@ -430,12 +437,12 @@ auto Ui::Impl::paint_menu() -> void {
 	const Rect f = menu_field();
 	rect_fill(f, BACKGROUND);
 	outline(f, GUIDE, 2);
-	text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
+	text(f.x + 10, f.y + 24, menu_query.empty() ? (menu_puzzles ? "search: a title, or what is on the bench: a pipette, saltpetre, a balance" : "search: type a title's, a summary's or an id's words") : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
 	const auto listed = static_cast<double>(menu_puzzles ? puzzles.size() : catalogue.size() - puzzles.size()); // (Stage 1180: its own list's)
 	const std::string count = text_of("%.0f of %.0f", static_cast<double>(menu_shown.size()), listed);
 	text(f.x + f.w - 90, f.y + 24, count, DIM, 15);
 	if (menu_shown.empty()) {
-		text(r.x + 24, r.y + MENU_TOP + 34, "no experiments match \"" + menu_query + "\" (Escape clears the search)", DIM, 18);
+		text(r.x + 24, r.y + MENU_TOP + 34, (menu_puzzles ? "no puzzle has \"" : "no experiments match \"") + menu_query + "\" (Escape clears the search)", DIM, 18);
 	}
 	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
 		const std::optional<Rect> at = menu_row(j);
@@ -557,7 +564,14 @@ auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
 	if (shaking.asked && target < 0 && BENCH.has(x, y)) {
 		return true; // (Stage 560) what a step asked to be shaken by hand, put down again
 	}
-	for (const TutorialGesture &g : tutorial->gestures()) {
+	// (Stage 1803) what the hand HOLDS lands where the step itself asked it to, even once that step's check has fallen
+	// due. Lifting the dish out of the oven is the case: "out of the oven" is done the moment the hand takes it, which
+	// leaves the step waiting for the lab and drops its gestures -- and the release was answered "Not now: wait for the
+	// lab", a hand frozen over the bench holding a hot dish (yield, step 22, and six other experiments). The step's own
+	// gestures are still its own while it waits (step_gestures, Stage 560); a gesture the step never asked for is
+	// refused exactly as before (Stage 689).
+	const bool in_hand = index >= 0 && index < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(index)].in_hand;
+	for (const TutorialGesture &g : in_hand ? tutorial->step_gestures() : tutorial->gestures()) {
 		if (!g.drag || g.what != "item:" + id(index)) {
 			continue;
 		}

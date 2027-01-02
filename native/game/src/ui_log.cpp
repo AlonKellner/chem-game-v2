@@ -142,10 +142,15 @@ auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 			const float h = log_shown_h(reaction_log.rows.size() - 1 - n);
 			ListRow row;
 			row.name = "reaction:" + std::to_string(n);
+			row.logged = static_cast<int>(reaction_log.rows.size() - 1 - n);
 			row.box = Rect{ area.x, top, area.w, h - LIST_GAP };
 			row.fade = fade_in(area, top, top + h - LIST_GAP);
 			if (row.fade > 0.0f) {
-				row.laid = typeset::lay_block(log_row_runs(r), area.x, top + LOG_SIZE, LOG_SIZE, area.w);
+				std::vector<typeset::Run> equation = log_row_runs(r);
+				if (lab::shown_as(r, done) == Hidden::None) { // (Stage 1846)
+					atoms::tint(equation, r.equation, table);
+				}
+				row.laid = typeset::lay_block(equation, area.x, top + LOG_SIZE, LOG_SIZE, area.w);
 				const float note_y = top + h - LIST_GAP - 0.5f * typeset::LINE_EM * LOG_NOTE_SIZE + 0.35f * LOG_NOTE_SIZE;
 				std::vector<typeset::Run> note{ run_of("heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench), DIM) };
 				for (typeset::Laid &l : typeset::lay_block(note, area.x + 12, note_y, LOG_NOTE_SIZE, area.w - 12)) {
@@ -255,7 +260,8 @@ auto Ui::Impl::paint_lists() -> void {
 		if (!(row.fade > 0.0f)) {
 			continue;
 		}
-		paint_laid(row.laid, row.fade);
+		const bool under = row.logged >= 0 && row.box.has(name_px, name_py) && !card_covers(name_px, name_py);
+		paint_laid(row.laid, row.fade, row.logged >= 0 ? glow_of("log:" + std::to_string(row.logged), under) : atoms::Glow{});
 		if (row.acid != nullptr) {
 			paint_acid_row(row);
 			continue;
