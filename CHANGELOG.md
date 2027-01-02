@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1884.2 (2027-01-02, Stage 1872; four repairs from the review after landing)
+
+- `docs/TDD_1872_REPAIRS.md`. "Two ways back" says about 5 g of salt, as its solution gives, not 7. The amounts Stage 1785 changed stand in their source
+  entries and walk-throughs. The daily pace hold judges nothing when a sleeping game woke beside it, so it raises no false alarm.
+
 ## 0.1884.1 (2027-01-02, Stage 1862; the text screen tells a pour's layers)
 
 - `docs/TDD_1862_LAYERS_TOLD.md`. A player by text, and a screen reader, hear which liquid lies over which on a pour's bars, but for what a
