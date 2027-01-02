@@ -51,6 +51,12 @@ Row 16: with the whole room in view "keeps it clear" is cut from row 18 down (St
 `test_not_yet_now_1974.cpp`: too little and too much; 6, 6.8 and 7.5 mL, looked at every 20 s and every minute; the pushes; the spare pair. PZ1 plays the solution, with the
 measuring glass.
 
+## Played by hand
+
+Year1, 2027-01-02, `tools/play.py --hand`: a spare pair alone (blue at once), 1 mL by the measuring glass in the other (clear for about 88 s), 10 min / 88 s reckoned, 7 mL in the asked pair: solved, without a
+fault. The amount is typed at the pour menu, so 7.0 mL is had exactly, and the glass pours out whole (0.0 mL left). It was clear for about 16 minutes. On the player's clock: some 4 minutes for both trials and the
+pours, then 16 of waiting, 20 in all at 1x; at 29x the wait is 34 s, under 5 minutes in all. Seen: the pour menu of the asked cup, which stands at the left, has its "pour gently" partly under the storage tab.
+
 ## Not covered
 
-No person has played it yet.
+No one but its maker has played it.
