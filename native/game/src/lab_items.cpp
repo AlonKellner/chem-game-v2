@@ -233,9 +233,9 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			w.set_ports(joined, e.port_a, e.port_b); // (where its conduit meets each vessel, as the template's)
 		}
 		if (e.drain) {
-			w.set_drain(joined, e.rate, e.carried, e.solids_rate);
-			w.set_drain_from(joined, e.solids_from); // (Stage 482)
-			w.set_drain_carried(joined, e.carried_of, e.carried_sizes); // (Stage 485)
+			drain_set(w.set_drain(joined, e.rate, e.carried, e.solids_rate));
+			drain_set(w.set_drain_from(joined, e.solids_from)); // (Stage 482)
+			drain_set(w.set_drain_carried(joined, e.carried_of, e.carried_sizes)); // (Stage 485)
 			w.set_conductance(joined, e.conductance);
 		}
 		if (e.exchange > 0.0) {

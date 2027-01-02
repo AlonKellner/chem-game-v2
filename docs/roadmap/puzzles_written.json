@@ -7,11 +7,6 @@
    "owner": "Year1",
    "until": "2027-01-07"
   },
-  "31": {
-   "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "49": {
    "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
@@ -38,11 +33,6 @@
    "until": "2027-01-12"
   },
   "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M69-identify-the-metal": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
@@ -285,6 +275,14 @@
    "text": "13dd88353e7ee45a",
    "bench": "54439f3725b6cdda",
    "says": "same"
+  },
+  "31": {
+   "id": "salt_from_beach",
+   "text": "cd3fc8c99cbc4ea2",
+   "bench": "8a5a5dbda25e79f6",
+   "says": "differs",
+   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
+   "allowed": "the Judge, 2027-01-02, request 2295"
   },
   "32": {
    "id": "chalk_with_acid",
@@ -560,6 +558,12 @@
    "id": "weak_base",
    "text": "00127124feb0d3d9",
    "bench": "fe9163a36e360199",
+   "says": "same"
+  },
+  "69a": {
+   "id": "sooner_or_later",
+   "text": "c9d2ea7a16d920e0",
+   "bench": "48ac2c44fe188933",
    "says": "same"
   },
   "71": {

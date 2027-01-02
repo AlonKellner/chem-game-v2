@@ -122,7 +122,7 @@ header. The clauses stage by stage follow, a section a layer.
   its cells with a span its slugs, sealed, each its own pressure), an interface's row in the trace (`StepTrace::slid`) (Stage 63: a transfer moves ions only as neutral matter, `neutral_part`;
   a world is built neutral), refusals, the ledger and `StepTrace`;
   a rigid cell with no gas path to an elastic one is sealed (`CellMeta::sealed`, kept by the world);
-  a drain's rate, the share of the solids its liquid carries and the solids' own rate (`set_drain`);
+  a drain's rate, the share of the solids its liquid carries and the solids' own rate (`set_drain`) (Stage 1939: `[[nodiscard]]`, the lab reads it through `drain_set`; joined mid-step, a drain is shut);
   work along an edge (`set_power`: its source a reservoir so hot its energy carries no entropy).
   Gas exchanged by diffusion along an edge (`set_exchange`, Stage 50: an open vessel's mouth, its area over length;
   each gas down its mole fraction at its diffusion in air, `gas_diffusion`).
@@ -2474,8 +2474,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1776, `docs/TDD_1776_SECRET_CARD.md`) `ui_booknotes.cpp` `paint_item_card`: a vessel card's level rows and bar follow `limits.hides` for contents, mass, volume as `told_of` does; `test_secret_card.cpp`.
 - (Stage 1830, `docs/TDD_1830_THE_GOING_PAIR_TAKES_A_PRESS.md`) `ui_impl.hpp` `bars_gone_rect`/`bars_gone_foot`/`bars_gone_takes()`: the kept pair's rectangle; a press on it in the hand's way back (`ui_press.cpp`) aims at that height as a faint-pair press does; `test_faint_bars.cpp`.
 - (Stage 1835, `docs/TDD_1835_A_PRESS_AGAIN_READS_PLAIN.md`) `ui_controls.cpp` `begin_move`: an ordinary press in the let-go's way back lengthens its ease until the turn's and the hand's peaks are at most 0.92 of a plain press's; `POUR_AGAIN_SECONDS` 0.66; `test_ui.cpp` ui.81.
+- (Stage 1887, `docs/TDD_1887_A_THINNING_POWDER.md`, GAME_SPEC §12.3) `optics_pixel.glsl` `bubbles_told`: and a vessel's haze mixed through; `optics_scene.cpp` `optics_compose`: that haze drawn as it was until it moves visibly, and in the signature of what stands behind; `check_O43` holds it; `test_thinning_powder.cpp`.
 - (Stage 1809, `docs/TDD_1809_SECRET_AIM.md`) `ui_paint.cpp` `paint_bar`: hides mL by its own item's `limits.hides(.., "volume")`; the pour's target bar also where its source keeps the volume; the bars' spoken targets say "hidden"; `test_secret_card.cpp`.
 - (Stage 1772, `docs/TDD_1772_GOAL_LOOK_C.md`, GAME_SPEC §13.5) `ui_impl.hpp` `GoalLook`, `paint_goal_look`, `goal_lit`, `goal_look_of` (`src/ui_goal_strip.cpp`): the goal's one drawing, painted for a checklist row and, from `paint_labels` (`ui_labels.cpp`), for a goal label.
+- (Stage 1850, `docs/TDD_1850_WHOLE_GRID_GOALS.md`, GL1) `ui_impl.hpp` `GoalPlate`, `goal_plates`, `goal_grid_rect`, `look_of_plate` (`src/ui_goal_strip.cpp`): every goal that hangs on no vessel has a plate (Person, Storage, Grid); `paint_rectangles` draws the rectangle round the grid; a11y `goalplate:<id>`.
 - (Stage 1787, `docs/TDD_1787_TITLE_SHARE.md`, GAME_SPEC §13.1) `Ui::Impl::Title` (share, name, formula) replaces the title string: `contents_title` counts dissolved salts as one unit through `made_label`, `share_words` rounds down near the top, `paint_title` draws the formula small; `holder_of` reads `held_by`, so tubes in a carried rack are drawn with it.
 - (Stage 1819, `docs/TDD_1819_NAMES_CASES.md`, GAME_SPEC §13.1) `tools/names_cases.py`: what the vessels' titles are measured by: `data/names_cases.json` (a composition, its right title, the others as right) and `data/names_cases_held.json` (a quarter kept aside: totals alone); ctest `names_cases`, `names_cases_self_test`.
 - (Stage 1821, `docs/TDD_1821_NAMES_ENDS.md`) a kind of row more, `end`: what a puzzle's written solution leaves in a vessel, a dissolved salt as its ions; `--end-rows LOG`.
@@ -2491,6 +2493,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
 - (Stage 1909, `docs/TDD_1909_TWO_AT_ONE_FOOT.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: of two stacks at one foot (`paired`) the second stands under the first (`straight`: first of all, in a rectangle) or `beside` it, and is not a failed one. Test: `test_label_pairs_1909.cpp`
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
+- (Stage 1911, `docs/TDD_1911_TUBES_EASE.md`, GAME_SPEC §13) `ui_impl.hpp`: `Flowing::columns`, a tube's liquid as it is drawn going to the lab's (`note_tubes`, `tube_drawn`, `ui_compose.cpp`). Test: `test_tube_eases_1911.cpp`
 - (Stage 1931, `docs/TDD_1931_COLLAR_EASED.md`, GAME_SPEC §12.5) no header: `FlameShown::air` (`ui_impl.hpp`), in `flame_shown` (`ui_compose.cpp`). Test: `test_collar_eased_1931.cpp`
 - (Stage 1913, `docs/TDD_1913_THE_BATH_THROWN_OUT.md`) a condition's `place` may be `"trash"` (`conditions_json.cpp`, `schema_tables.cpp`), and a strict step's drag may end there (`Ui::Impl::guided_drop`).
 - (Stage 1907, `docs/TDD_1907_SUPPLY_GROWS.md`, GAME_SPEC §13) no header: the size a fresh copy begins from, in `Ui::Impl::drawn` (`ui_controls.cpp`). Test: `test_supply_grows_1907.cpp`
