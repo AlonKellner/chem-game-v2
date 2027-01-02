@@ -2630,6 +2630,8 @@ def self_test_391_shares():
         # (Stage 410) a branch's known failures: its newest gate's verdict, skipped and cancelled runs passed over
         def fake_runs(runs, jobs):
             def lookup(path):
+                if "main.yml" in path or "preland.yml" in path:
+                    return {"workflow_runs": []}  # (Stage 1963)
                 if "/runs?branch=" in path:
                     return {"workflow_runs": [{"id": i, "conclusion": c, "head_sha": f"{i}" * 9} for i, c in runs]}
                 return {"jobs": [{"name": "gate (commit) / verdict", "conclusion": c} for c in jobs[int(path.split("/runs/")[1].split("/")[0])]]}
@@ -2655,6 +2657,28 @@ def self_test_391_shares():
         assert got == ["b.2"] and "1 of them main's known failures, left to main (a.1)" in said, (got, said)
         got, said = branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=lambda: {"a.1": {}, "b.2": {}})
         assert got == [] and "2 of them" in said
+
+        # (Stage 1963) 2027-01-02, stage-1945: main's run under way had failed the entry, and the train that is main's tip had landed with it
+        def busy(under_way, trains):
+            def lookup(path):
+                if "main.yml" in path:
+                    assert "status=in_progress" in path and "branch=main" in path, path
+                    return {"workflow_runs": [{"id": i, "conclusion": None} for i in under_way]}
+                if "preland.yml" in path:
+                    assert "head_sha=m5&" in path, path
+                    return {"workflow_runs": [{"id": i, "conclusion": c} for i, c in trains]}
+                return look(path)
+            return lookup
+        main_ = {20: {"entries": {"core": ["a.1"]}}, 21: {"entries": {"core": ["b.2"]}}, 22: {"entries": {}}}
+        fails_ = lambda run: {**fails, **main_}[run]
+        for ways, want in ((([20], []), ["b.2"]), (([], [(20, "failure")]), ["b.2"]), (([20], [(21, "failure")]), []), (([22], [(21, "success")]), ["a.1", "b.2"]),
+                           (([], [(21, "cancelled")]), ["a.1", "b.2"])):
+            got, said = branch_failures("stage-1", lookup=look, failures=fails.get, own=12, known=dict, already=lambda: main_fails_already(busy(*ways), fails_, lambda: "m5"))
+            assert got == want and ("left to main" in said) == (len(want) < 2), (ways, got, said)
+
+        def unread(path):
+            raise Offline("no network")
+        assert main_fails_already(unread, fails_, lambda: "m5") == set()
 
         def offline():
             raise Offline("no network")
@@ -2869,6 +2893,23 @@ def mains_own(known=None):
         return set()
 
 
+def main_fails_already(lookup, failures, tip=None):
+    """(Stage 1963) The entries main fails by what no finished run of its own says yet: those a run of main's still under way has
+    failed, and those the train that became main's tip had failed as it landed (forgiven: main's, by a run's word or by the Judge's).
+    Main's run took over an hour and a half on 2027-01-02, and until its end lab_tests.gestures_2.1 stopped branches as their own."""
+    r, got = os.environ.get("GITHUB_REPOSITORY") or repo(), set()
+    asked = [lambda: f"repos/{r}/actions/workflows/main.yml/runs?branch=main&status=in_progress&per_page=5",
+             lambda: f"repos/{r}/actions/workflows/preland.yml/runs?head_sha={(tip or main_tip_sha)()}&per_page=5"]
+    for path in asked:
+        try:
+            for w in lookup(path()).get("workflow_runs") or []:
+                if w.get("conclusion") in (None, "", "failure"):
+                    got |= {n for v in (failures(w["id"]).get("entries") or {}).values() for n in v}
+        except (Offline, OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError):
+            pass  # (not read: they run first, as before)
+    return got
+
+
 def quick_failed(path, known=None):
     """(Stage 938) Whether the quick checks' results at PATH stop a branch's gate before its shards: an entry failed that
     main's own verifications do not fail now, or none were left. What failed is said."""
@@ -2883,7 +2924,7 @@ def quick_failed(path, known=None):
     return bool(failed - mains)
 
 
-def branch_failures(branch, tree="core", lookup=None, failures=None, own=None, known=None):
+def branch_failures(branch, tree="core", lookup=None, failures=None, own=None, known=None, already=None):
     """(Stage 410, docs/TDD_410_KNOWN_FIRST.md) The entries BRANCH's newest commit gate failed on, to run first in its
     next: its newest finished stage.yml run that gave a verdict (a push skipped or cancelled gave none: the one before
     it is looked at). [] where that verdict passed, or failed on more than entries (a runner's setup, a build, a shard
@@ -2911,7 +2952,10 @@ def branch_failures(branch, tree="core", lookup=None, failures=None, own=None, k
         # failure would fail the branch's gate in its build job, a failure the train cannot forgive as main's (run_failures
         # sees no entry there: lab_tests.ghost.1 held the chemsim chain on 2026-12-22). A shard that runs it fails on an
         # entry, which the train forgives as main's (forgiven); main's verification runs it as ever
+        # (Stage 1963) and one main is seen to fail before a run of its own has ended
         mains = mains_own(known) & set(got)
+        if set(got) - mains:
+            mains |= (already or (lambda: main_fails_already(lookup, failures)))() & set(got)
         said = f"its gate on {(w.get('head_sha') or '')[:9]} failed on {len(got)} entries (run {w.get('id')})" + (
             f"; {len(mains)} of them main's known failures, left to main ({', '.join(sorted(mains)[:4])})" if mains else "")
         return sorted(set(got) - mains)[:BRANCH_FAILURES_MOST], said

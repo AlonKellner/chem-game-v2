@@ -294,6 +294,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1974.1 (2027-01-02, Stage 1963; no run of a tool takes the focus)
+
+- `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`. Tools alone. A Godot that a tool or a session starts on this Mac no longer comes to the front, whichever way it is
+  started; one that does is told in the error ledger by the run it was in. `make run` is as it was.
+  A branch's gate no longer stops for a test that main fails while main's own run is still under way.
+
 ## 0.1974.0 (2027-01-02, Stage 1974; puzzle 47a, not yet, not yet, now)
 
 - `docs/TDD_1974_NOT_YET_NOW.md`. A puzzle of a wait that is set by an amount: two clear liquids make a blue, and a third eats it as it is made, until it is used up.

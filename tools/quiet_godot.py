@@ -3,7 +3,7 @@
 on the GPU. Godot draws with the GPU only with a window ("--headless" draws nothing), and on macOS its window comes to
 the front as it opens: every timing, picture and compile took the focus from whoever was at the machine.
 
-tools/slots.py gpu runs its command with a `godot` first on PATH that loads tools/quiet_godot.m into the real one:
+tools/slots.py runs every command (gpu, and since Stage 1963 run, of any kind) with a `godot` first on PATH that loads tools/quiet_godot.m into the real one:
 the window is made and drawn to, as fast as one in front, and never shown. `make run`, the game itself, holds no GPU
 lock and is as it was.
 
@@ -17,7 +17,8 @@ lock and is as it was.
   quiet_godot.py --self-test
   quiet_godot.py --self-test --shown   (Stage 1211) and a one-off: a small window opened behind, never in focus
 
-Built once a version, in ~/Library/Caches/chem-game-v2/quiet_godot/. Off macOS, or with no compiler, Godot is as it was.
+Built once a version, in ~/Library/Caches/chem-game-v2/quiet_godot/. Off macOS Godot is as it was; where it cannot be built, one with
+a window is refused (Stage 1963).
 """
 import hashlib
 import os
@@ -41,6 +42,16 @@ if [ "${{GPU_WINDOW:-}}" = 1 ]; then export QUIET_GODOT_SHOWN=1; fi
 # (Stage 1030, the user: a run with no player never reaches the speakers) the dummy driver first: a later one asked wins
 if [ "${{GPU_AUDIO:-}}" = 1 ]; then exec -a godot {godot} "$@"; fi
 exec -a godot {godot} --audio-driver Dummy "$@"
+"""
+
+# (Stage 1963) in its place where it cannot be built
+GUARD = """#!/bin/bash
+for a in "$@"; do
+	case "$a" in --headless|--version|--help|-h) exec -a godot {godot} "$@";; esac
+done
+if [ "${{GPU_WINDOW:-}}" = front ]; then exec -a godot {godot} "$@"; fi
+echo "!! quiet_godot: refused: this Godot would open a window and take the focus, and the quiet one could not be built" >&2
+exit 1
 """
 
 
@@ -90,9 +101,24 @@ def made(godot):
     return shim
 
 
+def guard(godot):
+    """(Stage 1963) The `godot` of a run where the quiet one could not be built: the real one at GODOT with no window, else refused."""
+    folder = os.path.join(cache_dir(), "guard-" + hashlib.sha256(GUARD.encode() + godot.encode()).hexdigest()[:16])
+    shim = os.path.join(folder, "godot")
+    if not os.path.exists(shim):
+        os.makedirs(folder, exist_ok=True)
+        fd, new = tempfile.mkstemp(dir=folder)
+        with os.fdopen(fd, "w") as f:
+            f.write(GUARD.format(godot=shlex.quote(godot)))
+        os.chmod(new, 0o755)
+        os.replace(new, shim)
+    return shim
+
+
 def quieted(cmd, env):
     """CMD and ENV with Godot quiet in both: first on PATH, as GODOT_BIN where that is set, and in place of the real
-    one where CMD names it by its path. As they were off macOS, with GPU_WINDOW=front, or where it cannot be built (said).
+    one where CMD names it by its path. As they were off macOS or with GPU_WINDOW=front. (Stage 1963) Where it cannot be built, a
+    Godot with a window is refused (GUARD), no longer shown.
     (Stage 1211) GPU_WINDOW=1 is quieted too: its window shown behind, never in focus (the shim's QUIET_GODOT_SHOWN)."""
     if sys.platform != "darwin" or env.get("GPU_WINDOW") == "front":
         return cmd, env
@@ -102,9 +128,9 @@ def quieted(cmd, env):
     try:
         shim = made(godot)
     except (OSError, subprocess.SubprocessError) as e:
-        print(f"!! quiet_godot: not built ({(getattr(e, 'stderr', None) or str(e)).strip()[:300]}): the run's window is shown",
+        print(f"!! quiet_godot: not built ({(getattr(e, 'stderr', None) or str(e)).strip()[:300]}): a Godot with a window is refused",
               file=sys.stderr, flush=True)
-        return cmd, env
+        shim = guard(godot)
     env = dict(env, PATH=os.path.dirname(shim) + os.pathsep + env.get("PATH", ""), QUIET_GODOT_REAL=godot)
     if env.get("GODOT_BIN"):
         env["GODOT_BIN"] = shim
@@ -144,6 +170,17 @@ int main(int argc, char **argv) { @autoreleasepool {
 """
 
 
+def probe(folder):
+    """(Stage 1963) PROBE built as FOLDER/godot: its path."""
+    os.makedirs(folder)
+    godot = os.path.join(folder, "godot")
+    with open(os.path.join(folder, "probe.m"), "w") as f:
+        f.write(PROBE)
+    subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-framework", "AppKit", "-framework", "Metal", "-framework", "QuartzCore",
+                    os.path.join(folder, "probe.m"), "-o", godot], check=True)
+    return godot
+
+
 def self_test(shown=False):
     if sys.platform != "darwin":
         assert quieted(["godot"], {"PATH": "x"}) == (["godot"], {"PATH": "x"})
@@ -156,12 +193,7 @@ def self_test(shown=False):
             os.environ.pop("QUIET_GODOT_REAL", None)
             os.environ.pop("GPU_WINDOW", None)
             bin_dir = os.path.join(d, "a folder")
-            os.makedirs(bin_dir)
-            godot = os.path.join(bin_dir, "godot")
-            with open(os.path.join(d, "probe.m"), "w") as f:
-                f.write(PROBE)
-            subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-framework", "AppKit", "-framework", "Metal", "-framework", "QuartzCore",
-                            os.path.join(d, "probe.m"), "-o", godot], check=True)
+            godot = probe(bin_dir)
             env = dict(os.environ, PATH=bin_dir + os.pathsep + "/usr/bin:/bin")
             env.pop("GODOT_BIN", None)
             os.environ["PATH"] = env["PATH"]
@@ -187,6 +219,21 @@ def self_test(shown=False):
             text = open(made(godot)).read()
             assert text.index("--headless") < text.index("GPU_WINDOW:-}\" = front") < text.index("DYLD_INSERT_LIBRARIES") \
                 < text.index("QUIET_GODOT_SHOWN=1"), text
+            # (Stage 1963) not built: a window refused, never shown; a headless run the real one
+            real_clang, subprocess.run = subprocess.run, None
+            try:
+                def broken(cmd, **k):
+                    raise OSError("no compiler") if cmd[0].endswith("clang") else AssertionError(cmd)
+                subprocess.run = broken
+                os.environ.update(QUIET_GODOT_DIR=os.path.join(d, "none"), PATH=env["PATH"])
+                os.environ.pop("QUIET_GODOT_REAL")
+                held_cmd, held_env = quieted([godot, "--path x"], env)
+            finally:
+                subprocess.run = real_clang
+            assert is_quiet(held_cmd[0]) and held_cmd[0] != godot, held_cmd  # (before it is run: the real one would be seen)
+            said = subprocess.run(held_cmd, env=held_env, capture_output=True, text=True, timeout=60)
+            assert said.returncode == 1 and not said.stdout and "refused" in said.stderr, (held_cmd, said)
+            assert "--headless" in open(held_cmd[0]).read()
             if shown:
                 # (Stage 1211, a one-off: a window opens behind the person's work for a moment) shown, never active nor key
                 behind = subprocess.run(quiet_cmd, env=dict(quiet_env, GPU_WINDOW="1"), capture_output=True, text=True, timeout=60)

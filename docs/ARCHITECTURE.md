@@ -2431,6 +2431,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 516, `docs/TDD_516_QUIET_WINDOWS.md`) `tools/quiet_godot.py` (`quieted`: a command and its environment with the
   quiet `godot` in both; `real`: the one behind it) and `tools/quiet_godot.m`, the library it loads; `tools/slots.py gpu`
   runs all it holds the GPU for so (ctest `quiet_godot_self_test`).
+  (Stage 1963) `tools/slots.py run` too, of every kind (`quieted`; `guard`, where it cannot be built); `tools/session_hooks.py`
+  `godot_by_hand` refuses one a session starts itself; `tools/fronts.py` reads from macOS's log which Godot came to the front
+  (ctest `fronts_self_test`; `tools/errors.py` `focus_taken`; `tools/play_ready.py` marks `make run`'s own).
 - (Stage 489, `docs/TDD_489_ALONE_BOARDS.md`) `tools/train.py boarding`: the only entry left boards at once;
   `ask_waiting`: the gates of the entries behind a train under way asked; `tools/land.py` no longer asks.
 - (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) `tools/train.py boarded`: the one way aboard, a stacked train's too;

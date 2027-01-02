@@ -19,6 +19,8 @@ nothing). Kinds:
   main_red        a verification of main's failed (its newest finished run, or a job of one still going)
   main_unverified a verification of main's that has finished no run for longer than FINISH_H,
                   or (LAND_FINISH_H) none that judges a land for so long after it
+  focus_taken     (Stage 1963) a Godot that is not the person's own game came to the front of this Mac (tools/fronts.py, read once an
+                  hour): the run it was in, a row a worktree, for six hours after the last
   main_hold       main's own holds (pace, carry) failed after a land
   main_fails      (Stage 1022) a test entry that failed on main alone when a train's search asked it (Stage 1021's
                   land/main_fails.jsonl): a row does not go when its fault does, so it is closed by hand (errors.py fixed),
@@ -805,6 +807,23 @@ def upkeep_now(now):
 	return {**of_upkeep(int(said.split()[0]), len(re.findall(r"^\S*git (?:\S+ )*?maintenance run", ps, re.M)), now), **checkout_now(now)}
 
 
+def of_fronts(found, own):
+	"""(Stage 1963) The focus taken by our Godots: a row a worktree, Watch's where no run has it."""
+	import fronts
+	out, by = {}, {}
+	for t in found:
+		by.setdefault(t["worktree"] or "by hand", []).append(t)
+	for where, its in by.items():
+		out[f"focus_taken:{where}"] = error("focus_taken", min(t["at"] for t in its), f"{len(its)} Godot{'s' if len(its) > 1 else ''} took the focus from the person "
+		    f"at this Mac: {'; '.join(fronts.said(t) for t in its[-3:])}: run it through tools/slots.py gpu (docs/WORKFLOW.md)", "Watch" if where == "by hand" else own(where))
+	return out
+
+
+def fronts_now(now, own):
+	import fronts
+	return of_fronts(fronts.hourly(now), own)
+
+
 def of_gestures(late, now):
 	"""(Stage 1438) One row of the gestures LATE: [(tools/gestures.py's row, since when it is owed)], the oldest first."""
 	if not late:
@@ -996,6 +1015,7 @@ def gather(now):
 	source("puzzles", None, lambda: puzzles_now(now))
 	source("gestures", None, lambda: gestures_now(now))
 	source("plays", None, lambda: plays_now(now))
+	source("fronts", None, lambda: fronts_now(now, own))
 	source("ratios", None, lambda: ratios_now(now))
 	return one_cause(out, queue), read
 
@@ -1003,7 +1023,7 @@ def gather(now):
 SOURCE_OF = {"gate_failed": "github", "remote_failed": "github", "gate_loop": "github", "train_failed": "github", "run_long": "github",
              "main_red": "github", "main_unverified": "github", "out_of_queue": "land", "held_in_queue": "land", "land_stalled": "land", "land_held": "land",
              "conductor_down": "land", "lane_idle": "lanes", "main_fails": "main_fails", "main_entry": "main_known", "hold_cycle": "cycles", "queued_behind": "behind", "signed_idle": "inbox", "alarm_open": "inbox", "asks_open": "inbox", "main_hold": "machine",
-             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "puzzle_late": "puzzles", "gesture_owed": "gestures", "not_played": "plays", "round_owed": "plays", "no_ratio": "ratios", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
+             "repo_upkeep": "repo", "checkout_off_main": "repo", "known_wrong": "known_wrongs", "puzzle_late": "puzzles", "gesture_owed": "gestures", "not_played": "plays", "round_owed": "plays", "no_ratio": "ratios", "focus_taken": "fronts", "slots_refused": "machine", "disk_low": "machine", "memory_high": "machine", "local_hung": "machine", "local_overrun": "machine", "session_stuck": "machine"}
 
 
 # --- the ledger
@@ -1488,6 +1508,10 @@ def self_test():
 	fires("repo_upkeep", of_upkeep(30000, 0, now), of_upkeep(12000, 2, now))
 	fires("checkout_off_main", of_checkout("/x", "", now), of_checkout("/x", "main", now))
 	fires("checkout_off_main", of_checkout("/x", "stage-3", now), of_checkout("/x", "main", now))
+	took = [{"at": now - 60, "pid": 5, "run": "shot", "worktree": "stage-3"}, {"at": now, "pid": 6, "run": None, "worktree": None}]
+	fires("focus_taken", of_fronts(took[:1], lambda b: "Pack"), of_fronts([], None))
+	rows = of_fronts(took, lambda b: "Pack")
+	assert rows["focus_taken:stage-3"]["owner"] == "Pack" and "'shot' in stage-3" in rows["focus_taken:stage-3"]["what"] and rows["focus_taken:by hand"]["owner"] == "Watch", rows
 	due = {"id": "pour_to_a_line", "owed_why": "the plays went to the puzzles"}
 	fires("gesture_owed", of_gestures([(due, now - 100 * HOUR)], now), of_gestures([], now))
 	for k, what in (("not_played", "1 landed change a player can meet not played in 3 days: Stage 7"), ("round_owed", "a weekly round is overdue")):
