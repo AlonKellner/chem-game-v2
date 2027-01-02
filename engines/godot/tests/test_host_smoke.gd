@@ -440,6 +440,54 @@ func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -
 	lab.free()
 	_clear(folder)
 
+func test_the_last_ten_games_journals_stay_without_asking_beside_the_kept_ones() -> void:
+	# (Stage 1942, GAME_SPEC §13.9) discarded: among the last ten games'; the kept ones, and a file the game did not name, untouched
+	var folder := "user://journals-recent-test"
+	var recent := folder.path_join("recent")
+	_clear(recent)
+	_clear(folder)
+	DirAccess.make_dir_recursive_absolute(recent)
+	for k in 10:
+		FileAccess.open(recent.path_join("2026-01-%02d_00-00-00.jsonl" % (k + 1)), FileAccess.WRITE).store_string("old")
+	FileAccess.open(recent.path_join("a note.txt"), FileAccess.WRITE).store_string("mine")
+	FileAccess.open(folder.path_join("2025-12-01_00-00-00.jsonl"), FileAccess.WRITE).store_string("kept")
+	var lab := _journalling(folder)
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.close_asked()
+	assert_true(lab.asking(), "asked as before")
+	var name := lab.journal_path().get_file().trim_suffix(".part")
+	_click_on(lab, "journal:discard")
+	await wait_process_frames(2)
+	assert_false(lab.asking())
+	assert_eq(lab.journal_path(), "", "not among the kept")
+	assert_eq(DirAccess.get_files_at(folder), PackedStringArray(["2025-12-01_00-00-00.jsonl"]), "the kept one alone, and no .part")
+	assert_eq(FileAccess.get_file_as_string(folder.path_join("2025-12-01_00-00-00.jsonl")), "kept")
+	var games := DirAccess.get_files_at(recent)
+	assert_eq(games.size(), 11, "ten games and the note")
+	assert_true(games.has(name) and games.has("a note.txt") and games.has("2026-01-02_00-00-00.jsonl"))
+	assert_false(games.has("2026-01-01_00-00-00.jsonl"), "the oldest gone")
+	assert_string_contains(FileAccess.get_file_as_string(recent.path_join(name)), '"r":"cmd"')
+	_click_on(lab, "menu:experiments")
+	assert_eq(lab.locate("replay:" + name), Vector2(-1, -1), "in no list")
+	remove_child(lab)
+	lab.free()
+	# a player whose setting is never to keep one: none
+	var settings := "user://settings-recent-test.json"
+	FileAccess.open(settings, FileAccess.WRITE).store_string('{"format": "chem-settings/1", "journals": "never"}')
+	lab = _journalling(folder, settings)
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.close_asked()
+	assert_false(lab.asking())
+	assert_eq(DirAccess.get_files_at(recent).size(), 11, "nothing more")
+	assert_eq(DirAccess.get_files_at(folder).size(), 1)
+	remove_child(lab)
+	lab.free()
+	DirAccess.remove_absolute(settings)
+	_clear(recent)
+	_clear(folder)
+
 func test_f5_writes_the_situation_into_a_folder_of_its_own_and_the_last_ten_stay() -> void:
 	# (Stage 1870, GAME_SPEC §13.9 "A report") the state and the journal so far; no picture is taken headless, and it says so
 	var folder := "user://journals-report-test"

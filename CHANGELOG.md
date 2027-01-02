@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1942; the last ten games' journals stay)
+
+- `docs/TDD_1942_LAST_TEN_JOURNALS.md`. The journals of the last ten games stay on this computer without asking, so that a fault noticed late can be
+  played again. What you keep yourself is never counted nor touched, and "never kept" in the settings still keeps none.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

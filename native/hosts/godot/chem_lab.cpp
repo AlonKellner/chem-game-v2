@@ -70,6 +70,9 @@ godot::String journal_label(const godot::String &name) {
 	return stem;
 }
 
+constexpr const char *RECENT = "recent"; // (Stage 1942) the last games' journals, in the journals' folder
+constexpr int64_t RECENT_KEPT = 10;
+
 } // namespace
 
 ChemLab::~ChemLab() {
@@ -161,7 +164,7 @@ void ChemLab::answered(const godot::String &answer) {
 		if (keep) {
 			godot::DirAccess::rename_absolute(journal_path_, kept);
 		} else {
-			godot::DirAccess::remove_absolute(journal_path_);
+			set_aside(journal_path_);
 		}
 		journal_path_ = keep ? kept : godot::String();
 		list_journals();
@@ -174,11 +177,32 @@ void ChemLab::answered(const godot::String &answer) {
 		if (keep) {
 			godot::DirAccess::rename_absolute(asked_path_, asked_path_.trim_suffix(".part"));
 		} else {
-			godot::DirAccess::remove_absolute(asked_path_);
+			set_aside(asked_path_);
 		}
 		asked_path_ = "";
 		list_journals();
 		ask_next_leftover();
+	}
+}
+
+// (Stage 1942, GAME_SPEC §13.9; the user, 2027-01-02) a journal not kept: the last RECENT_KEPT games' stay beside the kept ones, in a
+// folder of their own, so that a fault can be played again; an older one goes. None where the player's setting is never to keep one
+void ChemLab::set_aside(const godot::String &path) {
+	const godot::String folder = journals_folder_.path_join(RECENT);
+	const godot::String file = path.get_file().trim_suffix(".part");
+	if (pref_journals_ == "never" || godot::DirAccess::make_dir_recursive_absolute(folder) != godot::OK || godot::DirAccess::rename_absolute(path, folder.path_join(file)) != godot::OK) {
+		godot::DirAccess::remove_absolute(path);
+		return;
+	}
+	std::vector<godot::String> games;
+	for (const godot::String &name : godot::DirAccess::get_files_at(folder)) {
+		if (name.ends_with(".jsonl") && name.length() >= 25 && name[10] == '_') { // (one the game named: a file a person put here stays)
+			games.push_back(name);
+		}
+	}
+	std::sort(games.begin(), games.end());
+	for (int64_t k = 0; k + RECENT_KEPT < static_cast<int64_t>(games.size()); ++k) {
+		godot::DirAccess::remove_absolute(folder.path_join(games[static_cast<size_t>(k)]));
 	}
 }
 
@@ -812,7 +836,10 @@ void ChemLab::_ready() {
 		// (a name no journal has: two runs in a second are two files, and a leftover is never written over)
 		const godot::String stem = journals_folder_.path_join(godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_"));
 		godot::String named = stem;
-		for (int n = 2; godot::FileAccess::file_exists(named + ".jsonl.part") || godot::FileAccess::file_exists(named + ".jsonl"); ++n) {
+		const auto taken = [this](const godot::String &name) {
+			return godot::FileAccess::file_exists(name + ".jsonl.part") || godot::FileAccess::file_exists(name + ".jsonl") || godot::FileAccess::file_exists(journals_folder_.path_join(RECENT).path_join(name.get_file() + ".jsonl"));
+		};
+		for (int n = 2; taken(named); ++n) {
 			named = stem + godot::String(".") + godot::String::num_int64(n);
 		}
 		journal_path_ = named + ".jsonl.part";
