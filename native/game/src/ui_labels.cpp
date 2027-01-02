@@ -1,6 +1,7 @@
 // A vessel's HUD labels (GAME_SPEC §13.10, R-LESSON-2; docs/TDD_1245_LABEL_TYPES.md) (Stage 1245): the same size at
 // every zoom, above the vessel's mouth, tied to it by a thin line, clear of one another, a stack going up a tier.
 #include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 #include "lab/label_types.hpp"
 
@@ -13,7 +14,6 @@ namespace lab {
 
 namespace {
 
-constexpr double PI = 3.14159265358979323846;
 constexpr float H = 30.0f, TEXT = 16.0f, CHAR = 0.55f * TEXT, SIGN = 30.0f, PAD = 10.0f, TICK = 26.0f, GOAL_TAB = 50.0f, GOAL_TAIL = 52.0f;
 constexpr float LINE = 19.0f; // (Stage 1826) the step of a plate's next line
 constexpr float SECOND = 18.0f; // (Stage 1246) a wrong guess's second line
@@ -263,7 +263,8 @@ auto Ui::Impl::follow_labels() -> void {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const bool carried = i == drag && (carrying || moved);
 		const bool rectangle = v.kind == "mark" && (v.w > 1 || v.h > 1); // (Stage 1799) a mark of a rectangle is named and pointed to like a vessel
-		if ((v.kind != "vessel" && v.kind != "balloon" && !rectangle) || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
+		const bool tap = v.kind == "water_tap"; // (Stage 1854) a tap wears its goals' labels and its sink's name, under the sink
+		if ((v.kind != "vessel" && v.kind != "balloon" && !rectangle && !tap) || (!carried && (v.place != "bench" && v.place != "under" && v.place != "on")) || !visible(i) || hidden(i)) {
 			continue;
 		}
 		Worn w{ i, 0.0f, 0.0f, carried, std::string(), {} };
@@ -313,6 +314,14 @@ auto Ui::Impl::follow_labels() -> void {
 					}
 				}
 			}
+			if (tap) { // and, in a puzzle, its sink's name: what is poured away goes in there
+				if (puzzle_open && t.name == "given") {
+					wear("sink", false);
+					w.labels.back().signless = true;
+					w.labels.back().w -= SIGN - 6.0f;
+				}
+				continue;
+			}
 			for (const VesselLabel &l : v.labels) {
 				if (l.type == t.name) {
 					wear(l.text, false);
@@ -350,7 +359,7 @@ auto Ui::Impl::follow_labels() -> void {
 		const auto first_goal = std::find_if(w.labels.begin(), w.labels.end(), [](const HudLabel &l) { return !l.goal.empty(); });
 		std::reverse(first_goal, std::find_if(first_goal, w.labels.end(), [](const HudLabel &l) { return l.goal.empty(); })); // (Stage 1841) several goals of one vessel read down as the list does
 		// its mouth on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
-		const Rect r = on_screen(seen_now(i));
+		const Rect r = on_screen(tap ? tap_sink(seen_now(i)) : seen_now(i)); // (Stage 1854: a tap's foot is its sink's)
 		w.ax = r.cx();
 		w.ay = r.y + r.h; // (Stage 1790) the vessel's FOOT: its labels stand under it, the arrow pointing up
 		if (v.place == "on" && v.on >= 0 && v.on < static_cast<int>(view.items.size())) { // a funnel on a flask: the flask's foot (the lab's own `on`)
@@ -372,6 +381,13 @@ auto Ui::Impl::follow_labels() -> void {
 	// mouth keeps its line straight and crossing no label; one that cannot stand there is in its short form (a goal's tab alone)
 	// or at an edge, its leader slanting (Stage 1781)
 	std::stable_sort(vessels.begin(), vessels.end(), [](const Worn &a, const Worn &b) { return a.ax < b.ax; });
+	// (Stage 1909) two things at one foot (a jar in its rectangle, a funnel on its flask, a cup under a tap): a rectangle's name comes first
+	const auto one_foot = [](const Worn &a, const Worn &b) { return std::abs(a.ax - b.ax) <= 24.0f; };
+	for (size_t k = 0; k + 1 < vessels.size(); ++k) {
+		if (vessels[k + 1].rect && !vessels[k].rect && one_foot(vessels[k], vessels[k + 1])) {
+			std::swap(vessels[k], vessels[k + 1]);
+		}
+	}
 	struct Line {
 		float x, from, to; // a placed stack's line: down from its foot to its mouth
 	};
@@ -467,6 +483,12 @@ auto Ui::Impl::follow_labels() -> void {
 		float x = v.ax, foot = 0.0f, wide = 0.0f, tall = -BETWEEN;
 		bool shorten = behind != nullptr || stage >= 1;
 		bool loose = false; // (nothing clear even at an edge: the rule of a vessel's middle above is dropped, and told by the tests)
+		// (Stage 1909) the one placed second stands under the first, their lines one; else beside it, its line slanting. That is its
+		// place, not a want of one: nothing is cut for it
+		const bool paired = std::any_of(vessels.begin(), vessels.end(), [&](const Worn &o) { return &o != &v && !o.behind && one_foot(o, v); });
+		bool beside = false;
+		// what stands in a rectangle reads down: the rectangle's name (and goal), then its own, before any place at their side
+		bool straight = !v.rect && std::any_of(vessels.begin(), vessels.end(), [&](const Worn &o) { return o.rect && !o.behind && one_foot(o, v); });
 		bool edge = false; // no place over its mouth clear of the cover: the short form at the cover's nearest edge
 		for (;; shorten = true) {
 			wide = 0.0f;
@@ -483,7 +505,10 @@ auto Ui::Impl::follow_labels() -> void {
 			const float half = wide / 2;
 			float lo = behind ? behind->x + behind->w + half + 2.0f : edge ? left + half : std::max(left + half, v.ax + HELD - half);
 			float hi = behind ? right - half : edge ? right - half : std::min(right - half, v.ax - HELD + half);
-			if (!behind && !edge && v.room_r - v.room_l >= wide) { // (between its neighbours' lines)
+			if (beside) {
+				lo = std::max(left, v.room_l) + half;
+				hi = std::min(right, v.room_r) - half;
+			} else if (!behind && !edge && v.room_r - v.room_l >= wide) { // (between its neighbours' lines)
 				lo = std::max(lo, v.room_l + half);
 				hi = std::min(hi, v.room_r - half);
 			}
@@ -509,12 +534,13 @@ auto Ui::Impl::follow_labels() -> void {
 							return false; // on a control's place
 						}
 					}
-					for (const Rect &o : placed) {
+					for (size_t p = 0; p < placed.size(); ++p) {
+						const Rect &o = placed[p];
 						const bool across = r.x < o.x + o.w + APART - 0.01f && o.x < r.x + r.w + APART - 0.01f;
 						if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
 							return false; // on a stack
 						}
-						if (!behind && !edge && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y < foot && o.y + o.h > v.ay) {
+						if (!behind && !edge && !beside && !one_foot(vessels[p], v) && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y < foot && o.y + o.h > v.ay) {
 							return false; // its line through a stack
 						}
 					}
@@ -548,7 +574,7 @@ auto Ui::Impl::follow_labels() -> void {
 						x = c;
 					}
 				};
-				if (!found) {
+				if (!found && !straight) {
 					for (const Rect &o : placed) {
 						try_at(o.x - APART - half);
 						try_at(o.x + o.w + APART + half);
@@ -588,7 +614,16 @@ auto Ui::Impl::follow_labels() -> void {
 			if (found) {
 				break;
 			}
+			if (straight) {
+				straight = false;
+				continue;
+			}
+			if (shorten && paired && !beside && !edge && !behind) {
+				beside = true;
+				continue;
+			}
 			if (shorten && !edge && !behind) {
+				beside = false;
 				edge = true;
 				continue;
 			}
@@ -618,7 +653,7 @@ auto Ui::Impl::follow_labels() -> void {
 				l.w = l.full_w;
 			}
 			// each over the line, however narrow; one behind a drawer stands at its edge, the leader running on behind it
-			const float reach = behind || edge ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
+			const float reach = behind || edge || beside ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
 			l.dx = std::clamp(x, v.ax - reach, v.ax + reach) - v.ax;
 			l.dy = under + l.h - v.ay;
 			l.ax = v.ax;
