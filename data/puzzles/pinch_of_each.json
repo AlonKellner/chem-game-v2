@@ -210,11 +210,11 @@
 			"id": "place_salt",
 			"kind": "mark",
 			"at": [
-				3,
+				4,
 				17
 			],
 			"size": [
-				5,
+				6,
 				6
 			],
 			"label": "table salt"
@@ -223,11 +223,11 @@
 			"id": "place_nitre",
 			"kind": "mark",
 			"at": [
-				10,
+				11,
 				17
 			],
 			"size": [
-				5,
+				6,
 				6
 			],
 			"label": "saltpetre"
@@ -236,11 +236,11 @@
 			"id": "place_chalk",
 			"kind": "mark",
 			"at": [
-				17,
+				18,
 				17
 			],
 			"size": [
-				5,
+				6,
 				6
 			],
 			"label": "chalk"
