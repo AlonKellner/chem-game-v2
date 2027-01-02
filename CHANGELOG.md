@@ -282,6 +282,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.0 (2027-01-02, Stage 1938; the reads after landing reach the daily audit)
+
+- `docs/TDD_1938_LANDED_READS_IN_THE_AUDIT.md`. Tools alone. The audit has each landed stage's read, its findings and their fate. A landing counts as a fix only
+  where its subject says that it mends one, no more for "red" or "wrong"; the trend tells the old count beside the new until 2027-01-09. A train's gate leaves
+  out no golden part that a merge puts in doubt or that failed on the train before.
+  A split play's part keeps its owed pace when its points are cut again.
+
 ## 0.1927.1 (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
 
 - `docs/TDD_1924_RULED_BEFORE.md`. Tools alone, by the user's word of 2027-01-02. A changed line of main's tests that the Judge has ruled on takes that ruling
