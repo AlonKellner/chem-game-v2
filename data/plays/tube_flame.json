@@ -1,0 +1,174 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 1839 (GAME_SPEC §12): a test tube of water boiling over a full flame, its flame put out and its glass whole; then a dry one a minute in the flame, and cold liquid poured in: cracked (LAB_SHOTS)",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:qualitative",
+			"button": "click"
+		},
+		{
+			"frames": 20
+		},
+		{
+			"to": "tutorial:strict",
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "acid",
+				"to": "tube_2",
+				"ml": 8
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "tube_2"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			}
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 36
+			}
+		},
+		{
+			"to": "item:tube_1@0.5,0.3",
+			"frames": 20
+		},
+		{
+			"frames": 5,
+			"zoom": 1.25
+		},
+		{
+			"rest": true,
+			"frames": 60
+		},
+		{
+			"frames": 40,
+			"mark": "boiling",
+			"shot": "tube-1-boiling-at-a-full-flame"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			}
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 20
+			}
+		},
+		{
+			"frames": 40,
+			"mark": "out",
+			"shot": "tube-2-its-flame-out-the-glass-whole"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"do": {
+				"do": "unheat",
+				"burner": "burner"
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "tube_3"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			}
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 60
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "dry",
+			"shot": "tube-3-a-dry-one-a-minute-in-the-flame"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			}
+		},
+		{
+			"do": {
+				"do": "unheat",
+				"burner": "burner"
+			}
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "barium",
+				"to": "tube_3",
+				"ml": 5
+			}
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 3
+			}
+		},
+		{
+			"to": "item:tube_3@0.5,0.95",
+			"frames": 20
+		},
+		{
+			"frames": 3,
+			"zoom": 1.25
+		},
+		{
+			"rest": true,
+			"frames": 60
+		},
+		{
+			"frames": 40,
+			"mark": "cracked",
+			"shot": "tube-4-cold-liquid-on-hot-glass-cracked"
+		},
+		{
+			"frames": 10
+		}
+	]
+}

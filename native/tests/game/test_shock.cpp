@@ -474,3 +474,38 @@ TEST_CASE("shock: a test tube with water in it, heated and its flame taken off, 
 	REQUIRE(dry->advance(60 * 5, why));
 	CHECK(item(*dry, "tube").cracked);
 }
+
+TEST_CASE("shock: a cracked beaker moved leaks where it stands and nowhere else: its loss is that of one never moved, its old puddles gain nothing (Stage 1902)") {
+	const auto lost = [](int moves, double &old_gain) {
+		auto l = open(hot_beaker(250.0));
+		pour_and_wait(*l, 1.0);
+		REQUIRE(item(*l, "hot").cracked);
+		std::string why;
+		const int at[4] = { 0, 4, 12, 22 };
+		for (int k = 1; k <= moves; ++k) {
+			ok(*l, R"({"do": "place", "item": "hot", "at": [)" + std::to_string(at[k]) + ", 7]}");
+			REQUIRE(l->advance(2, why));
+		}
+		const auto was = l->view().puddles;
+		const double held = item(*l, "hot").liquid_ml, floor = floor_ml(*l);
+		REQUIRE(l->advance(300, why));
+		CHECK(l->view().conserved);
+		const double gone = held - item(*l, "hot").liquid_ml;
+		double most = 0.0;
+		for (const auto &p : l->view().puddles) {
+			for (const auto &q : was) {
+				most = std::max(most, p.x_cm == q.x_cm ? p.made.liquid_ml - q.made.liquid_ml : 0.0);
+			}
+		}
+		old_gain = floor_ml(*l) - floor - most; // (what the other puddles took: all but the one that gained the most)
+		MESSAGE(moves << " moves: lost " << gone << " mL in 5 s, the other puddles " << old_gain << " mL");
+		return gone;
+	};
+	double none = 0.0, others = 0.0;
+	const double still = lost(0, none);
+	REQUIRE(still > 1.0);
+	for (const int moves : { 1, 3 }) {
+		CHECK(lost(moves, others) == doctest::Approx(still).epsilon(0.1)); // (a little less water stands over the slit by then)
+		CHECK(others < 0.05);
+	}
+}
