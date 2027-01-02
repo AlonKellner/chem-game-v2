@@ -2156,7 +2156,7 @@ def self_test_1963():
             # (which godot it is given, before one is run: a door left open takes no focus to be found)
             r = subprocess.run(me + door + ["sh", "-c", "command -v godot"], env=env, capture_output=True, text=True, timeout=60)
             assert os.path.realpath(r.stdout.strip()).startswith(os.path.realpath(env["QUIET_GODOT_DIR"]) + os.sep), (door, r.stdout, r.stderr[-500:])
-            for cmd in (["sh", "-c", "exec godot --path x"], [godot, "--path", "x"]):
+            for cmd in (["sh", "-c", "exec godot x"], [godot, "x"]):
                 r = subprocess.run(me + door + cmd, env=env, capture_output=True, text=True, timeout=60)
                 assert r.returncode == 0 and "shown 0 active 0 key 0 " in r.stdout, (door, cmd, r.returncode, r.stdout, r.stderr[-500:])
 
