@@ -114,43 +114,42 @@ TEST_CASE("pinch of each: a jar with under half of its powder left says so and i
 	CHECK(goal(*l, "nitre").lost_says.find("too little left") != std::string::npos);
 }
 
-TEST_CASE("pinch of each: pointed at, the three jars say the same, word for word, and weigh the same; no mL is told (Stage 1864)") {
-	std::string why;
-	auto ui = lab::Ui::open(pupil::read(BENCH), why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
-	std::vector<std::vector<std::string>> said;
-	for (const char *jar : { "jar_1", "jar_2", "jar_3" }) {
-		for (int k = 0; k < 90; ++k) {
-			float x = 0.0f, y = 0.0f;
-			REQUIRE(ui->locate(std::string("item:") + jar, x, y));
-			ui->pointer(x, y, false);
-			ui->frame(1.0 / 60.0);
-			ui->draw();
+TEST_CASE("pinch of each: pointed at, a jar says the same, word for word, whichever of the three powders it holds (Stage 1864)") {
+	// (the powders changed about between the jars: what differs by where a jar stands, its neighbours' labels under its card, is the same)
+	const nlohmann::json first = nlohmann::json::parse(pupil::read(BENCH));
+	std::map<std::string, std::vector<std::vector<std::string>>> said;
+	for (size_t turn = 0; turn < 3; ++turn) {
+		nlohmann::json b = first;
+		for (size_t k = 0; k < 3; ++k) {
+			REQUIRE(b["items"][k]["id"] == "jar_" + std::to_string(k + 1));
+			b["items"][k]["contents"] = first["items"][(k + turn) % 3]["contents"];
 		}
-		const lab::DrawList &d = ui->draw();
-		std::vector<std::string> texts;
-		bool grams = false;
-		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Text) {
-				const std::string t = d.text.c_str() + c.first;
-				if (t.size() == 7 && t[2] == ':' && t[5] == '.') { // (the clock, which goes on)
-					continue;
-				}
-				texts.push_back(t);
-				grams = grams || texts.back().find("4.0") != std::string::npos || texts.back().find("4 g") != std::string::npos;
+		std::string why;
+		auto ui = lab::Ui::open(b.dump(), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		for (const char *jar : { "jar_1", "jar_2", "jar_3" }) {
+			for (int k = 0; k < 90; ++k) {
+				float x = 0.0f, y = 0.0f;
+				REQUIRE(ui->locate(std::string("item:") + jar, x, y));
+				ui->pointer(x, y, false);
+				ui->frame(1.0 / 60.0);
+				ui->draw();
 			}
+			const lab::DrawList &d = ui->draw();
+			std::vector<std::string> texts;
+			for (const lab::DrawCommand &c : d.commands) {
+				if (c.type == lab::DrawCommand::Text) {
+					texts.emplace_back(d.text.c_str() + c.first);
+				}
+			}
+			CHECK_MESSAGE(std::count(texts.begin(), texts.end(), "4.00") == 1, jar << " tells its grams");
+			said[jar].push_back(texts);
 		}
-		CHECK_MESSAGE(grams, jar << " tells its grams");
-		std::sort(texts.begin(), texts.end());
-		said.push_back(texts);
 	}
-	const auto differs = [&](size_t k) {
-		std::string out;
-		for (const std::string &t : said[k]) {
-			out += std::find(said[0].begin(), said[0].end(), t) == said[0].end() ? "[" + t + "] " : "";
-		}
-		return out;
-	};
-	CHECK_MESSAGE(said[1] == said[0], differs(1));
-	CHECK_MESSAGE(said[2] == said[0], differs(2));
+	for (const auto &[jar, turns] : said) {
+		CAPTURE(jar);
+		REQUIRE(turns.size() == 3);
+		CHECK(turns[1] == turns[0]);
+		CHECK(turns[2] == turns[0]);
+	}
 }
