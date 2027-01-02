@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1925.3 (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
+
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
+
 ## 0.1925.2 (2027-01-02, Stage 1897; what falls stays before the glass it falls into)
 
 - `docs/TDD_1897_FALLS_NEAR.md`. A jar set down while its powder still falls no longer puts that powder behind the beaker's
