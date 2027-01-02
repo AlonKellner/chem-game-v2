@@ -563,6 +563,10 @@ with tempfile.TemporaryDirectory() as d:
             as_it_was = limited()
             put1520("tools/deeper.py", "x = 3\n")
             changed = limited()
+            # (Stage 1950) gate 53278032316: its map could not be fetched, it left 747 entries out for their time and told none
+            os.environ["IMPACT_FILE"] = os.path.join(d, "no_map.json")
+            unmapped = gate_cache.select(build, 1, None, True, limits=[(costs, 11.0)])
+            os.environ["IMPACT_FILE"] = os.path.join(d, "map.json")
             os.environ["GATE_MESSAGE"] = "Merge Stage 9: x"
             train = limited()
             # (Stage 1915) a share of the gestures, 120 s and past the budget: run where the screen's source changed
@@ -586,6 +590,8 @@ with tempfile.TemporaryDirectory() as d:
                 os.environ[name] = value
         check(f"long script test: passed as it is, no run: {as_it_was}", "own.1" not in as_it_was)
         check(f"long script test: its script changed, it runs: {changed}", "own.1" in changed and "own.2" in changed)
+        check(f"left out (Stage 1950): with no map, each entry over the limit is told: {unmapped.left}",
+              sorted(unmapped.left["limit"]) == ["own.1", "verify_golden.ammine.person"] and unmapped.run == ["own.2"])
         check("lesson: past the budget, left out of a branch's gate", "verify_golden.ammine.person" not in as_it_was + changed)
         check(f"lesson: a train runs it: {train}", "verify_golden.ammine.person" in train)
         check(f"screen: a share of the gestures past the limit runs where the screen's source changed alone: {by_file}", list(by_file.values()) == [False, True])

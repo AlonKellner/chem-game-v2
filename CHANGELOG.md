@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1950; what a gate left out is told)
+
+- `docs/TDD_1950_LEFT_OUT_IS_TOLD.md`. Tools alone. A gate that failed and was asked again under its own number is read anew, not as its first attempt; and a gate with no map of what each test
+  reaches lists every test that it left out for its time.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
