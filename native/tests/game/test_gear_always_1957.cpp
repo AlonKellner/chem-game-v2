@@ -256,7 +256,13 @@ TEST_CASE("gear always: White, and white: the cup heated, its warning pointed at
 	hand.reach("item:cloudy");
 	hand.rest(1.0);
 	float x = 0.0f, y = 0.0f;
-	CHECK_FALSE(ui->locate("warning:cloudy", x, y)); // (with the gloves on it says nothing)
+	CHECK(ui->locate("warning:cloudy", x, y)); // (Stage 1952; the user, 2027-01-02: with the gloves on it is said "only ... on focus", and points at nothing)
+	CHECK(hand.way.strength == 0);
+	hand.reach("item:cup");
+	hand.rest(1.0);
+	CHECK_FALSE(ui->locate("warning:cloudy", x, y));
+	hand.reach("item:cloudy");
+	hand.rest(1.0);
 	hand.press();
 	hand.rest(3.0);
 	bool held = false;

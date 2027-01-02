@@ -41,7 +41,7 @@
 			"frames": 25
 		},
 		{
-			"frames": 90,
+			"frames": 180,
 			"mark": "hover",
 			"shot": "warn-2-no-gear-pointer-on-the-hot-beaker"
 		},
@@ -50,7 +50,7 @@
 			"frames": 25
 		},
 		{
-			"frames": 90,
+			"frames": 180,
 			"mark": "hover",
 			"shot": "warn-3-no-gear-pointer-on-the-acid"
 		},
@@ -59,7 +59,7 @@
 			"frames": 25
 		},
 		{
-			"frames": 90,
+			"frames": 180,
 			"mark": "hover",
 			"shot": "warn-4-the-acids-warning-points-at-its-gear"
 		},
@@ -92,7 +92,7 @@
 			"frames": 25
 		},
 		{
-			"frames": 90,
+			"frames": 180,
 			"mark": "hover",
 			"shot": "warn-6-gear-on-pointer-on-the-hot-beaker"
 		},
@@ -101,7 +101,7 @@
 			"frames": 25
 		},
 		{
-			"frames": 90,
+			"frames": 180,
 			"mark": "hover",
 			"shot": "warn-7-gear-on-pointer-on-the-acid"
 		}

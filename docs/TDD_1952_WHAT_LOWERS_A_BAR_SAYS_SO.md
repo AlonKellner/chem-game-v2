@@ -31,7 +31,7 @@ seconds and holds that a bar fell exactly where a line was said.
 "Carry it safely" calls its beaker "acid" and no longer "acid, dangerous", in this same stage.
 
 The pointer on a line points at the gear (Stage 1957), each line at its own hazard's (`burn::guards`): the hot one at the gloves, the corrosive one at the gloves, the coat and the goggles.
-A line too long to stand between its vessel's middle and the bars beside it moves aside: the corrosive one's last letters stood under the volume bar.
+A line too long to stand between its vessel's middle and the bars beside it moves aside: the corrosive one's last letters stood under the volume bar. So does a neighbour's, where the bars of the one pointed at stand over it: the hot beaker's words were half under the acid's. It goes only as far as it still stands over its own vessel (on a crowded bench it went on over the next cup, and would be read as that one's); a vessel all behind the bars keeps its words there with it while the pointer is on its neighbour.
 
 ## The red outline, beside the mouse's
 
@@ -42,7 +42,7 @@ white inside, red outside. It is about the vessel alone, not about all that stan
 ## In a crowd
 
 - A line counts as part of its title where titles step up clear of one another. A thing with no title steps its own line up.
-- It is written whole where the whole covers no other title, no label, no goal and no line before it. Else its first word stands alone, "hot" or "corrosive", and it is written whole under the pointer. The one fades
+- It is written whole where the whole covers no other title, no label, no goal and no other line written whole: of equal neighbours too close to be whole, none is. Else its first word stands alone, "hot" or "corrosive", and it is written whole under the pointer. The one fades
   out before the other comes, and the line's width goes with them.
 - Under the pointer a line stays where it is (Stage 1957), and is drawn over its neighbours.
 
@@ -65,3 +65,4 @@ count how many would be.
 ## Main's tests changed
 
 `test_puzzle_2a` (two sentences) and `test_worn_throughout_1708` (one): the beaker's name in what is said at the lift and the put-down, "acid, dangerous" then, "acid" now.
+`test_gear_always_1957`, "White, and white" (one line): with the gloves on, the pointer on the hot cup found no words; by the user's later ones (16:32Z) it finds them there, and none once it is on another thing.

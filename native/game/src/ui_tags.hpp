@@ -51,7 +51,7 @@ struct Tags {
 		std::array<float, 2> hazard{}; // (Stage 1888, 1952) how far each of HAZARD_WORDS is shown, 0 to 1 (any kind of thing, not a vessel alone)
 		std::array<float, 2> whole{}; // (Stage 1952) how far each is written whole, 0 to 1: at 0 its first word alone, where the whole would cover a neighbour's title
 		double hazard_seen = -1.0e9, line_dt = 0.0;
-		float slide = 0.0f; // (Stage 1952) how far aside those lines stand, clear of the bars beside it, eased
+		std::array<float, 2> slide{}; // (Stage 1952) how far aside those lines stand, clear of the bars beside it, eased: written by their first word, and whole
 		float line_lift = 0.0f; // and how far up, where there is no title to stand under
 		float line_y = 0.0f, line_off = 0.0f; // (Stage 1957) where the first of them stood last, and how far off its place it is held while the pointer is on one
 		float hazards() const { return hazard[0] + hazard[1]; } // (lines: its title stands so many higher)

@@ -11606,7 +11606,7 @@ limits and by how much of it is in the air.
   its title says "hot: it burns bare hands" where the burn law would take 1 % or more of the hands' bar in a carry of 3 s.
 - **The warning points at the gear** (Stage 1957, `docs/TDD_1957_GEAR_ALWAYS.md`; the user, 2027-01-02): the pointer on that red line, or a click
   on it for 4 s after, rings each piece that stops what it warns of (`burn.json`'s guards; heat: the gloves) and draws a thin red line with an
-  arrow from it to the person's pill, both eased (SM1). Nothing is put on by it. With the piece on, the line of words and its pointer go.
+  arrow from it to the person's pill, both eased (SM1). Nothing is put on by it. With the piece on, its pointer goes (the line of words: Stage 1952).
 - **Whatever would lower a bar says so** (Stage 1952, `docs/TDD_1952_WHAT_LOWERS_A_BAR_SAYS_SO.md`): the same rule over every bar a hold takes from, as the
   person is dressed, read from what the bars take (`hold_takes`) and no list of things. A corrosive liquid, where the bench puts out the gear it asks
   and a piece of it is not worn: "corrosive: it burns skin and eyes", a line of its own under the hot one. A secret vessel's is not told. While the gear is off the line is always there and the vessel has a red outline, outside

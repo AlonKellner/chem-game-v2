@@ -297,27 +297,33 @@ TEST_CASE("hazard words: no secret puzzle's vessel is told to be corrosive, what
 	CHECK(would > 0); // (the check has something to keep)
 }
 
-TEST_CASE("hazard words: the corrosive line stands clear of the bars beside its beaker, pointed at it rings the gloves, the coat and the goggles; the hot one the gloves alone (Stage 1952)") {
+TEST_CASE("hazard words: the lines stand clear of the bars beside them, their own beaker's or a neighbour's; pointed at, the corrosive one rings the gloves, the coat and the goggles; the hot one the gloves alone (Stage 1952)") {
 	auto ui = opened(file("carry_safely.json"));
 	rest_on(*ui, "acid");
-	const lab::DrawList &d = ui->draw();
-	float left = 0.0f, right = 0.0f;
-	size_t at = 0;
-	for (size_t k = 0; k < d.commands.size(); ++k) {
-		const lab::DrawCommand &c = d.commands[k];
-		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == CORROSIVE) {
-			left = c.x;
-			right = c.x + static_cast<float>(lab::typeset::width(CORROSIVE, c.h, lab::typeset::Face::Bold));
-			at = k;
+	for (const auto &[words, name] : { std::pair<const char *, const char *>{ CORROSIVE, "warning:acid:corrosive" }, { HOT, "warning:hot" } }) { // (and the hot beaker beside it, over which the acid's bars stand)
+		INFO(words);
+		const lab::DrawList &d = ui->draw();
+		float left = 0.0f, right = 0.0f;
+		size_t at = 0;
+		for (size_t k = 0; k < d.commands.size(); ++k) {
+			const lab::DrawCommand &c = d.commands[k];
+			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == words) {
+				left = c.x;
+				right = c.x + static_cast<float>(lab::typeset::width(words, c.h, lab::typeset::Face::Bold));
+				at = k;
+			}
 		}
-	}
-	REQUIRE(right > left);
-	float x = 0.0f, y = 0.0f;
-	REQUIRE(ui->locate("warning:acid:corrosive", x, y));
-	for (size_t k = at + 1; k < d.commands.size(); ++k) { // (nothing filled is painted over its words)
-		const lab::DrawCommand &c = d.commands[k];
-		if (c.type == lab::DrawCommand::Rect && (c.color & 0xffu) > 60) {
-			CHECK_FALSE((c.x < right && c.x + c.w > left && c.y < y && c.y + c.h > y));
+		REQUIRE(right > left);
+		float x = 0.0f, y = 0.0f, ix = 0.0f, iy = 0.0f;
+		REQUIRE(ui->locate(words == std::string(HOT) ? "item:hot" : "item:acid", ix, iy));
+		CHECK(left < ix + 50.0f); // (and still over its own)
+		CHECK(right > ix - 50.0f);
+		REQUIRE(ui->locate(name, x, y));
+		for (size_t k = at + 1; k < d.commands.size(); ++k) { // (nothing filled is painted over its words)
+			const lab::DrawCommand &c = d.commands[k];
+			if (c.type == lab::DrawCommand::Rect && (c.color & 0xffu) > 60) {
+				CHECK_FALSE((c.x < right && c.x + c.w > left && c.y < y && c.y + c.h > y));
+			}
 		}
 	}
 	const auto told = [&](const std::string &name) {

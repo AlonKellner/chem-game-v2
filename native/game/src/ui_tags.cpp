@@ -93,29 +93,45 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		Tags::One &t = tags.of[v.id];
 		const bool newly = t.hazards() <= 0.0f;
 		float clear_left = -1.0e9f, clear_right = 1.0e9f;
-		const float mid = on_screen(seen_now(static_cast<int>(k))).cx();
+		const Rect body = on_screen(seen_now(static_cast<int>(k)));
+		const float mid = body.cx(), over_own = body.w / 2.0f - words_wide(HAZARD_SHORT[0]) / 2.0f;
 		for (const auto *bars : { &hud_bars_last, &hud_bars }) { // (its bars stand beside it, and are painted after: a long line went under them)
 			for (const auto &[item, b] : *bars) {
 				if (item == static_cast<int>(k)) {
 					const Rect z = b.zone();
 					(z.cx() > mid ? clear_right : clear_left) = z.cx() > mid ? z.x - 4.0f - mid : z.x + z.w + 4.0f - mid;
+				} else if (t.line_y > 0.0f) { // (Stage 1952: and clear of a neighbour's two columns, where they stand over it: a danger is read whatever is pointed at)
+					const Rect z{ b.left, b.top(), b.full(), b.px };
+					const float half = words_wide(HAZARD_WORDS[says[1] ? 1 : 0]) / 2.0f;
+					if (meet(z, Rect{ mid - half, t.line_y, 2.0f * half, L::HOT_H * std::max(1.0f, t.hazards()) })) {
+						// (only as far as it still stands over its own thing: further it would be read as a neighbour's. A thing all behind the bars keeps its words there with it)
+						if (const float right = z.x - 4.0f - mid, left = z.x + z.w + 4.0f - mid; z.cx() > mid && right > -over_own) {
+							clear_right = right;
+						} else if (z.cx() <= mid && left < over_own) {
+							clear_left = left;
+						}
+					}
 				}
 			}
 		}
 		const double dt = std::clamp(a11y_clock - t.hazard_seen, 0.0, newly ? 1.0 / 60.0 : 0.1); // (SM1: newly said, it was not watched before: a frame's worth, no more)
 		t.hazard_seen = a11y_clock;
 		t.line_dt = dt;
-		float widest = 0.0f;
+		std::array<float, 2> widest{}; // (by its first word, whole)
 		for (size_t h = 0; h < says.size(); ++h) {
 			t.hazard[h] += ((says[h] ? 1.0f : 0.0f) - t.hazard[h]) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
 			if (!says[h] && t.hazard[h] < 0.01f) {
 				t.hazard[h] = 0.0f;
 			}
-			widest = says[h] ? std::max(widest, words_wide(HAZARD_WORDS[h])) : widest;
+			if (says[h]) {
+				widest = { std::max(widest[0], words_wide(HAZARD_SHORT[h])), std::max(widest[1], words_wide(HAZARD_WORDS[h])) };
+			}
 		}
 		if (v.id != over) { // (the one pointed at stays where it is)
-			const float aside = std::max(std::min(-widest / 2.0f, clear_right - widest), clear_left) + widest / 2.0f;
-			t.slide = newly ? aside : t.slide + (aside - t.slide) * static_cast<float>(std::min(1.0, dt / L::MOVE_S));
+			for (size_t n = 0; n < widest.size(); ++n) {
+				const float aside = std::max(std::min(-widest[n] / 2.0f, clear_right - widest[n]), clear_left) + widest[n] / 2.0f;
+				t.slide[n] = newly ? aside : t.slide[n] + (aside - t.slide[n]) * static_cast<float>(std::min(1.0, dt / L::MOVE_S));
+			}
 		}
 		if (t.hazards() <= 0.0f) {
 			t.line_y = t.line_off = t.line_lift = 0.0f;
@@ -325,7 +341,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		paint_row();
 	}
 	// (Stage 1888) the lines themselves: under the title, or where the title would be (an empty dish, a tripod). (Stage 1952) The one pointed at is last,
-	// over its neighbours; another is written whole where that covers no title, no label, no goal and no line before it, else by its first word
+	// over its neighbours; another is written whole where that covers no title, no label, no goal and no other line written whole, else by its first word: of equal neighbours none alone
 	std::vector<Rect> taken;
 	for (const HudLabel &l : hud_labels) {
 		if (l.alpha > 0.0f) {
@@ -354,6 +370,15 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			taken.push_back(p.r);
 		}
 	}
+	const auto whole_box = [&](int i) { // (where a thing's lines would stand all written whole, as they stood last)
+		const Tags::One &t = tags.of[view.items[static_cast<size_t>(i)].id];
+		float w = 0.0f;
+		for (size_t h = 0; h < HAZARD_WORDS.size(); ++h) {
+			w = t.hazard[h] > 0.0f ? std::max(w, words_wide(HAZARD_WORDS[h])) : w;
+		}
+		const float mid = on_screen(seen_now(i)).cx() + t.slide[1];
+		return Rect{ mid - w / 2.0f, t.line_y, w, L::HOT_H * t.hazards() };
+	};
 	for (const int i : lines) {
 		const size_t k = static_cast<size_t>(i);
 		Tags::One &t = tags.of[view.items[k].id];
@@ -387,8 +412,13 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				continue;
 			}
 			const float full = words_wide(HAZARD_WORDS[h]), brief = words_wide(HAZARD_SHORT[h]);
-			const auto place = [&](float w) { return Rect{ std::clamp(e.cx() + t.slide - w / 2.0f, 8.0f, 1880.0f - w), y, w, L::HOT_H }; };
-			const float want = i == last || free_of_all(place(full)) ? 1.0f : 0.0f;
+			const auto place = [&](float w) {
+				const float slide = t.slide[0] + (t.slide[1] - t.slide[0]) * (w - brief) / (full - brief);
+				return Rect{ std::clamp(e.cx() + slide - w / 2.0f, 8.0f, 1880.0f - w), y, w, L::HOT_H };
+			};
+			const Rect wide = place(full);
+			const bool met = std::any_of(lines.begin(), lines.end(), [&](int o) { return o != i && meet(whole_box(o), wide); });
+			const float want = i == last || (!met && free_of_all(wide)) ? 1.0f : 0.0f;
 			t.whole[h] = newly ? want : std::clamp(t.whole[h] + (want > t.whole[h] ? ease : -ease), std::min(want, t.whole[h]), std::max(want, t.whole[h]));
 			const Rect at = place(brief + (full - brief) * t.whole[h]);
 			constexpr uint32_t PAPER = look_b::CARD, RED = look_b::BAD_INK; // (look B's card and its red, as the bars' pill: Stage 1941)
