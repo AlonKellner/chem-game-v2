@@ -2371,13 +2371,14 @@ auto Ui::Impl::compose() -> void {
 	// seen, as the lab has it. Out, it shrinks as it fades; lit, it grows from the least as it comes
 	const auto flame_shown = [&](const std::string &who, const ItemView &v, bool shows) -> const FlameShown & {
 		FlameShown &f = flames_shown[who]; // (by who: a supply's box apart from its first copy)
-		const double level = v.spirit ? v.burning : v.valve;
+		const double level = v.spirit ? v.burning : v.make.empty() ? v.valve : v.flame_valve; // (what its field is read at: flame_param)
 		const int64_t now = view.ticks; // (the view's clock: a frame waits for none of the lab's steps, Stage 512)
 		if (shows) {
 			f.lit = v;
 		}
 		if (f.at < 0 || now < f.at) {
 			f.level = shows ? level : 0.0;
+			f.air = v.air;
 			f.on = shows ? 1.0 : 0.0;
 			f.celsius = v.flame_c;
 			f.screen_s = clock;
@@ -2396,6 +2397,8 @@ auto Ui::Impl::compose() -> void {
 		if (shows) { // (Stage 1014: unseen till now, the lab's; then toward it)
 			const double most = std::max(0.0, clock - f.screen_s) * FLAME_EASE_K;
 			f.celsius = f.on > 0.0 ? f.celsius + std::clamp(v.flame_c - f.celsius, -most, most) : v.flame_c;
+			// (Stage 1931, SM1) its air comes to the lab's as its level does: a collar opened took it from sooty to blue at once
+			f.air = !(f.on > 0.0) ? v.air : f.air < v.air ? std::min(v.air, f.air + d) : std::max(v.air, f.air - d);
 		}
 		f.on = shows ? std::min(1.0, f.on + d) : std::max(0.0, f.on - d);
 		f.screen_s = clock;
@@ -3074,7 +3077,8 @@ auto Ui::Impl::compose() -> void {
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
 				ItemView drawn_as = v.flame_shows() ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
-				drawn_as.valve = f.level;
+				(v.make.empty() ? drawn_as.valve : drawn_as.flame_valve) = f.level;
+				drawn_as.air = f.air;
 				drawn_as.flame_c = f.celsius;
 				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), flame_over(i, &drawn_as), f.on);
 				if (!v.flame_load.empty()) {
@@ -3087,7 +3091,7 @@ auto Ui::Impl::compose() -> void {
 					std::array<double, 401> &g = flame_glows[v.id];
 					g = flame::glow(load, drawn_as.flame_c + 273.15);
 					bodies[k].glow_add = &g;
-					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
+					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(drawn_as)); // (Stage 498: its weights with theirs)
 					{
 						// (Stage 1222, GAME_SPEC §12.5) the glow is its light where the flame's mantle is thickest (a pixel's light
 						// its glow times its mantle's path, in pixels: its column times the body's scale): so much the glow over

@@ -1582,6 +1582,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME fail_first_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/fail_first.py --self-test)
     # (Stage 1627) tools/ask_gate.py: a sign-off's gate looked for, not taken from its author's words
     add_test(NAME ask_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ask_gate.py --self-test)
+    # (Stage 1947) tools/left_tests.py: what a gate left out for its time and the stage is about, run by name before the ask
+    add_test(NAME left_tests_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/left_tests.py --self-test)
     # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
     add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)

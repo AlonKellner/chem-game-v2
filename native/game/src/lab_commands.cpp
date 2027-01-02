@@ -2059,7 +2059,7 @@ bool Lab::Impl::cmd_hand(const json &c, std::string &why) {
 		return false;
 	}
 	x.in_hand = lift;
-	track_hold(x, lift); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
+	track_hold(x, lift, c.value("led", false)); // (Stage 1708) the lift opens a hazardous hold at once, and names what is not worn; the put-down closes it
 	if (!lift) {
 		out_of_hand(at); // (Stage 1803) with no place of its own given meanwhile, back where it was, as it was
 	}

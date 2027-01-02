@@ -133,33 +133,30 @@
 			]
 		},
 		"ammine": {
-			"all_steps": 6557,
+			"all_steps": 6500,
 			"most_steps": 350,
-			"samples": 91,
-			"worst": 9.0,
-			"work_all": 247458488495,
+			"samples": 90,
+			"worst": 8.5,
+			"work_all": 242781601550,
 			"work_most": 10238323319,
 			"x100": {
-				"all_steps": 3676,
+				"all_steps": 3667,
 				"most_steps": 350,
-				"samples": 91,
-				"worst": 9.9,
+				"samples": 90,
+				"worst": 8.5,
 				"work_all": 104890205944,
 				"work_most": 9586137381
-			},
-			"paid": {
-				"why": "since Stage 591; Wall owes the fix"
 			},
 			"owed": {
 				"why": "since Stage 1345 (carrying 773; listed for the inbox in its ask, 2026-12-27): step 22, the cake dried on the suction by 773's measured frit air capped by the pump, some 6 to 7 times main's; every solve there settles (alum's, the same signature, counted on both sides); and since Stage 890 (iron rusts; the inbox's word, requests 1801/1802, 2026-12-27): its dissolved oxygen, a new species every solve of these carries; Pack owes the fix",
 				"most_steps": 445,
-				"work_all": 260392497581,
-				"work_most": 13286222835,
 				"x100": {
 					"most_steps": 445,
 					"work_all": 118590538588,
 					"work_most": 12683063094
-				}
+				},
+				"work_all": 260392497581,
+				"work_most": 13286222835
 			}
 		},
 		"antacid": {
