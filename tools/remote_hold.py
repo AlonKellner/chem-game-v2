@@ -145,15 +145,28 @@ def gives_way(request, jobs):
     return jobs > 1 or request["kind"] != "check"
 
 
-def turn(waiting, trains, jobs, now, most=REMOTE_MOST, wanted=0, gates=0):
+def behind_gates(waiting, now, gates):
+    """(Stage 1884) (those of WAITING that may be looked at now, those that wait for a branch's gate, why): from the first one asked less than
+    GATES_MOST_S ago on, where GATES of them wait for a runner. Asked before `turn`, which is as it was."""
+    k = next((i for i, e in enumerate(waiting) if gates and now - e["made"] < GATES_MOST_S), len(waiting))
+    return waiting[:k], waiting[k:], f"{gates} of the branches' gates wait for a runner ({GATES_MOST_S / 60:.0f} min at most, Stage 1884)"
+
+
+def gates_now(api):
+    """(Stage 1884) How many of the branches' gates wait for a runner; 0 where GitHub does not say (nothing waits for a guess)."""
+    try:
+        return commit_gate.gates_waiting(api)
+    except (ci.Offline, RuntimeError, OSError, ValueError, KeyError):
+        return 0
+
+
+def turn(waiting, trains, jobs, now, most=REMOTE_MOST, wanted=0):
     """(how many of WAITING, in their order, go now; why the next does not). (Stage 1379) WANTED: a train's jobs wait for
     runners, or will as its build ends (commit_gate.trains_wanting): one asked less than TRAINS_MOST_S ago waits."""
     go, pushed = 0, 0
     for e in waiting:
         if wanted and now - e["made"] < TRAINS_MOST_S:
             return go, "a train's jobs wait for a runner, or will as its build ends (10 min at most, Stage 1379)"
-        if gates and now - e["made"] < GATES_MOST_S:
-            return go, f"{gates} of the branches' gates wait for a runner ({GATES_MOST_S / 60:.0f} min at most, Stage 1884)"
         if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > most:
             return go, (f"{len(trains)} train{'s' if len(trains) > 1 else ''} at the runners ({', '.join(trains)}) and remote runs have "
                         f"{jobs} jobs already (at most {most} beside a train)")
@@ -206,11 +219,11 @@ def step(api, push_, now, unref_, say=print, noted=None):
     try:
         trains, jobs = looked(api, noted or {e["ref"]: e["jobs"] for e in entries()})
         wanted = commit_gate.trains_wanting(api) if trains else 0
-        gates = commit_gate.gates_waiting(api)
     except (ci.Offline, RuntimeError, OSError, ValueError, KeyError) as x:
-        trains, jobs, wanted, gates = ["GitHub not answering"], REMOTE_MOST, 0, 0
+        trains, jobs, wanted = ["GitHub not answering"], REMOTE_MOST, 0
         say(f"remote_hold: GitHub not asked ({str(x)[:120]})")
-    go, why = turn(waiting, trains, jobs, now, remote_most(), wanted, gates)
+    waiting, behind, gates_why = behind_gates(waiting, now, gates_now(api))
+    go, why = turn(waiting, trains, jobs, now, remote_most(), wanted)
     for e in waiting[:go]:
         if (read(e["sha"]) or {}).get("state") != "held":
             continue  # (dropped meanwhile)
@@ -223,6 +236,8 @@ def step(api, push_, now, unref_, say=print, noted=None):
         say(f"remote_hold: {e['ref']} " + (f"lost ({failed})" if failed else f"pushed after {(now - e['made']) / 60:.0f} min"))
     for k, e in enumerate(waiting[go:]):
         write({**e, "why": why, "ahead": k})
+    for k, e in enumerate(behind):
+        write({**e, "why": gates_why, "ahead": len(waiting) - go + k})
     return KEEP_POLL_S if go == 0 else 2 * KEEP_POLL_S  # (a run just pushed is planned before it is counted)
 
 
@@ -341,8 +356,9 @@ def self_test():
     assert turn([a, b], t, 9, 300, most=26)[0] == 2, "(Stage 729) on forty runners, 26 beside a train"
     assert turn([a, b], t, 0, 300, wanted=1) == (0, "a train's jobs wait for a runner, or will as its build ends (10 min at most, Stage 1379)")
     assert turn([a, b], t, 0, 100 + TRAINS_MOST_S, wanted=1)[0] == 1, "(Stage 1379) ten minutes at most, each by its own time"
-    assert turn([a, b], [], 0, 300, gates=2) == (0, "2 of the branches' gates wait for a runner (15 min at most, Stage 1884)"), "no train, and a gate waits"
-    assert turn([a, b], [], 0, 150 + GATES_MOST_S, gates=2)[0] == 1, "fifteen minutes at most, each by its own time"
+    assert behind_gates([a, b], 300, 2) == ([], [a, b], "2 of the branches' gates wait for a runner (15 min at most, Stage 1884)"), "a gate waits"
+    assert behind_gates([a, b], 150 + GATES_MOST_S, 2)[:2] == ([a], [b]), "fifteen minutes at most, each by its own time"
+    assert behind_gates([a, b], 300, 0)[:2] == ([a, b], []), "no gate waits: as before"
     assert [gives_way(r, n) for r, n in (({"kind": "check", "lsf": "a.cpp"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "cmd"}, 1))] == [False, True, True]
     # how many jobs
     for request, want in [({"kind": "check", "tc": "x*"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "check", "entries_count": 2}, 1),
