@@ -25,7 +25,7 @@ sessions' commands were never held, being one job each, and the wide checks only
 | Phase | What | Test |
 |---|---|---|
 | 1 | `commit_gate.gates_waiting`: how many runs of `stage.yml` GitHub calls queued (nothing of theirs on a runner); one question | `remote_hold.py --self-test` |
-| 2 | `remote_hold.turn`: while one waits, what this Mac's keeper holds is held on, `GATES_MOST_S` (15 min) at most by each run's own time, then in turn whatever waits | the same: with no train about; past the 15 min; by the keeper's own look, held and then pushed |
+| 2 | `remote_hold.behind_gates`, asked before `turn` (which is as it was): while one waits, what this Mac's keeper holds is held on, `GATES_MOST_S` (15 min) at most by each run's own time, then in turn whatever waits | the same: with no train about; past the 15 min; by the keeper's own look, held and then pushed |
 | 3 | `remote.py submit`: a command of one job is given to the keeper too where a gate waits. A check by file or by case is not: an ask wants it as much as its gate. With no gate waiting, or GitHub not answering, all is as before; `REMOTE_PRIORITY=1` goes past | the same (`gives_way`) |
 
 The keeper runs main's tools, so it holds from this stage's landing on; a worktree gives it its commands once it has merged main.
