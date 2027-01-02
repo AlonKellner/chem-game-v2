@@ -26,6 +26,7 @@
 #include <vector>
 
 namespace chem {
+long long DIAG_SOLVES = 0, DIAG_SPECKS = 0;
 
 Simulation::Simulation(World world, std::vector<Reaction> reactions) :
 		world_(std::move(world)), checking_(CHEM_ASSERT_ABORTS != 0) {
@@ -4220,7 +4221,7 @@ bool Simulation::project(CellId cell) {
 						vapour += d.phase == Phase::Gas && d.formula == formula ? quanta[s2] : 0.0;
 					}
 				}
-				return vapour > 0.0 && off / solvent > 0.5 * static_cast<double>(table.species_count() + 1) * (1.0 / vapour + 1.0 / gas);
+				const bool now = vapour > 0.0 && off / solvent > 0.5 * static_cast<double>(table.species_count() + 1) * (1.0 / vapour + 1.0 / gas); DIAG_SPECKS += now; static const bool old = std::getenv("SPECK_OLD") != nullptr; return now && !old;
 			};
 			// (Stage 572) whether the cell holds a liquid that dissolves: a solve plans what can be there from what is, so
 			// one that makes the first of it (dew into an oil) leaves what it dissolves dormant, and is solved again
@@ -4269,6 +4270,7 @@ bool Simulation::project(CellId cell) {
 				const bool took = settling.moved && take(settling, as_fast);
 				moved = moved || took;
 				speck = speck_of(settling.solve.quanta);
+				++DIAG_SOLVES;
 				if (!was_wet && wet(state)) {
 					was_wet = true;
 					if (pass + 1 < DRY_PASSES) {

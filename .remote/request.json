@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1853",
+ "kind": "check",
+ "lsf": "test_zz_diag.cpp",
+ "made": 1798861186,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_zz_diag.cpp",
+ "worktree": "stage-1853"
+}
