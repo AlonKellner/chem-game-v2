@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1965",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "SINK_SHOTS=$OUT native/build-core/lab_tests -sf=\"*{item}.cpp\"; true",
+ "items": [
+  "test_zz_chalk"
+ ],
+ "kind": "cmd",
+ "made": 1798910210,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 1,
+ "version": 1,
+ "what": "SINK_SHOTS=$OUT native/build-core/lab_tests -sf=\"*{item}.cpp\"; true",
+ "worktree": "stage-1965"
+}
