@@ -806,12 +806,18 @@ Vessel::Serial &Vessel::Serial::operator=(const Serial &) {
 	return *this;
 }
 
-uint64_t outline_key(const Vessel &v) {
+uint64_t shape_key(const Vessel &v) {
 	uint64_t h = 1469598103934665603ull;
 	const auto add = [&h](uint64_t w) {
 		h = (h ^ w) * 1099511628211ull;
 		h ^= h >> 32; // (a word at a time: its high bits brought down to where the next one's are)
 	};
+	for (const char c : v.kind) {
+		add(static_cast<unsigned char>(c));
+	}
+	for (const double x : { v.height, v.diameter, v.wall, v.floor }) {
+		add(std::bit_cast<uint64_t>(x));
+	}
 	for (const Chain *chain : { &v.outside, &v.inside }) {
 		add(chain->size());
 		for (const Piece &p : *chain) { // (by its fields: the bytes between them are nobody's)
