@@ -62,7 +62,7 @@ if grep -qE "SCRIPT ERROR|Parse Error|Failed to load" <<< "$clean"; then
 	grep -E "SCRIPT ERROR|Parse Error|Failed to load" <<< "$clean" | head -10 | sed 's/^/   /'
 	status=1
 fi
-if grep -qE "ObjectDB instances leaked|resources still in use" <<< "$clean"; then
+if grep -qE "ObjectDB instances? (was |were )?leaked|resources? still in use" <<< "$clean"; then
 	echo "!! objects leaked at exit (see $LOG)"
 	status=1
 fi

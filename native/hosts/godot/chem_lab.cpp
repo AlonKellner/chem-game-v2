@@ -100,6 +100,11 @@ void ChemLab::_notification(int what) {
 		if (sound_player_ != nullptr) {
 			sound_player_->stop();
 			sound_player_ = nullptr;
+			// (Stage 1985) said where the suite asks (--smoke): whether the engine leaves it at exit then goes by its threads' time
+			if (godot::OS::get_singleton()->get_cmdline_user_args().has("--smoke")) {
+				const bool held = sound_playback_.is_valid() && sound_playback_->get_reference_count() > 1;
+				godot::UtilityFunctions::print("ChemLab: its sound ", sound_playback_.is_null() ? "was not played" : held ? "is held yet" : "was let go");
+			}
 		}
 		sound_playback_.unref();
 		if (holds_quit_ && get_tree() != nullptr) {
@@ -147,7 +152,22 @@ void ChemLab::quit_game() {
 		godot::UtilityFunctions::print("ChemLab: closing once the optical pass has compiled (", compute_.compiled(), " of ", OpticsCompute::PASS_COUNT, ")");
 		return;
 	}
-	get_tree()->quit();
+	quitting_ = true; // (Stage 1985: once its sound has been let go, a few frames on)
+	set_process_input(false);
+	end_sound();
+}
+
+// (Stage 1985) the sound ends. The engine holds its playback until its mixer has run once more and a frame has passed after it; the
+// game gone before that, it was left at exit ("1 ObjectDB instance was leaked"): we keep ours to see when it is the last
+void ChemLab::end_sound() {
+	if (sound_player_ != nullptr && sound_ending_ < 0.0) {
+		sound_player_->stop();
+		sound_ending_ = 0.0;
+	}
+}
+
+bool ChemLab::sound_ended() const {
+	return sound_playback_.is_null() || sound_playback_->get_reference_count() <= 1 || sound_ending_ >= SOUND_ENDS_MOST_S;
 }
 
 bool ChemLab::asking() const {
@@ -961,7 +981,7 @@ void ChemLab::_process(double delta) {
 		if (mini_probe_ >= 0) {
 			minimise_probe(godot::Time::get_singleton()->get_ticks_usec());
 		}
-		if (rest()) {
+		if (!quitting_ && rest()) { // (Stage 1985: closed asleep, it quits all the same)
 			if (!rest_quiet_) {
 				rest_quiet_ = play_sound(); // (what rang rings out to its silence, then nothing more is fed)
 			}
@@ -981,7 +1001,9 @@ void ChemLab::_process(double delta) {
 		}
 	}
 	if (quitting_) { // (Stage 197: closed while the pass compiled)
-		if (!optics_opened_ || compute_.complete()) {
+		end_sound(); // (Stage 1985)
+		sound_ending_ += delta;
+		if ((!optics_opened_ || compute_.complete()) && sound_ended()) {
 			get_tree()->quit();
 		}
 		return;
@@ -1128,7 +1150,11 @@ void ChemLab::_process(double delta) {
 			}
 			godot::UtilityFunctions::print("ChemLab: smoke: ", godot::String::utf8(cg_build_name()), " opened ", bench_path_, ", 30 frames made; the optical pass ",
 					optics_opened_ ? godot::String("opened") : "off (" + optics_why_ + ")", "; a bad bench refused: ", caught.left(80));
-			get_tree()->quit();
+			if (!optics_opened_) {
+				quit_game(); // (Stage 1985: as a player's close ends it)
+			} else {
+				get_tree()->quit();
+			}
 			return;
 		}
 		// a picture the play asks for (Stage 42): taken once the frame is painted, into LAB_SHOTS (or user://)

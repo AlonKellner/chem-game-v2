@@ -14,6 +14,7 @@ names the folder it must then be in: ChemLab::_ready ends the game, before it re
 """
 import contextlib
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -45,28 +46,41 @@ def self_test():
         assert os.path.isdir(a.folder) and a.folder != b.folder and a.env["LAB_USER_UNDER"] == a.folder
         assert a.words[0] == "env" and f"LAB_USER_UNDER={a.folder}" in a.words
     assert not os.path.exists(a.folder)
+    for said, left in (("WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).", True), ("WARNING: 3 ObjectDB instances were leaked at exit", True),
+                       ("WARNING: 2176 ObjectDB instances leaked at exit", True), ("ERROR: 1 resources still in use at exit", True), ("ChemLab: smoke: opened", False)):
+        assert left_at_exit(said) == left, said
     print("own_user: the self-test passes")
     return 0
+
+
+def left_at_exit(said):
+    """(Stage 1985) Godot's word that objects or resources were left as it ended: "1 ObjectDB instance was leaked", "2176 ObjectDB instances leaked"."""
+    return bool(re.search(r"ObjectDB instances? (was |were )?leaked|resources? still in use", said))
 
 
 def opened(godot, at, under):
     """The game itself, headless, its user:// in AT's folder and told that it must be in UNDER's: (exit code, what it said, what of
     the game's own files it wrote)."""
     project = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engines", "godot")
-    r = subprocess.run([*at.words, f"LAB_USER_UNDER={under.folder}", godot, "--headless", "--audio-driver", "Dummy", "--path", project, "--", "--smoke"],
+    r = subprocess.run([*at.words, f"LAB_USER_UNDER={under.folder}", "LAB_SOUND=1", godot, "--headless", "--audio-driver", "Dummy", "--path", project, "--", "--smoke"],
                        capture_output=True, text=True, timeout=120)
     wrote = [f for _, _, files in os.walk(at.folder) for f in files if f in ("progress.json", "settings.json", "resume.json")]
     return r.returncode, r.stdout + r.stderr, wrote
 
 
 def tried(godot):
-    """On a folder of its own the game opens its lab and ends 0; put in one folder and told to be in another (both ours), it ends 3
+    """On a folder of its own the game opens its lab and ends 0, its sound playing and nothing of it left at exit (Stage 1985: one object
+    was, each time a player closed the game); put in one folder and told to be in another (both ours), it ends 3
     with none of its files written."""
     wrong = []
     with own_user() as own, own_user() as other:
         code, said, _ = opened(godot, own, own)
         if code != 0 or "ChemLab: smoke:" not in said:
             wrong.append(f"!! own_user: on its own folder the game ended {code}:\n{said[-1500:]}")
+        if "its sound was let go" not in said:
+            wrong.append(f"!! own_user: the game ended with its sound held, or played none:\n{said[-1500:]}")
+        if left_at_exit(said):
+            wrong.append(f"!! own_user: the game left something at exit:\n{said[-1500:]}")
         code, said, wrote = opened(godot, other, own)
         if code != 3 or "not in LAB_USER_UNDER" not in said or wrote:
             wrong.append(f"!! own_user: out of the folder it was told, the game ended {code} (3 expected), wrote {wrote}:\n{said[-1500:]}")

@@ -351,6 +351,10 @@ private:
 	int smoke_frames_ = 0; // (Stage 239) `-- --smoke`: an exported game's check, a line said and a quit after these frames
 	void poll_optics();
 	void quit_game();
+	void end_sound(); // (Stage 1985) before the game quits
+	bool sound_ended() const;
+	static constexpr double SOUND_ENDS_MOST_S = 0.5; // (it takes 0.1 s at most; a mixer that runs no more is not waited for)
+	double sound_ending_ = -1.0; // how long ago it was ended, s; under nought: it was not
 	double optics_budget_ = 16.0;
 	int optics_extra_ = 0;
 	bool optics_restarting_ = false;

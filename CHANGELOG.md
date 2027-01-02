@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1985; the game lets its sound go before it ends)
+
+- `docs/TDD_1985_SOUND_LET_GO.md`. Closing the game left one object of its sound behind, with a warning. It now ends its sound first, in a tenth of a second or so.
+  The suite's check for what is left at exit missed a single object; it reads one as well as many.
+
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
