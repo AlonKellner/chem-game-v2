@@ -893,6 +893,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 686, `docs/TDD_686_PLAYED_BY_TEXT.md`) `text_player.hpp` (GAME_SPEC §13.21; D35): `TextPlayer`, a screen played by
   lines of text over the element tree, `Ui::pointer`, `key` and `zoom`, recorded as it goes; `TextReport`, what the player told.
   `hosts/headless/play.cpp` (`chem_tool play`); `tools/play.py`, a game kept open between shell calls. Tests: `test_text_player.cpp`.
+  (Stage 1879, `docs/TDD_1879_TOLD_AS_SEEN.md`) `with_picture`: what the picture shows and an element's words leave out; `read_colour`.
 - (Stage 1039, `docs/TDD_1039_PLAYED_BY_HAND.md`) `hand_player.hpp` (GAME_SPEC §13.21, "By hand"; D35): `HandPlayer`, a
   `TextPlayer` told places in place of names (`--hand`); `hand.hpp`, a hand's way from one place to another, a point a
   frame. Tests: `test_hand_player.cpp`, `test_hand.cpp`.
