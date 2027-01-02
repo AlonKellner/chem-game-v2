@@ -991,22 +991,23 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 		{ On::glass, "glass", R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 580, "at": [34, 15], "contents": {}})" },
 		{ On::stand, "stand", R"(, {"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [34, 15]})" } };
 	std::map<std::string, std::vector<std::pair<double, std::string>>> heard; // (each place's, its loudness and its peak)
-	std::map<std::string, std::set<std::string>> left; // (Stage 1893) what does not go there
-	std::set<std::string> went;
 	int mine = 0;
 	for (size_t n = 0; n < vessels.size(); ++n) {
 		if (!part().mine(n)) {
 			continue;
 		}
 		++mine;
-		const nlohmann::json v = nlohmann::json::parse(vessels[n].substr(0, vessels[n].size()));
-		went.insert(v.at("glassware").get<std::string>() + " " + std::to_string(v.at("volume_ml").get<int>()));
+		const nlohmann::json v = nlohmann::json::parse(vessels[n]);
+		const std::string kind = v.at("glassware");
+		// (Stage 1893) what does not stand in a 2 L beaker, and no other: what has an outlet or no foot, and the two too wide for it
+		const bool goes_in = !(std::set<std::string>{ "dropper", "pipette", "burette", "filter_funnel", "filter_crucible", "separating_funnel", "bell_jar" }.contains(kind) || (kind == "beaker" && v.at("volume_ml") == 2000));
 		for (const Place &p : places) {
 			std::vector<double> x = placed_heard(vessels[n] + p.with, p.on);
 			if (x.empty()) {
-				left[p.name].insert(v.at("glassware").get<std::string>() + " " + std::to_string(v.at("volume_ml").get<int>())); // (it does not go there: held below)
+				CHECK_MESSAGE((p.on == On::glass && !goes_in), p.name << ": " << vessels[n]); // (not heard: it does not go there)
 				continue;
 			}
+			CHECK_MESSAGE((p.on != On::glass || goes_in), p.name << ": " << vessels[n]);
 			x.insert(x.begin(), static_cast<size_t>(RATE) / 10, 0.0);
 			const std::vector<double> loud = iso532::loudness(x);
 			const double sone = *std::max_element(loud.begin(), loud.end()), peak = std::abs(x[loudest(x)]);
@@ -1022,11 +1023,7 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 	}
 	CHECK(static_cast<int>(heard["bench"].size()) == mine);
 	CHECK(static_cast<int>(heard["stand"].size()) == mine);
-	std::string names;
-	for (const std::string &w : left["glass"]) {
-		names += w + "; ";
-	}
-	MESSAGE("LEFT " << names);
+	CHECK(heard["glass"].size() > 0);
 }
 
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
