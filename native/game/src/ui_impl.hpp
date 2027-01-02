@@ -664,7 +664,6 @@ struct Ui::Impl {
 				of->landings.clear();
 				of->instruments_at.clear();
 				of->nearness.clear();
-				of->falls_near.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -3007,6 +3006,9 @@ struct Ui::Impl {
 		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
 		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
 		double hand_s = HAND_S;
+		// (Stage 1946, SM1) and how long it waits over its place for what it let go of to land; `down`: on its way down from there
+		double waits_s = 0.0;
+		bool down = false;
 		// (Stage 1904, SM1) let go straight into a vessel, nothing asked: first over its mouth (HAND_S), then down into it
 		bool over = false;
 	};
@@ -3021,7 +3023,6 @@ struct Ui::Impl {
 		bool up = false;
 		double share(double now) const;
 	};
-	std::set<std::string> falls_near; // (Stage 1897, SM1) what was the hand's, and what left it then still falling: that stays on the hand's layer until it lands
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it

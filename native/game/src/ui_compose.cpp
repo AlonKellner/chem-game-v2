@@ -2371,7 +2371,7 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	const float left = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
 	const Rect &f = at->second.from;
 	// (Stage 557) to above where it stands first, and then down: by no more than it has come, for one hardly moved
-	const double v = std::clamp((clock - at->second.since - at->second.hand_s) / DOWN_S, 0.0, 1.0);
+	const double v = std::clamp((clock - at->second.since - at->second.hand_s - at->second.waits_s) / DOWN_S, 0.0, 1.0);
 	const float above = !at->second.by_hand || glass_of(view.items[static_cast<size_t>(index)]) == nullptr ? 0.0f
 																												   : std::min(0.5f * r.w, static_cast<float>(chem::portable::hypot(f.x - r.x, f.y - r.y))) * static_cast<float>(1.0 - v * v * (3.0 - 2.0 * v));
 	const float y = r.y - above;
@@ -2400,7 +2400,7 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	if (at == landings.end() || !at->second.by_hand || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
-	if (clock - at->second.since < at->second.hand_s) {
+	if (clock - at->second.since < at->second.hand_s + at->second.waits_s) {
 		return true;
 	}
 	// (Stage 547) and while a part of it is past the view's edge: the bench's layer ends there, and that part was gone at once
@@ -2523,7 +2523,29 @@ auto Ui::Impl::hand_follow() -> void {
 		l->second.over = true;
 		l->second.hand_s = HAND_S + std::max(HAND_S, static_cast<double>((r.y + r.h - seen(in).y) / glass_px_per_cm()) / INTO_CM_S);
 	}
-	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= l.second.hand_s + (l.second.by_hand ? DOWN_S : 0.0); });
+	// (Stage 1897, SM1) poured or tipped out and its vessel set down: as that stood, what was still in the air went behind the
+	// glass it falls into, at once. (Stage 1946) So it waits over its place, the hand's still and what falls with it on one
+	// layer (Stage 1354), until that has landed, and comes down then. Not for what drips from a standing tip: that has no end
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const auto l = landings.find(v.id);
+		if (l == landings.end() || l->second.down || !l->second.by_hand || v.place != "bench") {
+			continue;
+		}
+		const double over_s = clock - l->second.since - l->second.hand_s;
+		if (over_s < l->second.waits_s) {
+			continue;
+		}
+		const auto f = flowing.find(v.id);
+		const bool in_air = v.drains_to < 0 && v.pours_into < 0 && (!v.aloft.empty() ||
+				(f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [this](const Flowing::Heaped &h) { return !h.gained && eased_s(h.at) < TIP_S; })));
+		if (in_air) {
+			l->second.waits_s = over_s + 1.0e-6; // (the hand's at this frame too)
+		} else {
+			l->second.down = true;
+		}
+	}
+	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= l.second.hand_s + l.second.waits_s + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const bool up = hand_has(i) || (alongside.on && i == alongside.drag);
 		const auto at = nearness.find(id(i));
@@ -2535,19 +2557,6 @@ auto Ui::Impl::hand_follow() -> void {
 			at->second = Nearness{ clock, at->second.share(clock), up };
 		} else if (!up && clock - at->second.since >= HAND_S && !landings.contains(id(i))) {
 			nearness.erase(at); // (Stage 1616: not while it lands on the hand's layer: there it stands as far back as the bench)
-		}
-	}
-	// (Stage 1897, SM1) poured or tipped out and its vessel set down: as that stood, what was still in the air went behind the
-	// glass it falls into, at once. Not one that stands dripping from its tip: that has no end, and is its vessel's
-	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
-		const ItemView &v = view.items[static_cast<size_t>(i)];
-		const auto f = flowing.find(v.id);
-		const bool in_air = v.drains_to < 0 && v.pours_into < 0 && (!v.aloft.empty() ||
-				(f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [this](const Flowing::Heaped &h) { return !h.gained && eased_s(h.at) < TIP_S; })));
-		if (nearer_eye(i, seen(i))) {
-			falls_near.insert(v.id);
-		} else if (!in_air) {
-			falls_near.erase(v.id);
 		}
 	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
@@ -4489,7 +4498,7 @@ auto Ui::Impl::compose() -> void {
 		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
 		// hand's and its stream the bench's, behind that glass, until the hand let go)
 		const Rect from_r = seen(i), to_r = into < 0 ? from_r : !tap && view.items[static_cast<size_t>(into)].kind == "water_tap" ? tap_sink(seen(into)) : seen(into); // (Stage 1844: a sink's rim)
-		const int layer = nearer_eye(i, from_r) || falls_near.contains(id(i)) ? 1 : 0; // (Stage 1897)
+		const int layer = nearer_eye(i, from_r) ? 1 : 0;
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the
