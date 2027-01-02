@@ -4211,8 +4211,8 @@ bool Simulation::project(CellId cell) {
 					return true;
 				}
 				// (Stage 1853) nor where that moves the solvent's balance with its own vapour by more than half of what P1 allows it
-				// (a quantum for each species, and one, of the vapour and of the gas): the mist over a beaker of water under dodecane
-				// held 1.2e7 quanta of water, and 15 of oxygen in it
+				// (a quantum for each species, and one, of the vapour and of the gas): the dodecane over a beaker of water
+				// held 1.2e7 quanta of it, and 15 of oxygen in that
 				double vapour = 0.0;
 				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
 					if (quanta[s2] > 0.0) {
