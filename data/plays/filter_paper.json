@@ -57,12 +57,11 @@
 			"frames": 2
 		},
 		{
-			"do": {
-				"do": "pour",
-				"from": "water",
-				"to": "salty",
-				"ml": 60
-			},
+			"do": {"do": "place", "item": "salty", "at": [31, 22]},
+			"frames": 2
+		},
+		{
+			"do": {"do": "fill", "tap": "tap", "to_ml": 60},
 			"frames": 2
 		},
 		{
@@ -180,12 +179,11 @@
 			"frames": 30
 		},
 		{
-			"do": {
-				"do": "pour",
-				"from": "water",
-				"to": "paper",
-				"ml": 20
-			},
+			"do": {"do": "fill", "tap": "tap", "to_ml": 20},
+			"frames": 2
+		},
+		{
+			"do": {"do": "pour", "from": "salty", "to": "paper", "all": true},
 			"frames": 2
 		},
 		{
