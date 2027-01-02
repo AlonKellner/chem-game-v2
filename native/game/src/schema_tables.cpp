@@ -324,7 +324,7 @@ const Object &goal_quantity() {
 	static const Object o{ .name = "a goal's quantity",
 		.keys = {
 			K("what", STRING).req().d("the quantity, or a species"),
-			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)"),
+			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap, and spent_g, the two together (Stage 1854): what its sink holds, what has gone down its drain)"),
 			K("item", STRING).d("(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named"),
 		} };
 	return o;

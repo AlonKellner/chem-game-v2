@@ -94,7 +94,7 @@
 				{
 					"quantity": {
 						"what": "water",
-						"measure": "drain_g"
+						"measure": "spent_g"
 					},
 					"compare": "at_most",
 					"value": 100
@@ -112,7 +112,7 @@
 				{
 					"quantity": {
 						"what": "water",
-						"measure": "drain_g"
+						"measure": "spent_g"
 					},
 					"compare": "above",
 					"value": 100
