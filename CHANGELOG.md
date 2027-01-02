@@ -5,23 +5,11 @@
 - `docs/TDD_1949_RECTANGLES_CLOSER.md`. In "A pinch of each" and "Sooner or later" the rectangles are smaller and stand close under the jars and cups, so the bench
   opens larger. Nothing else of the puzzles changes.
 
-## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
+## Unreleased (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
 
-- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
-  rest away" and "Every form of a metal". Nothing else moves.
-
-## Unreleased (2027-01-02, Stage 1877; a tap in two rinsing puzzles)
-
-- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes" and "No helper on the shelf" have a tap and its sink in place of their water.
-  "Wait before you pour" keeps its jug: with endless water, quick rinses win it without the wait.
-
-## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
-
-- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
-  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
-  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
-- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
-- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
+- `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
+  cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
+  test opens every puzzle of the list as a player does, not 33 written by hand.
 
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
@@ -29,15 +17,6 @@
 
 - `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
   foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
-
-## Unreleased (2027-01-02, Stage 1900; puzzle 23a, white and white)
-
-- `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
-
-## Unreleased (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
-
-- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
-  it was down no longer knocks. The names' cases are held to their benches.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
@@ -320,6 +299,160 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1950.11 (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
+
+- `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
+
+## 0.1950.10 (2027-01-02, Stage 1914; the last puzzle sections split)
+
+- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
+  rest away" and "Every form of a metal". Nothing else moves.
+
+## 0.1950.9 (2027-01-02, Stage 1850; goals of the whole grid stand on a rectangle round it)
+
+- `docs/TDD_1850_WHOLE_GRID_GOALS.md`. A goal that hangs on no vessel (of what every vessel holds, of a slot, of the person) has its label: the
+  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 145 goals with no skip. The level's plate is also pushed clear of the help tab (request 2491).
+
+## 0.1950.8 (2027-01-02, Stage 1939; a drain's rate refused is never passed over)
+
+- `docs/TDD_1939_A_RATE_REFUSED.md`. A drain joined in a step under way is shut until it can be given its rate, where it let all there
+  is through in one step; and a rate the world refuses is always read. Nothing a player sees changes.
+
+## 0.1950.7 (2027-01-02, Stage 1911; a tube's liquid goes to where the lab has it)
+
+- `docs/TDD_1911_TUBES_EASE.md`. The liquid in a tube goes to its new place over 0.3 s, where it was there in the next frame, and a
+  beaker lifted from under tubes that dip in it no longer hides what of them was in it for its first frames (SM1, capillary by
+  up to 103.1).
+
+## 0.1950.6 (2027-01-02, Stage 1887; a powder's last grains clear as they thin)
+
+- `docs/TDD_1887_A_THINNING_POWDER.md`. A salt stirred to its last grain clears smoothly on every row of its vessel: the rows over
+  the liquid's surface no longer stay clouded until the last grain is gone and then clear at once (the user's play of "13 Full,
+  but not for that").
+
+## 0.1950.5 (2027-01-02, Stage 1935; GAME_SPEC §18)
+
+- Alum's last part owes its pace again (Stage 1376 mends it): a new cut of its play had dropped the debt. No limit is raised.
+
+## 0.1950.4 (2027-01-02, Stage 1942; the last ten games' journals stay)
+
+- `docs/TDD_1942_LAST_TEN_JOURNALS.md`. The journals of the last ten games stay on this computer without asking, so that a fault noticed late can be
+  played again. What you keep yourself is never counted nor touched, and "never kept" in the settings still keeps none.
+
+## 0.1950.3 (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
+
+- `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that
+  deepens no longer go in jumps. A stirred flask filled to its mark at once has the whirl of what it holds. Powder tipped out of a beaker keeps its shape
+  on its way, though salt dries out behind it.
+
+## 0.1950.2 (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
+
+- `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`. A kept beam's rows are two ranges, wide bodies' and narrow ones': a change of what
+  lies in one of Le Chatelier's tubes no longer traces again every pixel that looks through the bath beside it.
+
+## 0.1950.1 (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
+
+- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
+  it was down no longer knocks. The names' cases are held to their benches.
+
+## 0.1950.0 (2027-01-02, Stage 1950; what a gate left out is told)
+
+- `docs/TDD_1950_LEFT_OUT_IS_TOLD.md`. Tools alone. A gate that failed and was asked again under its own number is read anew, not as its first attempt; and a gate with no map of what each test
+  reaches lists every test that it left out for its time.
+
+## 0.1947.0 (2027-01-02, Stage 1947; a test left out of a gate runs by name before the ask)
+
+- `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`. A sign-off names the tests its gate left out for their time that the stage is about, and
+  waits until they have passed by name. Stage 1897 had broken one so, and every train after it failed.
+
+## 0.1938.14 (2027-01-02, Stage 1868; a tap in "Ten times thinner")
+
+- `docs/TDD_1868_TAPS_FOR_THINNING.md`. "Ten times thinner" has a tap and its sink in place of its jug of water. "Ten thousand times
+  thinner" and "Green" keep their jugs: a tap left running over the brim solves them by itself.
+
+## 0.1938.13 (2027-01-02, Stage 1928; what each reaction does to its vessel's pH a second)
+
+- `docs/TDD_1928_WHAT_A_SIGN_DOES_TO_THE_PH.md`. Each reaction sign carries its own part of its vessel's change of pH, against the
+  liquid's buffering. No screen shows it yet: it is for the rows of the reactions.
+
+## 0.1938.12 (2027-01-02, Stage 1931; a collar opened takes the flame to blue, not in one frame)
+
+- `docs/TDD_1931_COLLAR_EASED.md`. A burner's collar clicked open, its flame goes from sooty to blue over a quarter of a second of
+  the lab's clock; it was blue in the next frame (SM1, `demo` 15 by 91.5). So does the gas of a Meker and of a cartridge burner.
+
+## 0.1938.11 (2027-01-02, Stage 1880; the parts card's repairs)
+
+- A list row says "100 %" only of the pure; the card holds back under panels and stays open while read; its list counts as the title does; a layer title stays in its box.
+
+## 0.1938.10 (2027-01-02, Stage 1900; puzzle 23a, white and white)
+
+- `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
+
+## 0.1938.9 (2027-01-02, Stage 1877; a tap in two rinsing puzzles)
+
+- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes" and "No helper on the shelf" have a tap and its sink in place of their water.
+  "Wait before you pour" keeps its jug: with endless water, quick rinses win it without the wait.
+
+## 0.1938.8 (2027-01-02, Stage 1888; a hot thing says so before the lift)
+
+- `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`. Rest the pointer on a hot vessel with bare hands and a red line under its title says "hot: it burns bare
+  hands". It goes when the gloves are on.
+
+## 0.1938.7 (2027-01-02, Stage 1883; a hot thing in a bare hand says so)
+
+- `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`. A hot vessel lifted on a bench with no gloves says that it is hot and burns bare hands, and no more. Before, the
+  hands' bar fell and no word came.
+
+## 0.1938.6 (2027-01-02, Stage 1923; what each reaction does to its vessel a second)
+
+- `docs/TDD_1923_WHAT_A_SIGN_DOES.md`. Each reaction sign carries its own part of its vessel's change of volume, mass and temperature
+  a second, and the grams it uses up. No screen shows them yet: they are for the rows of the reactions.
+
+## 0.1938.5 (2027-01-02, Stage 1913; the copper-ammonia lesson throws its ice bath out)
+
+- `docs/TDD_1913_THE_BATH_THROWN_OUT.md`. In the copper-ammonia salt's lesson the ice bath, done with once the crystals are grown, is carried to the
+  trash. It stood on the bench to the end, melting, and its ice was the one reading of the lesson's record that a ten-thousandth of a degree could
+  move. A tutorial's step may ask for a thing in the trash, and check that it is there.
+
+## 0.1938.4 (2027-01-02, Stage 1929; six repairs to puzzles)
+
+- `docs/TDD_1929_REPAIRS.md`. "Blue, yellow, blue" wants yellow in the cup: an emptied cup had counted. "Fill the balloon, keep it full" wants the fizz's gas: hot air had won it.
+  "The bench is spoilt" no longer comes over four benches that could still be won.
+
+## 0.1938.3 (2027-01-02, Stage 1874; the caution bar)
+
+- `docs/TDD_1874_THE_CAUTION_BAR.md`. A bar under the air's for how dangerous things are held: acid or a hot beaker in the hand
+  without the gear it asks costs caution, hurt or not, about a tenth for a carry of three seconds. It fills again; a puzzle
+  that asks for it remembers the worst.
+
+## 0.1938.2 (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
+
+- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
+  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
+  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
+- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
+- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
+
+## 0.1938.1 (2027-01-02, Stage 1861; the clipboard pastes into every text field)
+
+- `docs/TDD_1861_PASTE.md`. Ctrl+V or Cmd+V types the clipboard's text into the field being typed in: the searches, a vessel's label, the
+  notebook, the calculators, names, a part's editor. One line, to the field's length; a number whole or not at all. With no field open
+  nothing happens but a line that says so.
+
+## 0.1938.0 (2027-01-02, Stage 1938; the reads after landing reach the daily audit)
+
+- `docs/TDD_1938_LANDED_READS_IN_THE_AUDIT.md`. Tools alone. The audit has each landed stage's read, its findings and their fate. A landing counts as a fix only
+  where its subject says that it mends one, no more for "red" or "wrong"; the trend tells the old count beside the new until 2027-01-09. A train's gate leaves
+  out no golden part that a merge puts in doubt or that failed on the train before.
+  A split play's part keeps its owed pace when its points are cut again.
+
+## 0.1927.1 (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
+
+- `docs/TDD_1924_RULED_BEFORE.md`. Tools alone, by the user's word of 2027-01-02. A changed line of main's tests that the Judge has ruled on takes that ruling
+  on every branch that holds the commit ruled on, a refusal as a refusal; two rulings taken back are not carried; the daily audit reads three again. The Judge may
+  raise the drawing code's two budgets where the drawing was measured no slower. Four false refusals less: a lambda's own return, an argument added to a
+  function's head, a new case put in under a changed line, and a line that main has changed so itself by now.
 
 ## 0.1927.0 (2027-01-02, Stage 1927; no stage gate starts while a train's job waits for a runner)
 
