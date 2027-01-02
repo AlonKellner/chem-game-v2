@@ -46,7 +46,7 @@
           "maxItems": 2
         },
         "gear": {
-          "description": "(Stage 1550) the safety gear this bench offers, to be worn: goggles, lab_coat, gloves, gas_mask",
+          "description": "(Stage 1550) the safety gear this bench asks worn when something dangerous is held: goggles, lab_coat, gloves, gas_mask (every piece can be worn on every bench, Stage 1957)",
           "type": "array",
           "items": {
             "type": "string"

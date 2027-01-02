@@ -4617,7 +4617,6 @@ struct Ui::Impl {
 		}
 		return -1;
 	}
-	bool gear_offered(int k) const;
 	bool gear_worn(int k) const;
 	double part_left(int k) const;
 	void paint_safety();
@@ -4969,6 +4968,12 @@ struct Ui::Impl {
 	void ease_goal_strip(double seconds);
 	// (Stage 1713, GAME_SPEC §13.5) a piece of gear a goal's unmet term points at (`worn`), its ring eased in and out (SM1)
 	std::array<float, 4> gear_hint{};
+	// (Stage 1957; the user: "Hovering or clicking the danger warning should point toward the safety gear") the line from the red
+	// warning pointed at to each piece that stops what it warns of, eased as the ring is; where it starts, kept while it fades
+	std::array<float, 4> gear_way{};
+	float gear_way_x = 0.0f, gear_way_y = 0.0f;
+	bool gear_warned(int k) const;
+	void paint_gear_way();
 	bool gear_pointed(int k) const;
 	void ease_gear_hint(double seconds);
 	bool gear_hint_moving() const;

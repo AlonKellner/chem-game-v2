@@ -11486,9 +11486,10 @@ limits and by how much of it is in the air.
   to life or health (IDLH), in ppm by volume. A gas with none harms nothing, and the bench says so rather than refusing
   it.
 - **The safety gear and the person's four bars** (Stage 1550; the user, q1586, 2026-12-26, for puzzle 2a): four pieces
-  a bench may put out (`bench.gear`) and the person may wear from anywhere on it, since reaching for your goggles is
+  the person may wear on every bench (Stage 1957), from anywhere on it, since reaching for your goggles is
   not a thing a puzzle should make anyone walk for: `goggles`, `lab_coat`, `gloves`, `gas_mask`, by `{"do": "wear",
-  "gear": ...}` and `take_off`. Nothing may be worn that the bench does not put out. Four bars go with them, read as
+  "gear": ...}` and `take_off`. What a bench puts out (`bench.gear`) is what it asks
+  worn at a hazardous hold (Stage 1708), never what may be worn. Four bars go with them, read as
   the quantities `eyes`, `body`, `hands` and `lungs`, each the PERSON's and naming no item, 1 whole and 0 gone; all
   four take the lungs' own law below, so a bar that has healed reads exactly 1 and harm stops the moment its cause
   does. A bar at nought warns and no more: the bench's stop waits for the hood (q1171).
@@ -11576,15 +11577,18 @@ limits and by how much of it is in the air.
 - **The person's pill** (Stage 1570, `docs/TDD_1570_GEAR_PILL.md`; the user, q1664 A, 2026-12-26): the four bars
   in one pill left of the clock's, each beside the piece of gear that guards it, two by two: goggles and eyes, the
   lab coat and body; gloves and hands, the gas mask and lungs. A click on a piece wears it, a second takes it off
-  (`wear`, `take_off`). Worn, the piece is drawn solid with a tick; not worn, its outline; a piece the bench does not
-  put out, its outline greyed, and a click on it changes nothing. There is no glow: the HUD's icons are flat (round 3).
+  (`wear`, `take_off`). Worn, the piece is drawn solid with a tick; not worn, its outline, on every bench
+  (Stage 1957). There is no glow: the HUD's icons are flat (round 3).
   The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
-  each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
+  each piece (`gear:goggles` ... `gear:gas_mask`: "worn" or "not worn", and what asks it) and whose each bar is
   (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
 - **A hot thing says so** (Stage 1883, `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`): lifted where the bench puts out no gloves, a wall past the
   one-minute burn threshold is told at the lift ("is hot and burns your bare hands"), once; no temperature, no record.
 - **And before the lift** (Stage 1888, `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`): while the pointer rests on a thing with bare hands, a red line under
   its title says "hot: it burns bare hands" where the burn law would take 1 % or more of the hands' bar in a carry of 3 s.
+- **The warning points at the gear** (Stage 1957, `docs/TDD_1957_GEAR_ALWAYS.md`; the user, 2027-01-02): the pointer on that red line, or a click
+  on it for 4 s after, rings each piece that stops what it warns of (`burn.json`'s guards; heat: the gloves) and draws a thin red line with an
+  arrow from it to the person's pill, both eased (SM1). Nothing is put on by it. With the piece on, the line of words and its pointer go.
 - **The caution bar** (Stage 1874, `docs/TDD_1874_THE_CAUTION_BAR.md`; `LabView::caution`, state, the quantity `caution`; `safety:caution`
   on screen, under the air): no injury. One rule: what the hand holds asks a piece of gear (`hold_asks`), it is not worn,
   and caution falls, whole in `caution.empty_s` (30 s, a declared choice) for a corrosive, a hot wall by its burn and no

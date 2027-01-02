@@ -64,12 +64,20 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	std::vector<Tags::Zone> before; // (Stage 1838) last frame's title and open-readings places: a pointer on one is on its vessel
 	before.swap(tags.zones);
 	// (Stage 1888, GAME_SPEC §13.24) a thing pointed at with an empty hand that a bare hand could not carry unhurt says so: eased with the hover
+	// (Stage 1957) the pointer on the line itself keeps it: it is pointed at, and points at the gear (as does one clicked, for a while)
+	std::string over;
+	for (const Tags::Zone &z : tags.hot) {
+		if (drag < 0 && Rect{ z.x, z.y, z.w, z.h + L::ABOVE }.has(screen_px, screen_py) && !covered_by_panels(screen_px, screen_py)) {
+			over = z.id;
+		}
+	}
+	tags.lit = !over.empty() ? over : a11y_clock < tags.told_until && drag < 0 ? tags.told : std::string();
 	tags.hot.clear();
 	std::map<int, Rect> titles; // (by item: its title's pill this frame)
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const ItemView &v = view.items[k];
 		const auto known = tags.of.find(v.id);
-		const bool says = v.burns_bare && hovered == static_cast<int>(k) && drag < 0;
+		const bool says = v.burns_bare && (hovered == static_cast<int>(k) || v.id == tags.lit) && drag < 0;
 		if (!says && (known == tags.of.end() || known->second.hot <= 0.0f)) {
 			continue;
 		}
@@ -288,6 +296,10 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		rounded_outline(at, weak(RED, share), CARD_RADIUS, 1.0f);
 		bold(at.x + L::TITLE_PAD, at.y + 16.0f, HOT_WORDS, weak(RED, share), L::HOT_SIZE);
 		tags.hot.push_back(Tags::Zone{ view.items[k].id, at.x, at.y, at.w, at.h });
+		if (view.items[k].id == tags.lit) { // (Stage 1957) where its line to the gear starts: its right end
+			gear_way_x = at.x + at.w;
+			gear_way_y = at.cy();
+		}
 	}
 	paint_parts_card();
 }

@@ -17,6 +17,7 @@ struct TagLook {
 	static constexpr float ROW_LEAST = 60.0f; // a row is no narrower than this (one tag), and no wider than its vessel
 	static constexpr float TITLE_H = 26.0f, TITLE_PAD = 10.0f, TITLE_SIZE = 15.0f;
 	static constexpr float HOT_H = 22.0f, HOT_SIZE = 14.0f; // (Stage 1888) the line under the title that says a hot thing burns bare hands
+	static constexpr double TOLD_S = 4.0; // (Stage 1957) a click on that line keeps it, and the gear it points at lit, this long
 	static constexpr float ABOVE = 8.0f; // the title's foot over the vessel's top
 	static constexpr float VALUE_SIZE = 13.0f, UNIT_SIZE = 10.0f;
 	static constexpr double MOVE_S = 0.2; // a title's step up and the tags' giving way ease over this
@@ -55,6 +56,8 @@ struct Tags {
 	};
 	std::vector<Zone> zones;
 	std::vector<Zone> hot; // (Stage 1888) where that line stood this frame: what the mouse outline keeps clear of
+	std::string lit, told; // (Stage 1957) whose warning points at the gear now (the pointer on it, or clicked); the one clicked,
+	double told_until = -1.0e9; // and until when it stays
 	std::map<std::string, One> of; // by the vessel's id
 	size_t from = 0, to = 0; // the draw commands of this frame's tags (the names read from drawn text skip them)
 	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)

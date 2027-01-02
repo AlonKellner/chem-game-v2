@@ -61,7 +61,7 @@ a11y::Role role_of(std::string_view name) {
 	if (name == "hand:plate") {
 		return Role::Region; // (Stage 1808 A) the mouse outline: what the two buttons do
 	}
-	if (name == "hand:settings") {
+	if (name == "hand:settings" || starts(name, "warning:")) { // (Stage 1957: pressed, it shows the gear that stops it)
 		return Role::Button;
 	}
 	if (name == "slot-card:card") {
@@ -245,6 +245,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	if (hand_plate.w > 0.0f) { // (Stage 1808 A) the mouse outline, and its "settings"
 		add("hand:plate");
 		add("hand:settings");
+	}
+	for (const Tags::Zone &z : tags.hot) { // (Stage 1957) the red line of a thing that burns: a press points at the gear
+		add("warning:" + z.id);
 	}
 	if (slot_card.open && !slot_card.words.empty()) { // (Stage 1773, the review) the second card and a row for each of its compounds
 		add("slot-card:card");
@@ -809,6 +812,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = "the mouse: left button, right button";
 		} else if (name == "hand:settings") {
 			e.label = "settings";
+		} else if (starts(name, "warning:")) { // (Stage 1957)
+			e.label = HOT_WORDS;
+			e.value = "point at it, or press: the gear that stops it is shown";
 		} else if (name == "slot-card:card") {
 			e.label = "the layer's card";
 			e.value = slot_card.words;
@@ -1045,7 +1051,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (k >= 0) {
 				static constexpr const char *WORDS[4] = { "goggles", "lab coat", "gloves", "gas mask" };
 				e.label = WORDS[k];
-				e.value = !gear_offered(k) ? "not on this bench" : gear_worn(k) ? "worn" : gear_pointed(k) ? "not worn, a goal asks it" : "not worn"; // (Stage 1713: the ring)
+				e.value = gear_worn(k) ? "worn" : gear_warned(k) ? "not worn, it stops what the warning says" : gear_pointed(k) ? "not worn, a goal asks it" : "not worn"; // (Stage 1713: the ring)
 			}
 		}
 		if (starts(name, "speed:")) {

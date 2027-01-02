@@ -2,6 +2,7 @@
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
 #include "lab/breath.hpp"
+#include "lab/burn.hpp"
 #include "lab/colour.hpp"
 #include "lab/text_metrics.hpp"
 
@@ -1620,10 +1621,6 @@ auto Ui::Impl::paint_speed() -> void {
 // (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
 // empties; where one is empty it says so (LabView::unsafe; the bench stops for it with the hood's stage). (Stage 1570,
 // q1664 A) the person's four bars, each beside the piece of gear that guards it; the room's air in a pill apart
-auto Ui::Impl::gear_offered(int k) const -> bool {
-	return k >= 0 && std::find(view.gear.begin(), view.gear.end(), GEAR[k].piece) != view.gear.end();
-}
-
 auto Ui::Impl::gear_worn(int k) const -> bool {
 	return k >= 0 && std::find(view.worn.begin(), view.worn.end(), GEAR[k].piece) != view.worn.end();
 }
@@ -1641,11 +1638,24 @@ auto Ui::Impl::part_left(int k) const -> double {
 	}
 }
 
-// a piece of gear, drawn: worn, solid with a tick; not worn, its outline; not on this bench, its outline greyed (no glow)
+// (Stage 1957) the red warning pointed at (or clicked) is stopped by this piece, and it is not on: the burn law's own guards of heat
+auto Ui::Impl::gear_warned(int k) const -> bool {
+	if (k < 0 || gear_worn(k) || tags.lit.empty()) {
+		return false;
+	}
+	const auto at = std::find_if(view.items.begin(), view.items.end(), [&](const ItemView &v) { return v.id == tags.lit; });
+	const std::vector<std::string> by = burn::guards("heat");
+	return at != view.items.end() && at->burns_bare && std::find(by.begin(), by.end(), GEAR[k].piece) != by.end();
+}
+
+// a piece of gear, drawn: worn, solid with a tick; not worn, its outline (no glow). (Stage 1957: none is greyed, each can be worn)
 // (Stage 1713) a goal that is not met, not lost, and has a term reading this piece worn (`worn`) that does not hold now
 auto Ui::Impl::gear_pointed(int k) const -> bool {
-	if (!gear_offered(k) || gear_worn(k)) {
+	if (gear_worn(k)) {
 		return false;
+	}
+	if (gear_warned(k)) {
+		return true;
 	}
 	return std::any_of(view.goals.begin(), view.goals.end(), [&](const Goal &g) {
 		return !g.met && !g.lost && std::any_of(g.terms.begin(), g.terms.end(), [&](const GoalTerm &t) {
@@ -1658,10 +1668,19 @@ auto Ui::Impl::ease_gear_hint(double seconds) -> void {
 		float &h = gear_hint[static_cast<size_t>(k)];
 		const float step = static_cast<float>(std::clamp(seconds, 0.0, 0.05) / 0.4); // (clamped as the goal strip's is: a hitch does not put the ring up in one frame)
 		h = gear_pointed(k) ? std::min(1.0f, h + step) : std::max(0.0f, h - step);
+		float &w = gear_way[static_cast<size_t>(k)];
+		w = gear_warned(k) ? std::min(1.0f, w + step) : std::max(0.0f, w - step);
 	}
 }
 auto Ui::Impl::gear_hint_moving() const -> bool {
+	if (a11y_clock < tags.told_until) { // (Stage 1957: a clicked warning is still to go)
+		return true;
+	}
 	for (int k = 0; k < 4; ++k) {
+		const float w = gear_way[static_cast<size_t>(k)];
+		if (gear_warned(k) ? w < 1.0f : w > 0.0f) {
+			return true;
+		}
 		const float h = gear_hint[static_cast<size_t>(k)];
 		if (gear_pointed(k) ? h < 1.0f : h > 0.0f) { // (moving: its level is not yet its target)
 			return true;
@@ -1670,10 +1689,32 @@ auto Ui::Impl::gear_hint_moving() const -> bool {
 	return false;
 }
 
+// (Stage 1957) from the warning to the pill, under each piece that stops it: a thin red line and its arrow (the goal's pointer's look, Stage 1799)
+auto Ui::Impl::paint_gear_way() -> void {
+	const int was = room_paint;
+	room_paint = 0; // (the screen's own pixels, as paint_rectangles')
+	for (int k = 0; k < 4; ++k) {
+		const float w = gear_way[static_cast<size_t>(k)];
+		if (w <= 0.0f) {
+			continue;
+		}
+		const float s = w * w * (3.0f - 2.0f * w);
+		const uint32_t red = 0xc0262c00u | static_cast<uint32_t>(255.0f * s);
+		// slanted to the pill's foot, then up beside the piece's column to the piece itself: two stand in a column, and it names one
+		const Rect r = gear_rect(k);
+		const float tx = r.x - 7.0f, foot = SAFETY_PILL.y + SAFETY_PILL.h + 6.0f, ty = r.cy();
+		line(gear_way_x, gear_way_y, tx, foot, red, 2.0f);
+		line(tx, foot, tx, ty, red, 2.0f);
+		line(tx, ty, tx - 4.0f, ty + 6.0f, red, 2.0f);
+		line(tx, ty, tx + 4.0f, ty + 6.0f, red, 2.0f);
+	}
+	room_paint = was;
+}
+
 auto Ui::Impl::paint_gear(int k) -> void {
 	const Rect r = gear_rect(k);
-	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
-	const uint32_t ink = offered ? INK : 0x5c5c5cffu; // greyed: between the grid and the dim words
+	const bool worn = gear_worn(k);
+	const uint32_t ink = INK;
 	const uint32_t hollow = worn ? BUTTON_ON : BACKGROUND;
 	const float cx = r.cx(), cy = r.cy();
 	// a stroke as a filled quad (the HUD's, not a line of the bench's)
@@ -1723,6 +1764,7 @@ auto Ui::Impl::paint_gear(int k) -> void {
 }
 
 auto Ui::Impl::paint_safety() -> void {
+	paint_gear_way();
 	card(SAFETY_PILL, BACKGROUND, 14.0f, 8); // (Stage 779) a pill of their own, as the clock's
 	card(ROOM_PILL, BACKGROUND, 14.0f, 8); // (Stage 1570) and the room's, apart
 	const auto bar = [&](const Rect &r, double of, const std::string &label, double amber_under = lab::breath::law().warn_share, double red_under = lab::breath::law().danger_share) {
@@ -1749,24 +1791,21 @@ auto Ui::Impl::paint_safety() -> void {
 	}
 }
 
-// (Stage 1570) a click on a piece: worn, taken off; else worn. A piece this bench has not put out takes the press and
-// does nothing (greyed: the lab would refuse it, no_gear_here)
+// (Stage 1570) a click on a piece: worn, taken off; else worn. On every bench (Stage 1957)
 auto Ui::Impl::gear_press(float x, float y) -> bool {
 	for (int k = 0; k < 4; ++k) {
 		if (!gear_rect(k).has(x, y)) {
 			continue;
 		}
-		if (gear_offered(k)) {
-			std::string why;
-			const char *verb = gear_worn(k) ? "take_off" : "wear";
-			const std::string c = std::string(R"({"do": ")") + verb + R"(", "gear": ")" + GEAR[k].piece + "\"}";
-			if (!lab->command(c, why)) {
-				message = why;
-			} else if (commands_seen) {
-				commands_seen->insert(verb); // (Stage 1615) a command the hand gave, told as the others (Stage 1438)
-			}
-			refresh();
+		std::string why;
+		const char *verb = gear_worn(k) ? "take_off" : "wear";
+		const std::string c = std::string(R"({"do": ")") + verb + R"(", "gear": ")" + GEAR[k].piece + "\"}";
+		if (!lab->command(c, why)) {
+			message = why;
+		} else if (commands_seen) {
+			commands_seen->insert(verb); // (Stage 1615) a command the hand gave, told as the others (Stage 1438)
 		}
+		refresh();
 		return true;
 	}
 	return false;

@@ -1247,7 +1247,7 @@ struct Lab::Impl {
 	int eyes_said = 0, body_said = 0, hands_said = 0;
 	double caution_bar = 1.0; // (Stage 1874) how carefully dangerous things are held: no injury (src/lab_safety.cpp)
 	std::set<std::string> worn; // goggles, lab_coat, gloves, gas_mask
-	std::set<std::string> gear; // what this bench offers to wear
+	std::set<std::string> gear; // what this bench asks worn at a hazardous hold (Stage 1957: every piece can be worn on every bench)
 	void breathe(double seconds);
 	// what the air does to them over a step (src/lab_safety.cpp). Returns the ROOM's bar, from every gas; `harm` and
 	// `lungs_share` are what reaches the PERSON, so a worn mask filters those two and never the room's (Stage 1550).

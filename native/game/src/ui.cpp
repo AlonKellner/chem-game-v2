@@ -3704,6 +3704,18 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(m.parts_card.rows[n].second);
 		return true;
 	}
+	if (after("warning:", rest)) { // (Stage 1957) the red line over a thing that burns, where drawn
+		for (const Tags::Zone &z : m.tags.hot) {
+			if (z.id == rest) {
+				const Rect r{ z.x, z.y, z.w, z.h };
+				x = r.cx();
+				y = r.cy();
+				covers(r);
+				return true;
+			}
+		}
+		return false;
+	}
 	if (what == "hand:settings" || what == "hand:plate") { // (Stage 1808 A) the mouse outline's plate and its "settings", where drawn
 		const Rect &r = what == "hand:settings" ? m.hand_settings : m.hand_plate;
 		if (r.w <= 0.0f) {

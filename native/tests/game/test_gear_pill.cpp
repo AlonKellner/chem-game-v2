@@ -1,6 +1,6 @@
 // (Stage 1570, GAME_SPEC §13.24 "The person's pill"; the user's q1664 A) the person's four bars, each beside the gear
 // that guards it (goggles and eyes, the lab coat and body, gloves and hands, the gas mask and lungs): a click wears a
-// piece or takes it off, worn solid with a tick, not worn its outline, a piece the bench has not put out greyed; the
+// piece or takes it off, worn solid with a tick, not worn its outline, on every bench (Stage 1957); the
 // room's air in a pill apart. Played at a person's pace: the pointer walks to each piece, frame by frame.
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
@@ -96,25 +96,22 @@ TEST_CASE("gear pill: a click on a piece wears it, a second takes it off, at a p
 	}
 }
 
-TEST_CASE("gear pill: a piece this bench has not put out is greyed and a click on it changes nothing; a bench with none puts out none (Stage 1570)") {
+TEST_CASE("gear pill: a piece this bench has not put out is put on by a click as any other, on a bench with none too (Stage 1570; Stage 1957)") {
 	std::string why;
 	auto ui = lab::Ui::open(bench(R"("gear": ["gas_mask"], )"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(1.0 / 60.0);
 	Hand hand{ *ui };
-	CHECK(element(*ui, "gear:goggles")->value == "not on this bench");
-	hand.reach("gear:goggles");
-	const std::string stood = ui->lab().digest();
-	hand.press(0.0);
-	CHECK(ui->lab().view().worn.empty());
-	CHECK(ui->lab().digest() == stood);
+	CHECK(element(*ui, "gear:goggles")->value == "not worn");
+	hand.click("gear:goggles");
+	CHECK(worn(*ui, "goggles"));
 	hand.click("gear:gas_mask");
 	CHECK(worn(*ui, "gas_mask"));
 	auto none = lab::Ui::open(bench(""), why);
 	REQUIRE_MESSAGE(none != nullptr, why);
 	none->frame(1.0 / 60.0);
 	for (const char *piece : { "goggles", "lab_coat", "gloves", "gas_mask" }) {
-		CHECK(element(*none, std::string("gear:") + piece)->value == "not on this bench");
+		CHECK(element(*none, std::string("gear:") + piece)->value == "not worn");
 	}
 }
 

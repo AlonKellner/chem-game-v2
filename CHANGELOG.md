@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1957; safety gear on every bench)
+
+- `docs/TDD_1957_GEAR_ALWAYS.md`. Goggles, lab coat, gloves and gas mask can be put on and taken off on every bench, in puzzles, lessons, the free lab and
+  labs saved before. Point at the red "hot: it burns bare hands", or click it, and a line shows the gloves that stop it. What a bench asks is as it was.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

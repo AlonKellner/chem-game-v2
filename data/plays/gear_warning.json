@@ -1,0 +1,27 @@
+{
+	"format": "chem-play/1",
+	"whole_room": true,
+	"note": "Stage 1957 (GAME_SPEC §13.24): \"White, and white\": the cloudy water heated, the pointer on it and then on its red warning, which rings the gloves and points a line at them; the gloves put on, the warning gone (LAB_SHOTS)",
+	"steps": [
+		{ "frames": 20 },
+		{ "to": "menu:experiments", "frames": 10, "button": "click" },
+		{ "frames": 10 },
+		{ "to": "menu:puzzles", "frames": 10, "button": "click" },
+		{ "frames": 10 },
+		{ "to": "experiment:white_and_white", "frames": 10, "button": "click" },
+		{ "frames": 30 },
+		{ "do": { "do": "heat", "burner": "burner", "vessel": "cloudy" } },
+		{ "do": { "do": "valve", "burner": "burner", "to": 0.3 } },
+		{ "do": { "do": "wait_until", "item": "cloudy", "above_c": 85, "timeout": 900 } },
+		{ "do": { "do": "valve", "burner": "burner", "to": 0 } },
+		{ "do": { "do": "unheat", "burner": "burner" } },
+		{ "to": "item:cloudy", "frames": 25 },
+		{ "frames": 60, "mark": "hover", "shot": "gear-1-the-hot-cup-pointed-at" },
+		{ "to": "warning:cloudy", "frames": 25 },
+		{ "frames": 60, "mark": "warning", "shot": "gear-2-the-warning-points-at-the-gloves" },
+		{ "to": "gear:gloves", "frames": 30, "button": "click" },
+		{ "frames": 30 },
+		{ "to": "item:cloudy", "frames": 25 },
+		{ "frames": 60, "mark": "gloves", "shot": "gear-3-gloves-on" }
+	]
+}
