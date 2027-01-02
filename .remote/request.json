@@ -1,0 +1,15 @@
+{
+ "branch": "stage-1940",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "SINK_SHOTS=$OUT native/build-core/lab_tests -sf=*test_sink_seen_1940.cpp,*test_stand_behind_1901.cpp,*test_ui_tap_front.cpp,*test_sink_pour.cpp,*test_tap_sink.cpp,*test_label_pairs_1909.cpp",
+ "kind": "cmd",
+ "made": 1798890981,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "SINK_SHOTS=$OUT native/build-core/lab_tests -sf=*test_sink_seen_1940.cpp,*test_stand_behind_1901.cpp,*test_ui_tap_front.",
+ "worktree": "stage-1940"
+}
