@@ -112,5 +112,75 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "jug_spent_at_once",
+			"name": "the clean water went in one go",
+			"hint": "There is no clean water left in the jug: how much of the salt does one small rinse take, and how much does the same water take in several?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g",
+						"item": "jug"
+					},
+					"compare": "at_most",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g",
+						"item": "waste"
+					},
+					"compare": "at_most",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g",
+						"item": "dish"
+					},
+					"compare": "at_least",
+					"value": 0.05
+				}
+			]
+		},
+		{
+			"id": "jug_spent",
+			"name": "the clean water was used up too soon",
+			"hint": "There is no clean water left in the jug: how much of the salt does one small rinse take, and how much does the same water take in several?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g",
+						"item": "jug"
+					},
+					"compare": "at_most",
+					"value": 1
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g",
+						"item": "waste"
+					},
+					"compare": "at_least",
+					"value": 0.2
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g",
+						"item": "dish"
+					},
+					"compare": "at_least",
+					"value": 0.05
+				}
+			]
+		}
 	]
 }

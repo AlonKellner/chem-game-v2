@@ -32,4 +32,12 @@ constexpr uint32_t icon_tint(Property p) { return ICON_TINT[static_cast<int>(p)]
 inline constexpr uint32_t REACTION_EXO = 0xffc9dfffu, REACTION_ENDO = 0xb4e2feffu, REACTION_NEUTRAL = 0xd8dbdfffu;
 inline constexpr uint32_t REACTION_INK = 0x1a1420ffu;
 
+// (Stage 1865; the drawing menus_x1.png, question 2302) the menus and their tabs: white cards, blue headings
+inline constexpr uint32_t CARD = 0xffffffffu, INK = ICON_INK, INK_QUIET = 0x4a5560ffu, LINE = 0xe3e8edffu;
+inline constexpr uint32_t HEADING = 0x2a7fc0ffu, HEADING_INK = 0xffffffffu; // the tab that is open
+inline constexpr uint32_t TAB_REST = 0xe6f0f8ffu, LINK = 0x1f6ba5ffu; // a tab at rest and a button; its words, and a link's
+inline constexpr uint32_t SECTION = 0xa9cfebffu, SECTION_INK = 0x0f3a5affu; // a section's heading, a step lighter than the open tab
+inline constexpr uint32_t ROW_POINTED = icon_tint(Property::Volume), ROW_NEXT = 0xe8832affu;
+inline constexpr uint32_t GOOD_INK = 0x1a7f35ffu, NEXT_INK = 0x9a4d00ffu, BAD_INK = 0xb3261effu; // words on white
+
 } // namespace lab::look_b
