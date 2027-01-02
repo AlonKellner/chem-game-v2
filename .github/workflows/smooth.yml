@@ -22,11 +22,18 @@ permissions:
 jobs:
   decide:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15  # (Stage 1885: one that asked to be cancelled and was not walks after five minutes)
+    permissions:
+      contents: read
+      actions: write
     outputs:
       go: ${{ steps.d.outputs.go }}
     steps:
       - uses: actions/checkout@v4
+      # (Stage 1885) until 2027-01-03 11:00Z eight hours from one set to the next: this run goes on, or cancels itself
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/main_spacing.py gate smooth "${{ github.event_name }}" "${{ github.sha }}"
       - id: d
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,7 +53,7 @@ jobs:
     needs: decide
     if: needs.decide.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 350  # (Stage 1927) 300 of them waiting for the trains, at most
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux
@@ -63,7 +70,7 @@ jobs:
       - name: the trains first
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I tools/ci.py trains-first 9 || true
+        run: python3 -I tools/ci.py trains-first 9 18000 || true
 
   walk:
     needs: build
@@ -73,7 +80,7 @@ jobs:
       fail-fast: false
       max-parallel: 4  # (Stage 1310) not all at once: the trains' jobs need runners
       matrix:
-        shard: [long1, long2, long3, 0, 1, 2, 3, 4, 5, 6, 7]  # (Stage 1688) long1, long2, long3 (Stage 1748): the walks measured past 75 minutes (smooth_record.py)
+        shard: [long1, long2, long3, long4, long5, long6, long7, 0, 1, 2, 3, 4, 5]  # (Stage 1688) long1 to long7: the walks measured past 75 minutes (smooth_record.py LONGS, SHARDS)
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux
@@ -89,15 +96,45 @@ jobs:
           # (Stage 973) four walks at once, a thread each: 29 % less than two with two threads each, the findings the same
           # (Stage 1688) a walk at its limit ends itself, with what it saw and where it stopped (`timeout` only where it does not)
           # (1: it found something, as most do; the record judges. Anything else, and a walk cut short, leaves no whole file)
-          python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 8 | tr ' ' '\n' | grep . | LAB_THREADS=1 xargs -P 4 -I ID \
+          python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 6 | tr ' ' '\n' | grep . | LAB_THREADS=1 xargs -P 4 -I ID \
             sh -c 'L=$(python3 -I tools/smooth_record.py limit ID); timeout $((L + 600)) native/build-core/chem_tool smooth "ID" --json --seconds $L > "out/ID.json" || echo "ID: exit $?"'
-      - name: held to the record
-        run: |
-          python3 -I tools/smooth_record.py not-walked  # (Stage 695: no gap read as a pass)
-          python3 -I tools/smooth_record.py check out/*.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: walks-${{ matrix.shard }}
           path: out
           retention-days: 7
+
+  # (Stage 1896, docs/TDD_1896_A_WALK_JUDGED_WHOLE.md) the shards only walk; what they saw is judged here, together: a shard alone called the parts of
+  # an experiment that others walked "no walk", and was red whatever it saw. What left no file at all is named here too.
+  judged:
+    needs: [build, walk]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I tools/smooth_record.py not-walked  # (Stage 695: no gap read as a pass)
+      - name: held to the record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/smooth_blame.py judged --run "${{ github.run_id }}" --out judged.json --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: judged
+          path: judged.json
+          retention-days: 30
+
+  # red only where main's earlier walks had it not: what tells a new fault from those that stand (tools/errors.py reads it by its name)
+  new-since-the-last-walks:
+    needs: judged
+    if: ${{ !cancelled() && (needs.judged.result == 'success' || needs.judged.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: judged
+      - run: python3 -I tools/smooth_blame.py fresh judged.json

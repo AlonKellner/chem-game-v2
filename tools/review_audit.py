@@ -737,7 +737,7 @@ def desk(tree, c, rows, asks, spent, now, standing=(), trend=None):
         f.write("\nNot kept by anything yet:\n" + "".join(f"- {m}\n" for m in R.MISSING))
 
 
-def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", standing=(), may=tuple(AREAS), since=None, trend=None):
+def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", standing=(), may=tuple(AREAS), since=None, trend=None, carried=None):
     fresh = [b for b in done if "outcome" not in b and not b.get("repeat_of")]
     again = collections.Counter(b["branch"] for b in done if b.get("repeat_of"))
     rules = "".join(f"\n<{n}>\n{G.git('show', f'{G.MAIN}:{G.DIR}/{n}')}\n</{n}>" for n in ("routing.json", USERS))
@@ -754,7 +754,21 @@ def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", 
             + "; ".join(f"{g} ({', '.join(AREAS[g])}): {'never' if (since or {}).get(g) is None else f'{since[g]:g}'}" for g in AREAS)
             + (". Your deep look may be at any." if len(may) == len(AREAS) else f". None may wait more than {DEEP_DAYS} days: today's deep look is at one of: {', '.join(may)}.")
             + "\n\nEarlier decisions to build; say of each that has landed whether its gain came:\n<decisions>\n" + json.dumps(list(standing), indent=1, ensure_ascii=False) + "\n</decisions>"
+            + (f"\n\n{carried[0]} rulings of the Judge were carried by the tool since the last audit to a branch that holds the commit ruled on. {len(carried[1])} of them, drawn by the seed: read each in its branch "
+               "and say in your summary whether the reason given still holds there; name one that does not by its branch, file and line:\n<carried>\n" + json.dumps(carried[1], indent=1, ensure_ascii=False) + "\n</carried>"
+               if carried and carried[1] else "")
             + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
+
+
+CARRIED_A_DAY = 3  # (Stage 1924; the user, 2027-01-02, question 7: "the daily audit reads three of them again each day")
+
+
+def carried_today(since, seed):
+    """(Stage 1924) How many rulings were carried since SINCE, and CARRIED_A_DAY of them drawn by SEED, for the auditor to read again."""
+    import review_rulings
+    got = review_rulings.carried_since(since)
+    drawn = random.Random(f"carried {seed}").sample(got, min(CARRIED_A_DAY, len(got)))
+    return len(got), [{"branch": branch, "carried_from": p["carried"], **{k: p.get(k) for k in ("file", "line", "was", "now", "ruling", "ruled_why")}} for branch, p in drawn]
 
 
 def mended_later(lands):
@@ -830,7 +844,7 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
         G.git("worktree", "add", "-q", "--detach", tree, G.MAIN)
         desk(tree, c, rows, asks, spent, now, standing, trend)
         left = max(DECIDE_USD, most - usd)
-        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow, standing, may, since, trend), DAY, tree, left)
+        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow, standing, may, since, trend, carried_today(before[-1]["at"] if before else now - 86400, seed)), DAY, tree, left)
     except G.Unknown as e:
         keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
         print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)
