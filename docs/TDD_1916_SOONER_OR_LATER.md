@@ -26,7 +26,7 @@ milky blue and milky yellow, and a clear blue stands apart from a cloudy one.
 ## Tests
 
 `test_sooner_or_later_1916.cpp`: each cup names its own metal at every half millilitre from 0.5 to 4.5, and the cups in their rectangles solve it; acid brings each back to
-clear and yellow, twice over; 13 mL at once parts the aluminium only; one of the six ways solves it; the soda gone with a cup that had none is told; the three begin alike in
+clear and yellow, twice over; 13 mL at once parts the aluminium only; one of the six ways solves it; the soda gone with a cup that had none is told; no cup smells of anything over its mouth (a gram of acetone put in one does); the three begin alike in
 grams, in mL to a tenth, in the dye's colour and in every word said when pointed at. PZ1 plays the solution. The puzzle is named in `test_puzzle_mysteries.cpp`,
 `test_puzzle_labels.cpp`, `test_puzzle_tools.cpp` and `test_secret_log.cpp`.
 
