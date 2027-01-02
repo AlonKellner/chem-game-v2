@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1989; a boil's bubbles end as far up the swollen liquid, and its top does not whiten at once)
+
+- `docs/TDD_1989_BUBBLES_END_UP_THE_SWOLLEN_LIQUID.md`. Bubbles that condense on their way were said to end by the depth of the liquid
+  alone, and those that reach the surface by the depth its vapour swells it to. Both go by the swollen depth now.
+
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its

@@ -1372,7 +1372,9 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.gas_extinction = b.gas_extinction * 0.01;
 	// (Stage 1357) where they end: at the surface, the surface its vapour swells it to (Stage 768), as the sound hears them
 	// burst there; the column's own depth (b.end_m's) stopped the picture's short of it by the swell
-	v.bubbles_end_cm = b.surface && b.boiling ? std::max(v.depth_cm, b.end_m * 100.0) : b.end_m * 100.0;
+	// (Stage 1989, SM1) Short of it they rise through the swollen liquid too, and end as far up it: of the unswollen depth until then,
+	// their end leapt by the swell in the step they came to the surface
+	v.bubbles_end_cm = b.end_m * 100.0 * (b.boiling && f.depth_m > 0.0 ? std::max(v.depth_cm / (f.depth_m * 100.0), 1.0) : 1.0);
 	// (Stage 233) each bubble's size, rise and number, for the picture
 	v.bubble_number = b.number_floor * 1e-6;
 	v.bubble_radius_cm = b.diameter_m * 50.0;

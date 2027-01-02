@@ -4315,7 +4315,8 @@ Bunsen). Bumping (a superheated liquid that flashes) is a row of its own; foam (
   coat is made as the swollen liquid comes to the brim.
 - **Seen**: the liquid is drawn swollen (its level as its liquid and its swell would stand together), its bubbles up to
   its swollen surface (Stage 1357: where they reach the surface, `ItemView::bubbles_end_cm` is that surface, as the
-  sound hears them burst at it; it was the unswollen column's, a centimetre short in the user's boil).
+  sound hears them burst at it; it was the unswollen column's, a centimetre short in the user's boil; Stage
+  1989: short of it they end as far up the swollen liquid as they would up the liquid alone).
 - **Warned of, never refused** (the user's standing rule): heated hard enough that, once it boils, its swell would
   pass its brim, before it boils: "heated this hard, the tube boils over once it boils: it holds 12 mL, and boils over
   past 7 mL" (the most it could hold so heated, found by halving); boiling, its swollen level within 1 cm of its brim:
