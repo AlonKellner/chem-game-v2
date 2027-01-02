@@ -817,7 +817,7 @@ auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 		return out;
 	}
 	const std::vector<const Goal *> goals = strip_goals();
-	int person = 0, level = 0, storage = 0;
+	int person = 0, storage = 0;
 	float base = gear_rect(0).x, under = 0.0f;
 	for (int j = 0; j < 4; ++j) {
 		base = std::min(base, gear_rect(j).x);
@@ -891,7 +891,6 @@ auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 				r.y = hit->y + hit->h + 4.0f;
 			}
 			out.push_back(GoalPlate{ &g, k, r, grid, GoalPlate::Grid });
-			++level;
 		}
 	}
 	return out;
@@ -947,7 +946,6 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	const std::vector<const Goal *> goals = strip_goals();
 	const float a = goal_strip_alpha;
 	paint_strip_title();
-	int side = 0; // (Stage 1799) the plates under the bars' panel
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		const Goal &g = *goals[k];
 		const GoalChip &c = goal_chips[k];
