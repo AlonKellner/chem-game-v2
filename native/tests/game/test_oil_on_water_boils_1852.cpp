@@ -1,4 +1,4 @@
-// Oil on water over a flame (Stage 1852; found by Year1 on the bench of puzzle 31): some four minutes in, the water under the
+// Oil on water over a flame (Stage 1852; found by Year1 on the bench of puzzle 31): less than two minutes in, the water under the
 // oil boils at its own depth's pressure, and T1, which read it at the surface's, stopped the lab.
 #include "lab/lab.hpp"
 

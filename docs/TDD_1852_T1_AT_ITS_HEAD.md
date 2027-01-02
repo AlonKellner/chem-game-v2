@@ -1,6 +1,6 @@
 # Stage 1852: a settled layer is judged at its own pressure (T1)
 
-Found by Year1 (2027-01-02) on the bench of puzzle 31: 46 g of water under 15 g of cyclohexane on a burner at 0.3 stops the lab near 92 °C, some four
+Found by Year1 (2027-01-02) on the bench of puzzle 31: 46 g of water under 15 g of cyclohexane on a burner at 0.3 stops the lab near 92 °C, less than two
 minutes in: "T1: step 836: transform 138 settles a cell to less entropy, by 1.36e-07 J/K". Any flame, quartz or glass, salt in the water or none. Anyone
 may do it in the free lab.
 
@@ -29,7 +29,7 @@ Nothing of the simulation is changed: no digest moves.
 
 - `test_head.cpp`: 5 mol of water and its steam under 2 kPa of head. Settled from either side, no loss; past the balance, or away from it on either side, a loss.
   On main's T1 three of these fail: one false alarm, two wrong ways let through.
-- `test_oil_on_water_boils_1852.cpp`: the cup, and with salt water, seven minutes with every check on. Main stops at the seventh quarter of a minute.
+- `test_oil_on_water_boils_1852.cpp`: the cup, and with salt water, seven minutes with every check on. Main stops within its seventh wait of 15 s.
 
 Played by script for 15 minutes as well: 3, 15 and 60 g of cyclohexane, with iodine in it, and puzzle 31's bench.
 
