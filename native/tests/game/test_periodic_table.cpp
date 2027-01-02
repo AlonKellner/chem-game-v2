@@ -376,7 +376,7 @@ TEST_CASE("periodic table: at a person's pace, Tab then the arrows go slot to sl
 	CHECK((find(tree, "notebook:ref:elements")->state & lab::a11y::On) != 0);
 	// Tab to the table's stop
 	std::string reached;
-	for (int k = 0; k < 400 && reached.rfind("ptable:", 0) != 0; ++k) {
+	for (int k = 0; k < 400 && reached != "ptable:1"; ++k) { // (Stage 1944: past the stop of its heads and its two buttons, over it)
 		hand.ui->key(lab::Ui::KeyTab);
 		hand.pause(0.05);
 		reached = hand.ui->focused();

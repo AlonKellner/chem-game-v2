@@ -109,8 +109,8 @@ auto Ui::Impl::paint_comp_views() -> void {
 
 // ---- the slots
 
-auto Ui::Impl::pt_cell(int column, int row) -> Rect {
-	const float y = PT_Y + static_cast<float>(row) * PT_PITCH_Y + (row >= 7 ? PT_F_GAP : 0.0f);
+auto Ui::Impl::pt_cell(int column, int row) const -> Rect {
+	const float y = pt_y() + static_cast<float>(row) * PT_PITCH_Y + (row >= 7 ? PT_F_GAP : 0.0f);
 	return Rect{ PT_X + static_cast<float>(column - 1) * PT_PITCH_X, y, PT_W, PT_H };
 }
 
@@ -168,12 +168,12 @@ auto Ui::Impl::pt_dot(const ptable::Slot &s) const -> float {
 
 // ---- (Stage 1944) its structure: the heads, and the trend
 
-auto Ui::Impl::pt_head_rect(int head) -> Rect {
+auto Ui::Impl::pt_head_rect(int head) const -> Rect {
 	if (head > ptable::COLUMNS) { // a period's number, left of its row
 		const Rect r = pt_cell(1, head - ptable::COLUMNS - 1);
 		return Rect{ NOTEBOOK.x + 3.0f, r.y, PT_X - NOTEBOOK.x - 4.0f, PT_H };
 	}
-	const float x = pt_cell(head, 0).x, foot = PT_Y - 6.0f;
+	const float x = pt_cell(head, 0).x, foot = pt_y() - 6.0f;
 	const bool named = head < 3 || head > 12; // (groups 3 to 12 share one name over their numbers)
 	const float h = named ? reflayout::PT_HEAD_H : reflayout::PT_HEAD_NUMBER;
 	return Rect{ x, foot - h, PT_W, h };
@@ -203,7 +203,7 @@ auto Ui::Impl::pt_head_at(float x, float y) const -> int {
 			continue;
 		}
 		const RefScope scope(*this, &host);
-		if (!ptable_shown()) {
+		if (!ptable_shown() || !pt_headed()) {
 			continue;
 		}
 		for (int h = 1; h <= PT_HEADS; ++h) {
@@ -304,7 +304,7 @@ auto Ui::Impl::pt_press(float x, float y) -> bool {
 		return true;
 	}
 	for (const bool weight : { false, true }) { // (Stage 1944)
-		if (ptable_shown() && pt_trend_rect(weight).has(x, y)) {
+		if (ptable_shown() && pt_headed() && pt_trend_rect(weight).has(x, y)) {
 			pt_trend = weight;
 			return true;
 		}
@@ -327,11 +327,11 @@ auto Ui::Impl::pt_locate(std::string_view what, Rect &r) const -> bool {
 	}
 	if (const int head = pt_head_of(what); head > 0) { // (Stage 1944)
 		r = pt_head_rect(head);
-		return true;
+		return pt_headed();
 	}
 	if (rest == "show:families" || rest == "show:weight") {
 		r = pt_trend_rect(rest == "show:weight");
-		return true;
+		return pt_headed();
 	}
 	for (const ptable::Block &b : ptable::BLOCKS) {
 		if (rest == b.name) {
@@ -470,12 +470,15 @@ auto Ui::Impl::paint_ptable() -> void {
 	const float x0 = NOTEBOOK.x + 20;
 	const int found = static_cast<int>(std::count_if(all.begin(), all.end(), [](const ptable::Slot &s) { return s.open; }));
 	text_in(x0, NOTEBOOK.y + 120, "Compendium: periodic table", INK, 17.0f, typeset::Face::Bold);
-	text_in(NOTEBOOK.x + 236.0f, NOTEBOOK.y + 150, text_of("%.0f", static_cast<double>(found)) + " of 118 found", INK, 14.0f, typeset::Face::Regular);
-	button(pt_trend_rect(false), "families", !pt_trend, 13.0f);
-	button(pt_trend_rect(true), "atomic weight", pt_trend, 13.0f);
-	const float most_lit = *std::max_element(pt_lit.begin(), pt_lit.end());
-	paint_pt_heads(all, most_lit);
-	paint_pt_card(all);
+	const bool headed = pt_headed();
+	text_in(headed ? NOTEBOOK.x + 236.0f : x0, NOTEBOOK.y + (headed ? 150.0f : 154.0f), text_of("%.0f", static_cast<double>(found)) + " of 118 found", INK, 14.0f, typeset::Face::Regular);
+	const float most_lit = headed ? *std::max_element(pt_lit.begin(), pt_lit.end()) : 0.0f, trend = headed ? pt_trend_share : 0.0f;
+	if (headed) { // (Stage 1944; a body with no room for them: the table alone, in its colours)
+		button(pt_trend_rect(false), "families", !pt_trend, 13.0f);
+		button(pt_trend_rect(true), "atomic weight", pt_trend, 13.0f);
+		paint_pt_heads(all, most_lit);
+		paint_pt_card(all);
+	}
 	if (!ref_has_strip() && !doors_dropped()) {
 		button(pt_back_rect(), "compounds", false, 13.0f); // (Stage 1649) a host without the strip: its way back to the list
 	}
@@ -500,19 +503,19 @@ auto Ui::Impl::paint_ptable() -> void {
 		// (Stage 1944) its family's tint, hidden or open (its place's alone: PT1), to white as the trend comes or another head is lit
 		const size_t period = static_cast<size_t>(ptable::COLUMNS + 1 + (p.row >= 7 ? p.row - 2 : p.row));
 		const float lit = std::max(p.row < 7 ? pt_lit[static_cast<size_t>(p.column)] : 0.0f, pt_lit[period]), keep = 1.0f - UNLIT * (most_lit - lit);
-		rect_fill(r, mixed(TILE_PLAIN, ptable::tint_of(ptable::family_of(p)), keep * (1.0f - pt_trend_share)));
-		constexpr uint32_t ink = look_b::INK, quiet = look_b::INK_QUIET; // (the words keep their ink while another head is lit: only the tints go)
+		rect_fill(r, mixed(TILE_PLAIN, ptable::tint_of(ptable::family_of(p)), keep * (1.0f - trend)));
+		constexpr uint32_t ink = look_b::INK; // (the words keep their ink while another head is lit: only the tints go)
 		if (open < 1.0f) { // hidden: its "?" and outline, nothing of its element (q1211, 1; PT1)
 			outline(r, faded(HIDDEN_EDGE, 1.0f - open), 1.0f);
 			const float qw = static_cast<float>(typeset::width("?", 14.0f));
-			text_in(r.x + (PT_W - qw) / 2.0f, r.y + PT_H / 2.0f + 5.0f, "?", faded(quiet, 1.0f - open), 14.0f, typeset::Face::Regular);
+			text_in(r.x + (PT_W - qw) / 2.0f, r.y + PT_H / 2.0f + 5.0f, "?", faded(ink, 1.0f - open), 14.0f, typeset::Face::Regular);
 		}
 		if (open <= 0.0f) {
 			continue;
 		}
 		const ElementFacts &e = *s.element;
-		if (pt_trend_share > 0.0f) {
-			const float h = (PT_H - 2.0f) * static_cast<float>(ptable::weight_share(e)) * pt_trend_share;
+		if (trend > 0.0f) {
+			const float h = (PT_H - 2.0f) * static_cast<float>(ptable::weight_share(e)) * trend;
 			rect_fill(Rect{ r.x + 1.0f, r.y + PT_H - 1.0f - h, PT_W - 2.0f, h }, faded(mixed(TILE_PLAIN, TREND_FILL, keep), open));
 		}
 		outline(r, faded(s.fresh ? cards::ACCENT : mixed(TILE_PLAIN, TILE_EDGE, keep), open), 1.0f);
@@ -548,7 +551,7 @@ std::vector<Ui::PtableSlotView> Ui::periodic_table() const {
 	std::vector<PtableSlotView> out;
 	for (const ptable::Slot &s : impl_->pt_slots()) {
 		const ptable::Place p = ptable::place_of(s.z);
-		const Rect r = Impl::pt_cell(p.column, p.row);
+		const Rect r = impl_->pt_cell(p.column, p.row);
 		PtableSlotView v;
 		v.z = s.z;
 		v.symbol = s.open ? s.element->symbol : std::string();
