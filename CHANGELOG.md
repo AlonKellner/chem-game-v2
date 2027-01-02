@@ -289,6 +289,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1969.4 (2027-01-02, Stage 1943; the first grains a stirring lifts cloud their liquid over some frames)
+
+- `docs/TDD_1943_FIRST_GRAINS_LIFTED.md`. SM1, `entropy` 6 and 9: the first step of a stirring lifts a thousandth of the crystals, and
+  10 mL of water was hazy with them in one frame. What is held up now follows from any step whose haze is seen.
+
 ## 0.1969.3 (2027-01-02, Stage 1954; the open cards' rows are named where a press takes them)
 
 - `docs/TDD_1954_CARD_ROWS_NAMED.md`. `Ui::name_at` now names the parts card's and the second card's rows (`parts-card:<n>`, `slot-card:<n>`) over the
