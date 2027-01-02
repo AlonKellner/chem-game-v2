@@ -69,6 +69,14 @@ struct Played {
 		ui->pointer(x1, y1, true, mods);
 		ui->pointer(x1, y1, false, mods);
 	}
+	// all that was heard by a cause, J (what was heard for nothing too: a share of what was lost does not see a knock that pays for itself)
+	double heard(Cause cause) const {
+		double j = 0.0;
+		for (const Share &s : ui->sound_account()) {
+			j += s.cause == cause ? s.heard_j : 0.0;
+		}
+		return j;
+	}
 	// its accounts hold, and the cause was heard; what share of what was lost is heard
 	double holds(const std::string &what, Cause cause) const {
 		const std::vector<Share> account = ui->sound_account();
@@ -232,11 +240,12 @@ TEST_CASE("sound: AU2 holds as a beaker is set down where it stood, taken out of
 			p.frames(8); // (it is still on its way down, or just there)
 		}
 		p.frames(90);
-		const double thrice = p.holds("carried three times in a row", Cause::Motion);
+		p.holds("carried three times in a row", Cause::Motion);
 		Played once(BEAKER); // taken up twice before it was down: it came down once, and is heard as one that did
 		once.carry("item:v", "square:34,15");
 		once.frames(90);
-		CHECK(thrice == doctest::Approx(once.holds("carried once", Cause::Motion)).epsilon(0.05));
+		once.holds("carried once", Cause::Motion);
+		CHECK(p.heard(Cause::Motion) == doctest::Approx(once.heard(Cause::Motion)).epsilon(0.05));
 	}
 	Played p(std::string(BEAKER) + R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [34, 15], "contents": {"water": {"g": 300}}})");
 	p.tell(R"({"do": "stand", "item": "v", "in": "big"})");
