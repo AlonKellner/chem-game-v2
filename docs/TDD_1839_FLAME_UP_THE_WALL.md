@@ -53,12 +53,16 @@ A limit moved nowhere here; a time, a valve or a place did. The floor is cooler 
 |---|---|---|---|
 | lesson `oxygen_chlorate`, its gentle flame | a quarter | a tenth | the bed is hotter for the same valve: part of the chlorate went to perchlorate, which keeps its oxygen. At a tenth 38.89 % found, main 38.90, truth 39.17 |
 | lesson `quota`, its boil watched | at 600x | at 60x, its cooling at 600x | the free player looks each 200 s at 600x: the slower boil went from 13 g to dry between two looks, and a beaker boiled dry cracks, on main too |
-| puzzle 80 `copper_round`, its dust burned | 15 min | 30 min, its words too | 1.28 g of oxide at 15 min, 1.48 at 30; main 1.50 at 15 |
+| puzzle 80 `copper_round`, its dust burned | 15 min | 30 min, its words too | 1.28 g of oxide at 15 min, 1.48 at 30; main 1.50 at 15. The quarter of an hour more is 15 s of waiting at 60x |
 | `test_puzzles_1760` (62b), dry burning | 900 s | 1800 s | its floor some 590 C, not 660 |
 | `test_puzzles_1762` (59), the boiled rinse | tipped | poured, then tipped | it boils slower; grains in liquid are poured |
 | `test_soot`, its rings read | minute 10 | minute 3 | the flame heats its side: the rim burns clean too, in time |
-| `test_crucible_lab`, the lid off | 10 s | a minute, the most burned in any 10 s | its floor some 740 C, not 790: the ribbon smoulders before it flares (134 mg; the limit 30) |
-| `test_layers_boil_user`, the surface | from the first frame | from the third second | a save made under main's flame settles in two |
+| `test_crucible_lab`, the lid off | 10 s | a minute, the most burned in any 10 s | its floor some 740 C, not 790: the ribbon smoulders before it flares (134 mg; the limit 30); its nitride is read from a run with ten seconds, as before. Ten seconds open now leave 31 % of the magnesium (main under 5 %), a minute 0.03 %: the lid must stay off longer, as the lesson has it |
+
+## The bubbles' end drawn at the surface
+The user's save, boiled under this flame, rises faster in its first two seconds, and the picture's bubbles ended 0.07 mm under the surface (the limit,
+Stage 1357: 0.02 mm). The drawn end was held until its change would be seen (Stage 553). Bubbles that reach the surface are held to it now within
+0.015 mm. The case is as it was, from its first frame: 3600 frames, none short.
 
 ## Limits, set before the numbers
 - no crack at flame-off, at any valve, for every tube and beaker of the palette with water in it;

@@ -106,18 +106,21 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 	double flare = 0.0, nitride_shut = 0.0, nitride_lifted = 0.0;
 	const lab::ItemView shut = burn(0, flare, nitride_shut);
 	const lab::ItemView lifted = burn(6, flare, nitride_lifted);
-	{ double f = 0.0, n = 0.0; const lab::ItemView ten = burn(1, f, n); // ZZ
-		MESSAGE("ZZ ten: flare " << f << " mg, most nitride " << n << ", left Mg " << mol_in(ten, "magnesium") / (0.25 / 24.305) << " nitride " << mol_in(ten, "magnesium_nitride") << " oxide " << mol_in(ten, "magnesium_oxide") / (0.25 / 24.305));
-		MESSAGE("ZZ minute: most nitride " << nitride_lifted << " left Mg " << mol_in(lifted, "magnesium") / (0.25 / 24.305) << " nitride " << mol_in(lifted, "magnesium_nitride") << " oxide " << mol_in(lifted, "magnesium_oxide") / (0.25 / 24.305)); }
-	MESSAGE("lifted for a minute, " << flare << " mg of magnesium burned in ten seconds; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
+	// (Stage 1839) the nitride is read where the lid was off for ten seconds, as it always was: a minute open burns all but a
+	// trace of it (5e-10 mol, 2.5e-7 in ten seconds), and the limits would hold of nothing
+	double flare_ten = 0.0, nitride_ten = 0.0;
+	const lab::ItemView ten = burn(1, flare_ten, nitride_ten);
+	MESSAGE("lifted for a minute, " << flare << " mg of magnesium burned in ten seconds; the most nitride: shut " << nitride_shut << " mol, lifted for ten seconds " << nitride_ten << " mol, " << mol_in(ten, "magnesium_nitride") << " mol of it left");
 	CHECK(flare > 30.0); // (a flare: in ten seconds three times what the gap lets burn in a minute, 11 mg)
 	const double all = 0.25 / 24.305;
 	// (Stage 514, on Stage 533's cooler flare: lifted once, for ten seconds, the flare leaves some 11 mg of the 250, and shut
 	// again the floor is near 790 C, its gas 670 C: that burns by a milligram a minute and less, 5 mg there ten minutes on;
 	// held open until it is done, as the experiment has it, all of it is oxide: bench/verify/magnesium_oxide)
 	// (Stage 589) open, what burns radiates out of its mouth: its gas cooler as the lid goes back, 9.7 mg left
+	// (Stage 1839: in ten seconds its cooler floor leaves 31 % of it; open for a minute, 0.03 %)
 	CHECK(mol_in(lifted, "magnesium") < 0.05 * all);
 	CHECK(mol_in(lifted, "magnesium_nitride") < 1e-6);
+	CHECK(mol_in(ten, "magnesium_nitride") < 1e-6);
 	CHECK(mol_in(lifted, "magnesium_oxide") == doctest::Approx(all).epsilon(0.05));
 	// (Stage 514) never lifted, its floor near 800 C: more than half of it oxide by fourteen minutes, the rest slower and
 	// slower, as a crucible's lid is lifted for
@@ -125,7 +128,7 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 	CHECK(mol_in(shut, "magnesium") > 0.08 * all); // (Stage 589: its walls radiate to it: 9.9 % left, where 10 % and more)
 	CHECK(shut.wall_c.front() > 700.0);
 	CHECK(shut.wall_c.front() < 900.0);
-	CHECK(nitride_lifted > 0.0); // (some nitride where the flare used the oxygen up)
+	CHECK(nitride_ten > 0.0); // (some nitride where the flare used the oxygen up)
 }
 
 TEST_CASE("measured: a hot vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, 0.055 for a thin opening; Heiselberg measured 0.050 in air at full scale (Stage 111)") {
