@@ -11,6 +11,7 @@ its owner, when it was found and when it was mended; while a blocker of an owner
     review_landed.py refute ID WHY       # it is no fault: Watch's or the Judge's word alone
     review_landed.py mended ID STAGE     # mended by a landed stage that was not claimed with REPAIR=ID
     review_landed.py own ID NAME         # another session's to mend
+    review_landed.py again STAGE         # one left unread after its tries: read once more (these three by Watch or the Judge alone)
     review_landed.py red STAGE HOURS WHY # main was red so long by a fault of STAGE; save STAGE WHY: a player's save lost by one
     review_landed.py --self-test
 
@@ -95,10 +96,16 @@ def reported(runs_of=ask_github):
     return tips[0] if G.under(tips[0], tips[1]) else tips[1]
 
 
+def reached(r):
+    """(Stage 1871) Whether the read R came to the model, and so counts as a try: the week's usage spent, a login lost or no network says nothing of the stage."""
+    return bool(r.get("cost_usd") or r.get("slow"))
+
+
 def unread(since, tip, reads):
     """The landings from SINCE on that main at TIP holds and no read has answered for, the oldest first: ([to read], [given up])."""
     done = {s for r in reads if "failed" not in r for s in r["shas"]}
-    tried = [s for r in reads if "failed" in r for s in r["shas"]]
+    again = {r["stage"]: r["at"] for r in A.lines(at(LEDGER)) if r.get("note") == "again"}
+    tried = [s for r in reads if "failed" in r and reached(r) for s, n in zip(r["shas"], r["stages"]) if r["at"] > again.get(n, 0)]
     left = [x for x in reversed(A.landings(since)) if x["at"] >= since and x["sha"] not in done and G.under(x["sha"], tip)]
     return [x for x in left if tried.count(x["sha"]) < TRIES], [x for x in left if tried.count(x["sha"]) >= TRIES]
 
@@ -175,7 +182,8 @@ def refuses_claim(names, repairs=(), tooling=False, found=None):
     found = ledger() if found is None else found
     if unknown := [i for i in repairs if i not in found or not is_open(found[i])]:
         return f"no open finding {', '.join(unknown)}: make review-landed SHOW=1 lists them"
-    if repairs or tooling or not (mine := open_blockers(names, found)):
+    mine = open_blockers(names, found)
+    if tooling or not mine or any(f["id"] in repairs for f in mine):
         return ""
     return ("a blocker found in what you landed is open, and repairs come first (the user, 2026-12-31):\n"
             + "\n".join("  " + told(f) for f in mine)
@@ -286,7 +294,7 @@ def read_one(who, lands, tip, routing, texts, asks, mends, ask):
             found.append({**f, "at": time.time(), "stage": n, "owner": who, "tip": tip})
         return {**row, "summary": said["summary"]}, found
     except (G.Unknown, OSError, subprocess.TimeoutExpired) as e:
-        return {**row, "failed": str(e)[:300]}, []
+        return {**row, "failed": str(e)[:300], **({"slow": True} if isinstance(e, subprocess.TimeoutExpired) else {})}, []
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", tree], cwd=G.REPO, capture_output=True)
         shutil.rmtree(tree, ignore_errors=True)
@@ -325,8 +333,12 @@ def run(ask=ask_model, say=tell, runs_of=ask_github, now=None):
                 usd += row["cost_usd"]
                 found = add(found)
                 A.keep(READS, {**row, "findings": [f["id"] for f in found]})
-                if "failed" in row and unread(since, tip, A.lines(at(READS)))[1] != given_up:
-                    say("Watch", f"the review after landing gave no answer {TRIES} times for Stage {', '.join(map(str, row['stages']))}: {row['failed']}. They stay unread")
+                was_given, given_up = given_up, unread(since, tip, A.lines(at(READS)))[1]
+                if {x["sha"] for x in given_up} - {x["sha"] for x in was_given}:
+                    say("Watch", f"the review after landing gave no answer {TRIES} times for Stage {', '.join(map(str, row['stages']))}: {row['failed']}. They stay unread until: review_landed.py again STAGE")
+                if "failed" in row and not reached(row):
+                    print(f"review-landed: the model was not reached ({row['failed']}): no try of these stages, and the round ends")
+                    break
                 if grave := [f for f in found if f["severity"] != "minor" and not f.get("look")]:
                     grave.sort(key=lambda f: G.SEVERITIES.index(f["severity"]))
                     say(who, f"the review after landing of {who}'s stages found {', '.join(f['id'] + ' ' + f['severity'] for f in grave)} (make review-landed SHOW=1): "
@@ -423,10 +435,16 @@ def main(argv):
             if who not in RULERS or len(argv[2]) < 20:
                 raise ValueError(f"a finding is refuted by {' or '.join(RULERS)} (this is {who or 'a session not known'}), with why in 20 letters or more")
             say_of(argv[1], who, refuted=argv[2])
+        elif argv[0] in ("mended", "own", "again") and who not in RULERS:
+            raise ValueError(f"said by {' or '.join(RULERS)} alone (this is {who or 'a session not known'}): tell Watch which, and why")
+        elif argv[:1] == ["again"] and len(argv) == 2:
+            A.keep(LEDGER, {"note": "again", "at": time.time(), "by": who, "stage": int(argv[1])})
         elif argv[:1] == ["mended"] and len(argv) == 3:
             x = next((x for x in A.landings(start() or 0) if str(x["n"]) == argv[2]), None)
             if x is None:
                 raise ValueError(f"Stage {argv[2]} is not on main")
+            if (f := ledger().get(argv[1])) and x["at"] <= f["at"]:
+                raise ValueError(f"Stage {argv[2]} landed before {argv[1]} was found: it mends nothing of it")
             say_of(argv[1], who, mended_at=x["at"], mended_by=x["n"])
         elif argv[:1] == ["own"] and len(argv) == 3:
             say_of(argv[1], who, owner=argv[2])
