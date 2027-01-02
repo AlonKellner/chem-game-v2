@@ -577,8 +577,9 @@ TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing 
 		const std::string id = p["id"].get<std::string>();
 		const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + p["bench"].get<std::string>()));
 		const std::unique_ptr<lab::Ui> ui = opened(id);
+		const std::vector<lab::a11y::Element> tree = ui->elements(); // (once: elements() is a fresh list each call, a pointer into it would not last)
 		const auto find = [&](const std::string &name) -> const lab::a11y::Element * {
-			for (const lab::a11y::Element &e : ui->elements()) {
+			for (const lab::a11y::Element &e : tree) {
 				if (e.name == name) {
 					return &e;
 				}
