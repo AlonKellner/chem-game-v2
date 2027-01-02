@@ -4165,7 +4165,7 @@ BedRun pour_run(const std::string &bench, const std::string &src, const std::str
 		p.ui->pointer(fx, k < static_cast<int>(fps / 2) ? foot : y, true);
 		p.ui->frame(dt);
 		const lab::ItemView m = p.item(src);
-		if (trace && k % 6 == 0 && k < 200) {
+		if (trace && (k < 200 ? k % 6 == 0 : k % 30 == 0) && k < 1000) {
 			const lab::Lab::PlanRan ran = p.ui->lab().pour_plan_ran(src);
 			MESSAGE("trace k " << k << " held " << m.held_ml() << " bed " << m.bed_ml() << " liquid " << m.liquid_ml << " solid " << m.solid_ml << " flow " << m.pours_ml_s << " solid flow " << m.pours_solid_ml_s << " tilt " << m.tilt << " pores " << m.pores_ml << " loose " << m.loose_ml << " ran " << ran.ml << " owed " << ran.owed_ml);
 		}
@@ -4262,7 +4262,20 @@ TEST_CASE("ui: at a person's pace, the wet sand of the small jug and the chalk o
 		CHECK_MESSAGE(r.held < 12.0, "the small jug's sand keeps what its pores hold: ", r.held, " mL");
 	}
 	{
-		const BedRun r = pour_run(pupil::read("data/puzzles/no_room.json"), "cup_a", "cup_b", "calcium_carbonate", "beaker", 50, false, 60.0, 0.0, false);
+		nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/small_jug.json"));
+		for (nlohmann::json &item : bench.at("items")) {
+			if (item.at("id") == "dish") {
+				item["contents"]["water"]["g"] = 13.5;
+			}
+		}
+		bench.at("items").push_back(nlohmann::json::parse(R"({"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [30, 22]})"));
+		const BedRun r = pour_run(bench.dump(), "dish", "empty", "quartz", "crucible", 30, true, 60.0, -1.0, false); // (the water off and the sand kept: a line just over the top of its bed)
+		MESSAGE("small jug's water off the sand: " << r.bulk_s << " s (to the last drop " << r.seconds << "), held " << r.held << " mL of the line " << r.line << ", sand over " << r.over_g << " g");
+		CHECK_MESSAGE(r.bulk_s < 1.7, "the small jug's water off the sand: ", r.bulk_s, " s");
+		CHECK_MESSAGE(r.over_g <= 0.05, "the sand stays in the dish: ", r.over_g, " g over");
+	}
+	{
+		const BedRun r = pour_run(pupil::read("data/puzzles/no_room.json"), "cup_a", "cup_b", "calcium_carbonate", "beaker", 50, false, 60.0, 0.0, true);
 		MESSAGE("cup A's chalk, all of it: " << r.bulk_s << " s (to the last drop " << r.seconds << "), held " << r.held << " mL, chalk over " << r.over_g << " g");
 		CHECK_MESSAGE(r.first >= 0, "cup A poured");
 		CHECK_MESSAGE(r.bulk_s < 1.7, "cup A's chalk: ", r.bulk_s, " s");
