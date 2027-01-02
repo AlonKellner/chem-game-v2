@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1972; a little too much acid is said too)
+
+- `docs/TDD_1972_A_LITTLE_TOO_MUCH_ACID.md`. In "The white that vanishes" and "Past the white" the card that says the white is lost comes as soon as it is, and not
+  several millilitres of acid later (finding F90).
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
