@@ -1,6 +1,6 @@
 #pragma once
 // (Stage 1905, GAME_SPEC §13.3) how a signal part looks, in one place: a grey lab case, a display of its own figure where it
-// has one (a timer's time left, a monitor's value, what a controller holds), its kind's sign, and a strip of its kind's
+// has one (a timer's time left, a monitor's value, what a controller holds, how many parts a circuit has), its kind's sign, and a strip of its kind's
 // colour along its foot. The supplies, the hand, the bench and an open circuit all draw this.
 #include <array>
 #include <cmath>
@@ -17,7 +17,7 @@ constexpr float DISPLAY_X = 0.10f, DISPLAY_Y = 0.10f, DISPLAY_W = 0.80f, DISPLAY
 constexpr float STRIP = 0.07f; // its kind's strip, along its foot
 constexpr int DISPLAY_PX = 40; // as wide as five digits (instruments::plot_display)
 
-inline bool has_figure(std::string_view kind) { return kind == "timer" || kind == "monitor" || kind == "controller"; }
+inline bool has_figure(std::string_view kind) { return kind == "timer" || kind == "monitor" || kind == "controller" || kind == "circuit"; }
 
 // its sign's strokes, each x0, y0, x1, y1 in a box of -1 to 1, y down
 inline std::vector<std::array<float, 4>> sign(std::string_view kind) {

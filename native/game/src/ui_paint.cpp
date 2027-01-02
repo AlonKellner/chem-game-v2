@@ -34,6 +34,9 @@ auto Ui::Impl::part_figure(const ItemView &v) const -> std::string {
 	if (v.kind == "timer") {
 		return part_look::clock_figure(seconds_of_ticks(p.left));
 	}
+	if (v.kind == "circuit") { // how many parts it holds
+		return std::to_string(std::count_if(view.items.begin(), view.items.end(), [&](const ItemView &o) { return !o.part.in.empty() && o.part.in == v.id; }));
+	}
 	if ((v.kind != "monitor" && v.kind != "controller") || !p.watching || (view.secret && view.limits.hides(p.quantity.item, p.quantity.what))) {
 		return part_look::figure(std::nullopt);
 	}

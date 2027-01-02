@@ -22,9 +22,11 @@
 		{ "to": "square:36,8", "frames": 40 },
 		{ "frames": 40, "mark": "bench", "shot": "parts-3-on-the-bench" },
 		{ "do": { "do": "circuit", "parts": ["timer1", "writer1"] } },
+		{ "to": "square:36,8", "frames": 30 },
+		{ "frames": 20, "mark": "closed", "shot": "parts-4-a-circuit-closed" },
 		{ "to": "item:circuit1", "frames": 40, "button": "click" },
 		{ "frames": 20 },
 		{ "to": "part:open", "frames": 40, "button": "click" },
-		{ "frames": 30, "mark": "circuit", "shot": "parts-4-a-circuit-open" }
+		{ "frames": 30, "mark": "circuit", "shot": "parts-5-a-circuit-open" }
 	]
 }

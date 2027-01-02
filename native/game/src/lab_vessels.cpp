@@ -2875,15 +2875,21 @@ auto Lab::Impl::lay_out_parts() -> void {
 	}
 	// on the bench each keeps its square where the others of its four are free, else goes to the nearest four that are, in
 	// the order they were made. Those after it count as standing where they stood: none is pushed by one already moved
-	std::string moved;
-	for (size_t i = 0; i < parts.size(); ++i) {
-		const int self = static_cast<int>(items.size() + i);
+	std::vector<std::string> standing;
+	for (const Part &p : parts) {
+		if (p.in.empty()) {
+			standing.push_back(p.id);
+		}
+	}
+	std::string moved, kept;
+	for (const std::string &id : standing) {
+		const int i = find_part(id), self = static_cast<int>(items.size()) + i;
 		const auto fits = [&](int col, int row) { return on_grid(col, row, PART_SQUARES, PART_SQUARES) && standing_in(col, row, PART_SQUARES, PART_SQUARES, self) < 0; };
-		Part &p = parts[i];
-		if (!p.in.empty() || fits(p.col, p.row)) {
+		Part &p = parts[static_cast<size_t>(i)];
+		if (fits(p.col, p.row)) {
 			continue;
 		}
-		int best = -1, at_col = p.col, at_row = p.row; // (nowhere free: it stays, over what it meets, and can be moved)
+		int best = -1, at_col = p.col, at_row = p.row;
 		for (int row = 0; row + PART_SQUARES <= rows; ++row) {
 			for (int col = 0; col + PART_SQUARES <= cols; ++col) {
 				const int far = (col - p.col) * (col - p.col) + (row - p.row) * (row - p.row);
@@ -2894,14 +2900,21 @@ auto Lab::Impl::lay_out_parts() -> void {
 				}
 			}
 		}
-		if (best > 0) {
+		std::string &told = best < 0 ? kept : moved;
+		told += (told.empty() ? "" : ", ") + id;
+		if (best < 0) { // nowhere free: in the trash, as a part thrown away is kept, with its wires and rigs (Stage 34, 38)
+			bin_part(id);
+			trash.push_back(Binned{ id, true, -1, -1 });
+		} else {
 			p.col = at_col;
 			p.row = at_row;
-			moved += (moved.empty() ? "" : ", ") + p.id;
 		}
 	}
 	if (!moved.empty()) {
 		note(Notice::Detail, std::string(), "parts are larger than when this was saved: moved to free squares: " + moved);
+	}
+	if (!kept.empty()) {
+		note(Notice::Detail, std::string(), "parts are larger than when this was saved: no room on the bench for " + kept + ": kept in the trash with the wires, and joined again when put back on the bench");
 	}
 }
 

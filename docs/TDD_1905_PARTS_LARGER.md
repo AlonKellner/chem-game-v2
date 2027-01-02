@@ -17,7 +17,7 @@ grid, and I want them to be more similar to other instruments and supplies, they
 - **One look** (`part_look.hpp`), read by the supplies, the hand, the bench and an open circuit. Look C of the three put to
   the user (q2329): built provisionally on the inbox's word, until the user picks. A is the case without signs, B the case in
   its kind's colour: each a change in that one file and its one caller.
-- **A display** on a timer (time left), a monitor (the value it reads), a controller (the value it holds): five places. Dashes
+- **A display** on a timer (time left), a monitor (the value it reads), a controller (the value it holds) and a closed circuit (how many parts it has): five places. Dashes
   where there is nothing to show, or where a secret bench hides that value.
 - **Old saves** (`Lab::Impl::lay_out_parts`, as a save is loaded). A part that fits stays; one that does not goes to the nearest
   free place, and one notice names them. A circuit's inside is doubled where it is smaller than any made now, or where two
@@ -28,8 +28,9 @@ grid, and I want them to be more similar to other instruments and supplies, they
 
 - Picking up, putting down and stowing: a part still has its own branch in `Ui::Impl::drop` (`ui_press.cpp`), since it has no
   Item in the lab. What the player sees is the same press and the same drop; one code path is a later step.
-- A part cannot be put in Storage: it goes back to the supplies, as before. So where no place is free for an old save's part,
-  it stays where it was, over its neighbour, and can be moved. (The question to the inbox said "Storage"; that was wrong.)
+- A part cannot be put in Storage, which holds items of the lab only: it goes back to the supplies, as before. So where an old
+  save's bench has no free place for a part, it is kept in the trash, where a part keeps its settings, wires and rigs
+  (Stage 34, 38); the notice says so, and put back on the bench it is joined again. (The question to the inbox said "Storage".)
 
 ## Tests
 

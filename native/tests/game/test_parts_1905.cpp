@@ -122,15 +122,22 @@ TEST_CASE("parts: a save from when a part was one square opens, its parts on fre
 	auto old = loaded(save.dump());
 	CHECK(old->digest() == was); // (where a part stands is not the world)
 	check_apart(*old);
-	CHECK(old->view().wires.size() == 1);
+	REQUIRE(old->view().wires.size() == 1);
+	CHECK(old->view().wires.front().from == "timer1");
+	CHECK(old->view().wires.front().to == "alarm1");
 	CHECK(item(*old, "alarm2").col == l->view().cols - 2); // a square in, no farther
 	CHECK(item(*old, "alarm2").row == 5);
 	for (const char *id : { "timer1", "monitor1", "alarm1" }) {
 		CHECK(std::abs(item(*old, id).col - 4) <= 4);
 		CHECK(std::abs(item(*old, id).row - 1) <= 4);
 	}
-	const auto &said = old->view().notices;
+	const std::vector<lab::Notice> said = old->view().notices;
 	CHECK(std::count_if(said.begin(), said.end(), [](const lab::Notice &n) { return n.says.find("parts are larger") != std::string::npos; }) == 1);
+	for (const char *id : { "timer1", "monitor1", "alarm1", "alarm2" }) { // (the notice names each that moved, and no other)
+		const int was_col = id == std::string("timer1") ? 3 : id == std::string("alarm2") ? l->view().cols - 1 : 4, was_row = id == std::string("alarm1") ? 2 : id == std::string("alarm2") ? 5 : 1;
+		const bool moved = item(*old, id).col != was_col || item(*old, id).row != was_row;
+		CHECK_MESSAGE(std::any_of(said.begin(), said.end(), [&](const lab::Notice &n) { return n.says.find("parts are larger") != std::string::npos && n.says.find(id) != std::string::npos; }) == moved, id);
+	}
 	auto again = loaded(old->save());
 	for (const char *id : { "timer1", "monitor1", "alarm1", "alarm2" }) {
 		CHECK(item(*again, id).col == item(*old, id).col);
@@ -173,5 +180,35 @@ TEST_CASE("parts: a circuit from when a part was one square opens with its place
 	must(*old, R"({"do": "restore", "item": "circuit1"})");
 	CHECK(item(*old, "circuit1").part.inner_w == 12);
 	CHECK(item(*old, "monitor1").col == 2);
+	check_apart(*old);
+}
+
+TEST_CASE("parts: where an old save's bench has no room for them all, one goes to the trash with its wires, is told of, and put back is joined as it was (Stage 1905)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [6, 2], "room": {"celsius": 20}, "items": []})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	must(*l, R"({"do": "part", "kind": "timer", "at": [0, 0]})");
+	must(*l, R"({"do": "part", "kind": "monitor", "at": [2, 0]})");
+	must(*l, R"({"do": "part", "kind": "alarm", "at": [4, 0]})");
+	must(*l, R"({"do": "wire", "from": "timer1", "to": "monitor1"})");
+	must(*l, R"({"do": "wire", "from": "monitor1", "to": "alarm1"})");
+	json save = json::parse(l->save());
+	save.at("bench").at("grid") = { 4, 2 };
+	part_of(save, "monitor1").at("at") = { 1, 0 };
+	part_of(save, "alarm1").at("at") = { 2, 0 };
+	auto old = loaded(save.dump());
+	check_apart(*old);
+	const lab::LabView v = old->view();
+	REQUIRE(v.trash.size() == 1);
+	const std::string id = v.items[static_cast<size_t>(v.trash.front())].id;
+	CHECK(std::count_if(v.notices.begin(), v.notices.end(), [&](const lab::Notice &n) { return n.says.find("no room on the bench for " + id + ":") != std::string::npos; }) == 1);
+	// room made, and it is put back: both wires again
+	const std::string away = id == "alarm1" ? "timer1" : "alarm1";
+	const lab::ItemView was = item(*old, away);
+	must(*old, R"({"do": "scrap", "part": ")" + away + "\"}");
+	must(*old, R"({"do": "place", "item": ")" + id + R"(", "at": [)" + std::to_string(was.col) + ", " + std::to_string(was.row) + "]}");
+	CHECK(item(*old, id).place == "bench");
+	const std::vector<lab::Wire> wires = old->view().wires;
+	CHECK(std::any_of(wires.begin(), wires.end(), [&](const lab::Wire &w) { return w.from == id || w.to == id; }));
 	check_apart(*old);
 }

@@ -8884,12 +8884,12 @@ so the sessions' records are unchanged.
   - Each stands on two squares by two (Stage 1905, `docs/TDD_1905_PARTS_LARGER.md`; one until then), a closed circuit too.
     Parts hold no matter and are not cells of the world.
   - **How one looks** (`part_look.hpp`, one drawing for the supplies, the hand, the bench and an open circuit): a grey case,
-    a strip of its kind's colour along its foot, its kind's sign, and on a timer, a monitor and a controller a display of
-    its own figure: the time left, the value watched, the value held. Dashes where it has none, or where a secret bench
+    a strip of its kind's colour along its foot, its kind's sign, and on some a display of its own figure: a timer's time
+    left, the value a monitor watches, the value a controller holds, how many parts a closed circuit has. Dashes where it has none, or where a secret bench
     keeps that value.
   - **A save from before**: a part keeps its square where the other three are free, else it goes to the nearest two by two
-    that are, in the order the parts were made, and one notice names those that moved. Nowhere free, it stays where it was
-    and can be moved. Inside a circuit every place and the grid are doubled. Wires and rigs are by name, and stay.
+    that are, in the order the parts were made, and one notice names those that moved. Nowhere free, it is kept in
+    the trash with its wires, which a notice says, and is joined again when it is put back. Inside a circuit every place and the grid are doubled. Wires and rigs are by name, and stay.
   - They are placed, and moved with a selection, like equipment.
 - **Synchronous evaluation**, at the end of every step:
   - Every part reads its inputs' signals as they were at the end of the step before, and all are
