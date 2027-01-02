@@ -12,6 +12,7 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <vector>
 
 namespace {
 namespace L = lab::optics_layout;
@@ -40,9 +41,10 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 		return -1.0;
 	};
 	std::unique_ptr<lab::OpticsFrames> pass;
-	int x = 0, y0 = 0, apart = 0, drawn = 0, gone = 0, thinned = 0;
+	int x = 0, y0 = 0, apart = 0, drawn = 0, gone = 0, thinned = 0, unseen = 0, singly = 0;
 	std::array<double, ROWS> was{};
 	double most_step = 0.0, most_off = 0.0, hazed = -1.0;
+	std::vector<double> steps; // (each frame's largest change of a row)
 	for (int f = 0; f < 60 * 60 && gone < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 		const double ml = solid_ml();
@@ -62,8 +64,20 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 			pass = std::make_unique<lab::OpticsFrames>(x, y0, 1, ROWS, 16.0, apart);
 		}
 		const double haze = static_cast<double>(scene.table[at + L::MORE * 4]);
+		// (the last of a powder is drawn as single grains, which the foot's rows show as they drift: the truth moves with them)
+		const bool grains = scene.table[at + L::FLOCS_DRAWN * 4] > 0.0f;
+		const double level = static_cast<double>(scene.table[at + L::FORM * 4 + 2]);
+		singly += grains ? 1 : 0;
 		if (haze > 0.0) {
-			thinned += hazed > 0.0 && haze != hazed ? 1 : 0;
+			if (!grains && hazed > 0.0 && haze != hazed) {
+				double across = 0.0;
+				for (const lab::OpticsScene::Held &h : scene.held) {
+					across = h.body == b ? static_cast<double>(h.across_cm) : across;
+				}
+				REQUIRE(across > 0.0);
+				++thinned;
+				unseen += std::abs(haze - hazed) * across * std::exp(-std::min(haze, hazed) * across / 3.0) < 0.99 * lab::OPTICS_COLOUR_HELD ? 1 : 0;
+			}
 			hazed = haze;
 			// (O43's self-test: what is mixed through, drawn a tenth thicker than it is)
 			if (drawn == 0) {
@@ -75,26 +89,36 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 		}
 		pass->frame(scene);
 		++drawn;
+		double step = 0.0;
 		for (int k = 0; k < ROWS; ++k) {
 			double c[4];
 			pass->shown(scene, x, y0 + k * apart, c);
 			const double now = 255.0 * c[1];
-			if (drawn > 60) { // (its first frames gather their samples)
-				most_step = std::max(most_step, std::abs(now - was[static_cast<size_t>(k)]));
-			}
+			step = std::max(step, drawn > 60 ? std::abs(now - was[static_cast<size_t>(k)]) : 0.0); // (its first frames gather their samples)
 			was[static_cast<size_t>(k)] = now;
-			if (drawn > 60 && drawn % 60 == 0) {
+			if (drawn > 60 && drawn % 10 == 0 && (!grains || y0 + k * apart < level)) { // (among single grains: the rows over the surface)
 				const double off = std::abs(now - static_cast<double>(lab::optics_picture(scene, x, y0 + k * apart, 1, 1)[1]));
 				most_off = std::max(most_off, off);
 				CHECK_MESSAGE(off <= 8.0, "frame " << f << ", row " << k << ": drawn " << now << ", " << off << " from the truth, " << ml << " mL left");
 			}
 		}
+		steps.push_back(step);
+		most_step = grains ? most_step : std::max(most_step, gone > 0 ? 0.0 : step);
 	}
-	MESSAGE(drawn << " frames, its haze drawn anew in " << thinned << "; a row's green moved by at most " << most_step << " of 255 in a frame, and stood at most " << most_off << " from the truth");
+	// (up to the single grains, and from two frames before the last of them goes: nothing at once)
+	double most_last = 0.0;
+	const size_t from = steps.size() > 32 ? steps.size() - 32 : 0;
+	for (size_t i = from; i < steps.size(); ++i) {
+		most_last = std::max(most_last, steps[i]);
+	}
+	MESSAGE(drawn << " frames, " << singly << " of them with single grains; its haze drawn anew in " << thinned << ", " << unseen << " for less than its limit; a row's green moved by at most " << most_step << " of 255 in a frame before single grains, " << most_last << " as the last went, and stood at most " << most_off << " from the truth");
 	CHECK(gone == 30);
 	CHECK(drawn > 300);
-	// (drawn as it was until it moves visibly: not at every frame, and not never)
+	CHECK(singly > 60);
+	// (drawn as it was until it moves visibly: never anew for less, and not never)
 	CHECK(thinned > 10);
-	CHECK(thinned * 2 < drawn);
-	CHECK(most_step <= 4.0); // (limits set before the numbers, 2027-01-02: 8 from the truth, 4 a frame)
+	CHECK(unseen == 0);
+	// (limits set before the numbers, 2027-01-02: 8 from the truth, 4 a frame; split where single grains begin, question 2317)
+	CHECK(most_step <= 4.0);
+	CHECK(most_last <= 4.0);
 }
