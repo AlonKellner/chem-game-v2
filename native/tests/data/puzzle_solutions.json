@@ -4804,6 +4804,28 @@
 				"seconds": 10
 			}
 		],
+		"pale_together": [
+			{
+				"do": "pour",
+				"from": "b1",
+				"to": "cold",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 250
+			},
+			{
+				"do": "pour",
+				"from": "b2",
+				"to": "warm",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 70
+			}
+		],
 		"ten_times": [
 			{
 				"do": "pour",

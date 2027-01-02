@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1966; puzzle 45a, pale together)
+
+- `docs/TDD_1966_PALE_TOGETHER.md`. A puzzle of time: the same dye fading warm and cold, to be pale at the same moment. The cold one is slower, and is begun first.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
