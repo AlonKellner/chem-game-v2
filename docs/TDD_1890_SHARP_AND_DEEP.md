@@ -20,6 +20,10 @@ in the thin strong acid, and more than 0.2 g and under 0.6 g of chalk tells thin
 **How close it opens.** At first it opened at 2.3x, for rectangles of 8 by 7 squares, and what is left of the rust and the chalk was hard to see (the Judge, request 2425). The rectangles are 5 by 5 now, two squares apart, and the cups,
 tubes and jars stand in the same 26 squares under them: it opens at 3.1x, and `test_puzzle_fit_1725.cpp` holds it at 3.0.
 
+What it costs: in the whole view (1x, the "whole" button) three of the rectangles' plates are cut, "thin strong acid", "thick strong acid" and "thick vinegar": the widest needs some 190 pixels and the rectangles stand 140 apart
+there. Apart enough for every word, 9 to 10 squares, the bench opens at 2.3x again. So the puzzle joins the list `crowded` of `test_labelwords_1815.cpp`, a ceiling, which is the Judge's to rule on. At the opening view no
+plate is cut, and that stays held.
+
 The two questions are crossed, so each test halves the four. 50 asked the first alone; 52 showed that they differ.
 
 ## Tests
