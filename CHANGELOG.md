@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1929.2 (2027-01-02, Stage 1923; what each reaction does to its vessel a second)
+
+- `docs/TDD_1923_WHAT_A_SIGN_DOES.md`. Each reaction sign carries its own part of its vessel's change of volume, mass and temperature
+  a second, and the grams it uses up. No screen shows them yet: they are for the rows of the reactions.
+
 ## 0.1929.1 (2027-01-02, Stage 1913; the copper-ammonia lesson throws its ice bath out)
 
 - `docs/TDD_1913_THE_BATH_THROWN_OUT.md`. In the copper-ammonia salt's lesson the ice bath, done with once the crystals are grown, is carried to the
