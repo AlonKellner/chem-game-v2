@@ -1167,7 +1167,7 @@ def carried(t, refused, taken, judge):
     W.rule(c, m, 2, "refused", why="kept(7) is what it checked, and no reason is given for 8", by=judge)
     f, m, said = stage({}, on=c)
     assert m is None and any(f"refused, carried from request" in x for x in said), (m, said)
-    refused(t.ask())
+    refused(t.ask(), "are refused by the Judge")
     _, m, said = stage({"native/tests/c.cpp": was.replace("CHECK(kept(7));", "CHECK(kept(8));")})
     assert m and not said, "refused elsewhere, its commit not held: asked"
     g, m, _ = stage({"native/tests/c.cpp": now})
