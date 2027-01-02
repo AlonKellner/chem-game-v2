@@ -15,6 +15,9 @@ two it rests on, so the player can check it.
 settle the ion; the row's found ones do, where most of them have more than one oxidation state ("several are usual here"). In the carbon group the column
 turns from nonmetal to metal, so it tells of no ion either: lead's 2+ would have been offered for silicon.
 
+**A word changed by PT1.** The last line was to read "No experiment here leads to it yet": PT1 fired, for "leads" has lead in it, and a player who
+looks for names would read it so too. It says "reaches".
+
 **Left out.** In a body too low for the card (Stage 1944) the hints are only in the accessibility tree. The card's text at rest is unchanged, and does
 not mention the hints.
 

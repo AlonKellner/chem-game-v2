@@ -11914,7 +11914,7 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   nonmetal, or in between). Two found that agree make it "likely", one alone "perhaps", two that differ "could be", and each line names at most
   two it rests on. Hydrogen is no reason for its column. Groups 3 to 12 have no ion from the column: "several are usual here" where more than half of the found
   ones of its row have more than one oxidation state. A column that turns from nonmetal to metal tells no ion. Last, where no substance of the game's table
-  has the element, "No experiment here leads to it yet" (`ptable::reachable`, never a list by hand). No word of the hidden element is among them (PT1). A hint can miss, for the
+  has the element, "No experiment here reaches it yet" (`ptable::reachable`, never a list by hand). No word of the hidden element is among them (PT1). A hint can miss, for the
   order is by atomic number: an open tile out of order by weight with the found one beside it says so ("Lighter than cobalt before it: the order is
   by atomic number, not by weight."). The lines are the tile's value in the tree too. In a body without the card they are in the tree alone.
 

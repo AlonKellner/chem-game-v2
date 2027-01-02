@@ -103,7 +103,7 @@ TEST_CASE("periodic hints: a hidden place tells its column, its weight, its ion 
 	CHECK(hint(12, slots, IONS, reached).lines == Lines{ "Column: alkaline earth metals", "Weight: likely 23 to 35.5 (sodium, chlorine)", "Ion: likely 2+ (calcium, barium)", "Metal: likely (calcium, barium)" });
 	CHECK(hint(35, slots, IONS, reached).lines == Lines{ "Column: halogens", "Weight: likely 63.5 to 137 (copper, barium)", "Ion: perhaps 1- (chlorine)", "Metal: perhaps not (chlorine)" });
 	CHECK(hint(14, slots, IONS, reached).lines == Lines{ "Column: carbon group", "Weight: likely 23 to 35.5 (sodium, chlorine)", "Metal: could be either (carbon, lead)" }); // (no ion of a column that turns to metal on its way down)
-	CHECK(hint(18, slots, IONS, {}).lines == Lines{ "Column: noble gases", "Weight: likely 35.5 to 40.1 (chlorine, calcium)", "No experiment here leads to it yet" });
+	CHECK(hint(18, slots, IONS, {}).lines == Lines{ "Column: noble gases", "Weight: likely 35.5 to 40.1 (chlorine, calcium)", "No experiment here reaches it yet" });
 	CHECK(hint(28, slots, IONS, reached).lines == Lines{ "Column: group 10, transition elements", "Weight: likely 58.9 to 63.5 (cobalt, copper)", "Ion: several are usual here (cobalt, copper)" });
 	CHECK(hint(11, slots, IONS, reached).title.empty()); // (an open one has no hints)
 	// with nothing found, its column alone
@@ -117,7 +117,7 @@ TEST_CASE("periodic hints: a hidden place tells its column, its weight, its ion 
 	// an ion two of a column differ in
 	CHECK(hint(38, with({ "Ca", "Ba" }), { { "Ca", { 2 } }, { "Ba", { 1 } } }, reached).lines[2] == "Ion: could be 2+ or 1+ (calcium, barium)");
 	// among the transition elements, more with one state than with several say nothing
-	CHECK(hint(47, with({ "Cu" }), IONS, reached).lines == Lines{ "Column: group 11, transition elements", "Weight: perhaps over 63.5 (copper)", "Metal: perhaps (copper)" });
+	CHECK(hint(47, with({ "Cu" }), IONS, reached).lines == Lines{ "Column: copper group, transition elements", "Weight: perhaps over 63.5 (copper)", "Metal: perhaps (copper)" });
 	CHECK(hint(79, with({ "Hg" }), IONS, reached).lines == Lines{ "Column: group 11, transition elements", "Weight: perhaps under 201 (mercury)", "Ion: perhaps several (mercury)" });
 }
 
@@ -228,7 +228,7 @@ TEST_CASE("periodic hints: a hand on a hidden tile reads its hints in the card, 
 		const lab::DrawCommand title = find("Not found yet");
 		REQUIRE_MESSAGE(title.h > 0.0f, name);
 		CHECK_MESSAGE(find("How to read it").h == 0.0f, name);
-		CHECK_MESSAGE((find("No experiment here leads to it yet").h > 0.0f) == (z == 37 || z == 18), name);
+		CHECK_MESSAGE((find("No experiment here reaches it yet").h > 0.0f) == (z == 37 || z == 18), name);
 		// each of its lines in the tree, whole on one line of the card, and above the foot
 		const std::vector<lab::a11y::Element> tree = h.ui->elements();
 		const auto told = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return e.name == name; });
@@ -259,14 +259,18 @@ TEST_CASE("periodic hints: a hand on a hidden tile reads its hints in the card, 
 	REQUIRE(h.seen("ptable:12", x, y));
 	h.glide(x, y, 0.5);
 	h.pause(0.6);
-	int last = static_cast<int>(find("Not found yet").color & 0xffu);
+	const auto alpha = [&](const std::string &words) { // (0 where it is not drawn)
+		const lab::DrawCommand c = find(words);
+		return c.h > 0.0f ? static_cast<int>(c.color & 0xffu) : 0;
+	};
+	int last = alpha("Not found yet");
 	CHECK(last > 200);
 	h.x = 700.0f;
 	h.y = 900.0f;
 	int most = 0;
 	for (int k = 0; k < 40; ++k) {
 		h.frame();
-		const int now = static_cast<int>(find("Not found yet").color & 0xffu);
+		const int now = alpha("Not found yet");
 		most = std::max(most, std::abs(now - last));
 		last = now;
 	}

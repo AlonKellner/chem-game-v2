@@ -396,7 +396,7 @@ Told hint(int z, std::span<const Slot> slots, const Charges &charges, const std:
 		}
 	}
 	if (reached.count(z) == 0) {
-		out.lines.push_back("No experiment here leads to it yet");
+		out.lines.push_back("No experiment here reaches it yet");
 	}
 	return out;
 }
