@@ -4,6 +4,7 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "puzzle_lists.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -318,7 +319,11 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		}
 		goals += static_cast<int>(bench["goals"].size());
 	}
-	CHECK(goals == 140); // (Stage 1895: "What a balloon weighs", one more; before it 139: Stage 1829: "Blue, yellow, blue" has three goals for one, two more; before it 137: Stage 1802: "Copper, there and back" has three goals for one, two more; before it 135: was 136: Stage 1801 made "Nothing takes" three goals into one, 134 on main; Stage 1799 gave "Carry it safely" its last goal, one more)
+	int listed = 0; // (Stage 1937: exact, by puzzle; tools/puzzle_goals.py holds each line to its bench, and a goal that goes to the stage's document)
+	for (const std::vector<std::string> &row : puzzle_lists::read("puzzle_goals.txt")) {
+		listed += static_cast<int>(row.size()) - 1;
+	}
+	CHECK(goals == listed);
 }
 
 TEST_CASE("goal labels: the check fires on a label taken away, and on one set under the checklist (Stage 1781, GL1 self-test)") {
@@ -564,4 +569,172 @@ TEST_CASE("goal labels: the rectangle rule fires on a label moved to the neighbo
 		}
 	}
 	CHECK(!rectangle_label_faults(bench, tree).empty());
+}
+
+TEST_CASE("the tests' lists of the puzzles: a puzzle twice, or out of its place, is a fault (Stage 1937 self-test)") {
+	using puzzle_lists::faults;
+	using puzzle_lists::rows_of;
+	CHECK(rows_of("# a note\na 1.5 # why\n\nb 2\n") == puzzle_lists::Rows{ { "a", "1.5" }, { "b", "2" } });
+	CHECK(faults(rows_of("a 1\nb 2\nc 3\n")).empty());
+	CHECK(faults(rows_of("a 1\nb 2\nb 3\n")) == std::vector<std::string>{ "b stands twice" });
+	CHECK(faults(rows_of("a 1\nc 2\nb 3\n")) == std::vector<std::string>{ "b stands after c" });
+}
+
+// (Stage 1850, the user's invariant of 2026-12-31, GL1 in full) every goal of every shipped puzzle has a label seen on the screen that points at
+// where it is checked: a vessel's or a rectangle's at its place (above), a sorting goal's at its place, a goal of the person at the gear and
+// the bars, a goal handed in to Storage beside its tab, a goal of the level on the rectangle round the grid
+// (Stage 1850, GL1) NOT covered: with the Storage drawer open a slot goal's label belongs at its slot; that is the storage stage's (01-06, the user, 2026-12-31T11:24:44Z), not this one's
+TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing at where it is checked; the level's stand on the grid's rectangle (Stage 1850, GL1)") {
+	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
+	int goals = 0, plates = 0, grid = 0, hung = 0, written = 0; // (written: every goal of every puzzle in the data, counted before the walk: no number is written here)
+	for (const nlohmann::json &p : all["experiments"]) {
+		written += static_cast<int>(nlohmann::json::parse(pupil::read("data/" + p["bench"].get<std::string>()))["goals"].size());
+	}
+	for (const nlohmann::json &p : all["experiments"]) {
+		const std::string id = p["id"].get<std::string>();
+		const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + p["bench"].get<std::string>()));
+		const std::unique_ptr<lab::Ui> ui = opened(id);
+		const std::vector<lab::a11y::Element> tree = ui->elements(); // (once: elements() is a fresh list each call, a pointer into it would not last)
+		const auto find = [&](const std::string &name) -> const lab::a11y::Element * {
+			for (const lab::a11y::Element &e : tree) {
+				if (e.name == name) {
+					return &e;
+				}
+			}
+			return nullptr;
+		};
+		for (const nlohmann::json &g : bench["goals"]) {
+			++goals;
+			const std::string gid = g["id"].get<std::string>();
+			const bool sorted = g.contains("sort") && g["sort"].contains("place");
+			if (g.contains("item") || sorted) {
+				++hung;
+				continue; // (its label hangs on the vessel or the rectangle: the cases above)
+			}
+			const lab::a11y::Element *e = find("goalplate:" + gid);
+			if (!(e != nullptr && e->w > 0.0f)) {
+				FAIL_CHECK(id << ": goal " << gid << " has no label on the screen");
+				continue;
+			}
+			++plates;
+			CHECK_MESSAGE((e->x >= 0 && e->y >= 0 && e->x + e->w <= 1920 && e->y + e->h <= 1080), id << ": the plate of " << gid << " is off the screen");
+			CHECK_MESSAGE(!e->label.empty(), id << ": the plate of " << gid << " says nothing");
+			const lab::a11y::Element *sq = find("square:");
+			const bool person = !g.contains("slot") && g["terms"][0]["quantity"].value("what", "") != "" && (g["terms"][0]["quantity"]["what"] == "worn" || g["terms"][0]["quantity"]["what"] == "hands" || g["terms"][0]["quantity"]["what"] == "eyes" || g["terms"][0]["quantity"]["what"] == "body" || g["terms"][0]["quantity"]["what"] == "lungs");
+			if (!g.contains("slot") && !person) { // a goal of the level: standing on the top of the rectangle round the grid (its line clamped to the screen, above the square of the playfield), inside the grid's edge
+				++grid;
+				REQUIRE(sq != nullptr);
+				CHECK_MESSAGE((e->x > sq->x && e->x + e->w < sq->x + sq->w && e->y >= 0.0f && e->y < sq->y + 120.0f), id << ": the plate of " << gid << " is not on the grid's rectangle, inside its edge: plate " << e->x << "," << e->y << "," << e->w << "," << e->h << " grid " << sq->x << "," << sq->y << "," << sq->w << "," << sq->h);
+			}
+			if (!g.contains("slot") && !person) { // (Stage 1850, the inbox) and a level's plate is read whole: under the HUD row (gear, bars, help, the name) and the checklist
+				for (const lab::a11y::Element &o : tree) {
+					const bool hud = o.name.rfind("goals:", 0) == 0 || o.name.rfind("booknote:", 0) == 0 || o.name.rfind("gear:", 0) == 0 || o.name.rfind("safety:", 0) == 0 || o.name == "puzzle:name" || o.name.rfind("bar:", 0) == 0;
+					if (hud && o.w > 0.0f && o.name != e->name) {
+						CHECK_MESSAGE(!meets(Box{ e->x, e->y, e->w, e->h }, Box{ o.x, o.y, o.w, o.h }), id << ": the plate of " << gid << " lies under " << o.name << " (" << o.x << "," << o.y << " " << o.w << "x" << o.h << "), plate " << e->x << "," << e->y << " " << e->w << "x" << e->h);
+					}
+				}
+			}
+			for (const nlohmann::json &it : bench["items"]) { // and it lies on no vessel
+				const std::string kind = it.value("kind", "");
+				if (kind == "vessel" || kind == "balloon") {
+					if (const lab::a11y::Element *v = find("item:" + it["id"].get<std::string>()); v != nullptr && v->w > 0.0f && !person) {
+						CHECK_MESSAGE(!meets(Box{ e->x, e->y, e->w, e->h }, Box{ v->x, v->y, v->w, v->h }), id << ": the plate of " << gid << " lies on " << it["id"].get<std::string>() << ": plate " << e->x << "," << e->y << " " << e->w << "x" << e->h << ", vessel " << v->x << "," << v->y << " " << v->w << "x" << v->h);
+					}
+				}
+			}
+		}
+	}
+	CHECK_MESSAGE(goals == written, "every goal of the data was walked: " << goals << " of " << written);
+	CHECK_MESSAGE(plates + hung == written, "every goal has a plate or hangs on a vessel or a rectangle (the cases above): " << plates << " + " << hung << " of " << written);
+	CHECK(plates > 0);
+	CHECK_MESSAGE(grid >= 3, "the goals of the level on the grid's rectangle: " << grid);
+	MESSAGE("plates: " << plates << ", of the level: " << grid);
+}
+
+// (Stage 1850, the inbox's ruling of request 2444) a level's goal met by hand, at a person's pace: the rectangle goes from blue towards green
+// and its label stays read whole, under the HUD row and the checklist, before and after
+TEST_CASE("goal labels: a level goal met at a person's pace turns its rectangle from blue to green and its label stays whole (Stage 1850, at a person's pace)") {
+	std::string why;
+	auto ui = lab::Ui::open(pupil::read("data/puzzles/first_crystal.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto frames = [&](int n) {
+		for (int f = 0; f < n; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto run = [&](const nlohmann::json &c) {
+		std::string w;
+		REQUIRE_MESSAGE(ui->lab().command(c.dump(), w), c.dump() << ": " << w);
+	};
+	const auto dashes = [&]() { // the colour of the rectangle's dashes (3 px lines): the mean blue and green of its segments
+		double blue = 0.0, green = 0.0;
+		int n = 0;
+		for (const lab::DrawCommand &c : ui->draw().commands) {
+			if (c.type == lab::DrawCommand::Line && c.width > 2.9f && c.width < 3.1f) {
+				blue += static_cast<double>((c.color >> 8) & 0xffu);
+				green += static_cast<double>((c.color >> 16) & 0xffu);
+				++n;
+			}
+		}
+		return std::pair<double, double>{ n > 0 ? blue / n : -1.0, n > 0 ? green / n : -1.0 };
+	};
+	const auto whole = [&](const char *when) {
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		const lab::a11y::Element *p = nullptr;
+		for (const lab::a11y::Element &e : tree) {
+			p = e.name == "goalplate:grown" ? &e : p;
+		}
+		REQUIRE_MESSAGE((p != nullptr && p->w > 0.0f), when << ": the level goal's plate is told");
+		CHECK_MESSAGE(!p->label.empty(), when << ": it says something");
+		CHECK_MESSAGE((p->x >= 0.0f && p->y >= 0.0f && p->x + p->w <= 1920.0f && p->y + p->h <= 1080.0f), when << ": on the screen");
+		for (const lab::a11y::Element &o : tree) {
+			const bool hud = o.name.rfind("goals:", 0) == 0 || o.name.rfind("booknote:", 0) == 0 || o.name.rfind("gear:", 0) == 0 || o.name.rfind("safety:", 0) == 0 || o.name == "puzzle:name" || o.name.rfind("bar:", 0) == 0;
+			if (hud && o.w > 0.0f) {
+				CHECK_MESSAGE(!meets(Box{ p->x, p->y, p->w, p->h }, Box{ o.x, o.y, o.w, o.h }), when << ": the plate lies under " << o.name);
+			}
+		}
+	};
+	frames(60);
+	whole("before");
+	const auto before = dashes();
+	REQUIRE(before.first >= 0.0);
+	run(nlohmann::json{ { "do", "stand" }, { "item", "cup" }, { "in", "bath" } });
+	run(nlohmann::json{ { "do", "wait" }, { "seconds", 600.0 } });
+	run(nlohmann::json{ { "do", "tip" }, { "from", "saltpetre_grain" }, { "to", "cup" }, { "species", "potassium_nitrate" }, { "all", true } });
+	run(nlohmann::json{ { "do", "stir" }, { "vessel", "cup" }, { "on", true } });
+	for (int s = 0; s < 8; ++s) { // a person's pace: two minutes at a time (it takes some ten stirred), the screen drawn between
+		run(nlohmann::json{ { "do", "wait" }, { "seconds", 120.0 } });
+		frames(30);
+		whole("while it grows");
+	}
+	frames(120);
+	const auto after = dashes();
+	MESSAGE("dashes' blue " << before.first << " -> " << after.first << ", green " << before.second << " -> " << after.second);
+	CHECK_MESSAGE(after.first < before.first, "the rectangle's colour leaves blue");
+	CHECK_MESSAGE(after.second >= before.second, "and goes towards green");
+	whole("after");
+}
+
+// (Stage 1850, the inbox's second ruling of request 2491) the level's plate is clear of the help tab at every place the view puts the grid: the
+// first_crystal still had the tab lying on the plate's left end (help 700..820, y 72..104), which the opening view does not show
+TEST_CASE("goal labels: a level's plate stays clear of the help tab as the view is moved along (Stage 1850, at a person's pace)") {
+	auto ui = opened("first_crystal"); // (as the game opens it: the puzzle chosen, its help card's tab told; the direct open of the bench has no help)
+	int seen = 0;
+	for (int step = 0; step < 24; ++step) {
+		for (int f = 0; f < 20; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		const lab::a11y::Element *p = nullptr, *h = nullptr;
+		for (const lab::a11y::Element &e : tree) {
+			p = e.name == "goalplate:grown" ? &e : p;
+			h = e.name == "booknote:help" ? &e : h;
+		}
+		if (p != nullptr && p->w > 0.0f && h != nullptr && h->w > 0.0f) {
+			++seen;
+			CHECK_MESSAGE(!meets(Box{ p->x, p->y, p->w, p->h }, Box{ h->x, h->y, h->w, h->h }), "step " << step << ": the plate " << p->x << "," << p->y << " " << p->w << "x" << p->h << " lies on the help tab " << h->x << "," << h->y << " " << h->w << "x" << h->h);
+		}
+		ui->pan(60.0f, 0.0f);
+	}
+	CHECK_MESSAGE(seen > 0, "the plate and the tab were both told");
 }

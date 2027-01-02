@@ -543,6 +543,8 @@ add_custom_command(
 # second time in each build tree (0.7 GB, 83 GB over the machine's 116). chem_lab names the objects and what they need, for
 # whatever links it, itself or through chem_capi (whose own archive does not take them).
 add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_BALLOON_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+# (Stage 1939) a refusal the world marks [[nodiscard]] (a drain's rate) is read where it is asked, or the lab does not build
+target_compile_options(chem_lab_objects PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/we4834,-Werror=unused-result>")
 target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 1778, GAME_SPEC §18 DL1) Godot's rule for a polygon, to the last bit: its areas summed as Godot's own build sums them, a product
 # rounded before it is added (fused, 7,069 of 300,000 pieces were answered otherwise)
@@ -1098,6 +1100,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
     set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
     set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data")
+    # (Stage 1953) the scene a play gives the pass is the same at every run of one program: nothing in it is made of an
+    # address in memory or of bytes never set (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md)
+    add_test(NAME scene_every_run COMMAND bash ${CHEM_REPO_ROOT}/tools/test_scene_every_run.sh "$<TARGET_FILE:chem_tool>")
+    set_tests_properties(scene_every_run PROPERTIES PROCESSORS 4)
+    set_property(TEST scene_every_run APPEND PROPERTY LABELS "reads:tools/test_scene_every_run.sh" "reads:data")
     # (Stage 702) a coloured liquid's surface seen from below, under the game's ray limits, is not a stripe of yellow: a
     # ray cut at a limit takes its turn and its chord through the liquid (docs/TDD_702_THE_MENISCUS_STRIPE.md)
     add_test(NAME meniscus_stripe COMMAND bash ${CHEM_REPO_ROOT}/tools/test_meniscus_stripe.sh "$<TARGET_FILE:chem_tool>")
@@ -1369,6 +1376,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME written_puzzles_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/written_puzzles.py --self-test)
     set_property(TEST written_puzzles APPEND PROPERTY LABELS "reads:tools/written_puzzles.py" "reads:docs/roadmap/PUZZLE_WALKTHROUGHS.md" "reads:docs/roadmap/puzzles_written.json" "reads:data/puzzles.json" "reads:data/puzzles")
     set_property(TEST written_puzzles_self_test APPEND PROPERTY LABELS "reads:tools/written_puzzles.py")
+    # (Stage 1937) every puzzle and its goals, by name, as the data has them; what a stage takes away of main's is named in its document
+    add_test(NAME puzzle_goals COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/puzzle_goals.py)
+    add_test(NAME puzzle_goals_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/puzzle_goals.py --self-test)
+    set_property(TEST puzzle_goals APPEND PROPERTY LABELS "reads:tools/puzzle_goals.py" "reads:native/tests/data/puzzle_goals.txt" "reads:data/puzzles.json" "reads:data/puzzles" "reads:docs")
+    set_property(TEST puzzle_goals_self_test APPEND PROPERTY LABELS "reads:tools/puzzle_goals.py")
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
     add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)
@@ -1390,7 +1402,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 1819) the compositions the vessels' titles are measured by: their rows' rules (GAME_SPEC §13.1)
     add_test(NAME names_cases COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/names_cases.py)
     add_test(NAME names_cases_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/names_cases.py --self-test)
-    set_property(TEST names_cases names_cases_self_test APPEND PROPERTY LABELS "reads:tools/names_cases.py" "reads:data/names_cases.json" "reads:data/names_cases_held.json" "reads:data/species.json")
+    set_property(TEST names_cases names_cases_self_test APPEND PROPERTY LABELS "reads:tools/names_cases.py" "reads:data/names_cases.json" "reads:data/names_cases_held.json" "reads:data/species.json" "reads:data/puzzles" "reads:data/benches")
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
     # (Stage 134) every bench the screen's shape, 30 rows at least unless it says why (GAME_SPEC §13, A taller bench)
     add_test(NAME bench_shape COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_bench_shape.py)
@@ -1509,6 +1521,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
     add_test(NAME merge_changelog_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_changelog.py --self-test)
     add_test(NAME merge_records_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_records.py --self-test)
+    add_test(NAME merge_sections_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_sections.py --self-test)
     add_test(NAME merge_added_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_added.py --self-test)
     add_test(NAME records_fan_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/records_fan.py --self-test)
     add_test(NAME records_scope_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/records_scope.py --self-test)
@@ -1582,6 +1595,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME fail_first_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/fail_first.py --self-test)
     # (Stage 1627) tools/ask_gate.py: a sign-off's gate looked for, not taken from its author's words
     add_test(NAME ask_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ask_gate.py --self-test)
+    # (Stage 1947) tools/left_tests.py: what a gate left out for its time and the stage is about, run by name before the ask
+    add_test(NAME left_tests_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/left_tests.py --self-test)
     # (Stage 822) GAME_SPEC §18's ids and names, as the lab names a failure by them (made as it builds)
     add_test(NAME catalogue_names_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/catalogue_names.py --self-test)
     add_test(NAME said_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/said.py --self-test)

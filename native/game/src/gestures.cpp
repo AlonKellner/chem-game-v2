@@ -82,7 +82,7 @@ std::vector<std::string> unlisted(const List &list, const std::vector<std::strin
 	for (const std::string &c : commands) {
 		known.insert("do " + c);
 	}
-	for (const char *key : { "text", "enter", "escape", "backspace", "tab", "back-tab", "up", "down", "left", "right", "menu", "view", "undo" }) {
+	for (const char *key : { "text", "enter", "escape", "backspace", "tab", "back-tab", "up", "down", "left", "right", "menu", "view", "undo", "report" }) {
 		known.insert(std::string("key ") + key); // (Ui::Key's, as the player by hand names them)
 	}
 	for (const char *way : { "wheel", "pan" }) {

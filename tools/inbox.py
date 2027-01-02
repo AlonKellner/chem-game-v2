@@ -144,6 +144,9 @@ def context(cwd=None):
 def unnumbered(branch, kind="signoff"):
     """(Stage 1236, docs/TDD_1236_A_BRANCH_WITH_A_NUMBER.md) Why a sign-off is not asked from BRANCH: its name has no number,
     and the stage's number is read from it by the request, the sign-off's commit and the train ("" where it may be asked)."""
+    if kind == "judge" and not branch:  # (Stage 1915; request 2380)
+        return ("this folder has no branch checked out (a detached head): a ruling is kept under its branch, so none could be given. "
+                "Ask from the worktree the branch is checked out in")
     if kind != "signoff" or re.search(r"\d", branch or ""):
         return ""
     return (f"the branch {branch or '(none: a detached head)'} has no stage number in its name: its sign-off would be \"Stage None\"'s "
@@ -156,6 +159,8 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     sign-off's request."""
     if kind not in KINDS:
         raise ValueError(f"kind: one of {tuple(KINDS)}")
+    if kind == "judge" and (why := unnumbered(git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd), kind)):
+        raise ValueError(f"not asked: {why}")
     ctx = context(cwd)
     open_one = None if kind in ("question", "judge") else next(
         (e for e in requests() if e.get("branch") == ctx["branch"] and kind_of(e) == kind
@@ -680,6 +685,30 @@ def self_test_1018():
                 os.environ["CHEM_INBOX"] = saved
 
 
+def self_test_1947():
+    """An ask whose gate left out a test the stage is about, not yet run by name, is refused with what to run; INCOMPLETE says it."""
+    import io
+    import left_tests
+    was, here, saved = left_tests.said, os.getcwd(), os.environ.get("CHEM_INBOX")
+    left_tests.said = lambda run, *a, **k: "its gate left out 1 tests: lab_tests.stream.9"
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            os.chdir(repo)
+            for a in (("init", "-q", "-b", "stage-5"), ("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")):
+                subprocess.run(["git", *a], check=True, capture_output=True)
+            for more, want in (((), 1), (("--incomplete", "main is red"), 0)):
+                with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+                    code = main(["ask", "--summary", "Stage 5: y.", *more]) or 0
+                assert code == want and len(requests()) == 1 - want, (code, err.getvalue())
+                assert want == 0 or "lab_tests.stream.9" in err.getvalue(), err.getvalue()
+            assert "lab_tests.stream.9" in requests()[0]["summary"]
+        finally:
+            left_tests.said = was
+            os.chdir(here)
+            os.environ.pop("CHEM_INBOX", None) if saved is None else os.environ.update(CHEM_INBOX=saved)
+
+
 def self_test_1627():
     """make ask and the signature look for the gate themselves."""
     import io
@@ -810,6 +839,7 @@ def self_test():
     self_test_1627()
     self_test_1628()
     ask_gate.off_for_tests()  # (Stage 1627)
+    self_test_1947()
     self_test_988()
     self_test_1018()
     # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
@@ -841,6 +871,13 @@ def self_test():
         assert (e["stage"], e["branch"], e["status"]) == (7, "stage-7", "open"), e
         assert e["records_moved"] == ["bench/verify/a.jsonl"] and "- it does y" in e["changelog"], e
         assert ask("Stage 7 does y, and z", cwd=repo) == n and len(requests()) == 1  # (asked again: the same request)
+        g("checkout", "-q", "--detach")  # (Stage 1915: a ruling asked from no branch is refused, and nothing is filed)
+        try:
+            ask("RULING asked", kind="judge", cwd=repo)
+            raise SystemExit("a ruling was asked from a folder with no branch")
+        except ValueError as no:
+            assert "no branch" in str(no) and len(requests()) == 1, no
+        g("checkout", "-q", "stage-7")
         try:
             decide(n, "signed", "")
             raise AssertionError("a verdict without why taken")
@@ -1045,16 +1082,22 @@ def main(argv):
             lacks = ask_complete.missing(os.getcwd(), by)
             import review_gate
             try:  # (Stage 1786) what it changes of main's tests, put to the Judge before the sign-off is asked
-                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD")
+                carried = []
+                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD", carried)
             except (review_gate.Unknown, OSError, ValueError) as e:
                 print(f"!! ask: what it changes of main's tests cannot be listed: {e}\ninbox: not asked", file=sys.stderr)
                 return 1
             if put:
                 print(f"inbox: what the stage changes of main's tests is before the Judge: request {put}; it lands once each place is ruled on")
+            import review_rulings
+            if carried := carried or review_rulings.carried_on(git("symbolic-ref", "--short", "-q", "HEAD")):  # (Stage 1924; asked again, they are said again)
+                args.summary += f" Places that took a ruling given before on the same lines: {'; '.join(carried)}."
+                print("inbox: " + "\n       ".join(carried))
             unreviewed = review_gate.refuses_ask()  # (Stage 1591)
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]
             import ask_gate  # (Stage 1627) the gate looked for, not taken from the author's words
+            import left_tests
             if hand := ask_gate.heads_changed("HEAD", os.getcwd()):  # (Stage 1640) its land would be refused, hours later
                 print(f"!! ask: {hand}\ninbox: not asked: mend it and ask again (a document alone: no gate again)", file=sys.stderr)
                 return 1
@@ -1076,6 +1119,8 @@ def main(argv):
                           file=sys.stderr)
                     return 1
                 lacks = [*lacks, gate["said"]]
+            elif owed := left_tests.said(gate.get("run"), "HEAD", os.getcwd()):  # (Stage 1947) left out for their time, and the stage's own
+                lacks = [*lacks, owed]
             if lacks and not args.incomplete:
                 for s in lacks:
                     print(f"!! ask: {s}", file=sys.stderr)
@@ -1109,6 +1154,10 @@ def main(argv):
             if other := written_puzzles.differing(os.getcwd()):
                 print(f"inbox: {other}", file=sys.stderr)
                 args.summary += f" {other}"
+            import puzzle_goals  # (Stage 1937) a goal or a puzzle of main's that went, and is not named in the stage's document
+            if lost := puzzle_goals.gone(os.getcwd())[0]:
+                print(f"inbox: not asked: main's {', '.join(lost)} went with this stage: name each so in its docs/TDD_*.md, with why", file=sys.stderr)
+                return 1
         if old := older_pictures([p for p in re.split(r"[,\s]+", args.evidence or "") if p]):  # (Stage 1748) a warning, never a refusal
             print(f"inbox: {old}", file=sys.stderr)
             args.summary += f" {old}"

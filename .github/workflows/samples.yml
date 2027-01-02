@@ -39,9 +39,22 @@ jobs:
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
 
+  # (Stage 1927) the trains' waiting jobs first, five hours at most
+  trains:
+    name: the trains first
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py trains-first 4 18000 || true
+
   every:
     name: every sample
-    needs: decide
+    needs: [decide, trains]
     if: needs.decide.outputs.go == 'true'
     uses: ./.github/workflows/gate.yml
     with:
