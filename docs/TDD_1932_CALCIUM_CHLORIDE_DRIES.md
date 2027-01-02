@@ -44,6 +44,13 @@ Calcium chloride's Pitzer terms (Pitzer and Mayorga 1973) are fitted to some 2.5
 at 7 mol/kg, 5.3 at 11.73, 6.2 at 14 (25 °C, by hand). Pitzer and Shi (1993, J. Solution Chem. 22, 99; the abstract, read at OSTI 6709122) find it constant, within
 the uncertainty, from about 7 mol/kg to saturation, 25 to 100 °C. Held so, the water's activity at 11.73 mol/kg is about 0.12 at 25 °C by the same hand sum.
 
-The kernel has a way to hold a pair past its range ("held", GAME_SPEC §10), at an ionic strength of 10 for all: 3.3 mol/kg of this salt, too early. So: a pair may
-name the strength it is held from (21 here, 7 mol/kg), the three hydrates' entropies then follow from their curves, and the drying steps go in after.
+**The kernel's present hold is not this.** A pair `held` (Stage 563; GAME_SPEC §10) past an ionic strength of 10 is taken with the solvent made up toward the edge. The
+ions' coefficients then stand still, and the water's own excess dies away as the share's seventh power: its osmotic coefficient goes toward 1, not on at 3.4. At 11.73
+mol/kg that limit is a water activity of 0.53, against 0.12 with the coefficient constant and the 0.0055 of today: wrong the other way.
+
+So a second form is needed: past its edge a pair's osmotic coefficient stays what it was there. By Gibbs and Duhem the ions' ln gamma then rises by (phi - 1) ln(m / m_edge),
+so it is still one function of the amounts, and its derivatives (the slopes of Stage 1589 too) are exact. To be settled: a smooth edge; what a mixture does (the edge by ionic strength, as now);
+a film drying, where m has no end and ln gamma rises only as a logarithm. Refitting the four numbers instead was thought of and is not taken: a polynomial in m fitted to 14 mol/kg runs away past it, as a film dries.
+
+Then the three hydrates' entropies follow from their curves, and the drying steps go in.
 What moves with it: every bench with more than 7 mol/kg of calcium chloride, its boiling point and how far it dries in air. Each is looked at.
