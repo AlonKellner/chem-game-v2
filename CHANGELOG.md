@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1910; a re-cut pace part is held to what main plays)
+
+- `docs/TDD_1910_A_PART_AS_ITS_BUILD_PLAYS_IT.md`. Tools alone. Where a build resumes another build's point and goes on otherwise than in its own
+  whole play (2 % in lab seconds or steps), the part's figures are its whole play's, said in the output and in the record. The 25 % limit stays.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -284,6 +289,16 @@
   it. A tube heats about twice as fast; a beaker takes 4 to 17 % longer, a flask 9 to 23 %.
   A wall in the flame's gas loses no heat to the room's air there. Hot porcelain radiates less, as its glaze does (a stand-in).
   The chlorate lesson's first flame is a tenth, and "Copper, there and back" burns its dust for half an hour.
+
+## 0.1884.2 (2027-01-02, Stage 1872; four repairs from the review after landing)
+
+- `docs/TDD_1872_REPAIRS.md`. "Two ways back" says about 5 g of salt, as its solution gives, not 7. The amounts Stage 1785 changed stand in their source
+  entries and walk-throughs. The daily pace hold judges nothing when a sleeping game woke beside it, so it raises no false alarm.
+
+## 0.1884.1 (2027-01-02, Stage 1862; the text screen tells a pour's layers)
+
+- `docs/TDD_1862_LAYERS_TOLD.md`. A player by text, and a screen reader, hear which liquid lies over which on a pour's bars, but for what a
+  secret bench keeps.
 
 ## 0.1884.0 (2027-01-02, Stage 1884; gates before wide checks)
 
