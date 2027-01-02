@@ -33,14 +33,11 @@ Cooled cooled(const std::string &more, double seconds) {
 
 } // namespace
 
-TEST_CASE("damp vessel: under a microgram of water leaves a warm beaker cooling as a dry one; a film that covers its floor keeps its air in (Stage 1891)") {
+TEST_CASE("damp vessel: under a microgram of water leaves a steamy beaker cooling as a dry one (Stage 1891)") {
 	// a trace of sulfuric acid holds a trace of water against the warm air, as copper_cycle's rinsed beaker's salt does
 	const std::string steam = R"("nitrogen": {"g": 0.05}, "oxygen": {"g": 0.015}, "steam": {"g": 0.1027})", trace = R"(, "sulfuric_acid_aq": {"mol": 1e-8}, "water": {"g": 6e-7})";
-	for (const double t : { 60.0, 150.0, 300.0, 600.0 }) {
-		const Cooled a = cooled(steam, t), b = cooled(steam + trace, t);
-		MESSAGE(t << " s: dry " << a.celsius << " C, " << a.water_g << " g; damp " << b.celsius << " C, " << b.water_g << " g");
-	}
 	const Cooled dry = cooled(steam, 300.0), damp = cooled(steam + trace, 300.0);
+	MESSAGE("after 300 s: dry " << dry.celsius << " C, damp " << damp.celsius << " C over " << damp.water_g << " g");
 	CHECK(damp.water_g > 0.0);
 	CHECK(damp.water_g < 2e-6);
 	CHECK(std::abs(damp.celsius - dry.celsius) < 0.1);
