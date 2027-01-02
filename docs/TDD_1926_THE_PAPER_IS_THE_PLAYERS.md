@@ -14,3 +14,6 @@ Supplies before and a player may not look there; Supplies has as many more as ar
 `test_filter_paper.cpp`; gestures `set_paper`, `take_paper`.
 
 **Main's tests changed:** the two puzzles' plays set the paper first (`puzzle_solutions.json`, `test_puzzles.cpp`, `test_puzzle_nothing_takes_1801.cpp`).
+
+**The papers kept in Supplies** have a name and no label of their own (Stage 1921's rule, that a declared label is written whole at the opening view, reads the shut
+drawer's too). One taken out has its name under it all the same, as a test holds.

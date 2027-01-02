@@ -94,13 +94,7 @@
 			"volume_ml": 35,
 			"wall": "cellulose",
 			"wall_g": 0.827,
-			"label": "filter paper",
-			"labels": [
-				{
-					"type": "given",
-					"text": "filter paper"
-				}
-			]
+			"label": "filter paper"
 		},
 		{
 			"id": "flask",

@@ -1,6 +1,7 @@
 // Stage 1926 (docs/TDD_1926_THE_PAPER_IS_THE_PLAYERS.md, GAME_SPEC §13.36): two puzzles whose funnel starts bare, a filter paper
 // beside it and more in Supplies. Setting the paper is the player's own step: without it neither is won.
 #include "lab/lab.hpp"
+#include "puzzle_opened.hpp"
 #include "pupil.hpp"
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -85,5 +86,27 @@ TEST_CASE("paper puzzles: each is won with the paper set in its funnel, from the
 			other.push_back(c);
 		}
 		CHECK(won(*played(puzzle, other)));
+	}
+}
+
+TEST_CASE("paper puzzles: a paper taken from Supplies has its name written under it, as the one beside the funnel has (Stage 1926)") {
+	for (const char *puzzle : { "cloud", "nothing_takes" }) {
+		CAPTURE(puzzle);
+		const auto ui = opened_puzzle(pupil::read("data/puzzles/" + std::string(puzzle) + ".json"), puzzle);
+		const auto named = [&] {
+			int n = 0;
+			const lab::DrawList &d = ui->draw();
+			for (const lab::DrawCommand &c : d.commands) {
+				n += c.type == lab::DrawCommand::Text && std::string("filter paper") == &d.text[static_cast<size_t>(c.first)] ? 1 : 0;
+			}
+			return n;
+		};
+		CHECK(named() == 1);
+		std::string why;
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "take", "supply": "papers", "at": [22, 18]})", why), why); // (in the opening view)
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		CHECK(named() == 2);
 	}
 }
