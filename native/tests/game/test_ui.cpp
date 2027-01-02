@@ -11,6 +11,7 @@
 #include "reach.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <atomic>
 #include <cmath>
@@ -4121,16 +4122,14 @@ TEST_CASE("ui: at a person's pace, water over a bed of oxide poured by hand to a
 // one of them at 30, 45 and 120: time, the line, the grams over. Fine grains are where the flow lifts the bed
 namespace {
 struct BedRun {
-	double seconds = 0.0, bulk_s = 0.0, held = 0.0, line = 0.0, over_g = 0.0; // (bulk_s: to the last frame that ran over half a mL a second; seconds: to the last drop)
+	double seconds = 0.0, held = 0.0, line = 0.0, over_g = 0.0;
+	double bulk_s = 0.0; // (to the last frame that ran over half a mL a second; seconds: to the last drop)
 	int first = -1, last = -1;
 };
-BedRun pour_bed_to(const std::string &solid, double g, double particles, bool just_over, double fps, double water_g = 120.0, double in_bed = -1.0, bool trace = false) {
+// (the bench as a string: what stands at src is poured by hand into the vessel to, by the pour bar to a line (in_bed: a share of its bed; just_over; or half of its water), or to all of it)
+BedRun pour_run(const std::string &bench, const std::string &src, const std::string &to, const std::string &solid, const char *glassware, int ml, bool just_over, double fps, double in_bed, bool trace) {
 	BedRun r;
 	std::string why;
-	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-		{"id": "bed", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
-			"contents": {)") + (water_g > 0.0 ? std::string(R"("water": {"g": )") + std::to_string(water_g) + "}, " : std::string()) + "\"" + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
-		{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})";
 	Player p;
 	p.ui = lab::Ui::open(bench, why);
 	REQUIRE_MESSAGE(p.ui != nullptr, why);
@@ -4138,8 +4137,8 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 	p.ui->whole_view();
 	p.ui->frame(dt);
 	float ax = 0, ay = 0, fx = 0, fy = 0;
-	p.at("item:bed", ax, ay);
-	p.at("item:empty", fx, fy);
+	p.at("item:" + src, ax, ay);
+	p.at("item:" + to, fx, fy);
 	p.ui->pointer(ax, ay, true);
 	p.ui->pointer(ax, ay, false);
 	const int carry = static_cast<int>(std::lround(fps / 3.0));
@@ -4152,8 +4151,8 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 	float bx = 0, by = 0;
 	REQUIRE(p.ui->locate("pourbar", bx, by));
 	const float foot = by + 150.0f;
-	const lab::ItemView v0 = p.item("bed");
-	const double cap = lab::glass::find("beaker", 250)->capacity();
+	const lab::ItemView v0 = p.item(src);
+	const double cap = lab::glass::find(glassware, ml)->capacity();
 	const double bed = v0.bed_ml();
 	r.line = in_bed >= 0.0 ? in_bed * bed : just_over ? bed + 1.0 : bed + 0.5 * (v0.held_ml() - bed); // (in_bed: a line in the bed, that share of it; 0 with no water: all of the heap)
 	const float y = foot - static_cast<float>(r.line / cap * 300.0);
@@ -4163,9 +4162,9 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 	for (int k = 0; k < frames; ++k) {
 		p.ui->pointer(fx, k < static_cast<int>(fps / 2) ? foot : y, true);
 		p.ui->frame(dt);
-		const lab::ItemView m = p.item("bed");
+		const lab::ItemView m = p.item(src);
 		if (trace && k % 6 == 0 && k < 200) {
-			const lab::Lab::PlanRan ran = p.ui->lab().pour_plan_ran("bed");
+			const lab::Lab::PlanRan ran = p.ui->lab().pour_plan_ran(src);
 			MESSAGE("trace k " << k << " held " << m.held_ml() << " bed " << m.bed_ml() << " liquid " << m.liquid_ml << " solid " << m.solid_ml << " flow " << m.pours_ml_s << " solid flow " << m.pours_solid_ml_s << " tilt " << m.tilt << " pores " << m.pores_ml << " loose " << m.loose_ml << " ran " << ran.ml << " owed " << ran.owed_ml);
 		}
 		if (m.pours_ml_s > 0.0 || m.pours_solid_ml_s > 0.0) {
@@ -4183,12 +4182,19 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 	(void)t0;
 	r.seconds = static_cast<double>(t_last - t_first) / 6.0e7;
 	r.bulk_s = static_cast<double>(t_bulk - t_first) / 6.0e7;
-	const lab::ItemView after = p.item("bed");
+	const lab::ItemView after = p.item(src);
 	r.held = after.held_ml();
-	for (const lab::SubstanceView &sv : p.item("empty").contents) {
+	for (const lab::SubstanceView &sv : p.item(to).contents) {
 		r.over_g += sv.species == solid ? sv.g : 0.0;
 	}
 	return r;
+}
+BedRun pour_bed_to(const std::string &solid, double g, double particles, bool just_over, double fps, double water_g = 120.0, double in_bed = -1.0, bool trace = false) {
+	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "bed", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
+			"contents": {)") + (water_g > 0.0 ? std::string(R"("water": {"g": )") + std::to_string(water_g) + "}, " : std::string()) + "\"" + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
+		{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})";
+	return pour_run(bench, "bed", "empty", solid, "beaker", 250, just_over, fps, in_bed, trace);
 }
 } // namespace
 
@@ -4198,7 +4204,7 @@ TEST_CASE("ui: at a person's pace, beds of chalk, sand and iron(III) hydroxide u
 		double g, particles, limit_s;
 	};
 	// (measured 2027-01-02: chalk 3.0 s both lines, quartz and the hydroxide 1.4 s; the line kept within 0.5 mL, nothing over)
-	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 3.3 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
+	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 1.7 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
 		for (const bool just_over : { false, true }) {
 			const BedRun r = pour_bed_to(b.species, b.g, b.particles, just_over, 60.0);
 			const std::string at = std::string(b.species) + (just_over ? " just over its top" : " half way up its water");
@@ -4222,7 +4228,7 @@ TEST_CASE("ui: at a person's pace, chalk, quartz and the hydroxide under water a
 		const char *species;
 		double g, particles, limit_s;
 	};
-	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 3.3 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
+	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 1.7 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
 		for (const double share : { 0.5, 0.8, 0.0 }) {
 			const BedRun r = pour_bed_to(b.species, b.g, b.particles, false, 60.0, 120.0, share);
 			const std::string at = std::string(b.species) + (share > 0.0 ? " a line at " + std::to_string(share) + " of its bed" : std::string(" all of it"));
@@ -4233,6 +4239,32 @@ TEST_CASE("ui: at a person's pace, chalk, quartz and the hydroxide under water a
 			CHECK_MESSAGE(r.held <= r.line + 1.0 + 0.035 * r.line, at, ": held ", r.held, " mL, the line ", r.line);
 			CHECK_MESSAGE(r.held >= r.line - 1.0 - 0.035 * r.line, at, ": held ", r.held, " mL, the line ", r.line);
 		}
+	}
+}
+
+// (Stage 1849 B; the user's own cases, 2026-12-29) the puzzles as they have them: the wet sand of "Rinse, and rinse again" (20 g of quartz, its dish filled to 21 mL at the tap)
+// and the chalk in cup A of "No room for water" (1 g in 70 g of water, to the brim), each poured by hand, all of it, into an empty vessel, at 60 a second
+TEST_CASE("ui: at a person's pace, the wet sand of the small jug and the chalk of cup A are poured by hand, all of it, in the plan's time (Stage 1849 B)") {
+	{
+		nlohmann::json bench = nlohmann::json::parse(pupil::read("data/puzzles/small_jug.json"));
+		for (nlohmann::json &item : bench.at("items")) {
+			if (item.at("id") == "dish") {
+				item["contents"]["water"]["g"] = 21.0; // (filled at the tap to 21 mL, as the solution does)
+			}
+		}
+		bench.at("items").push_back(nlohmann::json::parse(R"({"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [30, 22]})"));
+		const BedRun r = pour_run(bench.dump(), "dish", "empty", "quartz", "crucible", 30, false, 60.0, 0.0, false);
+		MESSAGE("small jug's wet sand, all of it: " << r.bulk_s << " s (to the last drop " << r.seconds << "), held " << r.held << " mL, sand over " << r.over_g << " g");
+		CHECK_MESSAGE(r.first >= 0, "the small jug's dish poured");
+		CHECK_MESSAGE(r.bulk_s < 1.7, "the small jug's sand: ", r.bulk_s, " s");
+		CHECK_MESSAGE(r.held < 12.0, "the small jug's sand keeps what its pores hold: ", r.held, " mL");
+	}
+	{
+		const BedRun r = pour_run(pupil::read("data/puzzles/no_room.json"), "cup_a", "cup_b", "calcium_carbonate", "beaker", 50, false, 60.0, 0.0, false);
+		MESSAGE("cup A's chalk, all of it: " << r.bulk_s << " s (to the last drop " << r.seconds << "), held " << r.held << " mL, chalk over " << r.over_g << " g");
+		CHECK_MESSAGE(r.first >= 0, "cup A poured");
+		CHECK_MESSAGE(r.bulk_s < 1.7, "cup A's chalk: ", r.bulk_s, " s");
+		CHECK_MESSAGE(r.held < 1.0, "cup A is empty: ", r.held, " mL");
 	}
 }
 
