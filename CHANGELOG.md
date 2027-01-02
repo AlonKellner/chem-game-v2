@@ -288,6 +288,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.0 (2027-01-02, Stage 1919; tooling, no version: the puzzles' places never a conflict)
+
+- `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`. Two stages that each add a puzzle no longer conflict in
+  `docs/roadmap/PUZZLE_PLACES.md`: a merge keeps one side's and the train writes it again from `data/puzzles.json`.
+
 ## 0.1904.0 (2027-01-02, Stage 1904; what is let go into a vessel goes over its rim)
 
 - `docs/TDD_1904_OVER_THE_RIM.md`. An electrode's rod let go over its pot, and whatever else is let go straight into a vessel,
