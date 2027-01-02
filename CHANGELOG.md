@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1968; what an open panel holds is whole and plain)
+
+- `docs/TDD_1968_OPEN_PANELS.md`. A Storage slot's asks stay in the slot, in the goal list's plain names and figures; a part's picture is whole on
+  its Supplies tile; glass tubing is drawn in lines; a puzzle's help card has the other panels' shadow.
+
 ## Unreleased (2027-01-02, Stage 1941; the puzzle's help is a question mark in the top row)
 
 - `docs/TDD_1941_HELP_TOP.md`. A small square with a question mark beside the bars of health and the clock opens a puzzle's hints and

@@ -9593,6 +9593,9 @@ stand on.
   (Stage 1941, `docs/TDD_1941_HELP_TOP.md`; the user, 2027-01-02T09:47:24Z: "somewhere with the rest of the top menus, the clock and
   the health bars. Maybe as just a question mark icon") The tab is a 52 px square with a question mark, left of the room's air
   in the top row, blue while the card is open; the card stands under it, with the same contents. Its name and its use are the tab's.
+  (Stage 1968, `docs/TDD_1968_OPEN_PANELS.md`) The card has the other panels' shadow, which comes and goes with it. A Storage slot's asks are
+  the goal list's own plain names and figures and end inside the slot; in Supplies a part's picture is whole on its tile, and glass
+  tubing is drawn in lines.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and
