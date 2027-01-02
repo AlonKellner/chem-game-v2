@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1949; the rectangles of two puzzles closer)
+
+- `docs/TDD_1949_RECTANGLES_CLOSER.md`. In "A pinch of each" and "Sooner or later" the rectangles are smaller and stand close under the jars and cups, so the bench
+  opens larger. Nothing else of the puzzles changes.
+
 ## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
 
 - `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the

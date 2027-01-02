@@ -14,7 +14,7 @@
 
 namespace {
 
-// (Stage RECT) the puzzles that ask which is which of three: each thing's rectangle, the rectangles' names, and what every thing's own label says
+// (Stage 1949) the puzzles that ask which is which of three: each thing's rectangle, the rectangles' names, and what every thing's own label says
 struct Three {
 	std::string puzzle;
 	std::map<std::string, std::string> in;
