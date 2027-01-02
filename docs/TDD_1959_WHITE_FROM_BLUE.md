@@ -56,6 +56,12 @@ lines (seen in a still; no test fails on it).
 `test_white_from_blue_1959.cpp`: the easy ways played and failing; the powder nearly white not accepted, and more fire ending it; a small lot first and the rest by its share
 winning at a low flame and a full one, still white after half an hour in the room's air. PZ1 plays the solution.
 
+## Played by hand
+
+Year1, 2027-01-02, `tools/play.py --hand`: 3 g of the crystals into the crucible, onto the balance and back, the burner under it, lit (it opens half way): 1.92 g of white after four minutes. So 3.2 g wants 5.0 g of
+the blue: 2.2 g more into the hot crucible. Solved at 6 min 56 s of the lab's clock, all of it at 1x, 3.32 g of white and 9.8 g of blue, the crucible whole and below 530 C three minutes later. Seen: the tip menu's
+button says "tip in the copper_sulfate_pentahydrate", the substance's name in the data; so it does for every solid in every puzzle (`ui_controls.cpp`, not this stage's).
+
 ## Not covered
 
-No person has played it yet.
+No one but its maker has played it.
