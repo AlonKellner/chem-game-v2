@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1938.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1938.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11428,6 +11428,14 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   together and told as any independent set of them, and chalk in acid is told as chalk dissolving and its carbonate taken up;
   a name shown stands 2 s before another takes its place. Where a bench hides what forms, its
   kind alone ("Something clouds out"), which names no substance; on a secret bench, nothing. Its label in the tree begins with it.
+- **What it does to its vessel** (Stage 1923): a sign says how fast its own reaction alone changes the vessel it is in, up
+  positive: its volume (mL/s: the liquids' and the solids', each at its molar volume at the vessel's temperature), its mass
+  (g/s: less the gas it gives off, more the gas it takes up; nought in a sealed vessel) and its temperature (K/s: its heat
+  there over the heat capacity of all the vessel holds). Beside them, the grams it uses up a second (§18 RS4). Empty is a
+  number with no meaning there (a temperature where a heat is not known). Nought is no change, or one that ten minutes of
+  would not show: under the last digit of the finest balance that carries the vessel (a millilitre as a gram) or of the
+  thermometer. They are no total: pouring, a burner and the room's cooling are no reaction. What it does to the pH needs
+  the liquid's buffering and is not told yet.
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
 - **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
@@ -12533,6 +12541,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
 | RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; (Stage 1633) no formula the species table does not spell as written where it has a neutral species made of ions (a retired unit or an acid by its basis) of the same atoms (`HCH3COO`, `NaCH3COO`); the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, a "0.358 HCO3-", and an `HCH3COO` | exact | 1531, 1541, 1542, 1633 |
+| RS4 | A sign uses up what it makes (Stage 1923; §13.24 "What it does to its vessel"; `lab::check_RS4`, `lab/lab.hpp`): the grams a second of the species a sign takes are those of the species it makes, all it changes counted and not only the terms its equation shows; checked as each screen's view is made; the self-test makes a sign give a thousandth more | a millionth | 1923 |
 | AT1 | Every atom of an equation is told once (Stage 1845; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT1`, `lab/atom_sources.hpp`): each letter's shares are over 0 and sum to 1, and for every element the atoms a term gives a term of the other side are those it is said to take from it; held for every reaction of `data/reactions.json`; the self-test loses a share, names no term, goes over the whole, halves a share and gives the chalk's carbon to the acid | 1e-5 of a letter's atoms | 1845 |
 | AT2 | An equation's colours never change at once (Stage 1846; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT2`, `lab/atom_tints.hpp`; SM1 on the screen's letters): frame by frame, the colours' share and the second colouring's part of it are within 0 and 1 and move by no more than a frame's part of the card's fade and of the turn's 1 s (a smoothstep's steepest), from none and the first before the first frame; the letters as painted are held by the person-paced tests `atom colours: at a person's pace, ...`; the self-test fires on colours come at once, turned at once, gone by half and past the whole | 1/100 of the share | 1846 |
 | S1 | No NaN or infinity in any output | exact | 2 |
