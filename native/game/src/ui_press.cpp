@@ -236,6 +236,18 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			to = target;
 			pour_fraction = v.liquid_ml > 50.0 ? 50.0 / v.liquid_ml : 1.0;
 			amount.clear();
+			if (!home_in.empty()) {
+				// (Stage 1803) taken out of another vessel, it is held over this one while the chips ask, as one carried by a
+				// click is (Stage 647): gone home to its bath, it could be poured from no more ("take it out first")
+				landings.erase(id(index));
+				drag = index;
+				carrying = true;
+				hand_held = true;
+				home_after = true;
+				held_x = px;
+				held_y = py;
+				held_since = clock;
+			}
 		}
 		return;
 	}
@@ -946,6 +958,7 @@ auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> v
 	}
 	moved = false;
 	const ItemView &v = view.items[static_cast<size_t>(hit)];
+	home_in = v.place == "in" && v.kind == "vessel" && holder_of(hit) >= 0 ? id(holder_of(hit)) : std::string();
 	if (v.place == "bench") { // held by the square under the pointer
 		const float shift = rect(hit).cx() - foot(v).cx(); // (Stage 557: of its footprint where it is drawn, at an instrument's middle)
 		anchor_shift = shift;

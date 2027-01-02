@@ -4,6 +4,9 @@
 A list dollar of one family does not move the week's meter as another's does, so a per cent is made of each family's dollars by its
 own weight. The weights are fitted, once a week, to the whole-per-cent readings the hourly monitor keeps.
 
+(Stage 1866) From SPLIT on a dollar takes twice the per cent it took before, so no fit runs across it: readings before and after are fitted
+apart, and until those after it are enough the weights from before count twice, which `said` tells.
+
   meter.py               the weights in use, their intervals, how old they are
   meter.py --fit         fitted now from the readings and the sessions' records; kept where it can be trusted
   meter.py --rate        the usage an hour over the last 24 h: the meter's own, and by the weights
@@ -15,32 +18,52 @@ import itertools
 import json
 import math
 import os
+import re
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audit_trend as T  # noqa: E402
 
+SPLIT = 1799020800        # 2027-01-04 00:00Z (the user, 2027-01-01; inbox/PLAN_DOUBLE.md)
+TIMES = 2.0               # what a dollar's per cent is after it, of what it was before
+
 FAMILIES = ("opus", "sonnet", "fable")
 # % of the week a list dollar takes: (the fit, its 95 % interval) on 103 readings, 2026-12-23 to 12-29 (inbox/meter_2026-12-29.md)
 FIRST = {"at": 1798515300, "readings": 103, "blocks": 10, "rms": 0.30, "held_out": 0.47,
          "per_usd": {"opus": [0.01655, 0.01618, 0.01692], "sonnet": [0.02614, 0.02284, 0.02944], "fable": [0.04239, 0.03769, 0.04708]}}
 REFIT_S = 7 * 86400
+TRY_S = 86400            # after SPLIT, until a fit of its own stands: tried once a day
 SPAN_S = 14 * 86400      # the readings a fit is made of
 BLOCK_S = 12 * 3600      # what is left out at a time, for the intervals and the held-out miss
 # a fit is kept where it has this much to stand on; else the one before stays
 READINGS, BLOCKS, HELD_OUT, WIDEST = 60, 6, 1.0, 3.0
 T95 = {5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31, 9: 2.26}
-NOT_SETTLED = ("what each kind of token weighs is not settled (cache reads may weigh much less than listed, and Sonnet's weight a dollar then falls toward "
-               "Opus's): the sum holds for the mix of work it was fitted on")
+NOT_SETTLED = "the sum holds for the mix of work it was fitted on"
 
 
 def path(folder):
     return os.path.join(folder, "meter.json")
 
 
-def weights(folder=None):
-    """The fit in use: the kept one, or this file's first."""
+def after(w):
+    """Whether the weights W are those of SPLIT and on."""
+    return w.get("after", w["at"] >= SPLIT)
+
+
+def scaled(w, later):
+    """W as the weights on SPLIT's other side: LATER, or before it."""
+    if after(w) == later:
+        return w
+    return {**w, "after": later, "per_usd": {k: [x * (TIMES if later else 1 / TIMES) for x in v] for k, v in w["per_usd"].items()}}
+
+
+def weights(folder=None, now=None):
+    """The weights in use now: the kept fit's, or this file's first; those fitted before SPLIT count twice from it on."""
+    return scaled(kept_fit(folder), (now or time.time()) >= SPLIT)
+
+
+def kept_fit(folder=None):
     try:
         with open(path(folder or _folder()), encoding="utf-8") as f:
             got = json.load(f)
@@ -61,27 +84,34 @@ def of(name):
     return next((k for k in FAMILIES if k in (name or "")), "sonnet" if "haiku" in (name or "") else "opus")
 
 
-def pct(usd, w=None):
-    """The per cent of a week that USD, {model or family: list dollars}, takes."""
-    per = (w or weights())["per_usd"]
+def pct(usd, w=None, at=None):
+    """The per cent of a week that USD, {model or family: list dollars}, takes; spent AT, on that side of SPLIT."""
+    w = w or weights()
+    per = (w if at is None else scaled(w, at >= SPLIT))["per_usd"]
     return sum(x * per[of(k)][0] for k, x in usd.items())
 
 
 def said(w=None, now=None):
-    w = w or weights()
+    w = w or weights(now=now)
+    owed = " (fitted before 2027-01-04 00:00Z and counted twice since: too few readings after it yet for a fit of their own)" if after(w) and w["at"] < SPLIT else ""
     each = ", ".join(f"{k.capitalize()} ${1 / a:.0f} ({1 / hi:.0f} to {1 / lo:.0f})" if lo > 0 else f"{k.capitalize()} ${1 / a:.0f} (from {1 / hi:.0f})"
                      for k, (a, lo, hi) in w["per_usd"].items())
-    return (f"list dollars in 1 % of a week, 95 % intervals: {each}; fitted {((now or time.time()) - w['at']) / 86400:.0f} days ago on {w['readings']} readings, "
+    return (f"list dollars in 1 % of a week, 95 % intervals: {each}{owed}; fitted {((now or time.time()) - w['at']) / 86400:.0f} days ago on {w['readings']} readings, "
             f"{w['held_out']:.2f} % missed on hours left out; {NOT_SETTLED}")
 
 
 # ---- the fit
 
+def price(model, prices):
+    """A model's own price where PRICES has its very name (claude-opus-5), else its family's (claude-opus); None for a model of no family there."""
+    name = re.sub(r"(-\d{8})?(\[\w+\])?$", "", model or "")
+    return prices.get(name) or next((p for k, p in prices.items() if not k[-1:].isdigit() and name.startswith(k)), None)
+
+
 def calls(since, projects, prices):
     """[(when, family, list dollars)] of every answer kept from SINCE on, each once: sessions, their agents, reviews, audits and
     compactions (whose own calls stand in calls.jsonl.record)."""
     best, floor = {}, time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(since))
-    price = lambda model: next((p for k, p in prices.items() if (model or "").startswith(k)), None)
     for name in ("*.jsonl", "calls.jsonl.record"):
         for file in glob.glob(os.path.join(projects, "*", "**", name), recursive=True):
             try:
@@ -111,7 +141,7 @@ def calls(since, projects, prices):
                         model_of, use, key = model, came.get("usage"), ("compaction", came.get("requestId") or e.get("uuid"))
                     else:
                         continue
-                    p = price(model_of)
+                    p = price(model_of, prices)
                     if not p or not isinstance(use, dict) or at < floor:
                         continue
                     made = use.get("cache_creation") or {"ephemeral_1h_input_tokens": use.get("cache_creation_input_tokens")}
@@ -160,7 +190,7 @@ def least(xs, ys):
 def fitted(usage, spent, now):
     """The weights that make the readings USAGE [(when, %)] of the dollars SPENT [(when, family, usd)], or None: the levels of each week
     on the dollars summed, each week with a level of its own; the intervals and the miss by leaving out 12 h at a time."""
-    usage = [u for u in usage if u[0] >= now - SPAN_S]
+    usage = [u for u in usage if u[0] >= now - SPAN_S and (u[0] >= SPLIT) == (now >= SPLIT)]  # (Stage 1866: one side of SPLIT alone)
     total, sums, i = [0.0] * len(FAMILIES), [], 0
     for at, _ in usage:
         while i < len(spent) and spent[i][0] < at:
@@ -230,8 +260,8 @@ def doubts(fit):
 def refit(folder, root, projects, prices, now=None, due=True):
     """What was done, in words: fitted anew once a week (DUE), kept where it can be trusted."""
     now = now or time.time()
-    old = weights(folder)
-    if due and now - max(old["at"], old.get("tried", 0)) < REFIT_S:
+    old = kept_fit(folder)
+    if due and now - max(old["at"], old.get("tried", 0)) < (TRY_S if old["at"] < SPLIT <= now else REFIT_S):
         return ""
     usage = T.readings(root, folder)[0]
     fit = fitted(usage, calls(max(now - SPAN_S, usage[0][0]), projects, prices), now) if usage else None
@@ -248,11 +278,9 @@ def rates(usage, spent, now, hours=24, w=None):
     got = [u for u in usage if u[0] >= now - hours * 3600 - 1800]
     rise = sum(b[1] - a[1] for a, b in zip(got, got[1:]) if b[1] >= a[1])
     span = sum(b[0] - a[0] for a, b in zip(got, got[1:]) if b[1] >= a[1]) / 3600
-    usd = collections.Counter()
-    for at, family, x in spent:
-        if at >= now - hours * 3600:
-            usd[family] += x
-    return (rise / span if span >= hours / 2 else None), pct(usd, w) / hours
+    w = w or weights(now=now)
+    by = sum(pct({family: x}, w, at) for at, family, x in spent if at >= now - hours * 3600)
+    return (rise / span if span >= hours / 2 else None), by / hours
 
 
 def self_test():
@@ -282,7 +310,25 @@ def self_test():
     # a sum by each family's own weight; the words
     w = {"at": now - 86400, "readings": 9, "held_out": 0.4, "per_usd": {"opus": [0.02, 0.01, 0.04], "sonnet": [0.04, 0.02, 0.05], "fable": [0.05, 0.0, 0.1]}}
     assert abs(pct({"claude-opus-5-6": 50, "claude-sonnet": 25, "fable": 20, "claude-haiku-5-5": 25}, w) - 4.0) < 1e-9
-    assert "Opus $50 (25 to 100), Sonnet $25 (20 to 50), Fable $20 (from 10); fitted 1 days ago" in said(w, now) and "not settled" in said(w, now)
+    assert "Opus $50 (25 to 100), Sonnet $25 (20 to 50), Fable $20 (from 10); fitted 1 days ago" in said(w, now) and "twice" not in said(w, now)
+    # (Stage 1866) SPLIT: a dollar's per cent twice what it was; spent before it, as before; said until readings after it make a fit
+    two = scaled(w, True)
+    assert abs(pct({"opus": 50}, two) - 2.0) < 1e-9 and abs(pct({"opus": 50}, two, SPLIT - 1) - 1.0) < 1e-9 and abs(pct({"opus": 50}, w, SPLIT) - 2.0) < 1e-9
+    assert "Opus $25 (12 to 50)" in said(two, SPLIT + 60) and "counted twice since" in said(two, SPLIT + 60) and scaled(two, False)["per_usd"] == w["per_usd"]
+    assert abs(rates([], [(SPLIT - 60, "opus", 50.0), (SPLIT + 60, "opus", 50.0)], SPLIT + 3600, w=w)[1] - 3.0 / 24) < 1e-9
+    move = SPLIT + 4.5 * 86400 - now  # (the same nine days, SPLIT in their middle, each dollar after it taking twice)
+    late, level, j, over = [], 3.4, 0, [(a + move, f, x) for a, f, x in spent]
+    for a, _ in usage:
+        while j < len(over) and over[j][0] < a + move:
+            level += over[j][2] * true[over[j][1]] * (TIMES if over[j][0] >= SPLIT else 1)
+            j += 1
+        late.append((a + move, int(level)))
+    new = fitted(late, over, now + move)
+    assert new["readings"] == sum(a >= SPLIT for a, _ in late) and not after({**new, "at": SPLIT - 1}) and after(new), new
+    assert all(abs(new["per_usd"][f][0] - TIMES * x) < 0.2 * x for f, x in true.items()), new
+    # a model's own price, else its family's
+    own_price = {"claude-opus": 1, "claude-opus-5": 2}
+    assert [price(m, own_price) for m in ("claude-opus-5-6", "claude-opus-5", "claude-opus-5-20260701", "claude-opus-5[1m]", "claude-opus-5-5-20260901", "gpt", None)] == [1, 2, 2, 2, 1, None, None]
     # the last day: the meter's own rate and the weights'; a reset between two readings is no fall
     hourly = [(now - 24 * 3600 + 3600 * i, (90 + i // 2) if i < 12 else (i - 12) // 2) for i in range(25)]
     own, by = rates(hourly, [(now - 3600, "opus", 120.0), (now - 90000, "opus", 999.0)], now, w=w)
@@ -310,6 +356,10 @@ def self_test():
         assert weights(folder) is FIRST and refit(folder, d, d, prices, FIRST["at"] + 60) == ""
         later = FIRST["at"] + REFIT_S + 60
         assert "stay as they were" in refit(folder, d, d, prices, later) and weights(folder)["per_usd"] == FIRST["per_usd"]
+        assert weights(folder, SPLIT)["per_usd"]["opus"][0] == 2 * FIRST["per_usd"]["opus"][0] and kept_fit(folder)["per_usd"] == FIRST["per_usd"]
+        assert later > SPLIT and refit(folder, d, d, prices, later + TRY_S + 60) != "" and refit(folder, d, d, prices, later + TRY_S + 120) == "", "once a day"
+        assert kept_fit(folder)["per_usd"] == FIRST["per_usd"]
+        refit(folder, d, d, prices, later, due=False)
         assert refit(folder, d, d, prices, later + 3600) == "" and "stay" in refit(folder, d, d, prices, later + 3600, due=False)
     print("meter: self-test ok")
     return 0
