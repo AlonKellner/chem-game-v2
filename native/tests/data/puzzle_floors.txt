@@ -42,6 +42,7 @@ salt_from_beach 3.2
 salt_from_two 3.4
 same_room 2.6
 same_weight 2.6
+sharp_and_deep 3.0 # Stage 1890: its signs are small heaps in a tube
 sharp_or_deep 3.3
 sooner_or_later 3.0
 spend_the_acid 4.0

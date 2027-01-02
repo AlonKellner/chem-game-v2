@@ -1,0 +1,469 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 54a (Stage 1890; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3: identify the acid, strong or weak, and how much): four clear cups alike, 24.4 g each: hydrochloric acid and vinegar, each thin (24 mmol, 1.0 mol/kg) and thick (73 mmol, 3.3 to 3.7 mol/kg). Rust goes in the strong acid, thin or thick, and lies in the vinegar; 0.3 g of chalk goes in 4 mL of a thick one and is left over in a thin one (more than 0.2 g and under 0.6 g tells them apart), and 4 mL of the thin strong acid takes 0.1 g of rust, more than a hand's pinch. Two questions, four answers. What the cups hold is told by nothing (a secret bench, no pH meter). A rectangle for each, judged once, as its cup is put down.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true,
+		"instruments": {
+			"ph": false
+		}
+	},
+	"spoils": [
+		{
+			"id": "used_1",
+			"name": "a cup is used up",
+			"hint": "Less than half of a cup is left, and its rectangle asks for the cup itself. How little of it would be enough for a crumb of chalk or a pinch of rust?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "cup_1"
+					},
+					"compare": "below",
+					"value": 12.2
+				}
+			]
+		},
+		{
+			"id": "used_2",
+			"name": "a cup is used up",
+			"hint": "Less than half of a cup is left, and its rectangle asks for the cup itself. How little of it would be enough for a crumb of chalk or a pinch of rust?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "cup_2"
+					},
+					"compare": "below",
+					"value": 12.2
+				}
+			]
+		},
+		{
+			"id": "used_3",
+			"name": "a cup is used up",
+			"hint": "Less than half of a cup is left, and its rectangle asks for the cup itself. How little of it would be enough for a crumb of chalk or a pinch of rust?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "cup_3"
+					},
+					"compare": "below",
+					"value": 12.2
+				}
+			]
+		},
+		{
+			"id": "used_4",
+			"name": "a cup is used up",
+			"hint": "Less than half of a cup is left, and its rectangle asks for the cup itself. How little of it would be enough for a crumb of chalk or a pinch of rust?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "cup_4"
+					},
+					"compare": "below",
+					"value": 12.2
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				1,
+				23
+			],
+			"label": "acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 20.016
+				},
+				"acetic_acid_aq": {
+					"mol": 0.073
+				}
+			}
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				4,
+				23
+			],
+			"label": "acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 23.525
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.024
+				}
+			}
+		},
+		{
+			"id": "cup_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				23
+			],
+			"label": "acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 21.738
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.073
+				}
+			}
+		},
+		{
+			"id": "cup_4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				10,
+				23
+			],
+			"label": "acid",
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 22.959
+				},
+				"acetic_acid_aq": {
+					"mol": 0.024
+				}
+			}
+		},
+		{
+			"id": "t1",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				13,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t2",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				14,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t3",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				15,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t4",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				16,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t5",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				17,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t6",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				18,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t7",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				19,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t8",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				20,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "chalk",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "chalk",
+			"labels": [
+				{
+					"type": "given",
+					"text": "chalk"
+				}
+			],
+			"contents": {
+				"calcium_carbonate": {
+					"g": 4,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "rust",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				25,
+				23
+			],
+			"label": "rust",
+			"labels": [
+				{
+					"type": "given",
+					"text": "rust"
+				}
+			],
+			"contents": {
+				"iron_iii_hydroxide": {
+					"g": 1,
+					"particles": 100000
+				}
+			}
+		},
+		{
+			"id": "place_thin_strong",
+			"kind": "mark",
+			"at": [
+				1,
+				17
+			],
+			"size": [
+				5,
+				5
+			],
+			"label": "thin strong acid"
+		},
+		{
+			"id": "place_thick_strong",
+			"kind": "mark",
+			"at": [
+				8,
+				17
+			],
+			"size": [
+				5,
+				5
+			],
+			"label": "thick strong acid"
+		},
+		{
+			"id": "place_thin_vinegar",
+			"kind": "mark",
+			"at": [
+				15,
+				17
+			],
+			"size": [
+				5,
+				5
+			],
+			"label": "thin vinegar"
+		},
+		{
+			"id": "place_thick_vinegar",
+			"kind": "mark",
+			"at": [
+				22,
+				17
+			],
+			"size": [
+				5,
+				5
+			],
+			"label": "thick vinegar"
+		}
+	],
+	"goals": [
+		{
+			"id": "thin_strong",
+			"name": "the cup of thin strong acid in its rectangle",
+			"label": "cup of thin strong acid",
+			"sort": {
+				"place": "place_thin_strong",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4"
+				],
+				"right": [
+					"cup_2"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "thick_strong",
+			"name": "the cup of thick strong acid in its rectangle",
+			"label": "cup of thick strong acid",
+			"sort": {
+				"place": "place_thick_strong",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4"
+				],
+				"right": [
+					"cup_3"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "thin_vinegar",
+			"name": "the cup of thin vinegar in its rectangle",
+			"label": "cup of thin vinegar",
+			"sort": {
+				"place": "place_thin_vinegar",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4"
+				],
+				"right": [
+					"cup_4"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "thick_vinegar",
+			"name": "the cup of thick vinegar in its rectangle",
+			"label": "cup of thick vinegar",
+			"sort": {
+				"place": "place_thick_vinegar",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3",
+					"cup_4"
+				],
+				"right": [
+					"cup_1"
+				],
+				"left": 0.5
+			}
+		}
+	]
+}
