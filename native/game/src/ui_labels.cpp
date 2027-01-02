@@ -437,14 +437,18 @@ auto Ui::Impl::follow_labels() -> void {
 		}
 	}
 	std::erase_if(vessels, [](const Worn &v) { return v.labels.empty(); });
+	constexpr float ROW = 160.0f; // feet no further apart than this in height stand in one row (as far as a label hangs under a foot, below)
 	for (size_t k = 0; k < vessels.size(); ++k) {
 		Worn &v = vessels[k];
 		float lx = left, rx = right;
 		for (const Worn &o : vessels) {
-			if (!o.behind && o.ax < v.ax - 24.0f) {
+			if (o.behind || std::abs(o.ay - v.ay) > ROW) {
+				continue; // (Stage 1921) a vessel of another row: its line is nowhere near this one's plates
+			}
+			if (o.ax < v.ax - 24.0f) {
 				lx = std::max(lx, o.ax);
 			}
-			if (!o.behind && o.ax > v.ax + 24.0f) {
+			if (o.ax > v.ax + 24.0f) {
 				rx = std::min(rx, o.ax);
 			}
 		}
@@ -686,10 +690,26 @@ auto Ui::Impl::follow_labels() -> void {
 		if (plate_w(widest) > 0.0f && vessels[widest].cut < 3) {
 			++vessels[widest].cut;
 		} else {
+			// (Stage 1921) beside it is where the two plates could meet: in its row, and no further off than both are wide
+			const auto widest_of = [](const Worn &v) {
+				float w = 0.0f;
+				for (const HudLabel &l : v.labels) {
+					w = std::max(w, l.full_w);
+				}
+				return w;
+			};
+			bool any = false;
 			for (const size_t k : failed) {
 				for (size_t j = k > 0 ? k - 1 : 0; j <= std::min(k + 1, vessels.size() - 1); ++j) {
-					++vessels[j].cut;
+					const Worn &a = vessels[k], &b = vessels[j];
+					if (std::abs(a.ay - b.ay) <= ROW && std::abs(a.ax - b.ax) <= widest_of(a) + widest_of(b)) {
+						++vessels[j].cut;
+						any = any || std::any_of(b.labels.begin(), b.labels.end(), [](const HudLabel &l) { return l.plate; });
+					}
 				}
+			}
+			if (!any) {
+				break; // (nothing to cut that would make room)
 			}
 		}
 	}
