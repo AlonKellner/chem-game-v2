@@ -664,6 +664,7 @@ struct Ui::Impl {
 				of->landings.clear();
 				of->instruments_at.clear();
 				of->nearness.clear();
+				of->falls_near.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -2942,6 +2943,7 @@ struct Ui::Impl {
 		bool up = false;
 		double share(double now) const;
 	};
+	std::set<std::string> falls_near; // (Stage 1897, SM1) what was the hand's, and what left it then still falling: that stays on the hand's layer until it lands
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it

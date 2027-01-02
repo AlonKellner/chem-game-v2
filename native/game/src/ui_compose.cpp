@@ -2168,6 +2168,19 @@ auto Ui::Impl::hand_follow() -> void {
 			nearness.erase(at); // (Stage 1616: not while it lands on the hand's layer: there it stands as far back as the bench)
 		}
 	}
+	// (Stage 1897, SM1) poured or tipped out and its vessel set down: as that stood, what was still in the air went behind the
+	// glass it falls into, at once. Not one that stands dripping from its tip: that has no end, and is its vessel's
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const auto f = flowing.find(v.id);
+		const bool in_air = v.drains_to < 0 && v.pours_into < 0 && (!v.aloft.empty() ||
+				(f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [this](const Flowing::Heaped &h) { return !h.gained && eased_s(h.at) < TIP_S; })));
+		if (nearer_eye(i, seen(i))) {
+			falls_near.insert(v.id);
+		} else if (!in_air) {
+			falls_near.erase(v.id);
+		}
+	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (stand_kind(v.kind) == nullptr && v.kind != "burner") { // (Stage 1803: a burner too, as what stood over it is put down elsewhere)
@@ -4103,7 +4116,7 @@ auto Ui::Impl::compose() -> void {
 		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
 		// hand's and its stream the bench's, behind that glass, until the hand let go)
 		const Rect from_r = seen(i), to_r = into < 0 ? from_r : !tap && view.items[static_cast<size_t>(into)].kind == "water_tap" ? tap_sink(seen(into)) : seen(into); // (Stage 1844: a sink's rim)
-		const int layer = nearer_eye(i, from_r) ? 1 : 0;
+		const int layer = nearer_eye(i, from_r) || falls_near.contains(id(i)) ? 1 : 0; // (Stage 1897)
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the
