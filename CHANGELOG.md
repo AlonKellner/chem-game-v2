@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1941; the puzzle's help is a question mark in the top row)
+
+- `docs/TDD_1941_HELP_TOP.md`. A small square with a question mark beside the bars of health and the clock opens a puzzle's hints and
+  walk-through, in place of the "help" tab over the room. Its card stands under it, with the same contents.
+
 ## Unreleased (2027-01-02, Stage 1918; the top of the screen in look B)
 
 - `docs/TDD_1918_LOOK_B_TOP.md`. The clock and its menu, the bars of the air and the person, a puzzle's help, "fit", "whole" and the spoilt

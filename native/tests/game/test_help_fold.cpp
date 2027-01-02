@@ -188,8 +188,8 @@ TEST_CASE("help fold: the card turned back midway goes from where it had got to,
 		const lab::DrawList &d = h.ui->draw();
 		int alpha = 0;
 		for (const lab::DrawCommand &c : d.commands) {
-			// the card: the panels' fill, its left edge its tab's, reaching below the tab (none painted: folded)
-			if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && std::abs(c.x - (tx - 60.0f)) < 1.0f && c.y + c.h > ty + 60.0f) {
+			// the card: the panels' fill, 540 wide (Stage 1941: its tab is a button apart, over it), reaching below the tab (none painted: folded)
+			if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && std::abs(c.w - 540.0f) < 1.0f && c.y + c.h > ty + 60.0f) {
 				alpha = static_cast<int>(c.color & 0xffu);
 			}
 		}

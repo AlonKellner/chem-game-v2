@@ -9529,8 +9529,8 @@ stand on.
   floating card's look, outside the help card (which is a tab until a hand rests on it): the order switch only locks, so
   it is shown with the switch off or on. It stands in the strip above the panels (y 66 to 100), at x 860, or 16 px right
   of the goal strip's chips where these stand further right (Supplies open moves them to x 584: the button follows their
-  real extent, eased with them), so it is over no chip; over the help card's blank tab row (the card pinned open) it is
-  painted over the card. It fades in over 0.25 s (SM1); a panel that really lies over its rect (the debug view, the
+  real extent, eased with them), so it is over no chip; the help card, where it is open, stands
+  under it (Stage 1941: it goes down by 34 px as the button fades in). It fades in over 0.25 s (SM1); a panel that really lies over its rect (the debug view, the
   editor, the notices, the details, a chip ring) fades it out over 0.15 s as the goal strip fades, by the rects' intersection, one rule;
   Storage and a circuit lie elsewhere and do not. A menu, the notebook, a scene, a replay or a question is another screen
   and covers it outright. Pressed (or by the keys), it opens the next puzzle in the catalogue's order and says its title and
@@ -9551,6 +9551,9 @@ stand on.
   its tab and the gap between them folds it unless pinned (one rule with the booknotes, `fold_keeps`). It comes and goes
   over 0.2 s (SM1), from where it had got to when it turns back midway. What was revealed stays revealed. A section's
   summary card does not fold.
+  (Stage 1941, `docs/TDD_1941_HELP_TOP.md`; the user, 2027-01-02T09:47:24Z: "somewhere with the rest of the top menus, the clock and
+  the health bars. Maybe as just a question mark icon") The tab is a 52 px square with a question mark, left of the room's air
+  in the top row, blue while the card is open; the card stands under it, with the same contents. Its name and its use are the tab's.
 - **The experiments** (each played through the screen to its end, strict, strict at a person's
   pace, and free: `native/tests/game/test_experiments.cpp`):
   - `vacuum`, *boiling under a vacuum* (§6): steam drives a flask's air out; stoppered at once and

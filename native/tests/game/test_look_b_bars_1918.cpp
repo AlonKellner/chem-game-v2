@@ -166,7 +166,9 @@ TEST_CASE("look B, the help, the view's buttons and the spoilt bench's card: its
 	h.pause(0.8);
 	int words = 0;
 	const lab::a11y::Element tab = element(*h.ui, "booknote:help");
-	std::string wrong = wrong_in(h.ui->draw(), { tab.x - 1, tab.y - 1, 542, 400 }, words);
+	std::string wrong = wrong_in(h.ui->draw(), { 699, tab.y + tab.h + 1, 542, 400 }, words); // (Stage 1941: the card, under its button)
+	CHECK_MESSAGE(wrong.empty(), wrong);
+	wrong = wrong_in(h.ui->draw(), { tab.x - 1, tab.y - 1, tab.w + 2, tab.h + 2 }, words);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 	CHECK(words >= 4); // its tab, the puzzle's name, hint, walk-through
 	h.glide(960.0f, 620.0f, 0.4);

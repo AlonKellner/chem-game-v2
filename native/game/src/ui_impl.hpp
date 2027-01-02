@@ -222,10 +222,10 @@ constexpr float INSET_RADIUS = 6;
 constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 // (Stage 1670, GAME_SPEC §13.7 "In sequence"; the user's play note 13) the button a solved puzzle shows, "next puzzle" (the last
 // puzzle's: "back to the puzzles"): in the strip of the room's top between the pills (above y 62) and the panels' tops (92).
-// Its home is NEXT_SOLVED, right of the help tab (700 to 820) and the strip's chips in their corner (x 12 to 332); where the
+// Its home is NEXT_SOLVED, right of the strip's chips in their corner (x 12 to 332); where the
 // goal strip stands further right (Supplies open: from x 584, two columns to 1248) it stands 16 px right of the strip's real
-// extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. Over the open help card (pinned, its tab row blank)
-// it is painted over the card, as a floating card is
+// extent (`Ui::Impl::next_rect`): the shipped puzzles have at most five slot goals (two columns: it ends at 1472, left of a right-edge tab at 1500); a third column would pass 1500, where a panel's rect over it fades it. The open help card stands
+// under it (Stage 1941: it moves down as the button fades in, `help_layout_as`)
 constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
 constexpr float NEXT_LABEL_CLEAR = 24.0f; // (Stage 1669: what a vessel's label rises over its top, kept under the opening view's room)
 constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
@@ -3282,7 +3282,7 @@ struct Ui::Impl {
 	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
 	static Rect recorder_button(int k) { // its bar while recording: end step, stop, discard
 		// (Stage 1570) left of the room's pill, so a step may record a piece of gear worn (the pills stay the player's)
-		const float x = ROOM_PILL.x - 12 - (120 + 6 + 84 + 6 + 96);
+		const float x = HELP_BUTTON.x - 12 - (120 + 6 + 84 + 6 + 96); // (Stage 1941: and of the help's button)
 		return k == 0 ? Rect{ x, 14, 120, 36 } : k == 1 ? Rect{ x + 126, 14, 84, 36 } : Rect{ x + 216, 14, 96, 36 };
 	}
 	bool recorder_locate(std::string_view what, Rect &r) const;
@@ -4564,6 +4564,7 @@ struct Ui::Impl {
 	static constexpr float GEAR_ICON = 20, PERSON_CELL = 186, PERSON_BAR = 108; // (Stage 1773: 108, not 128: the word "hands" (39 px at 13) ended past the pill and "eyes" ran into the next gear)
 	static constexpr Rect SAFETY_PILL{ CLOCK_PILL.x - 12 - (16 + 2 * PERSON_CELL + 8), 10, 16 + 2 * PERSON_CELL + 8, 52 };
 	static constexpr Rect ROOM_PILL{ SAFETY_PILL.x - 12 - 186, 10, 186, 52 };
+	static constexpr Rect HELP_BUTTON{ ROOM_PILL.x - 12 - 52, 10, 52, 52 }; // (Stage 1941; the user, 2027-01-02T09:47:24Z) a puzzle's help: a question mark in the top row, its card under it
 	static Rect safety_rect() { return Rect{ SAFETY_PILL.x + 12, SAFETY_PILL.y, SAFETY_PILL.w - 20, 52 }; }
 	static Rect gear_rect(int k) { // the piece's icon: its column, its row
 		return Rect{ SAFETY_PILL.x + 12 + static_cast<float>(k / 2) * PERSON_CELL, SAFETY_PILL.y + 4 + static_cast<float>(k % 2) * 24, GEAR_ICON, GEAR_ICON };

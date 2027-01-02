@@ -307,7 +307,7 @@ TEST_CASE("puzzle next: a menu or the notebook covers it; the open help card doe
 	glide_press(*ui, "notebook");
 	away(*ui);
 	REQUIRE(there(*ui, "puzzle:next_solved"));
-	// the help card opened by a hand on its tab is no cover: the button stands over its blank tab row, unfaded
+	// the help card opened by a hand on its tab is no cover: the button stands over it, unfaded (Stage 1941: the card moved down under it)
 	float fx = 960.0f, fy = 540.0f;
 	REQUIRE(reach::rest_on_help(*ui, "puzzle:next", fx, fy));
 	frames(*ui, 40);
