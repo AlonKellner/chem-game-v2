@@ -220,6 +220,7 @@ TEST_CASE("paper: taken out into the hand and then set down, it keeps what wets 
 	must(*l, R"({"do": "place", "item": "paper", "at": [6, 12]})");
 	must(*l, R"({"do": "wait", "seconds": 1})");
 	CHECK(grams(*l, "paper", "water") == doctest::Approx(wet).epsilon(0.1));
+	must(*l, R"({"do": "detach", "item": "funnel"})");
 	const double in_flask = grams(*l, "flask", "water");
 	must(*l, R"({"do": "pour", "from": "flask", "to": "paper", "ml": 15})");
 	must(*l, R"({"do": "wait", "seconds": 2})");
@@ -357,7 +358,7 @@ TEST_CASE("paper: on any bench a funnel's readout has its button, and the paper 
 	h.reach("paper:funnel");
 	h.click();
 	CHECK(h.item("funnel").glassware == "funnel");
-	h.reach("square:24,12");
+	h.reach("square:12,3");
 	h.click();
 	CHECK(h.item("paper").place == "bench");
 }
