@@ -1100,6 +1100,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
     set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
     set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data")
+    # (Stage 1953) the scene a play gives the pass is the same at every run of one program: nothing in it is made of an
+    # address in memory or of bytes never set (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md)
+    add_test(NAME scene_every_run COMMAND bash ${CHEM_REPO_ROOT}/tools/test_scene_every_run.sh "$<TARGET_FILE:chem_tool>")
+    set_tests_properties(scene_every_run PROPERTIES PROCESSORS 4)
+    set_property(TEST scene_every_run APPEND PROPERTY LABELS "reads:tools/test_scene_every_run.sh" "reads:data")
     # (Stage 702) a coloured liquid's surface seen from below, under the game's ray limits, is not a stripe of yellow: a
     # ray cut at a limit takes its turn and its chord through the liquid (docs/TDD_702_THE_MENISCUS_STRIPE.md)
     add_test(NAME meniscus_stripe COMMAND bash ${CHEM_REPO_ROOT}/tools/test_meniscus_stripe.sh "$<TARGET_FILE:chem_tool>")
