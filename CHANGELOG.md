@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1896.4 (2027-01-02, Stage 1881; the trust page tells sand's colour and the pink salt's as they are)
+
+- `docs/TDD_1881_SAND_AND_SALT_TOLD_TRULY.md`. Words and classes only: sand is told as the quartz sand it is drawn as, and the pink
+  salt's colour as estimated from another mixture's, not measured.
+
 ## 0.1896.3 (2027-01-02, Stage 1869; the reaction-sign gesture rests on its vessel first)
 
 - The reaction-sign gesture script rests on the vessel before going to its sign (signs stand only while pointed at, Stage 1838); its `since` is 1869.

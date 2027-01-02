@@ -2423,6 +2423,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 526) `smooth.json` (chem-smooth/1): what is declared to change at once, each by the cause the game knows it by, with what and why (GAME_SPEC §12.8): `room_lights`, `displays`.
 - (Stage 944, `docs/TDD_944_RESIDUE_DRIES.md`) `species.json` `aluminium_sulfate`; `reactions.json` `aluminium_sulfate_crystallization`, `burnt_alum_crystallization`; `tests/test_residue_dries.cpp`.
 - (Stage 1805, `docs/TDD_1805_PINK_SALT_PINK.md`, GAME_SPEC §12) `data/optics/pink_rock_salt.csv`, made ahead by `tools/pink_salt_table.py` from the USGS library's 2 % hematite in quartz (GDS76; the ASCII release's folder its one argument): table salt's 0.85 with hematite's Kubelka-Munk F at the salt's share and its grains' 1/D scattering; `media.json`'s `pink_rock_salt` a table, no longer a band
+- (Stage 1881, `docs/TDD_1881_SAND_AND_SALT_TOLD_TRULY.md`) `data/simplifications.json` `sand_inert`, `pink_salt_one_grain`; `data/sources.json`'s `optics/pink_rock_salt.csv` estimated.
 
 ## `tools/smell/`
 
