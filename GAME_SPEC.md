@@ -5787,6 +5787,8 @@ of every ray through its area, and its colour is their average (a box filter).
       is left of the way goes at one pace, the whole of it in 0.3 s (a pile's height goes as that root). So does the last of a
       heap that dissolves. A colour that a step turns by 1 to 4 % of the light, and what is held up by height, follow too, by the same share of
       what is left in each moment. A heap tipped out goes as it lay, beside whatever comes out of the vessel's last film meanwhile.
+      (Stage 1943) What is held up begins to follow at a step that moves its bed's height by a 128th, or whose haze takes 1 % more or
+      less of the light through 3 cm.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.

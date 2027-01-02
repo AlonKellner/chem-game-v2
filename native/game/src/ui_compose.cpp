@@ -253,6 +253,22 @@ static double tinted_by(const chem::SpeciesTable &table, const ItemView &was, co
 	return most;
 }
 
+// (Stage 1943) how much of the light what a liquid holds up takes, more or less than it did: each grain shades its own cross-section
+// twice over (EXTINCTION_EFFICIENCY, optics_scene), through the path a tint is judged by. By the solid's own grains, mixed through
+static double hazed_by(const ItemView &was, const ItemView &now) {
+	const auto passes = [](const ItemView &v) {
+		double shade_cm2 = 0.0;
+		for (const SubstanceView &c : v.contents) {
+			if (!c.wall && c.phase == 's' && c.ml > 0.0 && c.particles > 0) {
+				const double d_cm = chem::portable::cbrt(6.0 * c.ml / (PI * static_cast<double>(c.particles)));
+				shade_cm2 += 2.0 * 1.5 * c.ml / d_cm;
+			}
+		}
+		return v.liquid_ml > 0.0 ? chem::portable::exp(-shade_cm2 * std::clamp(v.suspended, 0.0, 1.0) / v.liquid_ml * Ui::Impl::TINT_PATH_CM) : 1.0;
+	};
+	return std::fabs(passes(was) - passes(now));
+}
+
 // last step and the one before, a lab second's
 auto Ui::Impl::eased_u(const Flowing::Eased &e) const -> double {
 	const double ran = view.ticks > e.ticks && e.speed > 0.0 ? seconds_of_ticks(view.ticks - e.ticks) / e.speed : 0.0;
@@ -628,9 +644,10 @@ auto Ui::Impl::note_flows() -> void {
 		// (Stage 1710) poured off at once: what it held up of its solids goes from as it is drawn to what it is as its level
 		// does, by the same clock
 		// (Stage 1906, SM1) and where a stirring takes up what lay, or it settles, more in a step than is seen going by: a 128th of
-		// the height of all it holds
+		// the height of all it holds, (Stage 1943) or what is up seen as a haze by it: a stirring's first grains, under that, were a
+		// haze in the liquid at once (entropy's 6 and 9)
 		const auto lies = [](const ItemView &of_it) { return chem::portable::cbrt(1.0 - std::clamp(of_it.suspended, 0.0, 1.0)); };
-		const bool picked_up = in_view && f.ml > 0.0 && v.solid_ml > 0.0 && f.last.solid_ml > 0.0 && std::fabs(lies(v) - lies(f.last)) >= 1.0 / 128.0;
+		const bool picked_up = in_view && f.ml > 0.0 && v.solid_ml > 0.0 && f.last.solid_ml > 0.0 && (std::fabs(lies(v) - lies(f.last)) >= 1.0 / 128.0 || hazed_by(f.last, v) >= TINT_STEP);
 		if (picked_up || (lost > 0.0 && (count == 0 || count == f.count))) { // (all of it, or off its top)
 			ItemView as_drawn = f.last;
 			as_drawn.liquid_ml = f.held.drawn_ml > 0.0 ? f.held.drawn_ml : as_drawn.liquid_ml; // (its level may still be going down)

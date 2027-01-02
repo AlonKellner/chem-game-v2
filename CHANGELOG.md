@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1943; the first grains a stirring lifts cloud their liquid over some frames)
+
+- `docs/TDD_1943_FIRST_GRAINS_LIFTED.md`. SM1, `entropy` 6 and 9: the first step of a stirring lifts a thousandth of the crystals, and
+  10 mL of water was hazy with them in one frame. What is held up now follows from any step whose haze is seen.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
