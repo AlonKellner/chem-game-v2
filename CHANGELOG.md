@@ -7,8 +7,6 @@
   A tooling branch that changes a file the gating game train changes waits for it; a passed train whose tool main changed too lands once the scripts
   that read it pass on the merge.
 
-## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and false refusals of the ruling tools)
-
 ## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
 
 - `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
