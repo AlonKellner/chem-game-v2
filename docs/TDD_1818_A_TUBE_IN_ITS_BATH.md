@@ -39,3 +39,17 @@ and what they stand in is wide. No limit and no test's figure moved.
   is as it was.
 - `kept.1`'s "corners shared and each pixel's own" fails on main and here with the same figures (32 of 1,564,800 samples apart,
   2,545 with other histories): not this stage's.
+
+## Measured
+
+On GitHub's Linux runner, `rekey: *` and `kept: *` by name (`run/stage-1818/419a6a023`): 28 of 29 cases pass, the other is `kept.1`.
+
+| | main | this stage |
+|---|---|---|
+| `rekey.2`: beams traced again, of the readings at a tube's or the bath's change (8 % allowed) | 9.08 % | 5.33 % (12,331 of 231,174) |
+| traced again for rows they do not pass | 0 | 0 |
+| Le Chatelier's tubes played on: O12, of 82 checks | 82 | 82 |
+| a bottle poured and a flask stirred: beams traced again | 32,003 | 32,054 |
+| the flask's shoulder: rays followed with corners shared | 8,538,712 | 8,589,369 |
+
+The last two are dearer by 0.2 % and 0.6 %.
