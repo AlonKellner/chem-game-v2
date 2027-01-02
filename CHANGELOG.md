@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1881; the trust page tells sand's colour and the pink salt's as they are)
+
+- `docs/TDD_1881_SAND_AND_SALT_TOLD_TRULY.md`. Words and classes only: sand is told as the quartz sand it is drawn as, and the pink
+  salt's colour as estimated from another mixture's, not measured.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
