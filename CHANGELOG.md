@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1896.0 (2027-01-02, Stage 1896; main's walk is judged whole)
+
+- `docs/TDD_1896_A_WALK_JUDGED_WHOLE.md`. Tools only. The walk's shards are judged together, and each row over the record is said to stand in
+  main's earlier walks or to be new since; experiments no walk saw to the end are named. The shares are dealt by what walks take now: one
+  shard was stopped at its limit in every walk, with two to five experiments unseen.
+
 ## 0.1884.2 (2027-01-02, Stage 1872; four repairs from the review after landing)
 
 - `docs/TDD_1872_REPAIRS.md`. "Two ways back" says about 5 g of salt, as its solution gives, not 7. The amounts Stage 1785 changed stand in their source
