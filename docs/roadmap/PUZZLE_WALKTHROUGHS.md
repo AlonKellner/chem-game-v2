@@ -322,6 +322,15 @@ paper.
 **Section summary:** what sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes
 through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often. Sand goes into nothing (5).
 
+### 10a. Some for each (R) (the content ideas of 2027-01-02, idea 1)
+**Asked:** 40 mL of water with less than 2 % of its iodine, in the water jug; 11 mg of iodine, in the oil jar. *Bench: 50 mL of brown iodine water, 20 mL of
+oil and no more, a separating funnel with its stopper, a water jug, an oil jar.*
+**First:** all the oil at once, shaken, and the water run out from under it. It is paler, and 4 % of its iodine is still there. The same oil shaken with it again
+takes nothing more.
+**Then:** the iodine is shared, not taken: each liquid has its share, always the same. Oil that has its share takes no more; oil with none begins anew.
+**Solved:** half of the oil, shaken; the water out at the tap, shut at the line; the oil into its jar; the water back, with the other half. Less than 1 % is left.
+*New: what is dissolved shares itself between two liquids that do not mix; the separating funnel. Uses 9 (a little many times) and 10 (oil takes iodine).*
+
 ## A liquid gets full
 
 ### 11. Too much salt (I)

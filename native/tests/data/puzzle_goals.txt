@@ -66,6 +66,7 @@ same_weight al fe pb
 sharp_and_deep thin_strong thick_strong thin_vinegar thick_vinegar
 sharp_or_deep dissolved
 small_jug sand little_water
+some_for_each clean_water iodine_kept
 sooner_or_later aluminium zinc magnesium
 spend_the_acid chalk
 swap chalk_in salt_in

@@ -5,6 +5,11 @@
 - `docs/TDD_1961_ONE_FOR_THE_DYE.md`. A new puzzle after "Green": a dye finds a number in one half of an acid, and a burette puts the same number
   into the other half, where no dye may be. It brings the burette and the 25 mL pipette. The places after it move up by one.
 
+## Unreleased (2027-01-02, Stage 1960; puzzle 10a, some for each)
+
+- `docs/TDD_1960_SOME_FOR_EACH.md`. A new puzzle after "The wrong one kept": iodine shares itself between water and oil, so one shake never takes all
+  of it. It brings the separating funnel. The places after it move up by one.
+
 ## Unreleased (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
 
 - `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little
