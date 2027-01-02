@@ -37,37 +37,12 @@
    "owner": "Year1",
    "until": "2027-01-19"
   },
-  "M14-identify-the-powder": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M23-isolate-from-the-liquid": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
   },
   "M31-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M36-replicate-the-gas": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M42-identify-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M62-replicate-the-gas": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
@@ -183,6 +158,12 @@
    "id": "pink_saved",
    "text": "61b388b31d8b47a4",
    "bench": "310d52f8326fc96a",
+   "says": "same"
+  },
+  "14a": {
+   "id": "pinch_of_each",
+   "text": "3e51fcb67e41fa4a",
+   "bench": "45cfcbde2a98fcb6",
    "says": "same"
   },
   "15": {
@@ -495,6 +476,14 @@
    "bench": "956e1d510713debc",
    "says": "same"
   },
+  "61a": {
+   "id": "other_half",
+   "text": "3f3ae9f8b6ee8981",
+   "bench": "4573faa08b9cfac3",
+   "says": "differs",
+   "differs": "the bottle is labelled barium, not barium water: it holds barium chloride, barium water is another thing (its hydroxide), and the short word stands whole on the screen",
+   "allowed": "the Judge, 2027-01-02, request 2372"
+  },
   "62": {
    "id": "copper_from_dust",
    "text": "736eeea2079e51d2",
@@ -508,6 +497,12 @@
    "says": "differs",
    "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
    "allowed": "the Judge, 2026-12-30"
+  },
+  "62c": {
+   "id": "what_a_balloon_weighs",
+   "text": "ff0c4bb8c8ffcd9d",
+   "bench": "3cf06f35a6c23eaa",
+   "says": "same"
   },
   "63": {
    "id": "blue_from_red",

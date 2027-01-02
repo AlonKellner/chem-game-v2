@@ -149,7 +149,7 @@ TEST_CASE("secret walk-throughs: at a person's pace: puzzle 18's lump, the hand 
 TEST_CASE("secret walk-throughs: no secret puzzle's vessel tells both its weight and its room, so its density is a road, not a reading; its weight is told (Stage 1424)") {
 	// (q1472: weight to 0.01 g beside room to 0.01 mL is density to 0.001 g/mL: salt water, acid, caustic soda and water told
 	// apart by reading two numbers, puzzle 18's lesson for nothing)
-	for (const char *puzzle : { "hold_salt", "full_or_not", "heavier_for_size", "acid_or_water", "acid_water_base", "four_clear_cups", "two_dyes", "one_dye_a_little_base", "rust_tells", "sharp_or_deep", "sharp_and_deep", "who_goes_first" }) {
+	for (const char *puzzle : { "hold_salt", "full_or_not", "heavier_for_size", "acid_or_water", "acid_water_base", "four_clear_cups", "two_dyes", "other_half", "one_dye_a_little_base", "rust_tells", "sharp_or_deep", "sharp_and_deep", "who_goes_first" }) {
 		CAPTURE(puzzle);
 		Hand h(puzzle);
 		bool weighed = false;
