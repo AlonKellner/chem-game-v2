@@ -4748,10 +4748,21 @@
 				"all": true
 			},
 			{
-				"do": "pour",
-				"from": "jug",
-				"to": "glass",
-				"ml": 90
+				"do": "place",
+				"item": "glass",
+				"at": [
+					26,
+					21
+				]
+			},
+			{
+				"do": "fill",
+				"tap": "tap",
+				"to_ml": 90
+			},
+			{
+				"do": "wait",
+				"seconds": 10
 			},
 			{
 				"do": "pour",

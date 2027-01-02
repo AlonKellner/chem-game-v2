@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.14 (2027-01-02, Stage 1868; a tap in "Ten times thinner")
+
+- `docs/TDD_1868_TAPS_FOR_THINNING.md`. "Ten times thinner" has a tap and its sink in place of its jug of water. "Ten thousand times
+  thinner" and "Green" keep their jugs: a tap left running over the brim solves them by itself.
+
 ## 0.1938.13 (2027-01-02, Stage 1928; what each reaction does to its vessel's pH a second)
 
 - `docs/TDD_1928_WHAT_A_SIGN_DOES_TO_THE_PH.md`. Each reaction sign carries its own part of its vessel's change of pH, against the

@@ -371,10 +371,10 @@
   "46": {
    "id": "ten_times",
    "text": "991eb07b18c99396",
-   "bench": "7fb591e1e7b5bfa0",
+   "bench": "f10bbe3e6f811712",
    "says": "differs",
-   "differs": "a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
-   "allowed": "the Judge, 2026-12-30 (the glassware that exists)"
+   "differs": "a tap in place of the water; a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2026-12-30 (the glassware that exists); the tap: request 2301, 2027-01-02"
   },
   "47": {
    "id": "ten_thousand_times",
