@@ -23,4 +23,4 @@ not the vessel (Stage 1954)": on the layers bench the hand goes from the beaker'
 `parts-card:0`, the card stays open, a press on the row opens its page and the beaker has not moved. `lab_tests.gestures_1.1` to `4.1`
 (the gestures' four shares) pass.
 
-**Fail-first.** The new case does not pass on main: `name_at` answers `item:beaker` there.
+**Fail-first.** Run on main e39c5e859 (run/stage-1954-fail-first/f25a289d0): the new case fails at its one check of the name (`name_at` at the row is not `parts-card:0`); its checks of the press itself (the row's page opens, the beaker stays) pass there. That is what a player meets on main: the click on the card is the card's; the name alone was wrong.
