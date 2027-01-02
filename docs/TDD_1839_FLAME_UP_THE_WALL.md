@@ -181,6 +181,8 @@ The 49 rows and the times made again on the final law, main (55bd135a0) beside i
 - Warned in the flame, dry: the tubes at 1.7 to 2.4 s, the 250 mL beaker at 11 s, the flask at 10 s. With water at the full flame: the 25 g tube alone, at 3.8 s
   (3 g) and 8.9 s (8 g), half of what cracks it; it stays whole. The two dry 50 mL beakers never
   pass half of what cracks them, so nothing is said of them until the pour.
+- Seen on the built screen: `data/plays/tube_flame.json` (LAB_SHOTS), a tube boiling at the full flame, whole when it is put out, and a dry one cracked
+  by cold liquid beside it.
 
 ## Two wrong cuts on the way
 - The floor's ring has its glass's edge too (`walls::rings_of`, 0 to the floor's thickness). The first cut gave that edge's flame to
