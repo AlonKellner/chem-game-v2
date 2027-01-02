@@ -10094,6 +10094,11 @@ student collected leaves the game as files another program reads, so the data is
     this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
     renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
     not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **A report** (Stage 1870; the user, 2027-01-01: "How do I export a situation for you to inspect"). F5, or the clock's menu's "save the
+    situation for a report", writes one folder, `user://reports/<date>_<time>/`: the lab and the screen's work (`lab.json`, a resume
+    point), the last frame drawn (`screen.png`), the journal so far (`journal.jsonl`) and the build (`about.txt`), and the screen's corner says
+    where, or why not. At any time: in a puzzle, paused, a hand full; the lab is read and not changed, and no journal records the asking.
+    The player's own press, so nothing is asked; whether the session's journal is kept is still asked as the game closes. The last ten folders stay.
   - **On the screen**: the experiments' menu lists the kept journals under "replays", newest first (with no
     catalogue, the menu is the replays' alone). One chosen plays on the screen as recorded, with a drawn hand
     (filled while pressed) and a bar: play or pause, the speed (1x to 32x), a scrub bar with the checkpoints marked (a

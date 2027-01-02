@@ -6,6 +6,11 @@
   notebook, the calculators, names, a part's editor. One line, to the field's length; a number whole or not at all. With no field open
   nothing happens but a line that says so.
 
+## Unreleased (2027-01-02, Stage 1870; F5 saves the situation for a report)
+
+- `docs/TDD_1870_SITUATION.md`. F5, or a line in the clock's menu, writes the lab, a picture and the journal so far into one dated folder
+  and says where. In a puzzle and while paused too. The last ten folders stay.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

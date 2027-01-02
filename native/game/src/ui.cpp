@@ -1659,6 +1659,19 @@ std::string Ui::take_export() {
 	return out;
 }
 
+std::string Ui::take_report() {
+	if (!impl_->report_asked) {
+		return {};
+	}
+	impl_->report_asked = false;
+	return resume_point();
+}
+
+void Ui::report_written(std::string_view folder, std::string_view why) {
+	impl_->frame_log_said = why.empty() ? "situation saved: " + std::string(folder) : "situation not saved: " + std::string(why); // (the corner the frame log's file is said in)
+	impl_->frame_log_said_s = 8.0;
+}
+
 std::vector<exports::File> Ui::exports() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->make_exports();
@@ -2517,6 +2530,10 @@ void Ui::key(Key key, uint32_t codepoint) {
 			std::string path, why;
 			write_frame_log(path, why);
 		}
+		return;
+	}
+	if (key == KeyReport) { // (Stage 1870) the lab is read, nothing of it changed: recorded nowhere
+		impl_->report_asked = true;
 		return;
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
@@ -3531,6 +3548,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "notices") {
 		return centre(Impl::notices_button());
+	}
+	if (what == "situation") { // (Stage 1870)
+		return centre(Impl::situation_button());
 	}
 	if (what == "debug") {
 		return m.lab_view.debug_allowed() && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
