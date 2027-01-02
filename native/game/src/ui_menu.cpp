@@ -483,9 +483,18 @@ auto Ui::Impl::paint_menu() -> void {
 		// (Stage 1855) its title on the first line, left of its buttons; under them the summary's first line, the row wide; on the
 		// second the summary goes on, left of the row's note (its minutes, or its section)
 		text(row.x + 12, row.y + 26, cut_to(e.title, row.w - 470 - 24, 19), INK, 19);
-		std::string note;
+		const float left = row.x + 12;
+		const std::optional<Rect> more = summary_row_button(j);
+		float right = more ? more->x - 12 : row.x + row.w - 12;
+		const auto noted = [&](const std::string &s) { // (the row's note at its right end; what is left of the line is the summary's)
+			const std::string note = cut_to(s, (right - left) / 2, 13);
+			right -= static_cast<float>(typeset::width(note, 13));
+			text(right, row.y + 69, note, DIM, 13);
+			right -= 24;
+		};
+		const float whole = right;
 		if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) {
-			note = text_of("about %.0f min at a person's pace", minutes->second); // (Stage 229)
+			noted(text_of("about %.0f min at a person's pace", minutes->second)); // (Stage 229: told next after the title)
 		}
 		if (!trust_data.simplifications.empty()) {
 			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
@@ -506,7 +515,7 @@ auto Ui::Impl::paint_menu() -> void {
 			text(row.x + row.w - 270, row.y + 26, kind == KIND.end() ? e.kind : kind->second, GUIDE, 15); // (where "yours" is)
 			const SectionView *s = section_of(e.section);
 			if (s && experiment_minutes.count(e.id) == 0) { // (where its minutes are)
-				note = s->title;
+				noted(s->title);
 			}
 		}
 		if (e.puzzle && done.count(e.id) != 0) {
@@ -519,20 +528,11 @@ auto Ui::Impl::paint_menu() -> void {
 			outline(row, GUIDE, 2);
 			text(row.x + row.w - 64, row.y + 26, "next", GUIDE, 16);
 		}
-		const float left = row.x + 12;
-		float right = row.x + row.w - 12;
-		if (const std::optional<Rect> b = summary_row_button(j)) {
-			button(*b, "summary", false, 14); // (Stage 1171)
-			right = b->x - 12;
+		if (more) {
+			button(*more, "summary", false, 14); // (Stage 1171)
 		}
 		size_t at_word = 0;
-		text(left, row.y + 51, cut_to(line_of(e.summary, at_word, right - left, 14), right - left, 14), DIM, 14);
-		if (!note.empty()) {
-			note = cut_to(note, (right - left) / 2, 13);
-			right -= static_cast<float>(typeset::width(note, 13));
-			text(right, row.y + 69, note, DIM, 13);
-			right -= 24;
-		}
+		text(left, row.y + 51, cut_to(line_of(e.summary, at_word, whole - left, 14), whole - left, 14), DIM, 14);
 		if (at_word < e.summary.size()) {
 			text(left, row.y + 69, cut_to(e.summary.substr(at_word), right - left, 14), DIM, 14);
 		}
