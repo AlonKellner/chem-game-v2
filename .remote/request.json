@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "flow-probe-1754-before",
+ "kind": "check",
+ "made": 1798909674,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "lab_tests[.](tear[.]9|kept[.]1)$",
+ "version": 1,
+ "what": "check area=lab regex=lab_tests[.](tear[.]9|kept[.]1)$",
+ "worktree": "flow-probe-1754-before"
+}
