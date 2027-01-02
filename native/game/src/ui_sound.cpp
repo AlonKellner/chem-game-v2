@@ -319,9 +319,6 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const double contact = sound::touch_s(g * 1e-3, d.hand_m_s, in >= 0 ? sound::Ground::glass : on_metal ? sound::Ground::steel : sound::Ground::wood);
 		const double blow = sound::grain_pa_s(g, d.hand_m_s);
 		strike(i, blow, contact, -1.0, sound::Cause::Motion, v.id, true);
-		if (mixer.auditing()) {
-			out.spent.push_back(sound::Spent{ v.id, sound::Cause::Motion, 0.5 * g * 1e-3 * d.hand_m_s * d.hand_m_s });
-		}
 		strike(in, blow, contact, -1.0, sound::Cause::Motion, v.id); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)
 	}
 	sound_landings = std::move(landing_now);
@@ -570,6 +567,10 @@ double Ui::volume() const {
 
 void Ui::audit_sound() {
 	impl_->mixer.audit();
+}
+
+void Ui::sound_false_set_down(const std::string &id) {
+	impl_->sound_landings[id] = -1.0; // (a way down the picture does not have: over by the next frame, and heard)
 }
 
 std::vector<sound::Share> Ui::sound_account() const {

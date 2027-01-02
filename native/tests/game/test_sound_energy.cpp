@@ -207,6 +207,43 @@ TEST_CASE("sound: AU2 holds as glass is set down by hand: on the bench, in anoth
 	MESSAGE("a set-down is heard at most by " << 100.0 * most << " % of its motion");
 }
 
+TEST_CASE("sound: AU2 by the screen: a set-down heard of a beaker that never moved, or heard again once it stands, has nothing to pay for it, and the check says so (Stage 1893)") {
+	for (const bool moved : { false, true }) {
+		CAPTURE(moved);
+		Played p(BEAKER);
+		if (moved) {
+			p.carry("item:v", "square:34,15");
+			p.frames(180);
+			p.holds("set down once", Cause::Motion);
+		}
+		p.ui->sound_false_set_down("v");
+		p.frames(60);
+		const std::string said = check_AU2(p.ui->sound_account());
+		MESSAGE(said);
+		CHECK(said.find("v is heard by its motion") != std::string::npos);
+	}
+}
+
+TEST_CASE("sound: AU2 holds as a beaker is set down where it stood, taken out of another, and carried again before it is down: each way down is paid once (Stage 1893)") {
+	{
+		Played p(BEAKER);
+		for (int k = 0; k < 3; ++k) {
+			p.carry("item:v", k % 2 == 0 ? "square:34,15" : "square:10,15");
+			p.frames(8); // (it is still on its way down, or just there)
+		}
+		p.frames(90);
+		p.holds("carried three times in a row", Cause::Motion);
+	}
+	Played p(std::string(BEAKER) + R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [34, 15], "contents": {"water": {"g": 300}}})");
+	p.tell(R"({"do": "stand", "item": "v", "in": "big"})");
+	p.frames(60);
+	REQUIRE(p.item("v").stands_in == "big");
+	p.carry("item:v", "square:10,15");
+	p.frames(90);
+	CHECK(p.item("v").stands_in.empty());
+	p.holds("taken out of a beaker and set down", Cause::Motion);
+}
+
 TEST_CASE("sound: AU2 holds as things fall into glass: a pour, a burette dripping and running dry, grains on glass and into water, at 1x, 2x and half speed (Stage 1820)") {
 	const std::string into = R"({"id": "into", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 7], "contents": )";
 	double most = 0.0;

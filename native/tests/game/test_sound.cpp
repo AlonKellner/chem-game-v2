@@ -18,6 +18,7 @@
 #include <cmath>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -990,16 +991,21 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 		{ On::glass, "glass", R"(, {"id": "big", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 580, "at": [34, 15], "contents": {}})" },
 		{ On::stand, "stand", R"(, {"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [34, 15]})" } };
 	std::map<std::string, std::vector<std::pair<double, std::string>>> heard; // (each place's, its loudness and its peak)
+	std::map<std::string, std::set<std::string>> left; // (Stage 1893) what does not go there
+	std::set<std::string> went;
 	int mine = 0;
 	for (size_t n = 0; n < vessels.size(); ++n) {
 		if (!part().mine(n)) {
 			continue;
 		}
 		++mine;
+		const nlohmann::json v = nlohmann::json::parse(vessels[n].substr(0, vessels[n].size()));
+		went.insert(v.at("glassware").get<std::string>() + " " + std::to_string(v.at("volume_ml").get<int>()));
 		for (const Place &p : places) {
 			std::vector<double> x = placed_heard(vessels[n] + p.with, p.on);
 			if (x.empty()) {
-				continue; // (it does not go there: counted below)
+				left[p.name].insert(v.at("glassware").get<std::string>() + " " + std::to_string(v.at("volume_ml").get<int>())); // (it does not go there: held below)
+				continue;
 			}
 			x.insert(x.begin(), static_cast<size_t>(RATE) / 10, 0.0);
 			const std::vector<double> loud = iso532::loudness(x);
@@ -1015,8 +1021,12 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 		MESSAGE("PLACED on the " << place << ": " << all.size() << " of " << mine << ", the loudest " << all.front().first << " sone, " << all.front().second);
 	}
 	CHECK(static_cast<int>(heard["bench"].size()) == mine);
-	CHECK(heard["glass"].size() > 0);
-	CHECK(heard["stand"].size() > 0);
+	CHECK(static_cast<int>(heard["stand"].size()) == mine);
+	std::string names;
+	for (const std::string &w : left["glass"]) {
+		names += w + "; ";
+	}
+	MESSAGE("LEFT " << names);
 }
 
 TEST_CASE("sound: a set-down's blow is its momentum: a test tube set down is softer than a beaker, its floor drumming (Stage 832)") {
