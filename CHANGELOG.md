@@ -5,16 +5,6 @@
 - `docs/TDD_1848_MISTAKE_HINTS_C.md`. All the clean water in one rinse, the baryta water into the soda's cup, acid past the white, soda into the acid, copper
   burnt and its iron gone: the card names it and asks the next question. "Halves of a salt" no longer tells one wrong cup twice.
 
-## Unreleased (2027-01-01, Stage 1843; six more puzzles say when a mistake has lost them)
-
-- `docs/TDD_1843_MISTAKE_HINTS_B.md`. The red burnt black, the iron spent alone, the soda in all of the water, the flakes gone black, both portions
-  in the acid, two bases or two acids in one cup: each is said as it is past mending, with the next question.
-
-## Unreleased (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
-
-- `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
-  again. Nothing is said while a further move can still win. A spoil may read every vessel there is, and a term its own.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -291,6 +281,70 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1847.0 (2027-01-01, Stage 1847; two puzzles' words say what happens)
+
+- `docs/TDD_1847_PUZZLE_WORDS.md`. "Where a crystal starts" says how long the water waits without a seed: some three quarters of an hour, not for ever. The
+  first hint of "Salt from two that bite" says how much to boil: a few drops, no more than 2 mL.
+
+## 0.1845.4 (2027-01-01, Stage 1808; the empty hand's right button, in puzzles)
+
+In a puzzle the right button with an empty hand stirs a vessel, lights or snuffs a spirit burner, turns a gas burner's flame on or off; at rest, the outline's words say what left and right do, and "settings" opens the controls; the words are a white mouse outline (left word, right word, "settings" under it), clear of labels, chips and bars.
+
+## 0.1845.3 (2027-01-01, Stage 1838; the title alone at rest)
+
+- `docs/TDD_1838_TITLEONLY.md`. A vessel at rest wears its title alone; its readings and reaction signs open when it is pointed at, in the hand or in a
+  pour, eased in and out and drawn over the neighbours' titles.
+
+## 0.1845.2 (2027-01-01, Stage 1843; six more puzzles say when a mistake has lost them)
+
+- `docs/TDD_1843_MISTAKE_HINTS_B.md`. The red burnt black, the iron spent alone, the soda in all of the water, the flakes gone black, both portions
+  in the acid, two bases or two acids in one cup: each is said as it is past mending, with the next question.
+
+## 0.1845.1 (2027-01-01, Stage 1844; held over the sink it pours)
+
+- `docs/TDD_1844_SINK_IN_HAND.md`. A vessel in the hand, held with the button over a tap's sink, pours into it, by the pour's
+  own bar (the user, 2026-12-27); held over the tap it fills, as it did; a click over the sink stands it under the tap.
+  A script pours there too: `pour {from, to: <tap>}`.
+
+## 0.1845.0 (2027-01-01, Stage 1845; which atom came from which molecule)
+
+- `docs/TDD_1845_ATOM_SOURCES.md`. For every equation the game can tell which molecule each atom came from and where it goes: by rule,
+  checked over every reaction of the tables. Nothing on the screen changes yet; the coloured letters are the next stage.
+
+## 0.1842.1 (2027-01-01, Stage 1835; a press again reads within a tenth of a plain press)
+
+- `docs/TDD_1835_A_PRESS_AGAIN_READS_PLAIN.md`. A press in the let-go's way back keeps 0.92 of a plain press's peaks and takes at most 0.66 s: ui.81 is mended, with its limit (1.1 x plain) and its 45 frames untouched. No record moves.
+
+## 0.1842.0 (2027-01-01, Stage 1842; look B's numbers in one header)
+
+- `docs/TDD_1842_LOOK_B_CONSTANTS.md`. `lab/look_b.hpp` holds look B's one corner (2 px, a quarter of a height where that is less), the
+  icons' square, section and colours and the reactions' three colours (alike in lightness, within 0.01). Nothing on the screen reads it yet;
+  the painters of Stage 1836 and the menus' stage read it. No behaviour moves, no record.
+
+## 0.1841.0 (2027-01-01, Stage 1841; the goals under one vessel read down in the list's order)
+
+- `docs/TDD_1841_GOALS_READ_DOWN.md`. Several goals under one cup stand 1, 2, 3 downward, as in the list; they stood 3, 2, 1.
+
+## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
+
+- `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
+  again. Nothing is said while a further move can still win. A spoil may read every vessel there is, and a term its own.
+
+## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
+
+- `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under
+  half of its water left is wrong there, and says so. Before, a cup a square too low was not there, and three said nothing.
+
+## 0.1834.0 (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
+
+- `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
+  2.2x. Every puzzle is laid out now but "Carry it safely" and "A little tells all", and two kept a little wider for their labels.
+
+## 0.1833.0 (2027-01-01, Stage 1833; eighteen more puzzles laid out in shelves)
+
+- `docs/TDD_1833_SHELVES_BATCH_4.md`. Eighteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the
+  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Seventeen are left.
 
 ## 0.1832.1 (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
 

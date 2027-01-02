@@ -1,0 +1,9 @@
+wait 1
+move <item:burner>
+wait 1
+screen
+says settings
+move <hand:settings>
+wait 1
+click
+wait 1

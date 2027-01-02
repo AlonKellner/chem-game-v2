@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				4,
+				7,
 				22
 			],
 			"label": "salt and chalk",
@@ -40,7 +40,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				9,
+				11,
 				22
 			],
 			"label": "salt and chalk",
@@ -63,7 +63,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				14,
+				15,
 				23
 			],
 			"label": "hydrochloric acid",
@@ -84,7 +84,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				19,
+				18,
 				22
 			],
 			"label": "cup"
@@ -97,7 +97,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				24,
+				22,
 				22
 			],
 			"label": "cup"

@@ -38,7 +38,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				14,
+				13,
 				22
 			],
 			"label": "B: washing soda water",
@@ -59,7 +59,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				20,
+				18,
 				22
 			],
 			"label": "C"

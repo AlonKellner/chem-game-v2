@@ -87,6 +87,17 @@ struct Hand {
 TEST_CASE("badges cover: at a person's pace, at the copper-ammonia lesson's step 5 the beaker's badges lie over the water, and a hand goes for the bottle's part they leave, takes it up and pours (Stage 1525)") {
 	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
 	to_water_step(p);
+	// (Stage 1838: a vessel's badges stand only while it is pointed at: the hand rests on the beaker first)
+	Hand hand{ *p.ui };
+	{
+		float rx = 0.0f, ry = 0.0f;
+		REQUIRE(p.ui->locate("item:beaker", rx, ry));
+		hand.x = rx;
+		hand.y = ry;
+		for (int k = 0; k < 150; ++k) {
+			hand.frame();
+		}
+	}
 	const std::vector<lab::Ui::SignView> signs = p.ui->signs();
 	const std::vector<lab::a11y::Element> tree = p.ui->elements();
 	const lab::a11y::Element *water = element(tree, "item:water");
@@ -103,7 +114,6 @@ TEST_CASE("badges cover: at a person's pace, at the copper-ammonia lesson's step
 	CHECK_FALSE(in_badge(signs, wx, wy));
 	CHECK(p.ui->name_at(wx, wy) == "item:water");
 	// at a person's pace: there, a press takes it up; over the beaker, the right button's press opens the pour
-	Hand hand{ *p.ui };
 	hand.glide(wx, wy, 0.6);
 	hand.click();
 	{

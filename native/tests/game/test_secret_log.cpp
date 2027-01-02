@@ -299,6 +299,9 @@ void tab_keeps_secret(lab::Ui &ui, const std::vector<std::string> &equations, co
 	CHECK_MESSAGE(secret, "no row says \"" << SECRET << "\" and its heat");
 }
 
+// (Stage 1833) the puzzles that keep only what forms; every other one that hides anything is wholly secret
+const std::set<std::string> PRODUCTS_ALONE = { "four_salts" };
+
 // (Stage 1828) a bench that keeps only what forms (products_hidden, not secret): a row of EQUATION says what it takes, "?" for
 // what it makes and its heat; nothing of what it makes is said or drawn, by formula or by one of NAMES
 void tab_keeps_products(lab::Ui &ui, const std::string &equation, const std::vector<std::string> &names) {
@@ -423,6 +426,8 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 		frames(*ui, 2);
 		const bool whole = ui->lab().view().secret; // (Stage 1828) else what forms alone is kept: 58, four_salts, the first of its kind
 		REQUIRE((whole || ui->lab().view().products_hidden));
+		// (Stage 1833) which ones keep what forms alone is written here: a wholly secret one that turns to that fails, and takes no milder branch
+		REQUIRE_MESSAGE(whole == (PRODUCTS_ALONE.count(id) == 0), id);
 		// a row of this puzzle's in progress, as an earlier visit logged it
 		set_progress(*ui, progress_of(nlohmann::json::array({ { { "equation", CHALK }, { "heat_kj_mol", -17.8 }, { "vessel", "cup" }, { "bench", id }, { "ticks", 60000000 }, { "hidden", whole ? "all" : "products" } } }), {}));
 		Hand hand{ *ui };
