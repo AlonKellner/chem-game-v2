@@ -11,8 +11,8 @@ tap last shut, and are joined again: that case did not wait.
 
 | tip, then fill from 20 mL to | before | after |
 |---|---|---|
-| 25 mL | the main emptied, the lab stopped | 4.0 g more from the tap, cup at 24.9 g |
-| 40 mL | the main emptied, the lab stopped | 19.0 g more, cup at 39.8 g |
+| 25 mL | the main emptied, the lab stopped | the tap gave 24.9 g in all, the cup holds 24.9 g |
+| 40 mL | the main emptied, the lab stopped | the tap gave 39.8 g in all, the cup holds 39.8 g |
 
 (Before and after run on the same bench with `chem_tool run`.) The same path serves a pour from a lip, a funnel's stem and a burette, so these are guarded with it.
 
