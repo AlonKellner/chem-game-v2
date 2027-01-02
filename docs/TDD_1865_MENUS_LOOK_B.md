@@ -17,9 +17,11 @@ experiments with its settings, packs, models and replays. The tabs on the screen
 All colours and the corner are `look_b.hpp`'s. The settings, packs, models and replays are painted by their old code; `look_b_from` turns
 the dark look's colours to look B's, by what each part is and what each word stands on.
 
+In the settings the label of the export's formats lay on the line over it (on main too): it stands beside its buttons now.
+
 A screen reader was told "on" by the old green of a painted button; it now takes the new blue as well, and the bench that is open is told by
 what it is and not by its row's colour.
 
 Test: `test_menus_1865.cpp`: each tab by a hand at a person's pace from every other, every puzzle and section reached, the links by pointer and
-by keys, and every word of each panel against its ground (4.5 to 1; white on the chosen blue, 4.2). `test_puzzles.cpp` and
+by keys, no text of a panel on another, and every word of each panel against its ground (4.5 to 1; white on the chosen blue, 4.2). `test_puzzles.cpp` and
 `test_list_lines_1855.cpp` go back to the experiments by their own tab.

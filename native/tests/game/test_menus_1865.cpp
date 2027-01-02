@@ -1,6 +1,7 @@
 // The list's menus in look B (Stage 1865, GAME_SPEC §13.7; the user, 2027-01-01: "B is the best", white cards and blue headings): its tabs,
 // its sections' headings and its rows, worked by a hand at a person's pace and by the keys, and no colour of the dark look left in it.
 #include "lab/look_b.hpp"
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -12,6 +13,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -119,6 +121,35 @@ void readable(Hand &h, const std::string &where) {
 	CHECK_MESSAGE(read > 5, where);
 }
 
+// no two texts of the open list's panel lie on each other
+void apart(Hand &h, const std::string &where) {
+	const lab::DrawList &d = h.ui->draw();
+	struct Box {
+		float x, y, w, h;
+		std::string words;
+	};
+	std::vector<Box> all;
+	size_t from = 0;
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		from = c.type == lab::DrawCommand::Rect && c.x == 460.0f && c.y == 64.0f && c.w == 1000.0f && c.h > 900.0f ? k : from;
+	}
+	for (size_t k = from + 1; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type == lab::DrawCommand::Text && c.x >= 460.0f && c.x < 1460.0f && c.y > 64.0f && c.y < 1032.0f) {
+			const std::string words = d.text.c_str() + c.first;
+			all.push_back(Box{ c.x, c.y - 0.75f * c.h, static_cast<float>(lab::typeset::width(words, c.h, c.width == 2.0f ? lab::typeset::Face::Bold : lab::typeset::Face::Regular)), 0.75f * c.h, words });
+		}
+	}
+	for (size_t a = 0; a < all.size(); ++a) {
+		CHECK_MESSAGE(all[a].x + all[a].w <= 1461.0f, where << ": \"" << all[a].words << "\" runs out of the panel");
+		for (size_t o = a + 1; o < all.size(); ++o) {
+			const bool on = all[a].x < all[o].x + all[o].w && all[o].x < all[a].x + all[a].w && all[a].y < all[o].y + all[o].h && all[o].y < all[a].y + all[a].h;
+			CHECK_MESSAGE(!on, where << ": \"" << all[a].words << "\" lies on \"" << all[o].words << "\"");
+		}
+	}
+}
+
 } // namespace
 
 TEST_CASE("menus: each tab opens its own panel by a hand at a person's pace, from any other, and a press on the open list's tab leaves it (Stage 1865)") {
@@ -134,12 +165,15 @@ TEST_CASE("menus: each tab opens its own panel by a hand at a person's pace, fro
 		h.click(panel);
 		CHECK_MESSAGE(!h.there("menu:puzzles:order"), panel);
 		readable(h, panel);
+		apart(h, panel);
 		h.click("menu:puzzles");
 		CHECK_MESSAGE(h.there("menu:puzzles:order"), panel);
 		readable(h, "puzzles after " + panel);
+		apart(h, "puzzles after " + panel);
 	}
 	h.click("menu:list");
 	readable(h, "experiments");
+	apart(h, "experiments");
 }
 
 TEST_CASE("menus: the puzzles stand under their sections' headings, each said once however the list is scrolled, and every row can be reached (Stage 1865)") {
