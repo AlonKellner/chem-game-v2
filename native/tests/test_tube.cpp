@@ -1495,8 +1495,8 @@ TEST_CASE("capillary: a tube of air lying under water, both its mouths in it: th
 	const double gave = static_cast<double>(surface - w.snapshot_cell(w.surface_cell()).energy) * JOULE_PER_QUANTUM;
 	MESSAGE("in " << std::string(oxygen > 0.0 ? "air" : "nitrogen") << ", 300 steps at rest: " << crossed << " crossings, " << small << " under the closure's tolerance (" << small_kg << " kg), " << slid * 1e9 << " uL moved at interfaces, the surface gave " << gave << " J, " << sim.closure_nested() - nested << " nested solves");
 	// (the dish dries into the room's air, a quantum now and then let by; running in and out, three crossings a step)
-	// (Stage 1886: in air 18 were measured, a few at each mouth while the bubble's oxygen dissolves; a third more than that is a fault)
-	CHECK(crossed <= (oxygen > 0.0 ? 24u : 6u));
+	// (Stage 1886: in air, a few at each mouth as the bubble's oxygen dissolves: 18 at Stage 830, 14 now; no more than it was first)
+	CHECK(crossed <= (oxygen > 0.0 ? 18u : 6u));
 	// (Stage 427: 2e-6, not 1e-6; with volumes that mix the dish's water, its dissolved air's trace ions 9e-18 m^3 of
 	// volume of mixing, lets a few more ghosts by: a parcel carries its own rounded amounts' volume of mixing, not its
 	// giver's partials' share, docs/TDD_427_VOLUMES_THAT_MIX.md, Open)
