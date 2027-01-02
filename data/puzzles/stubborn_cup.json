@@ -285,7 +285,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				36,
+				35,
 				23
 			],
 			"label": "cup",
@@ -304,7 +304,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				40,
+				39,
 				23
 			],
 			"label": "strong acid",
@@ -331,7 +331,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				44,
+				43,
 				23
 			],
 			"label": "strong base",
