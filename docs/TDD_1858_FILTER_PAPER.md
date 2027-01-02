@@ -22,3 +22,5 @@ vessel is still heard (`test_sound.cpp`).
 **Left out:** the puzzles' own benches (an empty funnel and papers beside it: Puzzle's and Year1's, one by one; note 15's first).
 
 **Tests:** `test_filter_paper.cpp`; gestures `take_paper`, `take_paper_button`, `set_paper`.
+
+passes on base: sound: no placing is louder than 16 sone at its loudest (ISO 532-1), nor reaches the limiter at the volume the game starts with: every vessel of the palette, empty and full of water, on the bench, in a beaker, on a burner's stand (Stage 1810): main's own case; this stage only holds a paper silent in it, and main's palette has no paper
