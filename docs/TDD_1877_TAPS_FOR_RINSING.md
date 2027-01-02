@@ -32,3 +32,4 @@ The trial's code was for the bench with a tap and is not kept.
 - The solutions, `test_puzzle_nothing_takes_1801.cpp` and `test_puzzles_1336.cpp` take their water at the tap; no check changes.
 - "What nothing takes", Stage 1824's way of putting the salt's pile into the beaker of water is the tap's water onto the pile now: that beaker is gone.
 - Found by these tests, and mended first in Stage 1894: a tap used again right after a powder was tipped let out its whole main.
+- "What nothing takes" opens at 3.05x, not 3.3x: its floor in `test_puzzle_fit_1725.cpp` is 3.0, as Stage 1854's "Too much salt". The opening view takes in the tap and its sink, which set its height.
