@@ -4871,6 +4871,15 @@ struct Ui::Impl {
 	float goal_strip_x() const;
 	float goal_chip_w() const; // (Stage 1722) as wide as the widest label, at least GOAL_CHIP_W
 	float goal_strip_y() const; // (Stage 1574)
+	// (Stage 1859; the user, 2026-12-31) the pointer on the open puzzle's name: the name grows and its section's stands over it, smaller;
+	// 0 to 1, eased over 0.2 s (SM1)
+	float title_hover_a = 0.0f;
+	bool title_hovered() const; // the pointer is on it now: on the name as it rests, or on its card once that stands
+	float title_grown() const { return title_hover_a * title_hover_a * (3.0f - 2.0f * title_hover_a); }
+	float title_size() const; // the name's letters now, px
+	Rect title_rect(float grown) const; // the name's own box (0) to the card's (1)
+	std::string strip_section() const; // its section's title
+	void paint_strip_title();
 	std::string strip_title() const; // (Stage 1790) the open puzzle's number and title, above the checklist; "" for an experiment
 	Rect goal_chip_rect(std::size_t k) const;
 	bool goal_counted(const Goal &g, const std::string &held) const;

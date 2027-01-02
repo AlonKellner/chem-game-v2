@@ -3227,6 +3227,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(bar->box());
 		return centre(bar->box());
 	}
+	if (what == "puzzle:name") { // (Stage 1859)
+		return m.goal_strip_told() && !m.strip_title().empty() && centre(m.title_rect(m.title_grown()));
+	}
 	if (what == "puzzle:next_solved") { // (Stage 1670: before the card's own "puzzle:" names)
 		return m.next_told() && centre(m.next_rect());
 	}

@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1899.1 (2027-01-02, Stage 1859; the open puzzle's name under the pointer)
+
+- `docs/TDD_1859_PUZZLE_NAME.md`. Pointed at, the open puzzle's number and name grow, and the name of its section appears over them,
+  smaller.
+
 ## 0.1899.0 (2027-01-02, Stage 1899; lines end on things where they are seen)
 
 - `docs/TDD_1899_LINE_ENDS.md`. A sensing line, a wire and a rig go with a thing as it is carried and put down. Before, a
