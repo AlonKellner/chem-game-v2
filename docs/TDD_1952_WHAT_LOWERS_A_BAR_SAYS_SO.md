@@ -60,7 +60,8 @@ count how many would be.
 - **The air.** The lungs' bar falls by what the room's air holds, not by what a hand holds: nothing is taken from it by carrying a vessel, so no vessel says so.
   A line on a vessel that gives off a harmful gas would need each vessel's own share of the air, which the lab does not keep.
 - **Eyes and body.** Nothing takes from these two bars yet (they wait for a splash).
-- **A bench with no gear.** There a corrosive takes from no bar, so nothing is said of it; a hot wall burns the hands anywhere, and says so.
+- **A bench that asks no gear.** The user's rule is "vessels which are dangerous to health bars", and there an acid in the hand takes from no bar: nothing is said of it and nothing outlines it (the inbox, 2590).
+  Three puzzles ask gear today, and their corrosives say so: "Carry it safely", `base_leaves` and `ammonia_keeps_copper`. A hot wall burns the hands anywhere, and says so on every bench.
 
 ## Main's tests changed
 
