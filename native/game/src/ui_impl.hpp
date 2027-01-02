@@ -227,8 +227,8 @@ constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
 // it is painted over the card, as a floating card is
 constexpr Rect NEXT_SOLVED{ 860, 66, 220, 34 };
 constexpr float NEXT_LABEL_CLEAR = 24.0f; // (Stage 1669: what a vessel's label rises over its top, kept under the opening view's room)
-constexpr float MENU_X = 5 * 4000 + 1920 - 48 - 344; // (Stage 1918: 8 px clear of the side tabs, which lay over its edge) (PANEL_SPACE's 5: the menu's space)
-constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
+constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
+constexpr Rect MENU_CARD{ MENU_X, 62, 320, 400 }; // (Stage 1918: 24 px narrower, 8 px clear of the side tabs, which lay over its right edge)
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
 constexpr float PANEL_SPACE = 4000; // Supplies' space from 1 of it, Storage's from 2, the details' from 3, an opened circuit's from 4
 constexpr float DETAILS_X = RIGHT_OPEN - 520; // the details' left edge on the screen, open
@@ -247,7 +247,7 @@ constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the
 // within a few pixels of it (each power of ten, 60x and 600x)
 constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
 constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
-constexpr Rect SPEED_TRACK{ MENU_X + 16, 172, 312, 36 }; // (Stage 779: in the clock's menu)
+constexpr Rect SPEED_TRACK{ MENU_X + 16, 172, 288, 36 }; // (Stage 779: in the clock's menu)
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
 // (Stage 1421, the user's yes to q1415) The keys step the clock 1, 2, 5 a decade (1x, 2x, 5x, 10x, 20x ...; 0.5x,
 // 0.2x, 0.1x ...), so the sound's tape is heard between 1x and 10x without the slider: the next of them above
@@ -3633,7 +3633,7 @@ struct Ui::Impl {
 	bool circuit_press(float x, float y);
 
 	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
-	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 312, 36 }; } // (Stage 779: the clock's menu)
+	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 288, 36 }; } // (Stage 779: the clock's menu)
 	static Rect notices_close() { return Rect{ NOTICES.x + NOTICES.w - 106, NOTICES.y + 12, 90, 30 }; }
 	static Rect hear_rect(int k) { return Rect{ NOTICES.x + 20 + static_cast<float>(k) * 122, NOTICES.y + 56, 114, 30 }; }
 	static uint32_t level_colour(lab::Notice::Level level) {
@@ -3647,7 +3647,7 @@ struct Ui::Impl {
 	void paint_notices();
 
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
-	static Rect notebook_button() { return Rect{ MENU_X + 208, 122, 120, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
+	static Rect notebook_button() { return Rect{ MENU_X + 192, 122, 112, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner", "tab:reactions", "tab:metals", "tab:acids" }; // (Stage 1173: the log, the chart; Stage 1368: the acids)
 	static constexpr int TAB_COUNT = static_cast<int>(std::size(TABS));
 	static constexpr const char *PAGES[] = { "elements", "compendium", "reactions", "densities", "solubility", "dyes", "metals", "mixtures" }; // (Stage 1277: the species' table became the compendium; Stage 1486: the four tables, Stage 58's solubility page the table)
@@ -3912,9 +3912,9 @@ struct Ui::Impl {
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
-	static Rect debug_button() { return Rect{ MENU_X + 174, 304, 154, 36 }; } // (Stage 779: the clock's menu)
+	static Rect debug_button() { return Rect{ MENU_X + 162, 304, 142, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 90) the room's lights: a click dims them a step, from the last back to full
-	static Rect lights_button() { return Rect{ MENU_X + 16, 304, 154, 36 }; } // (Stage 779: the clock's menu)
+	static Rect lights_button() { return Rect{ MENU_X + 16, 304, 142, 36 }; } // (Stage 779: the clock's menu)
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
 	// (Stage 1222) the lights a dimmer: where they are set (`room_set`, 1 % to 100 %), the room drawn at `room_level`, which
@@ -3963,7 +3963,7 @@ struct Ui::Impl {
 	static constexpr size_t FAILURE_RECORDS = 200; // (Stage 822) a stopped lab's export: at least its journal's last 200 records
 	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
-	static Rect menu_button() { return Rect{ MENU_X + 16, 78, 312, 36 }; } // (Stage 779: the clock's menu)
+	static Rect menu_button() { return Rect{ MENU_X + 16, 78, 288, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a
 	// time (the wheel or a trackpad's two fingers anywhere while it is open, or its bar held), as Supplies' cabinet is;
 	// a row the search leaves, or out of sight, is not drawn and takes no press
@@ -4487,9 +4487,9 @@ struct Ui::Impl {
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
-	static Rect pause_rect() { return Rect{ MENU_X + 16, 122, 96, 36 }; } // (Stage 779: the clock's menu)
-	static Rect check_rect() { return Rect{ MENU_X + 16, 260, 312, 36 }; } // (Stage 779: the clock's menu)
-	static Rect reset_rect() { return Rect{ MENU_X + 118, 122, 84, 36 }; } // (Stage 779: the clock's menu) // (Stage 55: narrower, for the notebook's button)
+	static Rect pause_rect() { return Rect{ MENU_X + 16, 122, 88, 36 }; } // (Stage 779: the clock's menu)
+	static Rect check_rect() { return Rect{ MENU_X + 16, 260, 288, 36 }; } // (Stage 779: the clock's menu)
+	static Rect reset_rect() { return Rect{ MENU_X + 108, 122, 80, 36 }; } // (Stage 779: the clock's menu) // (Stage 55: narrower, for the notebook's button)
 	// (Stage 1220, GAME_SPEC §13.24 "Safety") the person's two bars, in the top bar past the reset button: their lungs'
 	// health and what the room's air is worth, each full at 1 and empty at 0
 	// (Stage 1220) the person's two bars: where they stand is this one rect, and the bars, what the screen says is

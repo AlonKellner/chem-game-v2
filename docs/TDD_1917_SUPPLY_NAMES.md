@@ -9,7 +9,7 @@ The tiles showed ids, and cut: `methyl_red`, `silver_nitrate`, `barium_chlori.`,
 2. a vessel with no label: what it holds, by `made_label`, unless the bench reads by instruments or keeps its contents;
 3. anything else: its id in words, a volume as "250 mL", a lamp by its gas's name, an electrode by its metal.
 
-Two supplies that would say the same each add the strength their label tells. The lab's bench has five such names: hydrochloric acid, caustic
+Two supplies that would say the same each add the strength their label tells. The lab's bench has four such names: hydrochloric acid, caustic
 soda, ammonia solution, table salt (one of the two dry, so only the dissolved one adds it) and none else.
 
 "water" is the scientific name of ice and steam too, so a name that several substances share stays as it is written.

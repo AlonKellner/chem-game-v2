@@ -426,7 +426,7 @@ auto Ui::Impl::paint_notices() -> void {
 			if (line.size() > 42) {
 				line = typeset::start_of(line, 40) + ".."; // short of the lights' button (Stage 90)
 			}
-			text(MENU_X + 16, MENU_CARD.y + MENU_CARD.h - 14, line, level_colour(n->level), 14); // (Stage 779: the clock's menu's foot)
+			text(MENU_X + 16, MENU_CARD.y + MENU_CARD.h - 14, line, level_colour(n->level), 13); // (Stage 779: the clock's menu's foot)
 			break;
 		}
 	}

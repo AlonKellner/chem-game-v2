@@ -123,7 +123,7 @@ TEST_CASE("look B, the clock's menu: opened by a hand's rest, white, every word 
 	const lab::DrawList &d = h.ui->draw();
 	Box menu;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Rect && c.color == b::CARD && std::fabs(c.w - 344.0f) < 1.0f && std::fabs(c.h - 400.0f) < 1.0f) {
+		if (c.type == lab::DrawCommand::Rect && c.color == b::CARD && std::fabs(c.w - 320.0f) < 1.0f && std::fabs(c.h - 400.0f) < 1.0f) {
 			menu = { c.x, c.y, c.w, c.h };
 		}
 	}
