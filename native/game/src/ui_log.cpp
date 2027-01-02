@@ -176,7 +176,7 @@ auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 					row.laid.push_back(std::move(l));
 				}
 			}
-			row.said = log_row_words(r) + (log_row_name(r).empty() ? std::string() : "; " + log_row_name(r)) + "; heat " + heat_said(r) + "; first seen in " + r.vessel + " at " + when(r.ticks);
+			row.said = log_row_words(r) + "; heat " + heat_said(r) + "; first seen in " + r.vessel + " at " + when(r.ticks) + (log_row_name(r).empty() ? std::string() : "; " + log_row_name(r));
 			out.push_back(std::move(row));
 			top += h;
 		}
