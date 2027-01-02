@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1902.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1904.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7941,6 +7941,8 @@ input to them, and a session script is a list of them.
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
+  (Stage 1904, `SM1`) Let go straight into a vessel, nothing asked (an electrode's rod onto its pot), it goes to over the
+  mouth in 0.15 s and down from there as a hand lowers glass; in the lab it is in the vessel from when it is let go.
   (Stage 647) Let go over another vessel, the panel asking what to do with it, it stays in the hand where it was let go
   and rises over 0.15 s until its foot is over the other's mouth, whatever the pointer does on the panel; stood in that
   one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in

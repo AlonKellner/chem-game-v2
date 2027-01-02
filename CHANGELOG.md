@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1904.0 (2027-01-02, Stage 1904; what is let go into a vessel goes over its rim)
+
+- `docs/TDD_1904_OVER_THE_RIM.md`. An electrode's rod let go over its pot, and whatever else is let go straight into a vessel,
+  goes over the vessel's mouth and down into it; it was in its place there in the next frame (SM1, battery by 44 and 47.7).
+
 ## 0.1902.0 (2027-01-02, Stage 1902; a cracked vessel leaks where it stands)
 
 - `docs/TDD_1902_A_CRACK_LEAKS_WHERE_IT_STANDS.md`. A cracked beaker that is moved leaks only under itself. Before, it went on leaking at every place

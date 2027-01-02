@@ -2475,4 +2475,5 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1842, `docs/TDD_1842_LOOK_B_CONSTANTS.md`) `lab/look_b.hpp`: look B's numbers in one place (the 2 px corner, the icons' square, section and colours, the reactions' colours); every look-B painter reads it.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
+- (Stage 1904, `docs/TDD_1904_OVER_THE_RIM.md`, GAME_SPEC §13) no header: `Landing::over` (`ui_impl.hpp`), set in `hand_follow`, drawn in `landed` (`ui_compose.cpp`). Test: `test_into_pot_1904.cpp`
 - (Stage 1899, `docs/TDD_1899_LINE_ENDS.md`, GAME_SPEC §13.3) no header: `port_rect`, `sense_rect`, `sensed_point`, `control_point`, `in_point`, `out_point` take a thing where it is seen (`seen_now`). Test: `test_line_ends_1899.cpp`
