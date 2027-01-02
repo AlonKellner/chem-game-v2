@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1898.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1904.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -782,7 +782,10 @@ reactions to the step, gas activities, affinity and the affinity factor.
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
-  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short).
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short; Stage 1876: the
+  extremes are its own part's, what its edges join, with its vapours' dew points: the walls' vapour joins vessels in one
+  network that no edge joins, and the air of a flask under a funnel, its mist foretold to hide the heat it drew, was let
+  to the dew point of another vessel's air, 0.1 K past the room: T1's bound, now the solve's).
   (Stage 1016) It begins from each cell as the step's circuits left it, their heat and matter in it.
   (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
@@ -1793,7 +1796,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   would make with the hottest of its floor and wet wall, warned at half (warned, never refused: the user's rule). At its
   strength it **cracks** where the stress peaked: a hairline slit 0.1 mm by 2 cm (in the floor, across it), its liquid
   let out by the pour's law, `Q = C_d w (2/3) √(2g) [(H − b)^{3/2} − (H − b − ℓ)^{3/2}]` (across the floor `C_d w ℓ
-  √(2gH)`), into the floor's puddle under it (on a shelf, the tray), drawn growing over 0.3 s (SM1; Stage 902: the screen's 0.3 s
+  √(2gH)`), into the floor's puddle under it (on a shelf, the tray; Stage 1902: moved, there alone), drawn growing over 0.3 s (SM1; Stage 902: the screen's 0.3 s
   from the frame it is first shown, the lab running ahead of the screen; one in a lab opened or loaded so, whole); it holds the rest,
   its other uses its own. Saved (`cracked`, where, when, at what share). With W3 off its glass does not crack (a
   stopper still pops). CR1 (§18).
@@ -7938,6 +7941,8 @@ input to them, and a session script is a list of them.
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
+  (Stage 1904, `SM1`) Let go straight into a vessel, nothing asked (an electrode's rod onto its pot), it goes to over the
+  mouth in 0.15 s and down from there as a hand lowers glass; in the lab it is in the vessel from when it is let go.
   (Stage 647) Let go over another vessel, the panel asking what to do with it, it stays in the hand where it was let go
   and rises over 0.15 s until its foot is over the other's mouth, whatever the pointer does on the panel; stood in that
   one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
@@ -9022,7 +9027,9 @@ so the sessions' records are unchanged.
       while it signals, and its port on its right. A monitor and a controller have a second port,
       at their foot: their **sensing port**.
     - A drag from a sensing port onto a vessel, a balloon or a burner senses it: a **sensing line**,
-      dashed, unlike a wire or a rig, from the part's foot to the item, lit while the part reads it.
+      dashed, unlike a wire or a rig, from the part's foot to the item, lit while the part reads it. (Stage 1899, `SM1`) It, a
+      wire and a rig end on a thing where it is seen, in the hand and on its way from it; a sensing line on the side its
+      port is on, and under the port where that is over the item.
       Its settings open.
     - A drag from a port is a wire:
       - onto a monitor or an alarm: a wire into it;
@@ -9482,6 +9489,11 @@ stand on.
   (not the experiments' green "done"). A puzzle is solved when every goal of its bench is met at once, and that is
   kept as an experiment's done is (chem-progress/1). The host reads `puzzles.json` beside the experiments' catalogue
   (`cg_ui_puzzles`).
+  (Stage 1859, `docs/TDD_1859_PUZZLE_NAME.md`) The open puzzle's number and name, over its checklist (Stage 1790), grow under
+  the pointer, upward and eased, and its section's title stands over them, smaller.
+  (Stage 1860, `docs/TDD_1860_PUZZLE_SEARCH.md`) Their list is searched by title, summary and section, and by what stands on
+  each bench: labels, equipment, substances by every name and formula. What a bench keeps secret, its goals and its hints
+  are not searched.
   **Their help** (Stage 1171, `docs/TDD_1171_PUZZLE_HELP.md`; the inbox's q1088). While a puzzle's bench is open a card
   at the top of the room has "hint", which shows the next hint, in order, the shown ones staying ("hint 1 of 3: ..."),
   and is gone after the last; and "walk-through", which first asks "This shows the solution. Show it?" ("show", "not
@@ -10097,6 +10109,11 @@ student collected leaves the game as files another program reads, so the data is
     this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
     renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
     not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **A report** (Stage 1870; the user, 2027-01-01: "How do I export a situation for you to inspect"). F5, or the clock's menu's "save the
+    situation for a report", writes one folder, `user://reports/<date>_<time>/`: the lab and the screen's work (`lab.json`, a resume
+    point), the last frame drawn (`screen.png`), the journal so far (`journal.jsonl`) and the build (`about.txt`), and the screen's corner says
+    where, or why not. At any time: in a puzzle, paused, a hand full; the lab is read and not changed, and no journal records the asking.
+    The player's own press, so nothing is asked; whether the session's journal is kept is still asked as the game closes. The last ten folders stay.
   - **On the screen**: the experiments' menu lists the kept journals under "replays", newest first (with no
     catalogue, the menu is the replays' alone). One chosen plays on the screen as recorded, with a drawn hand
     (filled while pressed) and a bar: play or pause, the speed (1x to 32x), a scrub bar with the checkpoints marked (a

@@ -281,6 +281,42 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1904.0 (2027-01-02, Stage 1904; what is let go into a vessel goes over its rim)
+
+- `docs/TDD_1904_OVER_THE_RIM.md`. An electrode's rod let go over its pot, and whatever else is let go straight into a vessel,
+  goes over the vessel's mouth and down into it; it was in its place there in the next frame (SM1, battery by 44 and 47.7).
+
+## 0.1902.0 (2027-01-02, Stage 1902; a cracked vessel leaks where it stands)
+
+- `docs/TDD_1902_A_CRACK_LEAKS_WHERE_IT_STANDS.md`. A cracked beaker that is moved leaks only under itself. Before, it went on leaking at every place
+  it had stood, so after four moves it lost five times as much.
+
+## 0.1899.4 (2027-01-02, Stage 1860; the puzzle search finds what stands on the bench)
+
+- `docs/TDD_1860_PUZZLE_SEARCH.md`. The puzzles' list is searched by equipment (pipette, funnel, balance) and by substances under any of
+  their names (saltpetre, potassium nitrate, KNO3) as well as by title; what a puzzle keeps secret finds nothing.
+
+## 0.1899.3 (2027-01-02, Stage 1870; F5 saves the situation for a report)
+
+- `docs/TDD_1870_SITUATION.md`. F5, or a line in the clock's menu, writes the lab, a picture and the journal so far into one dated folder
+  and says where. In a puzzle and while paused too. The last ten folders stay.
+
+## 0.1899.2 (2027-01-02, Stage 1876; the filter paper's flask is no warmer than what warms it)
+
+- `docs/TDD_1876_PART_EXTREMES.md`. A cup filtered and left ("Where a crystal starts", without its seed) broke T1: the air of
+  the flask under the funnel was warmed in one step 0.1 K past the room. The heat solve now holds each vessel to the
+  temperatures of what its own edges join, as the check always read it. The check is unchanged.
+
+## 0.1899.1 (2027-01-02, Stage 1859; the open puzzle's name under the pointer)
+
+- `docs/TDD_1859_PUZZLE_NAME.md`. Pointed at, the open puzzle's number and name grow, and the name of its section appears over them,
+  smaller.
+
+## 0.1899.0 (2027-01-02, Stage 1899; lines end on things where they are seen)
+
+- `docs/TDD_1899_LINE_ENDS.md`. A sensing line, a wire and a rig go with a thing as it is carried and put down. Before, a
+  line's end was where the thing would stand, at once as the hand let go (SM1, the demo by 30.1 on the eye).
+
 ## 0.1898.0 (2027-01-02, Stage 1898; the planner takes a name)
 
 - `docs/TDD_1898_PLAN_BY_NAME.md`. A target may be typed as its name ("copper oxide") or its formula in any case ("cuo"); where it could be several, they are told.

@@ -1946,6 +1946,9 @@ auto Ui::Impl::over_its_mouth(int index) const -> bool {
 	if (in < 0 || in == index || at == landings.end() || let_into(index, at->second)) {
 		return false;
 	}
+	if (at->second.over && clock - at->second.since < HAND_S) {
+		return true; // (Stage 1904: the hand's, on its way to over the mouth)
+	}
 	const Rect r = seen(index);
 	return r.y + r.h <= seen(in).y;
 }
@@ -1973,6 +1976,13 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	// (one let go into another vessel is traced inside it from the first; one over the panels is at another scale)
 	if (at == landings.end() || let_into(index, at->second) || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
 		return r;
+	}
+	if (const int in = at->second.over ? holder_of(index) : -1; in >= 0) { // (Stage 1904)
+		const double gone = clock - at->second.since, u1 = std::clamp(gone / HAND_S, 0.0, 1.0), u2 = std::clamp((gone - HAND_S) / (at->second.hand_s - HAND_S), 0.0, 1.0);
+		const float aside = static_cast<float>(u1 * u1 * (3.0 - 2.0 * u1)), lowered = static_cast<float>(u2 * u2 * (3.0 - 2.0 * u2));
+		const Rect &o = at->second.from;
+		const float high = std::min({ o.y, r.y, seen(in).y - r.h - 2.0f }), y = o.y + (high - o.y) * aside;
+		return Rect{ o.x + (r.x - o.x) * aside, y + (r.y - y) * lowered, o.w + (r.w - o.w) * aside, o.h + (r.h - o.h) * aside };
 	}
 	const double u = std::clamp((clock - at->second.since) / at->second.hand_s, 0.0, 1.0);
 	const float left = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
@@ -2108,6 +2118,22 @@ auto Ui::Impl::hand_follow() -> void {
 		lifted_at = clock;
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
+	}
+	// (Stage 1904, SM1) one let go into a vessel it was not held over by the panel (an electrode's rod onto its pot) was in its
+	// place there in the next frame, from wherever the hand had it: it goes over the mouth, and down from there
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const auto l = i == drag ? landings.end() : landings.find(id(i));
+		if (l == landings.end() || l->second.over || !l->second.by_hand || !let_into(i, l->second)) {
+			continue;
+		}
+		const int in = holder_of(i);
+		if (in < 0 || in == i) {
+			continue;
+		}
+		const Rect r = drawn(i);
+		l->second.out_of = id(in);
+		l->second.over = true;
+		l->second.hand_s = HAND_S + std::max(HAND_S, static_cast<double>((r.y + r.h - seen(in).y) / glass_px_per_cm()) / INTO_CM_S);
 	}
 	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= l.second.hand_s + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {

@@ -155,6 +155,76 @@ std::vector<std::string> words(std::string_view text) {
 	return out;
 }
 
+std::vector<std::string> bench_words(const nlohmann::json &bench, const Limits &limits, const chem::SpeciesTable &table) {
+	// other words a person has for a thing, by its kind or its glassware
+	static const std::vector<std::pair<std::string_view, std::vector<std::string>>> ALSO{
+		{ "balance", { "scale", "scales", "weigh" } },
+		{ "beaker", { "cup", "glass" } },
+		{ "burner", { "flame", "fire", "heat" } },
+		{ "conical_flask", { "erlenmeyer" } },
+		{ "filter_funnel", { "filter", "paper" } },
+		{ "measuring_cylinder", { "graduated" } },
+		{ "pipette", { "dropper" } },
+	};
+	std::vector<std::string> out;
+	const auto add_also = [&](std::string_view name) {
+		for (const auto &[of, also] : ALSO) {
+			if (of == name) {
+				out.insert(out.end(), also.begin(), also.end());
+			}
+		}
+	};
+	for (const nlohmann::json &item : bench.value("items", nlohmann::json::array())) {
+		add_name(out, item.value("label", ""));
+		for (const nlohmann::json &l : item.value("labels", nlohmann::json::array())) {
+			if (l.value("type", "") != "mystery") { // (the name asked of the player)
+				add_name(out, l.value("text", ""));
+			}
+		}
+		const std::string kind = item.value("kind", ""), glassware = item.value("glassware", "");
+		if (const KindDef *k = kind_def(kind); k != nullptr && !k->words.empty()) {
+			out.insert(out.end(), k->words.begin(), k->words.end());
+		}
+		if (kind != "vessel") { // (no word a person looks for; its glassware is)
+			add_name(out, kind);
+			add_also(kind);
+		}
+		add_name(out, glassware);
+		add_also(glassware);
+		if (limits.hides(item.value("id", ""), "contents")) {
+			continue;
+		}
+		const nlohmann::json contents = item.value("contents", nlohmann::json::object());
+		for (const auto &[species, amount] : contents.items()) {
+			if (const SubstanceName *known = name_of(species)) {
+				add_name(out, known->everyday);
+				add_name(out, known->scientific);
+			} else {
+				add_name(out, species);
+			}
+			if (const chem::SpeciesId id = table.find(species); table.has(id)) {
+				add_name(out, std::string(table.species(id).formula));
+			}
+		}
+	}
+	for (const nlohmann::json &g : bench.value("gear", nlohmann::json::array())) {
+		add_name(out, g.is_string() ? g.get<std::string>() : std::string());
+	}
+	for (const nlohmann::json &t : bench.value("tools", nlohmann::json::array())) { // "reference:solubility", or with the rows it shows
+		if (t.is_string()) {
+			add_name(out, t.get<std::string>());
+		} else if (t.is_object()) {
+			for (const auto &[name, rows] : t.items()) {
+				add_name(out, name);
+			}
+		}
+		out.emplace_back("table");
+	}
+	std::sort(out.begin(), out.end());
+	out.erase(std::unique(out.begin(), out.end()), out.end());
+	return out;
+}
+
 // (Stage 225) the fewest edits that make the query's word the start of the keyword: a letter put in, taken out or
 // changed, or two neighbours swapped, each one (the optimal string alignment distance from the word to the keyword's
 // nearest start); more than `most` is most + 1
