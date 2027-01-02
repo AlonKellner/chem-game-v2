@@ -172,7 +172,7 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || glows_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving() || bars_easing() || cards_sliding() || focus_moving()); // (Stage 1749: an outline on its way) (Stage 1714: a card on its way to its other side) (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -688,6 +688,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->threaded = std::strcmp(asked, "1") == 0;
 	}
 	impl->refresh();
+	impl->tell_hand(); // (Stage 1803) a game saved with the hand full opens with this screen's hand empty, before its first picture
 	if (!resumed) {
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->opening_view(); // (Stage 290) what is placed, in view from the first frame
@@ -919,6 +920,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
 		}
 		if (!m.panel && m.tap_fill < 0) { // (Stage 1398: nor held under a tap)
+			if (std::exchange(m.home_after, false) && m.hand_held && m.drag >= 0 && !m.pouring) {
+				m.put_back(); // (Stage 1803) the chips shut with nothing chosen: where it was
+			}
 			m.hand_held = false; // (Stage 647: the panel closed)
 		}
 		const bool pressed = down && !m.down, released = !down && m.down;
@@ -1726,6 +1730,7 @@ void Ui::Impl::draw_lab() {
 	m.paint_spoilt(); // (Stage 1209)
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
+	m.forget_glows(); // (Stage 1846)
 	m.paint_preview(); // (Stage 1691) a page's preview, over them
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)

@@ -289,6 +289,46 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1884.2 (2027-01-02, Stage 1872; four repairs from the review after landing)
+
+- `docs/TDD_1872_REPAIRS.md`. "Two ways back" says about 5 g of salt, as its solution gives, not 7. The amounts Stage 1785 changed stand in their source
+  entries and walk-throughs. The daily pace hold judges nothing when a sleeping game woke beside it, so it raises no false alarm.
+
+## 0.1884.1 (2027-01-02, Stage 1862; the text screen tells a pour's layers)
+
+- `docs/TDD_1862_LAYERS_TOLD.md`. A player by text, and a screen reader, hear which liquid lies over which on a pour's bars, but for what a
+  secret bench keeps.
+
+## 0.1884.0 (2027-01-02, Stage 1884; gates before wide checks)
+
+- `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`. Tools alone. While a branch's own gate waits for a runner, wide remote checks and commands
+  wait on this Mac, 15 minutes at most. Checks by file or by case go at once.
+
+## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
+
+- `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after
+  3 s, where each goes, fading from one to the other. A letter with atoms of two molecules is half and half. In the notebook's
+  log and on a substance's page, the row under the pointer does the same.
+
+## 0.1866.0 (2027-01-02, Stage 1866; the meter fits each side of 2027-01-04 apart)
+
+- `docs/TDD_1866_THE_METER_SPLIT.md`. Tools only: what 1 % of the week costs is fitted before and after 2027-01-04 apart; until then's readings
+  are enough, the old weights count twice and it says so. Opus 5 has its own list price.
+
+## 0.1848.1 (2027-01-01, Stage 1803; the hand is a place of its own)
+
+- `docs/TDD_1803_THE_HAND_IS_A_PLACE.md`. A vessel standing in another -- a cup in an ice bath, a tube in a rack -- is a
+  thing the hand lifts, and in the hand it can be poured from, stood into a third vessel, carried anywhere a vessel goes
+  (the user, 2026-12-31). While it is held it is cut off from the burner it was over and from all it was rigged to, and
+  the flame it leaves goes on burning with nothing over it (the user, 2026-12-29): with the lamp lit the held cup rose
+  0.5440186967 C in 30 s, and with the same lamp snuffed at the moment of the lift, 0.5440182003 C -- a difference of
+  5e-7 C, so what warms it is its own hot wall and not the flame. Let go without a new place, it goes back where it was,
+  in its bath or over its burner, poured from or not; put somewhere else it stays there, and the burner stays burning where
+  it stood. Its old place filled meanwhile, the bench says "put down beside ..., its place is taken". A cup carries a
+  thermometer standing in it through a carry, a pour and a standing in the bath. A game saved with a full hand opens with
+  what it held back where it was lifted from. What the air holds down under a pumped bell jar is not lifted. A flame passes to its free shape as the vessel over it comes to the
+  hand, and back as it lands, where both were one frame; a beaker on a tripod clicked up and down stays where it stood.
+
 ## 0.1848.0 (2027-01-01, Stage 1848; six more puzzles say when a mistake has lost them, and a mistake is told once)
 
 - `docs/TDD_1848_MISTAKE_HINTS_C.md`. All the clean water in one rinse, the baryta water into the soda's cup, acid past the white, soda into the acid, copper
