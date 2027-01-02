@@ -116,6 +116,9 @@ def main(argv):
     if sys.platform != "darwin":
         print("minimise_probe: macOS only (the window's minimise and Cmd+H are its)")
         return 2
+    if os.environ.get("GPU_WINDOW") != "front":  # (Stage 1963) its cases are a window's in front: never beside somebody's work unasked
+        print("minimise_probe: not run: it takes the focus, over and over for a minute. At a person's asking alone: GPU_WINDOW=front make minimise-probe")
+        return 2
     godot = argv[1] if len(argv) > 1 else os.environ.get("GODOT_BIN", "godot")
     misses = []
     with tempfile.TemporaryDirectory() as d:
