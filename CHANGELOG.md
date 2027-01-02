@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1865; the list and its menus in look B)
+
+- `docs/TDD_1865_MENUS_LOOK_B.md`. The puzzles and experiments stand on a white card under one row of tabs; the puzzles under their
+  sections' blue headings, with how many are solved. A row's two links show where the pointer or the keys are.
+
 ## Unreleased (2027-01-02, Stage 1855; the list's lines stand apart)
 
 - `docs/TDD_1855_LIST_LINES.md`. In the lists of puzzles and experiments no line runs into another: each text is measured and ends before

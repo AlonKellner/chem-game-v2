@@ -3323,7 +3323,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return m.menu && m.menu_puzzles && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::order_button());
 	}
 	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
-		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::puzzles_button());
+		return m.menu && !m.puzzles.empty() && centre(Impl::puzzles_button());
+	}
+	if (what == "menu:list") { // (Stage 1865) the experiments' tab
+		return m.menu && !m.catalogue.empty() && centre(Impl::list_button());
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;

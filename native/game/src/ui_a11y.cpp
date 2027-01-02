@@ -218,6 +218,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+		add("menu:list"); // (Stage 1865)
 		add("menu:puzzles:order"); // (Stage 1435)
 	}
 	if (spoil_shown() != nullptr) {

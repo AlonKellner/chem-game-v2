@@ -73,7 +73,7 @@ std::set<std::string> faults(lab::Ui &ui) {
 	std::vector<Box> buttons;
 	for (const lab::a11y::Element &e : ui.elements()) {
 		if (e.name.rfind("menu:", 0) == 0 || e.name.rfind("trust:", 0) == 0 || e.name.rfind("summary:", 0) == 0 || e.name == "experiments:search") {
-			if (panel.has(e.x + e.w / 2, e.y + e.h / 2)) {
+			if (panel.has(e.x + e.w / 2, e.y + e.h / 2) && e.h > 0.0f) {
 				buttons.push_back(Box{ e.x, e.y, e.x + e.w, e.y + e.h, e.name });
 			}
 		}
@@ -136,7 +136,7 @@ void puzzles_shown(lab::Ui &ui, bool puzzles) {
 		ui.frame(1.0 / 60.0);
 	}
 	if (ui.locate("menu:puzzles:order", x, y) != puzzles) {
-		ui.press("menu:puzzles");
+		ui.press(puzzles ? "menu:puzzles" : "menu:list"); // (Stage 1865: a tab each)
 		ui.frame(1.0 / 60.0);
 	}
 	REQUIRE(ui.locate("menu:puzzles:order", x, y) == puzzles);

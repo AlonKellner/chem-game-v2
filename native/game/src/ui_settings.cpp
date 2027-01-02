@@ -688,7 +688,7 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 
 auto Ui::Impl::paint_settings() -> void {
 	const Rect r = menu_rect();
-	text(r.x + 20, r.y + 34, "Settings: yours, kept between runs", INK, 20);
+	text(r.x + 20, r.y + 74, "Settings: yours, kept between runs", INK, 18); // (Stage 1865: under the tabs)
 	const auto label = [&](const char *name, const std::string &words) {
 		const Rect c = settings_rect(name);
 		text(r.x + 24, c.y + 24, words, INK, 16);

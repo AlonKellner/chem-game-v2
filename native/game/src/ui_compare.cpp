@@ -207,8 +207,7 @@ auto Ui::Impl::compare_press(float x, float y) -> bool {
 
 auto Ui::Impl::paint_compare() -> void {
 	const Rect r = menu_rect();
-	text(r.x + 20, r.y + 34, "Compared", INK, 20);
-	text(r.x + 140, r.y + 34, "two runs: their steps, their notebooks' plots, their readings at one moment", DIM, 15);
+	text(r.x + 20, r.y + 58, "Compared: two runs, their steps, their notebooks' plots, their readings at one moment", DIM, 13); // (Stage 1865)
 	button(compare_rect("compare:back"), "back to the replays", false, 15);
 	for (int k = 0; k < 2; ++k) {
 		const float y = r.y + 74 + 30 * static_cast<float>(k);

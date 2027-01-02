@@ -233,7 +233,7 @@ auto Ui::Impl::summary_row_button(int j) const -> std::optional<Rect> {
 			return std::nullopt;
 		}
 	}
-	return Rect{ row->x + row->w - 96, row->y + 44, 88, 26 };
+	return menu_headed() ? Rect{ row->x + row->w - 84, row->y - SECTION_H + 2, 76, SECTION_H - 4 } : Rect{ row->x + row->w - 430, row->y + 6, 76, 24 }; // (Stage 1865: in its heading)
 }
 
 auto Ui::Impl::help_rect(std::string_view what, Rect &out) const -> bool {
