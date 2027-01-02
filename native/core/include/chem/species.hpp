@@ -296,6 +296,7 @@ struct SolutionDef {
 	double a_v = 0.0;
 	std::vector<VolumePairDef> volume_pairs{};
 	std::vector<LiquidVolumeDef> liquid_volumes{};
+	std::vector<uint16_t> edged_pairs{}; // (Stage 1932) the places in `pairs` of those with an edge of their own; made with the table (warm_terms)
 };
 
 // (Stage 880) Where a salt's dissolving was held to measurements: from and to, C (none: both 0), and up to what molality of

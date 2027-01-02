@@ -580,12 +580,13 @@ template <typename Take>
 void each_edged(const SolutionDef &model, const Mix &mix, const Subset *subset, const Take &take) {
 	double charged = 0.0, sized = 0.0;
 	bool summed = false;
-	const size_t pairs = subset ? subset->pair_count : model.pairs.size(), n = subset ? subset->ion_count : model.ions.size();
-	for (size_t k = 0; k < pairs; ++k) {
-		const PairDef &p = model.pairs[subset ? static_cast<size_t>(subset->pairs[k]) : k];
-		if (!(p.edge > 0.0)) {
+	const size_t n = subset ? subset->ion_count : model.ions.size();
+	for (const uint16_t k : model.edged_pairs) {
+		// (a subset's pairs are in the table's order, pairs_among; a particle it does not list has no amount to read)
+		if (subset && !std::binary_search(subset->pairs, subset->pairs + subset->pair_count, k)) {
 			continue;
 		}
+		const PairDef &p = model.pairs[k];
 		const double cation = mix.particles[static_cast<size_t>(p.cation)], anion = mix.particles[static_cast<size_t>(p.anion)];
 		if (!(cation * anion > 0.0)) {
 			continue;
@@ -810,11 +811,8 @@ Bent bend(const SolutionDef &model, std::span<const ParticleIndex> of, std::span
 	out.f = -a_phi * 4.0 * ionic / model.b * lnp;
 	double by_ionic = -a_phi * (4.0 / model.b * lnp + 2.0 * s / grown), by_z = 0.0, by_ionic2 = -a_phi / (s * grown) * (2.0 + 1.0 / grown);
 	for (const PairDef &p : model.pairs) {
-		if (p.edge > 0.0) { // (Stage 1932: edged's)
-			continue;
-		}
 		const int32_t c = at[static_cast<size_t>(p.cation)], a = at[static_cast<size_t>(p.anion)];
-		if (c < 0 || a < 0 || !(m[static_cast<size_t>(c)] * m[static_cast<size_t>(a)] > 0.0)) {
+		if (c < 0 || a < 0 || !(m[static_cast<size_t>(c)] * m[static_cast<size_t>(a)] > 0.0) || p.edge > 0.0) { // (Stage 1932: edged's)
 			continue;
 		}
 		const auto jc = static_cast<size_t>(c), ja = static_cast<size_t>(a);

@@ -144,3 +144,6 @@ Nothing was fitted to get them. The entropies from them: hexahydrate 351.6, tetr
 Eberbach's paper read again: under 12 mbar, 12 h at each temperature, the monohydrate is the stable one from 67 down to 61 C and the dihydrate forms at 59 C. So their balance is at about 60 C, and the 81 C at which
 the first water left on heating (0.1 K/min) is the crystal's lag, not the line, as section 2 took it. The last water is gone at 110 C. The monohydrate is set by the first alone, at 60 C: entropy 155.1, halfway between
 its neighbours', heat -1102.7 kJ/mol. The last water then stands at 99 C, under the 110 seen, which nothing set. With the temperature terms at 10 that step had come out at 67 C, far under what was seen.
+
+Its cost where no calcium chloride is (2027-01-02 16:10Z): the flame test's step in `qualitative` at 100x came to 184.36 M instructions, over its limit of 184.34 (182.6 to 183.9 M in the stages before). The law looked
+for a pair with an edge among every pair, at each asking; the table lists those once now, as it is made (`SolutionDef::edged_pairs`). 183.67 M, 0.996 of the limit; the values are the same to the last digit printed.

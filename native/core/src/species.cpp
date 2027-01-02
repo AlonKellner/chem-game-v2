@@ -71,6 +71,12 @@ Warm warm_fit(const Tempered &t) {
 }
 
 void warm_terms(SolutionDef &model) {
+	model.edged_pairs.clear();
+	for (size_t k = 0; k < model.pairs.size(); ++k) {
+		if (model.pairs[k].edge > 0.0) {
+			model.edged_pairs.push_back(static_cast<uint16_t>(k));
+		}
+	}
 	for (PairDef &p : model.pairs) {
 		p.w_beta0 = warm_fit(p.t_beta0);
 		p.w_beta1 = warm_fit(p.t_beta1);
@@ -584,6 +590,7 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 		model.a_phi_slope = model.a_phi_curve = 0.0; // (Stage 341's change of A_phi with temperature: none either)
 		model.a_phi_by_temperature.clear();
 		model.pairs.clear();
+		model.edged_pairs.clear();
 		model.thetas.clear();
 		model.psis.clear();
 		model.neutrals.clear(); // (Stage 850: a neutral solute's own terms, none)
