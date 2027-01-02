@@ -4215,7 +4215,8 @@ TEST_CASE("ui: at a person's pace, a line in the bed and a dry heap are poured b
 		const BedRun in_bed = pour_bed_to("quartz", 60.0, 6.0e6, false, fps, 120.0, 0.5);
 		CHECK_MESSAGE(in_bed.first >= 0, "quartz, a line in its bed at ", fps, ": it poured");
 		CHECK_MESSAGE(in_bed.seconds < 1.7, "quartz, a line in its bed at ", fps, ": ", in_bed.seconds, " s of the lab's");
-		CHECK_MESSAGE(in_bed.held >= in_bed.line - 0.05 && in_bed.held <= in_bed.line + 0.5, "quartz, a line in its bed at ", fps, ": held ", in_bed.held, " mL, the line ", in_bed.line);
+		CHECK_MESSAGE(in_bed.held >= in_bed.line - 0.05, "quartz, a line in its bed at ", fps, ": held ", in_bed.held, " mL, beyond the line ", in_bed.line);
+		CHECK_MESSAGE(in_bed.held <= in_bed.line + 0.5, "quartz, a line in its bed at ", fps, ": held ", in_bed.held, " mL, the line ", in_bed.line);
 		const BedRun dry = pour_bed_to("quartz", 60.0, 6.0e6, false, fps, 0.0, 0.0);
 		CHECK_MESSAGE(dry.first >= 0, "a dry heap of quartz at ", fps, ": it poured");
 		CHECK_MESSAGE(dry.seconds < 1.7, "a dry heap of quartz at ", fps, ": ", dry.seconds, " s of the lab's");
