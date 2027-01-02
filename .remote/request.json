@@ -1,0 +1,28 @@
+{
+ "branch": "stage-1961",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "LAB_ZOOM_PRINT=1 native/build-core/lab_tests -sf=\"*{item}.cpp\"",
+ "items": [
+  "test_one_for_the_dye_1961",
+  "test_secret_log",
+  "test_goal_labels_seen",
+  "test_puzzle_fit_1725",
+  "test_labelwords_1815",
+  "test_mystery_labels",
+  "test_puzzle_solutions",
+  "test_puzzle_labels",
+  "test_puzzle_mysteries",
+  "test_secret_walkthroughs"
+ ],
+ "kind": "cmd",
+ "made": 1798896941,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 2,
+ "version": 1,
+ "what": "LAB_ZOOM_PRINT=1 native/build-core/lab_tests -sf=\"*{item}.cpp\"",
+ "worktree": "stage-1961"
+}
