@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1902; a cracked vessel leaks where it stands)
+
+- `docs/TDD_1902_A_CRACK_LEAKS_WHERE_IT_STANDS.md`. A cracked beaker that is moved leaks only under itself. Before, it went on leaking at every place
+  it had stood, so after four moves it lost five times as much.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
