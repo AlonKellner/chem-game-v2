@@ -234,6 +234,8 @@ bool kept(const Vessel *v);
 // (Stage 1953) what a vessel's drawing reads of it, as a number: its kind, its measures, its outside's and its inside's pieces,
 // field by field. Two vessels of one shape have one, wherever in memory each lies and whenever it was made; what a picture is kept by is made of this, never of an address
 uint64_t shape_key(const Vessel &v);
+// the same, kept a thread by the vessel's place and serial: for one that is finished (a scene's, asked at every frame)
+uint64_t shape_key_kept(const Vessel &v);
 // (Stage 1623) a vessel as what is worked out of its shape is kept by: its place in memory and its serial (Vessel::Serial)
 struct Known {
 	const Vessel *at = nullptr;

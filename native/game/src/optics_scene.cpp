@@ -4475,7 +4475,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				h = fnv(shape, sizeof shape, h);
 			} else {
 				// (Stage 1953) by its shape, not by where it lies in memory: a tag made of an address was another at every run
-				const uint64_t shape = made != nullptr ? glass::shape_key(*made) : 0;
+				const uint64_t shape = made != nullptr ? glass::shape_key_kept(*made) : 0;
 				h = fnv(&shape, sizeof shape, h);
 			}
 			h = fnv(lie + DEPTH_LIE, 2 * sizeof(double), h); // (Stage 83: its depth, and what it stands in)

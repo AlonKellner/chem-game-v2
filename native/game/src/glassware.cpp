@@ -830,6 +830,19 @@ uint64_t shape_key(const Vessel &v) {
 	return h;
 }
 
+uint64_t shape_key_kept(const Vessel &v) {
+	struct Answer {
+		Known vessel;
+		uint64_t key = 0;
+	};
+	thread_local std::array<Answer, 128> answers{};
+	Answer &a = answers[(reinterpret_cast<uintptr_t>(&v) >> 4) % answers.size()]; // (where it is looked for alone: never in the key)
+	if (!(a.vessel == &v)) {
+		a = { Known(&v), shape_key(v) };
+	}
+	return a.key;
+}
+
 bool kept(const Vessel *v) {
 	// (Stage 680) once kept, kept as long as the program: each thread remembers those it has asked, no lock and no search
 	thread_local std::array<const Vessel *, 64> known{};

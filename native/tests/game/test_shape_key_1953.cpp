@@ -58,6 +58,9 @@ TEST_CASE("a body's shape tag is its vessel's shape: the same wherever in memory
 	REQUIRE(here.get() != there.get());
 	CHECK(lab::glass::shape_key(*here) == lab::glass::shape_key(*there));
 	CHECK(lab::glass::shape_key(*here) != lab::glass::shape_key(*flask));
+	CHECK(lab::glass::shape_key_kept(*here) == lab::glass::shape_key(*beaker));
+	CHECK(lab::glass::shape_key_kept(*here) == lab::glass::shape_key(*beaker)); // (as it is kept)
+	CHECK(lab::glass::shape_key_kept(*flask) == lab::glass::shape_key(*flask));
 	const lab::OpticsScene a = drawn_by(here), b = drawn_by(there), other = drawn_by(std::make_shared<const lab::glass::Vessel>(*flask));
 	REQUIRE(shape_tag(a) != 0.0);
 	CHECK(shape_tag(a) == shape_tag(b));
