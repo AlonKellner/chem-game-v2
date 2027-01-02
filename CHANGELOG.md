@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1950.3 (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
+
+- `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that
+  deepens no longer go in jumps. A stirred flask filled to its mark at once has the whirl of what it holds. Powder tipped out of a beaker keeps its shape
+  on its way, though salt dries out behind it.
+
 ## 0.1950.2 (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
 
 - `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`. A kept beam's rows are two ranges, wide bodies' and narrow ones': a change of what

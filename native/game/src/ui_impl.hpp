@@ -2134,11 +2134,23 @@ struct Ui::Impl {
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
 		// drawn going from what was drawn then to what it is, over ARRIVE_S, its species (so its colour) a share of the way
 		// (Stage 1738: `mixing`, `layers_mixing`: what each took beyond its own volumes, its solutes' part and its liquids')
-		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; std::array<double, 2> mixing{}; std::vector<std::array<double, 2>> layers_mixing; };
-		Tint tint;
-		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
-		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then
+		struct Tint { Eased at; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; std::array<double, 2> mixing{}; std::vector<std::array<double, 2>> layers_mixing; bool follows = false; };
+		Tint tint; // (Stage 1906: `follows`: the lab's steps turning it, each too little for that and seen all the same)
+		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids (a stirred mixture's: in
+		// the lab its grains lie on its floor by the pour's end): drawn going from as it was drawn then
 		// to as it is, over ARRIVE_S, as its level is (hold_up)
+		// (Stage 1906, SM1) its vortex as drawn: it follows the lab's, over ARRIVE_S at most (gap_left; the lab turns a
+		// liquid up or down step by step, and at 60 times the clock a step is a jump seen; a fill at once is another vortex)
+		struct Spin { double since = 0.0, from = 0.0, to = 0.0; };
+		Spin spin;
+		// (Stage 1906, SM1) the last of a heap that goes (ItemView::going_ml): the lab lets it down by a reach a step, and at 60
+		// times the clock the whole of it is gone in a few. Drawn on its way from as it was drawn, by gap_left; what it was of
+		struct Sink { double since = 0.0, from = 0.0, to = 0.0; std::vector<SubstanceView> of; std::vector<ItemView::Stratum> strata; };
+		Sink sink;
+		// (Stage 1906, SM1) what it holds up by height (ItemView::held_by_height) where a step of the lab moves a sample of it by a
+		// PROFILE_STEP of its mean or more (a pile's edge passing the lowest): from as it was drawn, following as a tint's steps do
+		struct Profile { double since = -1.0e9; std::vector<float> from; };
+		Profile profile;
 		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
 		Held held;
 		struct Heaped {
@@ -2185,7 +2197,7 @@ struct Ui::Impl {
 		std::array<double, 2> side_floor_kg_l{}, side_top_kg_l{};
 		bool framed = false; // (Stage 933) noted last with a frame drawn before it: else nothing of it was seen, and nothing eases
 	};
-	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
+	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04, TINT_STEP = 0.01, PROFILE_STEP = 1.0 / 16.0; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double PLUNGER_S = 0.05; // (Stage 1892) a design number: two of the lab's steps, so a hand's pull is seen at once
 	double plunger_shown(const ItemView &v) const; // where its plunger is drawn, mL
@@ -2225,6 +2237,10 @@ struct Ui::Impl {
 	double eased_s(const Flowing::Eased &e) const;
 	double heap_yet(const Flowing::Heaped &h) const; // (Stage 720) the share of a tip's heap yet to come (or go), as its grains fall
 	double held_left(const Flowing &f) const; // (Stage 1710)
+	double tint_share(const Flowing::Tint &t) const; // (Stage 1906) how much of its way a tint has gone (1: there)
+	void by_height(const Flowing &f, std::vector<float> &is) const; // (Stage 1906) IS, what a vessel holds up by height, as it is drawn now
+	double sink_left(const Flowing &f) const; // (Stage 1906) how much more of a heap that goes is drawn than the lab's picture has (mL)
+	double spin_left(const Flowing &f) const; // (Stage 1906) how far its vortex as drawn is from the lab's (0: there)
 	// (Stage 764) the share of ARRIVE_S an ease has run: the lab's steps drawn since it was seen, at the clock's speed then
 	// (the same whether the steps ran on a thread or not, D1; a command's long wait ends it), the screen's clock while no
 	// step has; never back
