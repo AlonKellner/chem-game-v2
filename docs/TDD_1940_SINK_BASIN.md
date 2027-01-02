@@ -21,3 +21,4 @@ a puzzle's opening view shows about two, and its labels are there.
 ## Tests
 
 - `test_sink_seen_1940.cpp`: the basin's size and place at the glass's scale; the heap's height, and that it is lighter than the sink beside it; the water drawn; an empty sink draws neither.
+- `test_label_pairs_1909.cpp`: a cup of salt standing in the sink, under its tap, keeps its name whole (owed since Stage 1909, which landed before a puzzle had such a tap: "Too much salt", Stage 1854).

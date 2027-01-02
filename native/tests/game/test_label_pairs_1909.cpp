@@ -155,3 +155,22 @@ TEST_CASE("label pairs: at a person's pace: three jars carried into their rectan
 	apart(*ui);
 	read_down(*ui);
 }
+
+// (Stage 1940, owed since Stage 1909) a tap is over what stands under it, and its sink is about it
+TEST_CASE("label pairs: a cup of salt under a tap keeps its name whole (Stage 1940)") {
+	nlohmann::json b = nlohmann::json::parse(pupil::read("data/puzzles/too_much_salt.json"));
+	bool found = false;
+	for (nlohmann::json &i : b["items"]) {
+		if (i["id"] == "salt") {
+			i["at"] = { 18, 23 };
+			found = true;
+		}
+	}
+	REQUIRE(found);
+	auto ui = opened(b);
+	const std::map<std::string, int> said = drawn(*ui);
+	CHECK(said.count("table salt") == 1);
+	for (const auto &[text, n] : said) {
+		CHECK_MESSAGE(text.find("...") == std::string::npos, text);
+	}
+}
