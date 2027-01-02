@@ -315,7 +315,7 @@ enum {
 	                     fallback; 1 a run in the regular face (SemiBold), 2 a run in the bold (Bold), each glyph placed on
 	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width). (Stage 779)
 	                     width: 1 plain, 2 bold (the bold face), 3 turned a quarter (reading upward, about its start), 4 bold
-	                     and turned */
+	                     and turned; (Stage 1846) 10 n + k, k from 0: only the k-th of the text's n equal upright strips */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 
