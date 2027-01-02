@@ -34,6 +34,9 @@ TEST_CASE("secret volume: no hidden figure in the drawn or the spoken words of a
 		if (!bench.contains("limits") || !bench["limits"].contains("secret")) {
 			continue;
 		}
+		if (bench["limits"].value("readings", std::string()) == "instruments") {
+			continue; // (the bench whose figures come from its instruments: they tell the volume they read, by design; TDD_1945 names them)
+		}
 		std::string why;
 		auto ui = lab::Ui::open(pupil::read("data/" + bench_path), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
