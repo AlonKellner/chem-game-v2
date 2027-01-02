@@ -371,6 +371,22 @@
 			"explain": "First: the thin acid on the powder, for the chalk. It takes all three, the pink salt too. Solved: stir white salt into the acid until some stays, and pour it through the funnel into the flask. Tip the powder into the flask and stir: the full acid takes the chalk, fizzing, and the saltpetre, but refuses the salt. Move the funnel over the empty acid cup, pour the flask through it and tip the pink crystals onto the paper. Fill the liquid with what you want to keep, and let it take the rest."
 		},
 		{
+			"id": "pinch_of_each",
+			"title": "A pinch of each",
+			"number": "14a",
+			"summary": "Three white powders: put each jar in the rectangle it belongs to. Each is judged once.",
+			"kind": "I",
+			"section": "full",
+			"bench": "puzzles/pinch_of_each.json",
+			"tutorial": null,
+			"hints": [
+				"To look at, they are the same. What does each do in water? You need the jars themselves later, so use a little.",
+				"Stir about 1 g of each into its own cup of water. One of them stays white and cloudy however long you stir: what does water not take?",
+				"The other two both vanish in the water. Point at the two cups and read how warm they are: one powder makes its water colder than the other does."
+			],
+			"explain": "First: look. Three white powders, 4 g each, and nothing to tell them by. Then: water treats them differently. Solved: tip about 1 g of each into its own cup of water and stir. Chalk stays as a white cloud, for water hardly takes it. Table salt and saltpetre both vanish, but saltpetre takes much more heat from the water as it goes: its cup falls by more than 3 C, the salt's by less than 1. Put each jar in its rectangle. What a thing does tells you what it is."
+		},
+		{
 			"id": "water_three_ways",
 			"title": "Where the number waits",
 			"number": 15,
@@ -433,6 +449,22 @@
 				"Heat the cup with both solids in it until the saltpetre is gone, at about 71 °C. Shut the burner, pour it through the funnel at once, while it is hot, and tip the sand left in the cup onto the paper."
 			],
 			"explain": "First: water and stir. The cup cools to 12 °C, 9.6 g of saltpetre stay with the sand, and they end up on the paper together. Then: there is no more water, but warm water has more room. Solved: heat until the saltpetre is gone, by about 71 °C, shut the burner, pour it through the funnel at once, and tip the sand left in the cup onto the paper (with the burner left lit the film dries and leaves saltpetre with the sand). The paper keeps 2.1 g of clean sand. Crystals growing later in the flask do no harm. What heat has dissolved stays dissolved only while it is hot: filter before it cools."
+		},
+		{
+			"id": "white_and_white",
+			"title": "White, and white",
+			"number": "23a",
+			"summary": "The sand out of a cloudy liquid, alone on the paper. Nobody knows what else is in there.",
+			"kind": "T",
+			"section": "heat",
+			"bench": "puzzles/white_and_white.json",
+			"tutorial": null,
+			"hints": [
+				"Nothing tells you what is in the cup, but there is an empty cup for trying things. What did you do to other solids to make them go?",
+				"Warm some of it while you stir, and watch the white. Some of it goes. Put a little acid to what is left: what does the acid do?",
+				"The white is two solids. Warm water has room for the one, and acid takes the other. Do both, and pour it through the paper while it is still warm."
+			],
+			"explain": "First: filter it as it is. White lies on the paper with the sand. Then: try what has worked before. Warmed, part of the white goes, and part stays however hot it gets: that part fizzes in acid. Put acid in the cold cup instead, and it fizzes, but some white stays too. So the white was two solids, saltpetre and chalk. Solved: stir, pour the acid in, warm the cup to about 60 °C until no white is left, shut the burner and pour it through the paper while it is warm. 2 g of sand stay, alone. The two may be done in either order. Things that look like one may be two: what takes only a part of it tells you so."
 		},
 		{
 			"id": "no_cold_bath",
@@ -561,6 +593,22 @@
 				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir the cup, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
 			],
 			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 5 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+		},
+		{
+			"id": "salt_from_beach",
+			"title": "Salt from the beach",
+			"number": 31,
+			"summary": "Sort out the beach water: 3 g of clean, dry salt, the oil in its can, and the sand on the paper.",
+			"kind": "S",
+			"section": "back",
+			"bench": "puzzles/salt_from_beach.json",
+			"tutorial": null,
+			"hints": [
+				"Three things are in this water: one floats, one sinks, and one hides. Which is which? You have taken each kind out of a cup before.",
+				"Oil on hot water boils away first, and what has gone into the air is lost. The paper stops sand but lets water through, and the salt goes with the water.",
+				"Pour the oil into its can and stop at the line. Pour the water through the paper, then the sand after it. Boil what came through dry in the quartz dish."
+			],
+			"explain": "First: everything into the dish and boil it. Clean salt does stay, but the oil has gone into the air, and the sand still lies in its beaker, wet with salt water. Solved: pour the oil off the top and stop at the line. Pour the water through the paper and send the sand after it: the sand stays on the paper, and the salt goes through with the water. Boil that dry in the quartz dish: about 4.5 g of white salt. What is missing is in the water the sand still holds. On day one this bucket was a mess; now it is four steps."
 		},
 		{
 			"id": "up_to_the_mark",
@@ -833,6 +881,22 @@
 				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry in the quartz dish, one cup at a time: no crust is water. Boil a little of each crusting cup down to a third in a glass pan, let it cool three minutes, then stand the pan in the ice bath and stir the pan: crystals mean saltpetre."
 			],
 			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry in the quartz dish, one at a time (clear quartz hardly grows when it heats, so flame and cold water do not crack it). Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third in a pan, let it cool three minutes (hot glass cracks in the ice), stand the pan in the ice and stir the pan: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
+		},
+		{
+			"id": "clean_up_the_spill",
+			"title": "Clean up the spill",
+			"number": 42,
+			"summary": "The sand with no acid left in it, and the spilled acid as a dry salt you can hand in.",
+			"kind": "S",
+			"section": "a_little",
+			"bench": "puzzles/clean_up_the_spill.json",
+			"tutorial": null,
+			"hints": [
+				"The powder is magnesium carbonate: it fizzes with acid until no acid is left. But the acid is in the sand. What could carry it out of there, and where would you want to catch it?",
+				"60 mL of clean water is all there is. Wet sand keeps some of each rinse, and the acid in it. Would the same water take more out all at once, or a little at a time?",
+				"Put the sand on the paper over the flask and pour the water through it 20 mL at a time. Powder into the flask, stirring, until it stops fizzing and some lies there. Pour that through the other funnel into the dish, and boil it dry."
+			],
+			"explain": "First: all the water through the sand at once. The sand still holds acid, and no clean water is left. Then: wet sand keeps about 9 mL of whatever was poured last, so each small rinse thins what the one before it left. Solved: the sand on the paper over the flask, and three rinses of 20 mL, each run through before the next. Now the acid is in the flask. Add powder and stir until it stops fizzing and some stays lying there: the acid is used up, and the spare shows it. Filter off the spare through the clean paper into the dish, for boiled dry it would stay in the salt. Boil until no water is left: a white salt, magnesium sulfate. The dish is of quartz glass, so the dry heat does not crack it. A spill is not a disaster: rinse it out, use it up, and hand it in as a salt."
 		},
 		{
 			"id": "blue_yellow_blue",
@@ -1155,6 +1219,22 @@
 			"explain": "First: the paper keeps both, dry or with water. Then: acid left copper alone, but the black is not copper any more. Solved: in warm acid the black goes and the water turns blue, while the red lies untouched. Filter: 1.0 g of red copper. Burn the dry powder first, and most of the red turns black too: too little is left. The black is not copper any more: acid takes it, and leaves the metal."
 		},
 		{
+			"id": "what_a_balloon_weighs",
+			"title": "What a balloon weighs",
+			"number": "62c",
+			"summary": "Fill the second balloon with the same gas as the first. There is acid for one try.",
+			"kind": "T",
+			"section": "metals",
+			"bench": "puzzles/what_a_balloon_weighs.json",
+			"tutorial": null,
+			"hints": [
+				"You have made two gases with acid by now. Which two, and from what? There is acid here for one of them, so find out first which one the full balloon holds.",
+				"A gas has weight. The scale does not take a balloon, but it takes the flask, with a balloon on its mouth. Weigh it with the empty balloon, then with the full one.",
+				"The full balloon is heavier than the empty one. The gas that metal gives would make it lighter, and air would change nothing. Put the second balloon on the flask, pour in the acid, then tip in all of the chalk."
+			],
+			"explain": "First: look. Two balloons, and a gas with no colour. Chalk and iron each give a gas with acid, and there is acid for one. Then: a gas has weight, but the air carries part of it, as water carries a boat. Solved: weigh the flask with the empty balloon on it, 81.97 g, then with the full one, 82.28 g. A balloon of air would weigh the same as an empty one, for the air carries all of it. Hydrogen, the gas from iron, is lighter than air: it would read 81.41 g. This one is heavier than air, as the gas from chalk is: carbon dioxide. Put the second balloon on the flask, pour in the acid and tip in the chalk. Weigh before you spend."
+		},
+		{
 			"id": "blue_from_red",
 			"title": "Blue from red copper",
 			"number": 63,
@@ -1299,20 +1379,20 @@
 			"explain": "First: the brown hides the white, so you cannot tell when to stop the caustic soda, and all of it takes the white back. Then: the white dissolves only in a strongly basic water, above about pH 10. Ammonia is a weak base and never gets there. Solved: pour in all of the ammonia. Rust and white both lie there, and filtering gives 0.27 g of the white with the rust. A weak base is strong enough to bring metals out, and too weak to take this white back."
 		},
 		{
-			"id": "not_that_one",
-			"title": "Not that one",
-			"number": 75,
-			"summary": "The magnesium, clean.",
-			"kind": "R",
+			"id": "sooner_or_later",
+			"title": "Sooner or later",
+			"number": "69a",
+			"summary": "Three waters alike, a metal in each: put each cup in the rectangle it belongs to. Each is judged once.",
+			"kind": "T",
 			"section": "bases",
-			"bench": "puzzles/not_that_one.json",
+			"bench": "puzzles/sooner_or_later.json",
 			"tutorial": null,
 			"hints": [
-				"Try one portion in the acid, as you did with the grey dust, and see which metal is left.",
-				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
-				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
+				"Caustic soda brings a white out of all three, so that alone tells nothing. The table of metals says more about each white than that it comes.",
+				"Each metal's white begins at a pH of its own, and the dye in the cup shows the pH by its colour. Too much soda at once goes past that moment; acid brings the cup back.",
+				"Add the soda to a cup little by little, about 1 mL at a time, and stop at the first white. Which colour is the water then: yellow, green or blue? Find that pH in the two tables."
 			],
-			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.32 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
+			"explain": "First: plenty of soda in each cup. One white goes away again, as zinc's did with far too much, and the other two stay, both in blue water. Then: what differs is when each white comes. Solved: add the soda about 1 mL at a time and stop at the first white. Aluminium's comes near pH 4.6, while the dye is still yellow; zinc's near pH 7, where the dye is green; magnesium's only above pH 9, when it is blue. If you go too far, acid makes the cup clear and yellow again. A dye can say when something happens, and when can tell you what."
 		},
 		{
 			"id": "base_leaves",
@@ -1377,6 +1457,22 @@
 				"Dissolve the black in half of the acid, hot, and filter. Stir in all the iron for a quarter of an hour. Then add the rest of the acid, keep it near 85 °C for twenty minutes, and filter."
 			],
 			"explain": "First: pour half of the acid on the black powder, keep it near 85 °C until the black has gone, and filter. Then: stir in all of the iron dust for a quarter of an hour. Red copper comes down, with spare grey iron among it. Solved: add the rest of the acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.46 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
+		},
+		{
+			"id": "not_that_one",
+			"title": "Not that one",
+			"number": 75,
+			"summary": "The magnesium, clean.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/not_that_one.json",
+			"tutorial": null,
+			"hints": [
+				"Try one portion in the acid, as you did with the grey dust, and see which metal is left.",
+				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
+				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
+			],
+			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.32 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
 		},
 		{
 			"id": "three_metals",

@@ -235,6 +235,7 @@ TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurrie
 		"benches/thermometer.json:cold",
 		"puzzles/ammonia_keeps_copper.json:water",
 		"puzzles/blue_into_brown.json:water",
+		"puzzles/clean_up_the_spill.json:spill", // (Stage 1903)
 		"puzzles/cloud.json:cloudy",
 		"puzzles/count_the_acid.json:big",
 		"puzzles/count_the_acid.json:small",
@@ -246,11 +247,13 @@ TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurrie
 		"puzzles/one_burner.json:saltpetre",
 		"puzzles/own_helper.json:water",
 		"puzzles/pure_water.json:baryta",
+		"puzzles/salt_from_beach.json:pool", // (Stage 1851: sand in beach water)
 		"puzzles/swap.json:chalk_in_water",
 		"puzzles/swap.json:salt_in_acid",
 		"puzzles/three_metals.json:water",
 		"puzzles/too_much.json:water",
 		"puzzles/weak_base.json:water",
+		"puzzles/white_and_white.json:cloudy", // (Stage 1900)
 	};
 	std::set<std::string> found;
 	std::set<std::string> benches;

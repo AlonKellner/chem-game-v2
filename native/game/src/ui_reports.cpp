@@ -444,6 +444,10 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		lights_from = room_set;
 		return true;
 	}
+	if (situation_button().has(x, y)) { // (Stage 1870)
+		report_asked = true;
+		return true;
+	}
 	if (lab_view.debug_allowed() && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
 		debug_open = !debug_open;
 		notices_open = notices_open && !debug_open;
@@ -574,6 +578,7 @@ auto Ui::Impl::paint_debug() -> void {
 	if (lab_view.debug_allowed()) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
 		button(debug_button(), "debug", debug_open, 15);
 	}
+	button(situation_button(), "save the situation for a report (F5)", false, 15); // (Stage 1870)
 	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_set), room_set < 1.0, 15); // (Stage 90; Stage 1222: where it is set)
 	if (!debug_shown()) {
 		return;

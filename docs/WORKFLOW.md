@@ -830,6 +830,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   (`CI_SANITIZER_EVERY_S`): a run on main takes as many shards at once as end it within four hours of the last run
   that finished, by that run's own shards' mean length (`sanitizer_due`, `sanitizer_share`), three at least; every
   one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
+- **Main's own checks are spaced until 2027-01-03 11:00Z** (Stage 1885, `docs/TDD_1885_MAIN_SPACED.md`, `tools/main_spacing.py`): none is dropped, a tip not run is covered
+  by the next run. Main's full run begins 2 h after the last at the soonest, its walks 8 h, its verification 2 h as before; a land that touches `native/core/` or a shader has the full
+  run and the verification at once. So a red of main's is told up to 2 h later than before and a walk's up to 8 h, and the alarm names every stage landed between the last run that
+  passed and the one that failed. A run left out says `cancelled`. From 11:00Z to 21:00Z one of each on the newest main; then all is as it was.
 - **Remote runs give way to the trains** (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`): a run of more than one
   job is held on this Mac while a train is at the runners and remote runs have six jobs already (`REMOTE_MOST`), and
   pushed in its turn, after 15 minutes at most (Stage 755; 3 hours before), at most 16 jobs a minute. The keeper that pushes it outlives the session. `remote.py wait` says
