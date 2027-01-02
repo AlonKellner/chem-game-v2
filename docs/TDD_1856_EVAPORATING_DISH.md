@@ -1,0 +1,30 @@
+# TDD 1856: A white porcelain evaporating dish (Stage 1856)
+
+GAME_SPEC §6 "Glass that cracks", §13 "An evaporating dish". The user, 2027-01-01: "Still too easy to accidentally crack
+the dish. When will we have a reliable ceramic drying dish?" The Judge, 2027-01-02: answer B (the film's heat by a sourced
+law in this stage; the puzzles keep their quartz dish until the porcelain one holds at a player's pace at any valve).
+
+## 1. What there is
+
+- `evaporating_dish`: Marienfeld 6830408, 86 mm by 33 mm, 93 mL, 2.5 mm of porcelain, 54 g; in the supplies and the free lab.
+- Its wall is white: it gives back 0.90 of the light it stops, in the room's light.
+- A wall hotter than `T* + (T* − T_w) e_w / e_m` (T* 586.4 K) is not wetted by water: no sudden contact until it has cooled
+  to there, when it counts in full.
+- Water so held off takes a steam film's heat (Bromley's law with a plate's length), not a pool's.
+
+## 2. What it holds: the trials
+
+Before the film's law (the contact's limit alone), cold portions at 20 °C:
+
+| Trial | Result |
+|---|---|
+| 2 mL boiled 90 s, then 2 mL each 60 s, valve 0.05 | nothing warned |
+| the same, valve 0.10, 0.15, 0.20 | holds, at most 62 %, 80 %, 92 % |
+| the same, valve 0.30, 0.65, 1.0 | cracks at 210, 90, 90 s |
+| 10 min at full flame, off for 0, 30, 60 s, then 5 mL | cracks (683, 516, 428 °C) |
+| the same, off for 120, 180, 300 s | holds, at 99 %, 76 %, 50 % |
+| the Judge's s1, s2, s3 | cracks (636, 684, 636 °C) |
+
+The burner's heat is calibrated with its wire gauze (GAME_SPEC §13, the tripod), so these are on a gauze.
+
+After it: TO BE FILLED from the runs.

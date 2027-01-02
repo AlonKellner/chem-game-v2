@@ -1,6 +1,23 @@
 {
 	"format": "chem-boiling/1",
 	"note": "Boiling's bubbles (GAME_SPEC §11, Stage 45): what a vessel's heated floor does, derived each step from the heat its floor takes, its bulk's temperature and its liquid's depth; not state. Water's own properties by temperature are the core's (data/solutions.json's solvent, Stage 47). Water's surface tension against its vapour is data/flow.json's tension (IAPWS; Stage 1452: its one home). surfaces: a floor's cavities (its largest, um: where a nucleus holds once the superheat's critical radius 2 sigma / (p_sat - p) is under it), the contact angle that sizes a departing bubble (Fritz, degrees) and Rohsenow's C_sf with its Prandtl exponent s. Sources: docs/DATA_SOURCES.md. drift_flux (Stage 768): a boiling liquid's vapour's share of its volume a = j / (c0 j + v): Zuber and Findlay's distribution parameter c0 for a round tube, and the drift v the faster of a bubbly flow's bubbly (g sigma drho / rho_l^2)^(1/4) (Harmathy) and a slug's slug sqrt(g D) (Dumitrescu; Davies and Taylor).",
+	"film": {
+		"note": "(Stage 1856, GAME_SPEC §6 Glass that cracks) film boiling, where a wall is too hot for water to wet: Bromley's law with a plate's length, the most dangerous Taylor wave's over sqrt(3) (constant; latent_a, latent_b: Sadasivan and Lienhard's corrected latent heat, h (1 + (a - b / Pr) Ja)); radiant: the share of the wall's radiation that adds to it. steam: at 1 atm, kelvin, density kg/m3, cp J/(kg K), viscosity 1e-6 kg/(m s), conductivity W/(m K), Prandtl number. Lienhard and Lienhard, A Heat Transfer Textbook, eqs. 9.28, 9.29 and 9.31, Table A.6",
+		"constant": 0.62,
+		"latent_a": 0.968,
+		"latent_b": 0.163,
+		"radiant": 0.75,
+		"steam": [
+			[373.15, 0.5976, 2080, 12.28, 0.02509, 1.018],
+			[473.15, 0.4665, 1976, 16.18, 0.03328, 0.961],
+			[573.15, 0.3840, 2013, 20.29, 0.04341, 0.941],
+			[673.15, 0.3266, 2070, 24.45, 0.05476, 0.924],
+			[773.15, 0.2842, 2134, 28.57, 0.06698, 0.910],
+			[873.15, 0.2516, 2203, 32.62, 0.07990, 0.899],
+			[973.15, 0.2257, 2273, 36.55, 0.09338, 0.890],
+			[1073.15, 0.2046, 2343, 40.38, 0.1073, 0.882]
+		]
+	},
 	"surfaces": {
 		"glass": {
 			"cavity_um": 3.5,

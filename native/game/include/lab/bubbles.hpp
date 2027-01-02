@@ -60,6 +60,11 @@ double convection(double floor_m2, double perimeter_m, double floor_c, double bu
 // at its saturation, sigma N/m, h_fg J/kg, rho_v kg/m^3
 double rohsenow(double superheat, const Water &liquid, double sigma, double h_fg, double rho_v, const Surface &surface);
 
+// (Stage 1856) film boiling's heat transfer coefficient over its superheat, W/m^2 K: a wall at wall_k too hot for water
+// to wet, water at its boiling point sat_k held off it by its steam (Bromley's law, a plate's length; the film's steam
+// at their mean), and the wall's radiation by its emittance. 0 where the wall is no hotter than the water boils
+double film_boiling(double wall_k, double sat_k, double emittance, const chem::SpeciesTable *table = nullptr);
+
 // a bubble's diameter as it leaves the floor (Fritz: 0.0208 theta sqrt(sigma / g drho)), m
 double departure(double contact_deg, double sigma, double drho);
 
@@ -91,6 +96,9 @@ struct Floor {
 	// nucleating floor boils from its boiling point, not from the onset (boiling's hysteresis: a cavity that has
 	// nucleated keeps its vapour)
 	bool nucleating = false;
+	// (Stage 1856) too hot for its water to wet: what it passes is a steam film's, by its emittance (film_boiling)
+	bool held_off = false;
+	double emittance = 0.0;
 	// (Stage 428, GAME_SPEC §6 Its head) its column held at one pressure (the knob V5 off): the floor at its surface's
 	// pressure, no head of liquid over it
 	bool level = false;

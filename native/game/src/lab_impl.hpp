@@ -2158,6 +2158,8 @@ struct Lab::Impl {
 	void set_cracks();
 	void warn_pour_shock(const Item &from, const Item &into);
 	const shock::Material *wall_material(const Item &x) const;
+	// (Stage 1856, GAME_SPEC §6 "Glass that cracks") whether a wall so hot holds this liquid, mostly water, off itself
+	bool holds_water_off(const Item &x, const chem::CellState &liquid, double wall_k, double liquid_k) const;
 	void shatter(size_t i, double kpa);
 
 	// A balloon filled past its capacity bursts (GAME_SPEC §13): it comes off

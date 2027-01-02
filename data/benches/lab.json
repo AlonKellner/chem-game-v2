@@ -201,6 +201,15 @@
 					"g": 40
 				}
 			}
+		},
+		{
+			"id": "evaporating_dish",
+			"kind": "vessel",
+			"volume_ml": 93,
+			"wall": "porcelain",
+			"glassware": "evaporating_dish",
+			"wall_g": 54,
+			"label": "evaporating dish"
 		}
 	],
 	"goals": [

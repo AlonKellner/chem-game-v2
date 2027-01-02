@@ -1036,6 +1036,7 @@ maker rates it to, quenched in water at 20 C (Stage 714)`.
 | Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K) | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the silica test |
 | Fused silica's strength (Stage 1813) | 48 MPa in tension | Momentive, *Mechanical properties of fused quartz* (read 2027-01-01): design tensile strength 4.8 × 10⁷ Pa. Tosoh, *Optical silica glass*, ES and ED-H (2011.11), at 25 °C: 49 MPa; the lower is taken. Both of a sound surface: flaws lower it, and Momentive recommends working at 6.8 MPa, a margin and not where it breaks. By the same law a step of about 1945 K into water would take it there | the materials test |
 | The hottest wall water wets (Stage 1856) | T* + (T* − T_w) e_w / e_m, T* 586.4 K (313 °C): about 450 °C for porcelain, 640 °C for borosilicate, with water at 20 °C | The form: where two half-spaces meet, their contact temperature at the liquid's limit, over which "no wetting is physically possible" (Castanet's premise, as Cai and Mudawar 2023 review it, eq. 8; Nigmatulin's eq. 11 has this form with a lower T* of his own). T*: Skripov's data as Lienhard 1986 fits them. It is the most a wall can be: measured Leidenfrost points of gentle drops lie well under it, so a wall is shocked here at least as hot as in a lab. Confidence: a bound | the wetting test |
+| Heat through the steam that holds water off (Stage 1856) | h = 0.62 [ρ_g (ρ_f − ρ_g) g h′ k_g³ / (μ_g ΔT L)]^¼, L = λ_d1/√3 = 2π √(σ/g(ρ_f − ρ_g)), and ¾ of the wall's radiation: some 200 W/(m² K) at 450 °C, 180 at 680, before the radiation (`data/boiling.json`, `film`) | Lienhard and Lienhard, *A Heat Transfer Textbook*: Bromley's law, eq. 9.28, with a plate's length after Leonard, Sun and Dix (tall vertical plates), eqs. 9.29 and 9.31; steam, Table A.6. On a level plate Berenson's law has the same form (the film's thickness in arXiv 2410.00587); his constant was not read. Confidence: ± 20 % by its form | the film test |
 | A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
 
 Every shelf item is borosilicate still (a crucible porcelain); soda-lime is a kind a later stage may give a vessel, and
@@ -1057,7 +1058,7 @@ A wall species of its own, `fused_silica`: the clear dish of puzzles 27 and 41, 
 | What | Value | Source | Held by |
 |---|---|---|---|
 | Its size | 86 mm across, 33 mm high, 93 mL, flat-bottomed, a spout | Marienfeld, *Evaporating dishes (porcelain)*, 6830408 (read 2027-01-02); glazed inside, to 1100 °C | the dish test |
-| Its wall and base | 2.5 mm; 45 mm | **Design**: the crucible's wall; the base that makes the inside 93 mL | the dish test |
+| Its wall and base | 2.5 mm; 45 mm | **Design**: the crucible's wall, and what Fisher lists for its 80 mm porcelain dish (FB968C, 2.5 mm: a search's quotation, its page not opened); the base that makes the inside 93 mL | the dish test |
 | Its porcelain | the crucible's (CoorsTek) | "Magnesium burned (Stage 111)" and "Glass that cracks" | — |
 | Its white | 0.90, flat | **Estimated (stand-in)**: a white glossy ceramic tile at 0:45, NIST SP 250-71 (2008), Table 13 | — |
 

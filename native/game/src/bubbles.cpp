@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <map>
 #include <vector>
@@ -32,6 +33,8 @@ struct Data {
 	double foam_s = 0.0, foam_gas = 0.0; // (Stage 881) a soap's foam's lifetime and gas share
 	double held_k = 0.0, air_sites = 0.0, diffusivity = 0.0; // (Stage 802) bumping's
 	std::map<std::string, Surface, std::less<>> surfaces;
+	double film = 0.0, latent_a = 0.0, latent_b = 0.0, radiant = 0.0; // (Stage 1856) film boiling's
+	std::vector<std::array<double, 6>> steam; // K, kg/m^3, J/(kg K), 1e-6 kg/(m s), W/(m K), Pr
 };
 
 const Data &data() {
@@ -49,6 +52,12 @@ const Data &data() {
 		out.held_k = bump.at("held_k").get<double>();
 		out.air_sites = bump.at("air_sites").get<double>();
 		out.diffusivity = bump.at("diffusivity_m2_s").get<double>();
+		const nlohmann::json &film = j.at("film");
+		out.film = film.at("constant").get<double>();
+		out.latent_a = film.at("latent_a").get<double>();
+		out.latent_b = film.at("latent_b").get<double>();
+		out.radiant = film.at("radiant").get<double>();
+		out.steam = film.at("steam").get<std::vector<std::array<double, 6>>>();
 		for (const auto &[name, v] : j.at("surfaces").items()) {
 			out.surfaces[name] = Surface{ v.at("cavity_um").get<double>() * 1e-6, v.at("contact_deg").get<double>(), v.at("csf").get<double>(), v.at("s").get<double>() };
 		}
@@ -139,6 +148,29 @@ double rohsenow(double superheat, const Water &liquid, double sigma, double h_fg
 	return chem::portable::pow(left, 1.0 / 0.33) * mu * h_fg / std::sqrt(sigma / (G * (liquid.rho - rho_v)));
 }
 
+double film_boiling(double wall_k, double sat_k, double emittance, const chem::SpeciesTable *table) {
+	if (!(wall_k > sat_k) || !(sat_k > 0.0)) {
+		return 0.0;
+	}
+	const Data &d = data();
+	const double over = wall_k - sat_k, mean = std::clamp(0.5 * (wall_k + sat_k), d.steam.front()[0], d.steam.back()[0]);
+	size_t i = 1;
+	while (i + 1 < d.steam.size() && d.steam[i][0] < mean) {
+		++i;
+	}
+	const auto at = [&](size_t of) {
+		const std::array<double, 6> &a = d.steam[i - 1], &b = d.steam[i];
+		return a[of] + (b[of] - a[of]) * (mean - a[0]) / (b[0] - a[0]);
+	};
+	const double rho = at(1), mu = at(3) * 1e-6, k = at(4);
+	const double excess = water_at(sat_k - KELVIN, table).rho - rho, h_fg = latent(table_of(table), sat_k);
+	const double corrected = h_fg + (d.latent_a - d.latent_b / at(5)) * at(2) * over;
+	// lambda_d1 / sqrt(3), lambda_d1 = 2 pi sqrt(3) sqrt(sigma / g drho)
+	const double length = 2.0 * PI * std::sqrt(surface_tension(sat_k) / (G * excess));
+	const double film = d.film * std::sqrt(std::sqrt(rho * excess * G * corrected * k * k * k / (mu * over * length)));
+	return film + d.radiant * walls::radiation(emittance, wall_k, sat_k);
+}
+
 double departure(double contact_deg, double sigma, double drho) {
 	return 0.0208 * contact_deg * std::sqrt(sigma / (G * drho));
 }
@@ -206,7 +238,11 @@ Through floor_through(const Floor &f, double middle_c, double resistance) {
 		floor_k = boiling_point(floor_pa, f.water_activity, table);
 		onset_k = f.nucleating ? floor_k : root([&](double t) { return a_w * saturation_pressure(t, table) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
 	}
+	const double film_k = f.held_off ? boiling_point(floor_pa, f.water_activity, table) : 0.0;
 	const auto flux = [&](double t_c) {
+		if (f.held_off) { // (Stage 1856)
+			return f.floor_m2 * film_boiling(t_c + KELVIN, film_k, f.emittance, table) * std::max(t_c + KELVIN - film_k, 0.0);
+		}
 		double q = convection(f.floor_m2, f.perimeter_m, t_c, f.bulk_c, table) * f.floor_m2 * (t_c - f.bulk_c);
 		if (t_c + KELVIN > onset_k) {
 			const double sat_c = floor_k - KELVIN, sigma = surface_tension(floor_k);

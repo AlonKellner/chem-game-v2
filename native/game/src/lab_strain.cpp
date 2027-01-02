@@ -61,6 +61,18 @@ Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::Cel
 
 } // namespace
 
+bool Lab::Impl::holds_water_off(const Item &x, const chem::CellState &liquid, double wall_k, double liquid_k) const {
+	if (!(wall_k > shock::superheat_limit_k())) { // (no wall cooler than the limit is too hot to wet)
+		return false;
+	}
+	const shock::Material *m = wall_material(x);
+	if (m == nullptr) {
+		return false;
+	}
+	const Effusivities e = contact_effusivity(table(), liquid, liquid_k);
+	return e.watery && e.liquid > 0.0 && wall_k >= shock::wets_under_k(shock::effusivity(shock::props(*m, table())), e.liquid, liquid_k);
+}
+
 auto Lab::Impl::wall_material(const Item &x) const -> const shock::Material * {
 	if (x.rings.size() != 3) {
 		return nullptr;
