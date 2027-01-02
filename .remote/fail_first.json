@@ -1,0 +1,14 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_hot_word_1883.cpp",
+   "name": "hot word: While it is warm (filter_hot), its cup heated as its solution heats it and lifted to be poured, is told the fact and no advice (Stage 1883)",
+   "key": "3b9af27bd61bbbb953f9fe5773eaa0f3c99bc8252235dc898bd151075c45a9c0"
+  },
+  {
+   "file": "native/tests/game/test_puzzle_2a_texts_1701.cpp",
+   "name": "puzzle 2a: its words ask for the gear: each piece named against its bar, and a fallen bar loses the goal for good (Stage 1701)",
+   "key": "643244d65a29358c42d3f5eadb06a150e2b475485e73062691d1c0feb3f0a603"
+  }
+ ]
+}
