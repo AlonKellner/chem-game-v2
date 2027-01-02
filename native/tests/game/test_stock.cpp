@@ -1,5 +1,6 @@
 // A supply's stock (GAME_SPEC §13.10, Stage 1206; puzzle system 6, the limited bench): the cabinet gives a supply at
 // most so many times; with the limits' "supplies", exact stocks, cup counts and "no more water"
+#include "lab/look_b.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
@@ -80,7 +81,7 @@ int seen(const std::vector<std::pair<std::string, uint32_t>> &labels, const std:
 	return n;
 }
 
-constexpr uint32_t GREY = 0x9a9a9affu; // the quiet text (DIM)
+constexpr uint32_t GREY = lab::look_b::INK_QUIET; // the quiet text (Stage 1878: look B's, on a white panel)
 
 } // namespace
 

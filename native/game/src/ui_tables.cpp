@@ -233,6 +233,7 @@ auto Ui::Impl::paint_tables_panel() -> void {
 		float x = s.box.cx(), y = s.box.cy();
 		return from_panel(x, y) && p.has(x, y);
 	});
+	const size_t painted_from = list.commands.size();
 	floating_card(p);
 	bold(p.x + PAD, p.y + 28.0f, "tables", INK, 20);
 	float y = p.y + TITLE_H;
@@ -252,6 +253,7 @@ auto Ui::Impl::paint_tables_panel() -> void {
 		y += any ? LABEL_H + BUTTON_H + GROUP_GAP : 0.0f;
 	}
 	paint_tables_pages();
+	look_b_from(painted_from); // (Stage 1875) the panel, its buttons and its pages
 	list.panel_end = static_cast<int32_t>(list.commands.size());
 }
 

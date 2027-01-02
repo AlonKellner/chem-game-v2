@@ -1,6 +1,7 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/look_b.hpp"
 #include "lab/breath.hpp"
 #include "lab/colour.hpp"
 #include "lab/text_metrics.hpp"
@@ -307,7 +308,7 @@ auto Ui::Impl::paint_slots() -> void {
 		// set-down and pick-up, while the pill beside them eased (SM1). The word cannot cross-fade as a colour can, so
 		// the two words are drawn over each other, each at its own share, as the goal chip's own words are.
 		const float lost_share = lost_eased(*g);
-		circle(r.x + r.w - 10, r.y + 14, 5, mix(g->met ? GOOD : BUTTON, BAD, lost_share));
+		circle(r.x + r.w - 10, r.y + 14, 5, mix(g->met ? look_b::GOOD_INK : look_b::LINE, look_b::BAD_INK, lost_share));
 		// both words, each at its own share: "lost" fading in as the old one fades out, so no frame turns either over
 		const std::string was_word = met ? "met" : short_of ? "not met" : "open";
 		if (lost_share < 1.0f) {
@@ -348,7 +349,7 @@ auto Ui::Impl::paint_slots() -> void {
 								   : in->second_label.empty()	   ? std::string("unlabelled")
 																   : "\"" + in->second_label + "\"";
 				// never green on a lost goal: the reading may be right again while the goal cannot be (Stage 1644)
-				text(r.x + 6, y, "now " + is, mix(ok ? GOOD : WARN, BAD, lost_share), 10);
+				text(r.x + 6, y, "now " + is, mix(ok ? look_b::GOOD_INK : look_b::NEXT_INK, look_b::BAD_INK, lost_share), 10);
 				y += 12;
 			}
 		}
@@ -536,8 +537,8 @@ auto Ui::Impl::paint_under() -> void {
 	// (Stage 679) the panels over the room, under the pass (what stands in them is the pass's): each its own wall, the
 	// room's ruling not continued over it (laid out in its own space: onto the screen where it is open)
 	room_paint = 0;
-	card(CABINET, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW)); // (Stage 779, the mockup: dark floating cards)
-	card(OUTBOX, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+	card(CABINET, look_b::CARD, look_b::corner_of(CABINET.h), static_cast<int>(CARD_SHADOW)); // (Stage 779: floating cards; Stage 1878: look B's, white)
+	card(OUTBOX, look_b::CARD, look_b::corner_of(OUTBOX.h), static_cast<int>(CARD_SHADOW));
 	room_paint = 1;
 	// (Stage 61) the supplies' pictures, under the pass: the screen's own, never in the way of a ray (what is held
 	// over them is drawn by the pass, over them, seeing the room's wall)
@@ -547,7 +548,7 @@ auto Ui::Impl::paint_under() -> void {
 		const std::optional<Rect> box = (tile || pic != pictures.end()) && capture_only.empty() ? cabinet_box(slot(i, "cabinet")) : std::nullopt;
 		if (box) {
 			// (Stage 779, the mockup) a light tile: a reagent a tube in its own colour, an empty vessel or a thing its picture
-			card(*box, WALL, 12.0f);
+			card(*box, WALL, look_b::corner_of(box->h));
 			const ItemView &v = view.items[static_cast<size_t>(i)];
 			if (v.kind == "vessel") { // (an empty one the tube alone)
 				paint_reagent(*box, contents_rgb(lab_table(), v).value_or(0u), !(v.liquid_ml > 0.0));
@@ -559,7 +560,7 @@ auto Ui::Impl::paint_under() -> void {
 	for (size_t j = 0; j < cabinet_parts.size() && capture_only.empty(); ++j) { // (Stage 246) the parts' boxes alike
 		const auto pic = pictures.find(part_picture_key(cabinet_parts[j]));
 		if (const std::optional<Rect> box = part_box(static_cast<int>(j)); box && pic != pictures.end()) {
-			card(*box, WALL, 12.0f);
+			card(*box, WALL, look_b::corner_of(box->h));
 			image(tile_picture(*box), pic->second);
 		}
 	}
@@ -575,6 +576,7 @@ auto Ui::Impl::paint() -> void {
 	room_paint = 2; // over the room: its names and highlights, placed by the view
 	// (Stage 61) the panels' outlines over it: the panels are the screen's, no part of the wall seen through glass
 	(void)ruled; // (Stage 779: the cards' own edges, no ruling)
+	const size_t panels_from = list.commands.size();
 	bold(CABINET.x + 16, CABINET.y + 37, "supplies", INK, 22); // (Stage 61: never runs out)
 	for (int i = supply_base; i < static_cast<int>(view.items.size()) && capture_only.empty(); ++i) { // (Stage 1206) a stock's count
 		const ItemView &v = view.items[static_cast<size_t>(i)];
@@ -587,7 +589,7 @@ auto Ui::Impl::paint() -> void {
 	if (cabinet_most_from() > 0) {
 		// its scroll bar (Stage 48): where its rows on the screen are among all of them
 		rect_fill(cabinet_track(), GRID);
-		rect_fill(cabinet_thumb(), cabinet_scrolling ? INK : DIM);
+		rect_fill(cabinet_thumb(), cabinet_scrolling ? look_b::LINK : look_b::SECTION); // (Stage 1878: as the list's)
 	}
 	// the trash (Stage 34): what was put away last stands in it, and may be taken up again
 	outline(TRASH, GRID, 1);
@@ -612,9 +614,10 @@ auto Ui::Impl::paint() -> void {
 	paint_search(2);
 	paint_slots();
 	if (storage_most_from() > 0) {
-		rect_fill(storage_track(), WALL_GRID);
-		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
+		rect_fill(storage_track(), look_b::LINE);
+		rect_fill(storage_thumb(), storage_scrolling ? look_b::LINK : look_b::SECTION);
 	}
+	look_b_from(panels_from); // (Stage 1878) the two panels' words and buttons, on their white cards
 	paint_room_overlays();
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_focus_card(); // (Stage 779) over the room, under the screen's own panels

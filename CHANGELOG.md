@@ -2,9 +2,13 @@
 
 ## Unreleased (2027-01-02, Stage 1873; a page for each reaction)
 
-- `docs/TDD_1873_REACTION_PAGE.md`. Press a reaction in the notebook's list and its page opens: its name, its equation, how fast it
-  goes now (mg and mmol a second, watts), what it does to the volume, mass, temperature and pH, why it happens, its substances
-  as links and its sources. Where a puzzle keeps the products to be found out, so does the page.
+## Unreleased (2027-01-02, Stage 1878; Supplies and Storage in look B)
+
+- `docs/TDD_1878_SUPPLIES_STORAGE.md`. Supplies and Storage are white cards, their tabs, searches, goals and trash in look B's colours.
+
+## Unreleased (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
+
+- `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
@@ -282,6 +286,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## Unreleased (2027-01-02, Stage 1865; the list and its menus in look B)
+
+- `docs/TDD_1873_REACTION_PAGE.md`. Press a reaction in the notebook's list and its page opens: its name, its equation, how fast it
+  goes now (mg and mmol a second, watts), what it does to the volume, mass, temperature and pH, why it happens, its substances
+  as links and its sources. Where a puzzle keeps the products to be found out, so does the page.
 
 ## 0.1919.5 (2027-01-02, Stage 1867; a simple name for each reaction)
 
