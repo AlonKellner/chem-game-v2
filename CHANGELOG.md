@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1904; what is let go into a vessel goes over its rim)
-
-- `docs/TDD_1904_OVER_THE_RIM.md`. An electrode's rod let go over its pot, and whatever else is let go straight into a vessel,
-  goes over the vessel's mouth and down into it; it was in its place there in the next frame (SM1, battery by 44 and 47.7).
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -281,6 +276,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1904.0 (2027-01-02, Stage 1904; what is let go into a vessel goes over its rim)
+
+- `docs/TDD_1904_OVER_THE_RIM.md`. An electrode's rod let go over its pot, and whatever else is let go straight into a vessel,
+  goes over the vessel's mouth and down into it; it was in its place there in the next frame (SM1, battery by 44 and 47.7).
 
 ## 0.1902.0 (2027-01-02, Stage 1902; a cracked vessel leaks where it stands)
 
