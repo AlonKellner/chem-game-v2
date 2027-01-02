@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
+
+- `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that
+  deepens no longer go in jumps. A stirred flask filled to its mark at once has the whirl of what it holds. Powder tipped out of a beaker keeps its shape
+  on its way, though salt dries out behind it.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

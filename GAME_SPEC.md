@@ -5765,8 +5765,13 @@ of every ray through its area, and its colour is their average (a box filter).
       drawn (Stage 720's tip) is the fall's own. (Stage 837) A solid that came with a pour and is too little to raise the
       level is eased in too where what formed of it shades 3 cm of its liquid by 4 % of the light (its grains' shadows).
       (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`) So are, where liquid is poured off at once, what it held up of its
-      solids and its vortex: in the lab its grains lie on the floor and its surface is flat by the pour's end; they are
+      solids: in the lab its grains lie on the floor by the pour's end; they are
       drawn going down with its level, by its clock, no more held up than the liquid still drawn held.
+      (Stage 1906) A vortex and what is held up are drawn following the lab's, whatever changed them (a stirrer on or off, a
+      fill, a pour off), so that no step of the lab, half a second long at 60 times the clock, is a jump: the cube root of what
+      is left of the way goes at one pace, the whole of it in 0.3 s (a pile's height goes as that root). So does the last of a
+      heap that dissolves. A colour that a step turns by 1 to 4 % of the light, and what is held up by height, follow too, by the same share of
+      what is left in each moment. A heap tipped out goes as it lay, beside whatever comes out of the vessel's last film meanwhile.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
