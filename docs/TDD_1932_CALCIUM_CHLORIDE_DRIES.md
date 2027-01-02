@@ -25,8 +25,7 @@ crystal's water commonly adds about 40 (Latimer's rule of thumb; its source is t
 It matters as soon as the salt can dry: with 136 the dihydrate and the dry salt would be in balance with 12 mbar of steam, a room's, near 20 °C,
 so crystals on the bench would dry by themselves. With 185 to 195 that is at 59 to 69 °C.
 
-So the two lower salts cannot only be added. Either the dihydrate's own entropy is mended (then its solubility at 45 to 100 °C must still hold:
-the fault would be in the activities at 12 to 14 mol/kg, or in the heat capacities left out between 25 and 100 °C), or the gap is told and kept. First: which.
+So the two lower salts cannot only be added: the dihydrate's entropy comes first. Section 5 has its cause.
 
 ## 4. The monohydrate's heat does not fit the measured line
 
@@ -35,3 +34,16 @@ was seen (section 2); no entropy near the usual brings it there. The sum of both
 monohydrate alone is in doubt, not the dihydrate's or the dry salt's. Sinke, Mossner and Curnutt (1985, J. Chem. Thermodyn. 17, 893; title and citation seen, not read)
 measured the lower hydrates' heats of solution again and found a third-hydrate (Eberbach 2025 says so); NBS's table is of 1968. Until a newer
 value is read, the monohydrate's heat is an estimate set within the bracket, and said to be one.
+
+## 5. The cause of section 3: the water's activity in a very strong solution
+
+The tetrahydrate and the dihydrate meet at 45.5 °C in a solution of 11.73 mol/kg. By the tables' own energies the water's activity there is 0.0055, as over air of 0.55 %
+humidity. Put 0.12 to 0.22 there instead and the dihydrate's entropy is 188 to 198 J/mol/K, where section 3 expects it.
+
+Calcium chloride's Pitzer terms (Pitzer and Mayorga 1973) are fitted to some 2.5 mol/kg (to be read again) and used here to 14. Their osmotic coefficient goes on rising: 3.4
+at 7 mol/kg, 5.3 at 11.73, 6.2 at 14 (25 °C, by hand). Pitzer and Shi (1993, J. Solution Chem. 22, 99; the abstract, read at OSTI 6709122) find it constant, within
+the uncertainty, from about 7 mol/kg to saturation, 25 to 100 °C. Held so, the water's activity at 11.73 mol/kg is about 0.12 at 25 °C by the same hand sum.
+
+The kernel has a way to hold a pair past its range ("held", GAME_SPEC §10), at an ionic strength of 10 for all: 3.3 mol/kg of this salt, too early. So: a pair may
+name the strength it is held from (21 here, 7 mol/kg), the three hydrates' entropies then follow from their curves, and the drying steps go in after.
+What moves with it: every bench with more than 7 mol/kg of calcium chloride, its boiling point and how far it dries in air. Each is looked at.
