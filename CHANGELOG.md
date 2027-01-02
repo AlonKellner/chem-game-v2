@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1958; a vessel put down while the clock is paused comes down, what it poured still in the air)
+
+- `docs/TDD_1958_PUT_DOWN_IN_A_PAUSE.md`. Since Stage 1946 a vessel waits over its place for what it let go of to land. In a pause a
+  liquid's last hangs where it was, and the vessel hung with it until play. It no longer waits for what stands still.
+
 ## Unreleased (2027-01-02, Stage 1946; a vessel set down while its powder still falls waits over its place until it has landed)
 
 - `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a tip's falling powder on the hand's
