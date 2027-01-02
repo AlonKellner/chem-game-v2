@@ -1,7 +1,9 @@
 // (Stage 1977, docs/TDD_1977_GENTLY_GENTLY.md) puzzle 19b: salt water, fresh water and oil laid in one glass, the two waters
 // unmixed, told by where a bead rests.
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reach.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -62,6 +64,42 @@ bool told(const lab::Lab &l) {
 	return false;
 }
 
+// the puzzle on the screen, played by the mouse, half a second and more between two things done
+struct Hand {
+	std::unique_ptr<lab::Ui> ui;
+	Hand() {
+		std::string why;
+		ui = lab::Ui::open(pupil::read(BENCH), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		frames(30);
+	}
+	void frames(int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60);
+		}
+	}
+	void click(const std::string &what, int mods = 0) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(reach::locate(*ui, what, x, y), "not on the screen: " << what);
+		ui->pointer(x, y, false, mods);
+		frames(6);
+		ui->pointer(x, y, true, mods);
+		frames(3);
+		ui->pointer(x, y, false, mods);
+		frames(30);
+	}
+	// all of a cup, by the pour panel over the glass
+	void pour(const std::string &cup, bool gently) {
+		click("item:" + cup);
+		click("item:glass", lab::Ui::ModRight);
+		click("panel:slider@1.0");
+		click(gently ? "panel:gentle" : "panel:pour");
+		frames(120);
+		ui->key(lab::Ui::KeyEscape); // (the cup in hand, put back)
+		frames(60);
+	}
+};
+
 } // namespace
 
 TEST_CASE("gently: the salt water before the water, each laid gently, wins, the oil first, second or last; and stands an hour (Stage 1977)") {
@@ -89,4 +127,17 @@ TEST_CASE("gently: poured plainly, or the water before the salt water, the bead 
 TEST_CASE("gently: without the fresh water, or without the oil, the bead's place alone does not win (Stage 1977)") {
 	CHECK(!won(*played({ { "salt" }, { "oil" } })));
 	CHECK(!won(*played({ { "salt" }, { "fresh" } })));
+}
+
+TEST_CASE("gently: on the screen, by the mouse: the pour panel's \"pour gently\" for the water and the oil wins, its \"pour\" does not (Stage 1977)") {
+	for (const bool gently : { true, false }) {
+		Hand h;
+		h.pour("salt", gently);
+		h.pour("fresh", gently);
+		h.pour("oil", gently);
+		h.frames(75 * 60);
+		MESSAGE(std::string(gently ? "gently" : "plainly"), ": the bead at ", bead(h.ui->lab()), " mL");
+		CHECK(won(h.ui->lab()) == gently);
+		CHECK(told(h.ui->lab()) == !gently);
+	}
 }

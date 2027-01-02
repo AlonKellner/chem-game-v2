@@ -31,8 +31,9 @@ cannot be said too soon.
 
 ## Tests
 
-`test_gently_gently_1977.cpp`: the four ways that win, and the hour; six that do not, each with its card; two with a liquid missing. PZ1 plays the solution.
+`test_gently_gently_1977.cpp`: the four ways that win, and the hour; six that do not, each with its card; two with a liquid missing; and the puzzle on the
+screen by the mouse at a person's pace, won by the pour panel's "pour gently" (the bead at 30.1 mL) and not by its "pour". PZ1 plays the solution.
 
 ## Not covered
 
-No person has played it yet. The pours of the tests are the lab's own, all of a cup at once, plain or gentle; a pour tilted by hand, a little at a time, is not among them.
+No person has played it yet. A pour held by hand, a little at a time, is not tested.
