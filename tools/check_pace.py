@@ -492,6 +492,37 @@ REFUSED = ("check_pace: !! {0}: dearer than its record: {1}. Make it cheaper; a 
 	"to accept (ask the inbox): then make pace-work ONLY={0} WHY='Stage N: ... (the user, DATE)'")
 
 
+def parts_within(parts, before):
+	"""(Stage 1938) For each of PARTS, which of BEFORE's (another cut of the same play) it lies within, by their samples; None:
+	none. Its ceilings are an upper limit for it then; one that lies across a border of theirs is held by the whole's alone."""
+	def spans(of):
+		at, out = 0, []
+		for p in of:
+			out.append((at, at + p.get('samples', 0)))
+			at += p.get('samples', 0)
+		return out
+	now, was = spans(parts), spans(before)
+	# (the last reaches the play's end in both, whatever few samples the play gained or lost)
+	return [next((j for j, (c, d) in enumerate(was) if c <= a and (b <= d or k == len(now) - 1 and j == len(was) - 1)), None)
+		for k, (a, b) in enumerate(now)]
+
+
+def debts_over_cut(name, parts, before, rules):
+	"""(Stage 1938) PARTS, made on another cut than BEFORE: each that lies within an old part that owes keeps that one's ceilings,
+	its own figures what is owed, and its why. Before, a play cut anew lost every part's debt: alum's last part, 155 steps in a
+	sample to reach, stood at 1691 as if that were its goal. What is said of those that do not."""
+	said, within = [], parts_within(parts, before)
+	for k, j in enumerate(within):
+		owes = before[j].get('owed') if j is not None else None
+		if owes:
+			lowered_row(parts[k], {x: v for x, v in before[j].items() if x not in ('owed', 'paid')}, rules, owed=owes['why'])
+			said.append(f"{name} part {k}: still owed on the new cut" if parts[k].get('owed') else f"{name} part {k}: no longer over what part {j} of the old cut was held to")
+	for j, p in enumerate(before):
+		if p.get('owed') and j not in within:
+			said.append(f"{name}: part {j} of the old cut owed, and no part of the new one lies within it: held by the whole's alone ({p['owed']['why'][:120]})")
+	return said
+
+
 def parts_runs(run_paths):
 	"""(Stage 299) The parts' runs of RUN_PATHS (chem_tool pace --part's JSON): {id: {part: run}}."""
 	runs = {}
@@ -652,7 +683,11 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=(
 				print(REFUSED.format(i, '; '.join(over)))
 				bad += 1
 				continue
+		elif kept.get('parts_before'):  # (Stage 1938)
+			for m in debts_over_cut(i, parts, kept['parts_before'], pace['rules']):
+				print(f"check_pace: {m}")
 		kept['parts'] = parts
+		kept.pop('parts_before', None)
 		print(f"check_pace: {i}: {n} parts recorded, their steps {[p['all_steps'] for p in parts]} (the whole's {kept['all_steps']})")
 	if bad:
 		return 1
@@ -759,7 +794,8 @@ def record(survey_paths, update=False, beside=None, again=None, why=None, owed=N
 	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
 		if row.get('parts') and i in experiments and (why or owed):  # (Stage 1459)
 			experiments[i]['parts'] = row['parts']
-		elif row.get('parts') and i in experiments:
+		elif (row.get('parts') or row.get('parts_before')) and i in experiments:  # (Stage 1938: their ceilings and debts go with the next)
+			experiments[i]['parts_before'] = row.get('parts') or row['parts_before']
 			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): make pace-parts")
 	for i in experiments if again else ():  # (Stage 1109)
 		experiments[i] = played_least(experiments[i], pace.get('experiments', {}).get(i) or {}, pace.get('rules', {}), lambda: again(i), i)
@@ -1360,6 +1396,41 @@ def self_test_1501():
 	assert 'last owed by Stage 591' in missed('rates', 'at 100x: work_most 1.27', {'paid': {'why': 'Stage 591'}})
 
 
+def self_test_1938():
+	"""(Stage 1938) A parted play made again on a new cut keeps the debt of the part its own lies within (alum's, 2027-01-02)."""
+	import contextlib
+	import io
+	global PACE
+	rules = {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}
+	row = lambda n, all_steps, most, work: {'all_steps': all_steps, 'most_steps': most, 'samples': n, 'work_all': work, 'work_most': work}
+	owed = lambda most, work: {'owed': {'why': 'Stage 1376 owes the fix', 'most_steps': most, 'work_all': work, 'work_most': work}}
+	before = [row(69, 690, 20, 100), {**row(48, 480, 20, 100), **owed(40, 200)}, {**row(98, 980, 159, 100), **owed(1718, 900)}]
+	whole = {**row(215, 2150, 1691, 1180), 'worst': 30.0}
+	saved = PACE
+	with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as out:
+		try:
+			PACE = os.path.join(d, 'pace.json')
+			json.dump({'rules': rules, 'experiments': {'e': {**whole, 'parts': before}}}, open(PACE, 'w'))
+			survey = os.path.join(d, 's.json')
+			json.dump([{**whole, 'samples': 214, 'id': 'e', 'ended': 'complete'}], open(survey, 'w'))
+			codes = [record([survey], update=True), record([survey], update=True)]  # (twice: a train's, then main's own beside it)
+			runs = os.path.join(d, 'runs.json')
+			new = [row(74, 740, 20, 100), row(56, 560, 40, 190), row(84, 850, 1691, 890)]
+			with open(runs, 'w') as f:
+				f.writelines(json.dumps({**p, 'id': 'e', 'part': k, 'parts_of': 3, 'ended': 'complete', 'points': 'new'}) + '\n' for k, p in enumerate(new))
+			codes.append(record_parts([runs]))
+			got = json.load(open(PACE))['experiments']['e']
+		finally:
+			PACE = saved
+	last = got['parts'][2]
+	assert codes == [0, 0, 0] and 'parts_before' not in got and last['points'] == 'new', (codes, got)
+	assert (last['most_steps'], last['work_most'], last['samples']) == (159, 100, 84), last
+	assert last['owed'] == {'why': 'Stage 1376 owes the fix', 'most_steps': 1691, 'work_all': 890, 'work_most': 890}, last
+	assert 'owed' not in got['parts'][1] and 'part 1 of the old cut owed, and no part of the new one lies within it' in out.getvalue(), (got, out.getvalue())
+	cut = lambda *n: [{'samples': k} for k in n]
+	assert parts_within(cut(69, 48, 98), cut(69, 48, 98)) == [0, 1, 2] and parts_within(cut(60, 57, 98), cut(69, 48, 98)) == [0, None, 2]
+
+
 def self_test_1539():
 	"""(Stage 1539) A records run leaves a debt as it was accepted, a machine that counts fewer; pace-work pays
 	only what the judging machine counted as paid."""
@@ -1414,6 +1485,7 @@ def self_test_1539():
 def self_test():
 	self_test_1501()
 	self_test_1539()
+	self_test_1938()
 	self_test_1323()
 	self_test_1159()
 	self_test_1176()

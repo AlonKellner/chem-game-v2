@@ -1424,6 +1424,10 @@
             "item": {
               "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
               "type": "string"
+            },
+            "led": {
+              "description": "(Stage 1883) a lesson leads as it is lifted: a hot wall's word is not said, the hand burns all the same",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2881,7 +2885,7 @@
           "type": "string"
         },
         "measure": {
-          "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
+          "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap, and spent_g, the two together (Stage 1854): what its sink holds, what has gone down its drain)",
           "type": "string"
         },
         "item": {

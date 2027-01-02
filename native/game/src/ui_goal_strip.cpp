@@ -163,7 +163,7 @@ static bool yes_no(const Quantity &q) {
 auto Ui::Impl::goal_chip_w() const -> float {
 	float most = 0.0f;
 	for (const Goal *g : strip_goals()) {
-		most = std::max(most, static_cast<float>(typeset::width(goal_words(*g), ROW_TEXT_SIZE)));
+		most = std::max(most, static_cast<float>(typeset::width(goal_row_words(*g, true), ROW_TEXT_SIZE)));
 		if (g->terms.size() > 1 && !view.secret && !goal_plain(*g)) { // (Stage 1814) room for any of its under lines, whole
 			for (const GoalTerm &t : g->terms) {
 				most = std::max(most, static_cast<float>(typeset::width(part_name(t) + part_words(*g, t), PART_TEXT_SIZE)) - ROW_TAIL + 16.0f);
@@ -414,6 +414,20 @@ auto Ui::Impl::goal_words(const Goal &g) const -> std::string {
 		return own + ": " + std::to_string(g.sort.judged ? g.sort.in.size() : g.sort.standing.size()) + " of " + std::to_string(g.sort.right.size());
 	}
 	return own;
+}
+
+// (Stage 1854, GAME_SPEC §13.5) its row's words: a limit on the water used at a tap says what has gone so far, "no more than
+// 100 mL of water used: 67 mL" (a limit has no percent until it is broken). `widest`: as wide as it can become, so the row keeps its width
+auto Ui::Impl::goal_row_words(const Goal &g, bool widest) const -> std::string {
+	const std::string own = goal_words(g);
+	if (g.terms.size() != 1 || g.terms[0].quantity.what != "water" || g.terms[0].quantity.measure != "spent_g" || g.terms[0].comparison.op != Comparison::AtMost) {
+		return own;
+	}
+	if (widest) {
+		return own + ": 8888 mL";
+	}
+	const std::optional<double> gone = measure(view, Quantity{ g.item, "water", "spent_g" }); // (1 g of water is 1 mL, to the whole mL shown)
+	return gone ? own + text_of(": %.0f mL", *gone) : own;
 }
 
 // its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met,
@@ -818,7 +832,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		look.text_size = ROW_TEXT_SIZE;
 		look.tab = ROW_TAB;
 		look.number = static_cast<int>(k + 1);
-		look.words = goal_words(g);
+		look.words = goal_row_words(g);
 		look.fill = c.fill;
 		look.met = c.met;
 		look.share = c.share;
@@ -977,13 +991,23 @@ auto Ui::Impl::goal_waits_for(const Goal &g) const -> std::string { // (Stage 18
 	return std::string();
 }
 
+// (Stage 1893) every lost goal's, each a line. A rectangle's words say "these", so what it is for stands before them, as it does
+// before any goal's where more than one is lost; what to do is said once, in the last line
 auto Ui::Impl::goal_lost_words() const -> std::string {
+	const auto said = [](const Goal &g) { return g.game && g.lost && !g.lost_says.empty(); };
+	const bool several = std::count_if(view.goals.begin(), view.goals.end(), said) > 1;
+	const std::string again = " Start the puzzle again.";
+	std::string all;
 	for (const Goal &g : view.goals) {
-		if (g.game && g.lost && !g.lost_says.empty()) {
-			return g.lost_says;
+		if (!said(g)) {
+			continue;
 		}
+		if (!all.empty()) {
+			all = (all.ends_with(again) && g.lost_says.ends_with(again) ? all.substr(0, all.size() - again.size()) : all) + "\n";
+		}
+		all += (several || !g.sort.of.empty() ? (g.label.empty() ? g.name : g.label) + ": " : std::string()) + g.lost_says;
 	}
-	return std::string();
+	return all;
 }
 
 auto Ui::Impl::goal_open_words() const -> std::string { // (Stage 1799) the reason a goal stands open, while the lost one's is none
@@ -1022,7 +1046,14 @@ void Ui::Impl::goal_lost_draw() {
 	}
 	const std::size_t rows = std::min<std::size_t>(goal_chips.size(), GOAL_CHIPS_A_COLUMN);
 	const float top = goal_strip_shown_y + goal_rows_h(0, rows) + 6.0f;
-	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
+	std::vector<std::string> lines; // (wrapped at 46: about 300 px of a 13 px face, the chip less its margins)
+	for (std::size_t begin = 0; begin <= says.size();) { // (Stage 1893: each lost goal's from a line of its own)
+		const std::size_t end = std::min(says.find('\n', begin), says.size());
+		for (std::string &l : wrapped(says.substr(begin, end - begin), 46)) {
+			lines.push_back(std::move(l));
+		}
+		begin = end + 1;
+	}
 	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
 	const Rect r{ goal_strip_shown_x, top, std::max(GOAL_CHIP_W, goal_chip_w()), h };
 	// (Stage 1652, Screen's one card style) a floating card: it sits OVER the bench, where a chip sits IN the strip and
