@@ -16,3 +16,4 @@ Data only. The cups and the measuring glass stand as they stood, the tap after t
 - The solutions, `test_puzzles_1761.cpp`, `test_puzzle_green_drops.cpp` and `test_puzzles_1335.cpp` fill a cup or the glass at the tap where they poured from the jug; no check changes.
 - One part of a case is gone with the jug: "a drop in all the water there is" (pH 3.58). There is no such amount at a tap; the drop in the fullest cup stays.
 - "Green" opens at 3.1x, not 3.8x: its floor in `test_puzzle_fit_1725.cpp` is 3.0. The tap stands 11 rows high, and the view takes it in.
+- passes on base: a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725): its floor for "Green" goes from 3.8 to 3.0, where the tall tap puts it; main's bench has no tap and opens at 3.8 or closer.
