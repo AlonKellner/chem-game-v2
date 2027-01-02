@@ -12,7 +12,11 @@ background sessions (.claude/settings.json), so that no session sits idle with n
            (Stage 747) and those sent off with & or nohup, whose end wakes nobody: run_in_background instead.
            (The Inbox, 2026-12-22: Screen sat 32 minutes in a foreground sleep 2900, Pack 22 in a foreground make land.)
 
-Neither acts outside a background session (no CLAUDE_JOB_DIR), nor in the Judge's (SKIP), and stop can't loop: it says
+           (Stage 1963, docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md) In every session, the Judge's and the person's too: a Godot started
+           by hand with a window is refused, since it takes the focus from whoever is at this Mac (godot_by_hand). `make run`,
+           tools/slots.py, a headless one and GPU_WINDOW=front (at a person's asking) go as before.
+
+But for that last, neither acts outside a background session (no CLAUDE_JOB_DIR), nor in the Judge's (SKIP), and stop can't loop: it says
 nothing where Claude Code says the session is already stopping because of a hook (stop_hook_active), and says each
 WAITING once. Either one failing lets the session go on (exit 0): a hook never stops work by its own fault.
 
@@ -23,6 +27,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import sys
 import tempfile
 
@@ -113,8 +118,67 @@ def backgrounded(cmd, at):
 	return bool(re.search(r"(?<![&>])&(?!&)\s*($|[;)\n]|\w)", rest)) or "nohup" in cmd[:at + 1]
 
 
+BEFORE = ("do", "then", "else", "if", "while", "until", "!", "{", "exec", "command", "nohup", "env", "time", "nice", "caffeinate", "timeout", "gtimeout")  # words a program may follow
+SHELLS = ("sh", "bash", "zsh")
+NO_WINDOW = ("--headless", "--version", "--help", "-h")
+
+
+def godot_by_hand(cmd, depth=0):
+	"""(Stage 1963) The start of a Godot with a window in CMD that no tool of ours quiets, as it is written there; else None. What
+	only speaks of one (a grep, a path, a text written to a file) is none, and what cannot be read as a shell's words is let go."""
+	if "godot" not in cmd.lower() or depth > 3:
+		return None
+	# (a text written by <<: not commands, unless a shell reads it)
+	cmd = re.sub(r"^(.*?)<<-?\s*(['\"]?)(\w+)\2(.*)\n(?:.*\n)*?\s*\3[ \t]*$", lambda m: m[0] if re.search(r"(?:^|[|;&])\s*(?:sh|bash|zsh)\b[^|;&]*$", m[1]) else m[1] + m[4],
+	             cmd, flags=re.M)
+	words = shlex.shlex(cmd.replace("\\\n", " "), posix=True, punctuation_chars=";&|()\n")
+	words.whitespace, words.commenters, words.whitespace_split = " \t\r", "", True
+	try:
+		words = list(words)
+	except ValueError:
+		return None
+	parts = [[]]
+	for w in words:
+		if w and not w.strip(";&|()\n"):
+			parts.append([])
+		else:
+			parts[-1].append(w)
+	for p in parts:
+		given = []
+		while p:
+			name = os.path.basename(p[0])
+			if re.match(r"\w+=", p[0]):
+				given.append(p[0])
+			elif name in BEFORE:
+				while len(p) > 1 and re.match(r"-|\d", p[1]):  # (its own options and their numbers)
+					p = p[1:]
+			elif re.match(r"python", name) and "--" in p and any(w.endswith("slots.py") and n == "run" for w, n in zip(p, p[1:])):
+				p = p[p.index("--"):]  # (a branch from before this stage shows what its `run` starts; `gpu` is quiet in every one)
+			elif name == "perl" and any("exec @ARGV" in w for w in p):
+				p = p[next(i for i, w in enumerate(p) if "exec @ARGV" in w):]
+			else:
+				break
+			p = p[1:]
+		if not p:
+			continue
+		name = os.path.basename(p[0])
+		if name in SHELLS and "-c" in p[:-1]:
+			if "GPU_WINDOW=front" not in given and (found := godot_by_hand(p[p.index("-c") + 1], depth + 1)):
+				return found
+			continue
+		opened = name == "open" and any(re.search(r"(^|/)godot(\.app/?)?$", w, re.I) for w in p[1:])
+		named = re.match(r"godot$", name, re.I) or re.match(r"\$\{?GODOT(_BIN)?\b", p[0])
+		if (opened or named and not any(w in NO_WINDOW for w in p)) and "/quiet_godot/" not in p[0] and "GPU_WINDOW=front" not in given:
+			return " ".join(p)[:80]
+	return None
+
+
 def pretool(event):
 	"""The PreToolUse hook's answer for Bash: None (let it run), else why it is refused."""
+	if event.get("tool_name", "Bash") == "Bash" and sys.platform == "darwin" and (w := godot_by_hand((event.get("tool_input") or {}).get("command") or "")):
+		return (f"(Stage 1963; the user, 2027-01-02: no window of ours takes the focus) a Godot with a window, started by hand: {w!r}. Put "
+		        "`python3 -I tools/slots.py gpu --name NAME --` before it (perl's alarm and all): it draws the same and nobody sees it. "
+		        "Where a person asked to play or to watch: `make run`, or GPU_WINDOW=front before it: both open as ever.")
 	d, st = job()
 	if not d or st.get("name") in SKIP:
 		return None
@@ -176,7 +240,31 @@ def self_test():
 			assert pretool({"tool_input": {"command": c, "run_in_background": True}}) is None, c
 		for c in good:
 			assert pretool({"tool_input": {"command": c}}) is None, c
+		# (Stage 1963) a Godot by hand
+		shown = ["godot --path engines/godot -s tools/play.gd -- x.json", "cd w && perl -e 'alarm 90; exec @ARGV' godot --path engines/godot",
+		         "LAB_SHOTS=/x timeout 60 godot --path p", "timeout -k 5 60 /Applications/Godot.app/Contents/MacOS/Godot --path p > l 2>&1 &", "open -a Godot", "open /Applications/Godot.app",
+		         "for k in 1 2; do godot --path p -s $k.gd; done", "sh -c 'cd w; godot --path p'", "ls\ngodot --path p", "env A=1 godot --path p", "nohup godot --path p &",
+		         "$GODOT --path p", "\"${GODOT_BIN}\" --path p", "x=$(godot --path p)", "GPU_WINDOW=1 godot --path p", "godot \\\n  --path p", "bash <<'E'\ngodot --path p\nE",
+		         "godot --headless --path p --import && godot --path p", "nice -n 5 godot --path p",
+		         "LOCAL=gpu python3 -I tools/slots.py run --slots 5 --kind gpu --name shot -- perl -e 'alarm 90; exec @ARGV' godot --path p -s tools/play.gd"]
+		quiet = ["godot --headless --path p -s x.gd", "perl -e 'alarm 60; exec @ARGV' godot --headless --path p", "make run", "make screenshots GODOT=godot",
+		         "python3 -I tools/slots.py gpu --name x -- perl -e 'alarm 90; exec @ARGV' godot --path p", "python3 -I tools/slots.py run --kind gpu --name shot -- godot --headless --path p", "python3 -I tools/slots.py run --slots 2 -- make x",
+		         "grep -rn godot tools", "ls engines/godot", "cd engines/godot && ls", "which godot; godot --version", "git add engines/godot", "GPU_WINDOW=front godot --path p", "make play-ready", "cd ~/x/chem-game-play && make run",
+		         "GPU_WINDOW=front perl -e 'alarm 900; exec @ARGV' godot --path engines/godot", "make run RUN_ARGS='--resolution 1280x720'",
+		         "cat > s.sh <<'E'\ngodot --path p\nE", "cat > s.sh <<E\ngodot --path p\nE\nls", "echo 'run godot --path p'", "pgrep -lf godot", "ps ax | grep [g]odot", "sed -n '/godot/p' Makefile",
+		         "git commit -m 'Stage 9: godot is quiet' && git push", "$(python3 -I tools/quiet_godot.py path) --path p", "echo it's godot --path p"]
+		if sys.platform == "darwin":
+			for name in ("Judge", "Wall"):
+				st(name=name)
+				for c in shown:
+					for more in ({}, {"run_in_background": True}):
+						r = pretool({"tool_input": {"command": c, **more}})
+						assert r and "slots.py gpu" in r and "make run" in r and "GPU_WINDOW=front" in r, (name, c)
+				for c in quiet:
+					assert pretool({"tool_input": {"command": c}}) is None, (name, c)
+			assert pretool({"tool_name": "Read", "tool_input": {"command": shown[0]}}) is None
 		del os.environ["CLAUDE_JOB_DIR"]
+		assert (pretool({"tool_input": {"command": shown[0]}}) is None) == (sys.platform != "darwin"), "a person's own session too"
 		assert pretool({"tool_input": {"command": "sleep 2900"}}) is None and stop({}) is None  # (not a background session)
 	print("session_hooks: self-test ok")
 	return 0

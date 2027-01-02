@@ -4,6 +4,11 @@
 
 - `docs/TDD_1966_PALE_TOGETHER.md`. A puzzle of time: the same dye fading warm and cold, to be pale at the same moment. The cold one is slower, and is begun first.
 
+## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
+
+- `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
+  rectangle and judged once.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -292,6 +297,66 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1974.2 (2027-01-02, Stage 1960; puzzle 10a, some for each)
+
+- `docs/TDD_1960_SOME_FOR_EACH.md`. A new puzzle after "The wrong one kept": iodine shares itself between water and oil, so one shake never takes all
+  of it. It brings the separating funnel. The places after it move up by one.
+
+## 0.1974.1 (2027-01-02, Stage 1963; no run of a tool takes the focus)
+
+- `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`. Tools alone. A Godot that a tool or a session starts on this Mac no longer comes to the front, whichever way it is
+  started; one that does is told in the error ledger by the run it was in. `make run` is as it was.
+  A branch's gate no longer stops for a test that main fails while main's own run is still under way.
+
+## 0.1974.0 (2027-01-02, Stage 1974; puzzle 47a, not yet, not yet, now)
+
+- `docs/TDD_1974_NOT_YET_NOW.md`. A puzzle of a wait that is set by an amount: two clear liquids make a blue, and a third eats it as it is made, until it is used up.
+
+## 0.1973.4 (2027-01-02, Stage 1958; a vessel put down while the clock is paused comes down, what it poured still in the air)
+
+- `docs/TDD_1958_PUT_DOWN_IN_A_PAUSE.md`. Since Stage 1946 a vessel waits over its place for what it let go of to land. In a pause a
+  liquid's last hangs where it was, and the vessel hung with it until play. It no longer waits for what stands still.
+
+## 0.1973.3 (2027-01-02, Stage 1949; the rectangles of two puzzles closer)
+
+- `docs/TDD_1949_RECTANGLES_CLOSER.md`. In "A pinch of each" and "Sooner or later" the rectangles are smaller and stand close under the jars and cups, so the bench
+  opens larger. Nothing else of the puzzles changes.
+
+## 0.1973.2 (2027-01-02, Stage 1967; an open panel stands whole over the flat room)
+
+- `docs/TDD_1967_THE_FLAT_ROOM_UNDER_A_PANEL.md`. While the graphics get ready after a start, or where they cannot run, the bench's front no longer
+  covers an open Supplies or Storage, and a cup with a faint vapour in it is clear, not white.
+
+## 0.1973.1 (2027-01-02, Stage 1972; a little too much acid is said too)
+
+- `docs/TDD_1972_A_LITTLE_TOO_MUCH_ACID.md`. In "The white that vanishes" and "Past the white" the card that says the white is lost comes as soon as it is, and not
+  several millilitres of acid later (finding F90).
+
+## 0.1973.0 (2027-01-02, Stage 1973; the list of changed tests tells a line that names a skip from one that puts it in)
+
+- `docs/TDD_1973_NAMES_IT_OR_PUTS_IT_IN.md`. Tools alone. A sentence of a docstring, or an entry put into a map beside one that names a known wrong, is no
+  longer asked about as a skip put into a test.
+
+## 0.1970.1 (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
+
+- `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little
+  chalk in each, each cup put in its rectangle and judged once.
+
+## 0.1970.0 (2027-01-02, Stage 1970; a tip signed later takes the older one's place in the queue)
+
+- `docs/TDD_1970_THE_NEWER_SIGNED_TIP.md`. Tools alone. A stage signed again while an older tip of it was queued landed the older one. The
+  newer now takes its place in the land queue.
+
+## 0.1969.4 (2027-01-02, Stage 1943; the first grains a stirring lifts cloud their liquid over some frames)
+
+- `docs/TDD_1943_FIRST_GRAINS_LIFTED.md`. SM1, `entropy` 6 and 9: the first step of a stirring lifts a thousandth of the crystals, and
+  10 mL of water was hazy with them in one frame. What is held up now follows from any step whose haze is seen.
+
+## 0.1969.3 (2027-01-02, Stage 1954; the open cards' rows are named where a press takes them)
+
+- `docs/TDD_1954_CARD_ROWS_NAMED.md`. `Ui::name_at` now names the parts card's and the second card's rows (`parts-card:<n>`, `slot-card:<n>`) over the
+  vessel they lie on, as `locate` has them; the gesture `parts_card` failed on main since Stage 1880 for want of it. The game's own press was the card's already.
 
 ## 0.1969.2 (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
 

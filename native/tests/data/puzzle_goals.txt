@@ -41,11 +41,13 @@ make_solids chalk barium_white blue_flakes rust zinc_white
 no_cold_bath frozen
 no_room chalk_gone water_kept
 not_that_one magnesium
+not_yet_now clear blue
 nothing_takes sand_out
 one_burner salt_dissolved saltpetre_dissolved
 one_cup_short acid_in_a water_in_b oil_in_c
 one_dye_a_little_base acid water
 only_red copper
+other_half soda sulfate salt
 own_helper copper
 pale_together room_pale ice_pale
 pinch_of_each salt nitre chalk
@@ -62,8 +64,10 @@ salt_from_two salt
 saltpetre_from_two saltpetre
 same_room al fe pb
 same_weight al fe pb
+sharp_and_deep thin_strong thick_strong thin_vinegar thick_vinegar
 sharp_or_deep dissolved
 small_jug sand little_water
+some_for_each clean_water iodine_kept
 sooner_or_later aluminium zinc magnesium
 spend_the_acid chalk
 swap chalk_in salt_in

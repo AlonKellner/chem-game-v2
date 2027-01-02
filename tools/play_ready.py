@@ -18,6 +18,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fronts  # noqa: E402
 import gate_cache  # noqa: E402
 import quiet_godot  # noqa: E402
 
@@ -48,6 +49,7 @@ def main(argv):
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         with open(STAMP, "w") as f:
             json.dump(state(), f, indent=1, sort_keys=True)
+        fronts.mark()  # (Stage 1963) make run's game starts next: it is the person's (tools/fronts.py)
         return 0
     if cmd == "check":
         try:
@@ -61,6 +63,7 @@ def main(argv):
             print("play-ready: " + ", ".join({"inputs": "the sources or data changed", "godot": "Godot changed",
                                               "outputs": "a built file changed"}[k] for k in why) + ": building first")
             return 1
+        fronts.mark()
         return 0
     print(__doc__)
     return 2

@@ -1673,6 +1673,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     set_property(TEST slots_self_test APPEND PROPERTY LABELS "reads:tools/slots.py") # (Stage 1543)
     # (Stage 1586) who plays on this Mac, and what our processes take of its memory
+    add_test(NAME fronts_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/fronts.py --self-test)  # (Stage 1963)
     add_test(NAME playing_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/playing.py --self-test)
     add_test(NAME memory_cap_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/memory_cap.py --self-test)
     # (Stage 516) tools/quiet_godot.py: an application run by a tool on the GPU shows no window, takes no focus, at no one's pace
