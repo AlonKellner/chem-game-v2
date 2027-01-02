@@ -424,7 +424,7 @@ auto Ui::Impl::paint_tile_name(const Rect &box, const std::string &name) -> void
 			break;
 		}
 	}
-	float y = box.y + box.h - 8.0f - size * static_cast<float>(lines.size() - 1);
+	float y = box.y + box.h - 6.0f - size * static_cast<float>(lines.size() - 1);
 	for (const std::vector<typeset::Run> &line : lines) {
 		std::string words;
 		for (const typeset::Run &r : line) {

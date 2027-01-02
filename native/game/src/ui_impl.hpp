@@ -4324,7 +4324,7 @@ struct Ui::Impl {
 	Rect rect(int index) const;
 	// (Stage 779, the mockup) a Supplies tile's picture: inside its light tile, over its name; a supply drawn live by the pass
 	// stands in it, and its picture is captured of it and painted there, so the two are one
-	static Rect tile_picture(const Rect &b) { return Rect{ b.x + 12, b.y + 6, b.w - 24, b.h - 36 }; }
+	static Rect tile_picture(const Rect &b) { return Rect{ b.x + 12, b.y + 6, b.w - 24, b.h - 30 }; }
 	// (Stage 1917) the supplies' names by id, as their tiles say them (lab/names.hpp, tile_names), made again where what they
 	// are made of (`of`) has changed; and a tile's name in it: whole, its lines in the middle, as large as two lines of it fit
 	struct TileNames {
