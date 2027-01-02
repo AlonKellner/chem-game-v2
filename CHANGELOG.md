@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1973; the list of changed tests tells a line that names a skip from one that puts it in)
+
+- `docs/TDD_1973_NAMES_IT_OR_PUTS_IT_IN.md`. Tools alone. A sentence of a docstring, or an entry put into a map beside one that names a known wrong, is no
+  longer asked about as a skip put into a test.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
