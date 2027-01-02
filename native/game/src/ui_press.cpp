@@ -844,6 +844,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 		}
 		if (!(mods & Ui::ModRight)) {
 			putting_down = true;
+			sink_press = target < 0 ? sink_under(x, y) : -1; // (Stage 1844) held on, it pours into the sink
+			sink_since = clock;
 		} else if (const int its = target < 0 ? item_at(x, y, -1, true) : -1; its >= 0 && carried_by(its, drag)) {
 			// (Stage 1782) where what is on or in it stood, or what a rack in the hand has in its places: it goes with it, and there is nothing to ask
 			message = "\"" + id(its) + "\" goes with \"" + id(drag) + "\": put \"" + id(drag) + "\" down first";

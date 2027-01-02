@@ -17,7 +17,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				4,
+				7,
 				22
 			],
 			"label": "salt and chalk",
@@ -40,7 +40,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				9,
+				11,
 				22
 			],
 			"label": "salt and chalk",
@@ -63,7 +63,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				14,
+				15,
 				23
 			],
 			"label": "hydrochloric acid",
@@ -84,7 +84,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				19,
+				18,
 				22
 			],
 			"label": "cup"
@@ -97,7 +97,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				24,
+				22,
 				22
 			],
 			"label": "cup"
@@ -128,6 +128,61 @@
 					"value": 0.01
 				}
 			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "chalk_gone",
+			"name": "the acid took the chalk you were to keep",
+			"hint": "The pile to keep has lost its chalk and the other one is wet: which pile should fresh acid meet first?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g",
+						"item": "pile_2"
+					},
+					"compare": "below",
+					"value": 0.9
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g",
+						"item": "pile_1"
+					},
+					"compare": "above",
+					"value": 0.5
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g",
+						"item": "cup_1"
+					},
+					"compare": "below",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g",
+						"item": "cup_2"
+					},
+					"compare": "below",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g",
+						"item": "acid"
+					},
+					"compare": "below",
+					"value": 0.05
+				}
+			],
+			"for_s": 30
 		}
 	]
 }

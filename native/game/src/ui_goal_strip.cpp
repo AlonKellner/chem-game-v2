@@ -485,7 +485,8 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		for (const std::string &id : g.sort.of) {
 			const auto it = sort_low_eased.find(id);
 			const float had = it == sort_low_eased.end() ? 0.0f : it->second;
-			const bool low = !g.sort.judged && std::find(g.sort.low.begin(), g.sort.low.end(), id) != g.sort.low.end();
+			const std::vector<std::string> &said = g.sort.judged ? g.sort.few : g.sort.low; // (Stage 1837) judged, over those it was wrong for
+			const bool low = std::find(said.begin(), said.end(), id) != said.end();
 			const float now_a = low ? std::min(1.0f, had + dt / 0.25f) : std::max(0.0f, had - dt / 0.25f);
 			float &out = low_next[id]; // (two rectangles may count one vessel: where either says it, it is said)
 			out = std::max(out, now_a);
@@ -890,6 +891,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 					}
 				}
 			}
+			if (const std::string first = goal_waits_for(g); !first.empty()) { // (Stage 1829)
+				for (const std::string &l : wrapped("after: " + first, 44)) {
+					lines.push_back(l);
+				}
+			}
 			lines.push_back(std::string("#") + std::to_string(k + 1) + ": " + goal_state(g, true));
 			const float h = 14.0f + static_cast<float>(lines.size()) * 17.0f;
 			const Rect r{ row.x + row.w + 8.0f, row.y, 330.0f, h };
@@ -912,6 +918,15 @@ auto Ui::Impl::paint_goal_strip() -> void {
 // (Stage 1644) the words themselves, whatever is shown of them: `goal_lost_said` keeps the last ones while the fade
 // runs, since a card that returns empty the moment the hand fills has nothing left to ease out with (the stage's own
 // review, third round: the ease was built and then never seen, because this gate ran before it).
+auto Ui::Impl::goal_waits_for(const Goal &g) const -> std::string { // (Stage 1829) the words of the goal whose turn is before its own, while that one is open
+	for (const Goal &first : view.goals) {
+		if (!g.after.empty() && first.id == g.after && !first.met) {
+			return goal_words(first);
+		}
+	}
+	return std::string();
+}
+
 auto Ui::Impl::goal_lost_words() const -> std::string {
 	for (const Goal &g : view.goals) {
 		if (g.game && g.lost && !g.lost_says.empty()) {
@@ -969,7 +984,7 @@ void Ui::Impl::goal_lost_draw() {
 }
 
 // (Stage 1825, GAME_SPEC §13.5 "A sorting goal") a judged vessel's tick or cross, over its top left corner wherever it goes after; "too
-// little left" over one that stands there uncounted; and, over a failed rectangle, the button that begins the puzzle again
+// little left" over one that stands there with too little to belong; and, over a failed rectangle, the button that begins the puzzle again
 auto Ui::Impl::sort_again_rect(const Goal &g) const -> Rect {
 	const Rect d = drawn(item_index(g.sort.place));
 	float x = d.x + d.w / 2.0f, y = d.y;
@@ -1000,7 +1015,7 @@ auto Ui::Impl::paint_sorted() -> void {
 				continue;
 			}
 			const Rect r = on_screen(seen_now(i));
-			const bool good = g.sort.belongs(id);
+			const bool good = g.sort.fits(id);
 			const float cx = r.x - 8.0f, cy = r.y + 0.5f * r.h, u = 6.5f; // (at its side: clear of the tags over its mouth)
 			circle(cx, cy, 14.0f, faded(0xffffffffu, a));
 			circle(cx, cy, 12.0f, faded(good ? LOOK_GREEN : LOOK_RED, a));
