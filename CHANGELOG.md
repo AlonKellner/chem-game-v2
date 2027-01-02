@@ -282,6 +282,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1950.5 (2027-01-02, Stage 1935; GAME_SPEC §18)
+
+- Alum's last part owes its pace again (Stage 1376 mends it): a new cut of its play had dropped the debt. No limit is raised.
+
 ## 0.1950.4 (2027-01-02, Stage 1942; the last ten games' journals stay)
 
 - `docs/TDD_1942_LAST_TEN_JOURNALS.md`. The journals of the last ten games stay on this computer without asking, so that a fault noticed late can be
