@@ -56,7 +56,7 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 				handle(h);
 			}
 		}
-		if (Rect h; plunger_handle(i, v.plunger_ml, h)) {
+		if (Rect h; plunger_handle(i, plunger_shown(v), h)) {
 			handle(h);
 		}
 	}
