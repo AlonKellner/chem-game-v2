@@ -17,6 +17,8 @@ taken out. Not the closer view of Stage 1669: that made the oven larger on the s
 
 **Not changed.** What heats what, and by how much. `heat` without `onto` is as it was, so a journal, a play and a record are too.
 
+Walked again on main with Stage 1803: `separate` 13 and 14, SM1 holds.
+
 Tests: `test_oven_stays.cpp` (the command), and in `test_sm1_rows.cpp` the walk of both steps of `separate`, which failed on
 main's code at 119.93 s by 78.06.
 passes on base: oven: without "onto" the oven goes under the dish where that stands, as a journal before has it (Stage 1863): it guards what must not change.
