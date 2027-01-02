@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1950; what a gate left out is told)
-
-- `docs/TDD_1950_LEFT_OUT_IS_TOLD.md`. Tools alone. A gate that failed and was asked again under its own number is read anew, not as its first attempt; and a gate with no map of what each test
-  reaches lists every test that it left out for its time.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -286,6 +281,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1950.0 (2027-01-02, Stage 1950; what a gate left out is told)
+
+- `docs/TDD_1950_LEFT_OUT_IS_TOLD.md`. Tools alone. A gate that failed and was asked again under its own number is read anew, not as its first attempt; and a gate with no map of what each test
+  reaches lists every test that it left out for its time.
 
 ## 0.1947.0 (2027-01-02, Stage 1947; a test left out of a gate runs by name before the ask)
 
