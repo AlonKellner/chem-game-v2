@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1991",
+ "kind": "check",
+ "lsf": "test_stubborn_cup_1991.cpp,test_secret_log.cpp,test_goal_labels_seen.cpp,test_puzzle_fit_1725.cpp,test_labelwords_1815.cpp,test_mystery_labels.cpp,test_puzzle_solutions.cpp,test_puzzle_labels.cpp,test_puzzle_mysteries.cpp,test_secret_walkthroughs.cpp,test_goal_share.cpp",
+ "ltc": "*",
+ "made": 1798911318,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=* lsf=test_stubborn_cup_1991.cpp,test_secret_log.cpp,test_goal_labels_seen.cpp,test_puzzle_fit_1725.cpp,test_labelwords_1815.cpp,test_mystery_labels.cpp,test_puzzle_solutions.cpp,test_puzzle_labels.cpp,test_puzzle_mysteries.cpp,test_secret_walkthroughs.cpp,test_goal_share.cpp",
+ "worktree": "stage-1991"
+}
