@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1929; six repairs to puzzles)
+
+- `docs/TDD_1929_REPAIRS.md`. "Blue, yellow, blue" wants yellow in the cup: an emptied cup had counted. "Fill the balloon, keep it full" wants the fizz's gas: hot air had won it.
+  "The bench is spoilt" no longer comes over four benches that could still be won.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

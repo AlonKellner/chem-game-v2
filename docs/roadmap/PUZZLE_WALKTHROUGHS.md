@@ -645,7 +645,7 @@ grains it started with; boiled down to 10 g of water, 9.06 g of salt.
 ### 27. A little tells all (R)
 **Asked:** the three cups of salt water in the rectangle "salt water", the three of water in the rectangle "water". *Bench: six clear
 cups, filled to different heights, each wearing the tag "salt water?"; a pipette; a dish; a burner. This bench keeps the cups' weights:
-weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away no longer counts.
+weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away counts as wrong (Stage 1837): too little is left of it.
 (Stage 1825, the user, 2027-01-01) A rectangle says only how many cups stand in it until the third. Then it is judged, once: all three right, it passes
 and stays passed; else it has failed until the puzzle is begun again, and each of the three wears a tick or a cross.
 **First:** boil a cup: a white crust. Salt water, but the cup is gone, and the goal needs it.
@@ -797,7 +797,7 @@ thing: the acid is what must be shared, not the water.
 Built (Flow's Stage 1471): the four cups clamped; 7 mL from the big acid cup into the small one, then each into its pile, still solves it.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
-**Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
+**Asked:** a balloon that is still full when everything is back at room temperature, and not of air alone. *Bench: a flask, a balloon, acid, chalk, a burner.*
 **First:** hot air, as in 20. The balloon swells, and when the flask cools, it hangs empty.
 **Then:** hot air shrinks again. They need a gas that is a gas at room temperature. Every time acid ate chalk, it fizzed. The sign said CO₂.
 Where did it go?
@@ -807,6 +807,7 @@ Where did it go?
 
 **Run:** with baking soda in chalk's place (iteration 2's 26). Built and run (Flow's Stage 1327, 2026-12-25), with chalk: hot air holds
 68 mL at 90 °C and 0.1 mL once cool; chalk in first and then the balloon, 0 mL; balloon on, then the chalk, 235 mL at 20 °C, and it stays.
+(Stage 1929) Taken off the flask at 180 °C, a balloon of hot air keeps 124 mL too: the gas in it is at the room's temperature already. So not of air alone.
 
 ### 36. Lighter, with nothing poured away (R) (the user's 41, its opposite)
 **Asked:** make what is on the scales 2 g lighter. Nothing may be poured off the scales or spilled. *Bench, on the scales: a cup of 50 mL of
