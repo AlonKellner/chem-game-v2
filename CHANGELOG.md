@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
+
+- `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
+  foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
+
 ## Unreleased (2027-01-02, Stage 1852; oil on water over a flame no longer stops the lab)
 
 - `docs/TDD_1852_T1_AT_ITS_HEAD.md`. A cup of water with oil on it, heated, stopped the lab within two minutes: the water boils at
