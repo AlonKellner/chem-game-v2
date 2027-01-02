@@ -13,7 +13,8 @@ a puzzle's opening view shows about two, and its labels are there.
 
 ## Left out
 
-- Wall thickness, lips and greys are a design: the table has none.
+- Wall thickness, lips, the round foot (18 mm) and greys are a design: the table has none. The maker's side view, which has no scale, shows the lip and the round foot.
+- In that view the walls lean out a little toward the rim; here they stand upright. What lies in the sink is drawn level from wall to wall, over the round of the foot too.
 - A heap wider than the floor (over some 800 g of salt) is drawn steeper, not as a level bed.
 - A heap is drawn under the spout, wherever over the sink it was poured.
 - The bars of the tap and its sink: Stage 1930.

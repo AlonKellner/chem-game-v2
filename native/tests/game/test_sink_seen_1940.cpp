@@ -87,7 +87,7 @@ TEST_CASE("sink seen: its basin is 203 mm wide and 147 mm deep at the glass's sc
 	CHECK(in[1] + in[3] == doctest::Approx(glass[1] + glass[3]).epsilon(0.005)); // (what stands in it stands on its floor)
 	CHECK(in[0] < glass[0]);
 	CHECK(in[0] + in[2] > glass[0] + glass[2]);
-	for (const char *part : { "sink back", "sink left", "sink right", "sink left lip", "sink right lip" }) {
+	for (const char *part : { "sink bowl", "sink back", "sink left", "sink right", "sink left lip", "sink right lip" }) {
 		CHECK_MESSAGE(lab::optics_part(scene, std::string("tap/") + part) < cup, part);
 	}
 	shot(scene, "sink_cup");
