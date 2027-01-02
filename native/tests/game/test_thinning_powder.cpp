@@ -43,7 +43,7 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 	std::unique_ptr<lab::OpticsFrames> pass;
 	int x = 0, y0 = 0, apart = 0, drawn = 0, gone = 0, thinned = 0, unseen = 0, singly = 0;
 	std::array<double, ROWS> was{};
-	double most_step = 0.0, most_off = 0.0, hazed = -1.0;
+	double most_step = 0.0, most_off = 0.0, foot_off = 0.0, hazed = -1.0;
 	std::vector<double> steps; // (each frame's largest change of a row)
 	for (int f = 0; f < 60 * 60 && gone < 30; ++f) {
 		ui->frame(1.0 / 60.0);
@@ -66,7 +66,6 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 		const double haze = static_cast<double>(scene.table[at + L::MORE * 4]);
 		// (the last of a powder is drawn as single grains, which the foot's rows show as they drift: the truth moves with them)
 		const bool grains = scene.table[at + L::FLOCS_DRAWN * 4] > 0.0f;
-		const double level = static_cast<double>(scene.table[at + L::FORM * 4 + 2]);
 		singly += grains ? 1 : 0;
 		if (haze > 0.0) {
 			if (!grains && hazed > 0.0 && haze != hazed) {
@@ -96,10 +95,15 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 			const double now = 255.0 * c[1];
 			step = std::max(step, drawn > 60 ? std::abs(now - was[static_cast<size_t>(k)]) : 0.0); // (its first frames gather their samples)
 			was[static_cast<size_t>(k)] = now;
-			if (drawn > 60 && drawn % 10 == 0 && (singly == 0 || y0 + k * apart < level)) { // (from the single grains on: the rows over the surface; the foot's are open, docs/TDD_1887)
+			// (each tenth frame, and from the single grains on every one) every row within 8 of the truth but two at the cup's
+			// foot, open (docs/TDD_1887, reported:1798862809, reported:1798862810), held to no worse than main's: row 16 while
+			// grains drift past it (read: 10.5 in one frame; after the last of them 0.05, and held as the others), and row 17
+			// (9.5 while they drift, 8.4 after). Main: 26.7 while they drift, 9 after
+			if (drawn > 60 && (drawn % 10 == 0 || singly > 0)) {
 				const double off = std::abs(now - static_cast<double>(lab::optics_picture(scene, x, y0 + k * apart, 1, 1)[1]));
-				most_off = std::max(most_off, off);
-				CHECK_MESSAGE(off <= 8.0, "frame " << f << ", row " << k << ": drawn " << now << ", " << off << " from the truth, " << ml << " mL left");
+				const bool open = singly > 0 && (k == 17 || (k == 16 && grains));
+				(open ? foot_off : most_off) = std::max(open ? foot_off : most_off, off);
+				CHECK_MESSAGE(off <= (!open ? 8.0 : grains ? 26.7 : 9.0), "frame " << f << ", row " << k << ": drawn " << now << ", " << off << " from the truth, " << ml << " mL left");
 			}
 		}
 		steps.push_back(step);
@@ -111,7 +115,7 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 	for (size_t i = from; i < steps.size(); ++i) {
 		most_last = std::max(most_last, steps[i]);
 	}
-	MESSAGE(drawn << " frames, " << singly << " of them with single grains; its haze drawn anew in " << thinned << ", " << unseen << " for less than its limit; a row's green moved by at most " << most_step << " of 255 in a frame before single grains, " << most_last << " as the last went, and stood at most " << most_off << " from the truth");
+	MESSAGE(drawn << " frames, " << singly << " of them with single grains; its haze drawn anew in " << thinned << ", " << unseen << " for less than its limit; a row's green moved by at most " << most_step << " of 255 in a frame before single grains, " << most_last << " as the last went, and stood at most " << most_off << " from the truth (rows 16 and 17 among and after single grains " << foot_off << ")");
 	CHECK(gone == 30);
 	CHECK(drawn > 300);
 	CHECK(singly > 60);
