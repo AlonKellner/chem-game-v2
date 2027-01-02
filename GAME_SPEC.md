@@ -11598,7 +11598,9 @@ limits and by how much of it is in the air.
   arrow from it to the person's pill, both eased (SM1). Nothing is put on by it. With the piece on, the line of words and its pointer go.
 - **Whatever would lower a bar says so** (Stage 1952, `docs/TDD_1952_WHAT_LOWERS_A_BAR_SAYS_SO.md`): the same rule over every bar a hold takes from, as the
   person is dressed, read from what the bars take (`hold_takes`) and no list of things. A corrosive liquid, where the bench puts out the gear it asks
-  and a piece of it is not worn: "corrosive: it burns skin and eyes", a line of its own under the hot one. A secret vessel's is not told.
+  and a piece of it is not worn: "corrosive: it burns skin and eyes", a line of its own under the hot one. A secret vessel's is not told. While the gear is off the line is always there and the vessel has a red outline, outside
+  the mouse's white one; with it on the outline is gone and the line shows under the pointer alone. Where a whole line would cover a title, a label, a goal or
+  another line, its first word stands ("hot", "corrosive") until it is pointed at. All of it eased (SM1).
 - **The caution bar** (Stage 1874, `docs/TDD_1874_THE_CAUTION_BAR.md`; `LabView::caution`, state, the quantity `caution`; `safety:caution`
   on screen, under the air): no injury. One rule: what the hand holds asks a piece of gear (`hold_asks`), it is not worn,
   and caution falls, whole in `caution.empty_s` (30 s, a declared choice) for a corrosive, a hot wall by its burn and no

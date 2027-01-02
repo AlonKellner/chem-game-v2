@@ -2,8 +2,8 @@
 
 ## Unreleased (2027-01-02, Stage 1952; what would lower a bar says so before the lift)
 
-- `docs/TDD_1952_WHAT_LOWERS_A_BAR_SAYS_SO.md`. Pointed at without the gear it asks, a corrosive liquid says in red that it burns skin and eyes, as a hot
-  vessel says it burns bare hands; the gear worn, it goes. "Carry it safely" calls its acid beaker "acid", no longer "dangerous". A secret stays one.
+- `docs/TDD_1952_WHAT_LOWERS_A_BAR_SAYS_SO.md`. While the gear it asks is off, a hot vessel says in red that it burns bare hands and a corrosive liquid that it
+  burns skin and eyes, pointed at or not, and has a red outline. With the gear on, the outline goes and the words show under the pointer alone. "Carry it safely" calls its acid beaker "acid", no longer "dangerous". A secret stays one.
 
 ## Unreleased (2027-01-02, Stage 1957; safety gear on every bench)
 
