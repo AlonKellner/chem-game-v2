@@ -7,12 +7,6 @@
   raise the drawing code's two budgets where the drawing was measured no slower. Four false refusals less: a lambda's own return, an argument added to a
   function's head, a new case put in under a changed line, and a line that main has changed so itself by now.
 
-## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
-
-- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
-  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
-  The gestures' scripts are never left out of a gate for time where the screen's source changed.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -294,6 +288,19 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1927.0 (2027-01-02, Stage 1927; no stage gate starts while a train's job waits for a runner)
+
+- `docs/TDD_1927_TRAINS_FIRST.md`. Tools alone. The conductor holds a gate 90 min at most while a train's jobs wait, a session's ask 45 (10 before),
+  main's walk and samples 5 h. Priority 1 and `REMOTE_PRIORITY=1` are not held.
+  A tooling branch that changes a file the gating game train changes waits for it; a passed train whose tool main changed too lands once the scripts
+  that read it pass on the merge.
+
+## 0.1925.3 (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
+
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
 
 ## 0.1925.2 (2027-01-02, Stage 1897; what falls stays before the glass it falls into)
 
