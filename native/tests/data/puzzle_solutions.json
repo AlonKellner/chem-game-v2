@@ -1254,6 +1254,90 @@
 				"burner": "burner"
 			}
 		],
+		"pinch_of_each": [
+			{
+				"do": "tip",
+				"from": "jar_1",
+				"to": "water_1",
+				"species": "potassium_nitrate",
+				"g": 1
+			},
+			{
+				"do": "stir",
+				"vessel": "water_1",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "jar_2",
+				"to": "water_2",
+				"species": "calcium_carbonate",
+				"g": 1
+			},
+			{
+				"do": "stir",
+				"vessel": "water_2",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "jar_3",
+				"to": "water_3",
+				"species": "sodium_chloride",
+				"g": 1
+			},
+			{
+				"do": "stir",
+				"vessel": "water_3",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "move",
+				"items": [
+					"jar_3"
+				],
+				"by": [
+					-7,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"jar_1"
+				],
+				"by": [
+					12,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"jar_2"
+				],
+				"by": [
+					16,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			}
+		],
 		"hold_salt": {
 			"ways": {
 				"by the crust": [
@@ -5535,6 +5619,61 @@
 			{
 				"do": "wait",
 				"seconds": 300
+			}
+		],
+		"what_a_balloon_weighs": [
+			{
+				"do": "weigh",
+				"balance": "scale",
+				"vessel": "flask"
+			},
+			{
+				"do": "attach",
+				"item": "empty",
+				"to": "flask"
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "detach",
+				"item": "empty"
+			},
+			{
+				"do": "attach",
+				"item": "full",
+				"to": "flask"
+			},
+			{
+				"do": "wait",
+				"seconds": 5
+			},
+			{
+				"do": "detach",
+				"item": "full"
+			},
+			{
+				"do": "attach",
+				"item": "empty",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "acid",
+				"to": "flask",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "flask",
+				"species": "calcium_carbonate",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
 			}
 		],
 		"blue_from_red": [
