@@ -77,6 +77,12 @@ def new_function(raw):
     return depth == 0 and not began
 
 
+def one_block(lines):
+    """Whether LINES put in are, by the rule before Stage 1871, functions of their own: what it listed is still listed, so a way out counts where either rule says so."""
+    first = next((line.strip() for line in lines), "")
+    return bool(re.match(r"(?:static |async )*(?:def|func|class)\b", first)) or whole(lines) and not re.match(r"(?:\}\s*)?(?:if|for|while|else|do|switch|try)\b|\{", first)
+
+
 def leaves(raw):
     """(Stage 1871) The lines of RAW, put into a test that stands, that may leave it: a return, an exit, a pass; a continue or a break but of a loop (or a
     switch) put in with it."""
@@ -179,7 +185,8 @@ def places(diff, rules, judges, tests_from=lambda file: 10 ** 9):
             why = "a skip or a known wrong put in"
         elif off:
             why = "a test may be put aside: a condition or a block comment put in"
-        elif test and not h["new"] and not new_function(h["raw"]) and not any(CASE.search(line) for line in now) and leaves(h["raw"]):
+        elif test and not h["new"] and not any(CASE.search(line) for line in now) and (
+                not one_block(now) and any(WAY_OUT.search(line) for line in now) or not new_function(h["raw"]) and leaves(h["raw"])):
             why = "a way out put into a test"
         if why:
             out.append({"file": file, "line": h["line"], "was": h["was"], "now": h["now"], "in": h["in"], "why": why})
@@ -236,6 +243,7 @@ def self_test():
             ("a check, then a way out behind it", into("\tREQUIRE(ready(1));\n\tif (slow) {\n\t\treturn;\n\t}\n"), [exits]),
             ("a message, then a way out behind it", into('\tMESSAGE("slow");\n\tif (slow) {\n\t\treturn;\n\t}\n'), [exits]),
             ("a lambda, then a way out behind it", into("\tconst auto f = [] { return 2; };\n\tif (f()) {\n\t\treturn;\n\t}\n"), [exits]),
+            ("a loop with its own continue, listed since before", into("\tfor (int k = 0; k < 3; ++k) {\n\t\tif (k == 1) {\n\t\t\tcontinue;\n\t\t}\n\t\tCHECK(k);\n\t}\n"), [exits]),
             ("a continue of the loop that stood", of((T, case, case.replace("\t\tCHECK(y", "\t\tif (k > 3) {\n\t\t\tcontinue;\n\t\t}\n\t\tCHECK(y"))), [exits]),
             ("a python helper, then a return of the test's own", of(("tools/a_test.py", py, py.replace("    assert", "    def two():\n        return 2\n    return\n    assert"))), [exits]),
             ("what a pointer holds changed", of((T, "*limit = low / 4;\n" + case, "*limit = low / 2;\n" + case)), [changed]),
@@ -251,7 +259,6 @@ def self_test():
             # and what is not listed
             ("a test put into ctest", of((cm, tests, tests + "    add_test(NAME b COMMAND b)\n")), []), ("a variable of the build", of((cm, tests, tests.replace("x 1", "x 2"))), []),
             ("a helper put in, with its return", of((T, case, "int two() {\n\treturn 2;\n}\n" + case)), []), ("a lambda", into("\tconst auto f = [] { return 2; };\n"), []),
-            ("a loop with its own continue", into("\tfor (int k = 0; k < 3; ++k) {\n\t\tif (k == 1) {\n\t\t\tcontinue;\n\t\t}\n\t\tCHECK(k);\n\t}\n"), []),
             ("a helper whose arguments take two lines", of((T, case, "static int two(int a,\n\t\tint b) {\n\treturn a + b;\n}\n" + case)), []),
             ("a struct with a method", of((T, case, "struct Two {\n\tint get() const {\n\t\treturn 2;\n\t}\n};\n\n" + case)), []),
             ("the middle of a block comment", of((T, "/* a\n * ten of them\n */\n" + case, "/* a\n * twelve of them\n */\n" + case)), []),

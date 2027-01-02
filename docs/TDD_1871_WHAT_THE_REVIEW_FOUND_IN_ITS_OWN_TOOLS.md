@@ -23,6 +23,9 @@ test runs it with `-I` as make does.
 
 ## Measured
 
+(The Judge, request 2339) For a way out the list is the two rules together: what the rule before listed or the new one lists. Nothing is listed less, so a loop put in with its own
+`continue` is still asked about. Over 120 landings: 721 places before, 755 now, none gone; and every case of main's own self-test holds over the new rule with the answer it wanted.
+
 Both lists over the last 60 landings on main: 319 places before, 332 now. None of the 319 is gone. Ten of the thirteen new ones are lines put into the list's own rules (F11). The other three
 are blocks put into standing tests that hold a way out, which landed unlisted: `test_bar_boundaries.cpp:88` (Stage 1798), `test_goal_labels_seen.cpp:128` (1790) and `test_puzzle_solutions.cpp:79`
 (1785). Read here, none of them puts a check aside: the first is the `return` of a lambda within a call, which the program lists for safety.
