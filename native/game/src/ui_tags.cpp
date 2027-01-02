@@ -54,9 +54,12 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		~Close() { t.to = l.commands.size(); }
 	} close{ tags, list };
 	std::vector<Rect> placed; // the screen's titles and tag rows drawn so far this frame, and the labels (a title stands clear of a drawn label)
+	std::vector<Rect> label_rects; // (Stage 1971, F98) the drawn labels alone: an open readings row stands clear of these and of another open row, and covers only titles
+	std::vector<Rect> rows_placed; // (the open readings rows placed so far this frame)
 	for (const HudLabel &l : hud_labels) {
 		if (l.alpha > 0.0f && !label_covered(l.rect())) {
 			placed.push_back(l.rect());
+			label_rects.push_back(l.rect());
 		}
 	}
 	const int hovered = hovered_item();
@@ -112,6 +115,9 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			const float wide = std::max(110.0f, title_width(vessel_title(v, true), L::TITLE_SIZE) + 2.0f * L::TITLE_PAD); // (what its tags and title may span, about its middle)
 			const Rect zone{ here.cx() - wide / 2.0f - 6.0f, std::max(here.y - 110.0f, 0.0f), wide + 12.0f, 110.0f + 0.35f * here.h };
 			for (const auto &[bk, b] : hud_bars_last) {
+				if (bk == i) { // (Stage 1971, F97) a vessel's own hover bar never puts out its own title and readings: they open with it
+					continue;
+				}
 				const Rect bar_zone = b.zone();
 				under_bar = under_bar || (bar_zone.x < zone.x + zone.w && zone.x < bar_zone.x + bar_zone.w && bar_zone.y < zone.y + zone.h && zone.y < bar_zone.y + bar_zone.h);
 			}
@@ -181,10 +187,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 				w += tag_w(tags_of[k]) + (k > 0 ? L::TAG_GAP : 0.0f);
 			}
 			return w;
-		}; // (no wider than the vessel where that goes: the right ones give way; one stays)
-		while (tags_of.size() > 1 && row_of(tags_of.size()) > e.w) {
-			tags_of.pop_back();
-		}
+		}; // (Stage 1971, F99: the open row tells every tag, as wide as they are: pointed at, the full info)
 		t.words.clear();
 		for (const Tag &g : tags_of) {
 			t.words += (t.words.empty() ? "" : ", ") + g.value + " " + g.unit + (g.dir > 0 ? " rising" : g.dir < 0 ? " falling" : "");
@@ -212,6 +215,21 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		t.lift = t.share < 0.05f ? want_lift : t.lift + (want_lift - t.lift) * ease_k;
 		t.row = t.share < 0.05f ? (row_wanted ? 1.0f : 0.0f) : t.row + ((row_wanted ? 1.0f : 0.0f) - t.row) * ease_k;
 		pill.y = base_y - t.lift;
+		float row_want = 0.0f; // (Stage 1971, F98) the open row steps up, as a title does, off a label or another open row; the titles it covers
+		if (!tags_of.empty()) {
+			Rect r = row_rect(pill);
+			const auto blocked = [&](const Rect &q) {
+				const auto hits = [&](const std::vector<Rect> &from) {
+					return std::any_of(from.begin(), from.end(), [&](const Rect &p) { return p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h; });
+				};
+				return hits(label_rects) || hits(rows_placed);
+			};
+			for (int step = 0; step < L::STEPS_MOST && blocked(r); ++step) {
+				r.y -= L::STEP_UP;
+				row_want += L::STEP_UP;
+			}
+		}
+		t.row_lift = t.share < 0.05f || t.open < 0.01f ? row_want : t.row_lift + (row_want - t.row_lift) * ease_k;
 		with_tags = !tags_of.empty() && t.row > 0.02f && t.open > 0.01f;
 		const float row_share = share * t.row * t.open;
 		const auto under_drawer = [&](const Rect &r) { // (a drawer's panel is over the bench: what stands over it is not drawn, as a label is not; the tree still tells it)
@@ -242,7 +260,9 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			paint_title(pill.x + L::TITLE_PAD, pill.y + 19.0f, name, weak(INK, share), L::TITLE_SIZE);
 		}
 		if (with_tags) {
-			const Rect row = row_rect(pill);
+			Rect row = row_rect(pill);
+			row.y -= t.row_lift;
+			rows_placed.push_back(row);
 			if (t.open > 0.3f) {
 				float total = 0.0f;
 				for (const Tag &g : tags_of) {

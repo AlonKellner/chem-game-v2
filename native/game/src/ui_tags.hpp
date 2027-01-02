@@ -41,7 +41,7 @@ struct Tags {
 	};
 	struct One {
 		Reading ml, c, ph, g;
-		float lift = 0.0f, row = 1.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
+		float lift = 0.0f, row = 1.0f, row_lift = 0.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
 		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
 		float hot = 0.0f; // (Stage 1888) how far "hot: it burns bare hands" is shown, 0 to 1 (any kind of thing, not a vessel alone)
