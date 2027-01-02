@@ -5,6 +5,11 @@
 - `docs/TDD_1855_LIST_LINES.md`. In the lists of puzzles and experiments no line runs into another: each text is measured and ends before
   what stands beside it, and the line that counts the solved stands clear of the tabs.
 
+## Unreleased (2027-01-02, Stage 1860; the puzzle search finds what stands on the bench)
+
+- `docs/TDD_1860_PUZZLE_SEARCH.md`. The puzzles' list is searched by equipment (pipette, funnel, balance) and by substances under any of
+  their names (saltpetre, potassium nitrate, KNO3) as well as by title; what a puzzle keeps secret finds nothing.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
