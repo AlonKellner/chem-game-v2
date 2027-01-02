@@ -6,11 +6,6 @@
   Krause from 0 to 40 °C. Nothing is oxidised by it yet. A swirl that has died is forgotten, so a lab saved after it and
   loaded goes on as the one that was not (D2).
 
-## Unreleased (2027-01-02, Stage 1885; main's own checks spaced for two days)
-
-- `docs/TDD_1885_MAIN_SPACED.md`. Tools alone. Until 2027-01-03 11:00Z main's full run begins 2 h after the last at the soonest and its walks
-  8 h, none dropped; a land of the kernel or a shader is run at once. By its dates the spacing ends itself.
-
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
@@ -281,6 +276,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1896.6 (2027-01-02, Stage 1885; main's own checks spaced for two days)
+
+- `docs/TDD_1885_MAIN_SPACED.md`. Tools alone. Until 2027-01-03 11:00Z main's full run begins 2 h after the last at the soonest and its walks
+  8 h, none dropped; a land of the kernel or a shader is run at once. By its dates the spacing ends itself.
 
 ## 0.1896.5 (2027-01-02, Stage 1857; liquid seen down the stem)
 
