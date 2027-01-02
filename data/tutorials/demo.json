@@ -56,7 +56,7 @@
 		},
 		{
 			"title": "Wait for the malachite to break down",
-			"text": "Watch the green powder turn black and the balloon grow. Right-click the flask to read what is in it.",
+			"text": "Watch the green powder turn black and the balloon grow. Right-click the flask to read what is in it. A warning that its glass is strained is right, and harmless as long as nothing cold is poured in.",
 			"why": "Cu2CO3(OH)2 -> 2 CuO + CO2 + H2O, fast from about 300 C. The balloon takes the flask's hot air first, then the carbon dioxide and the steam.",
 			"checks": [{"text": "less than 5 mg of malachite left", "when": {"item": "flask", "species": "malachite", "below_g": 0.005}}]
 		},

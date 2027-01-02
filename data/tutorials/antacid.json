@@ -266,7 +266,7 @@
 		},
 		{
 			"title": "Until its gas has gone",
-			"text": "Watch the flask boil until its carbon dioxide has gone.",
+			"text": "Watch the flask boil until its carbon dioxide has gone. If its glass is said to be strained, keep anything cold out of it.",
 			"checks": [
 				{
 					"text": "its carbon dioxide gone",

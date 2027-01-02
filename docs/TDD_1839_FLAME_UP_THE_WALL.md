@@ -67,6 +67,68 @@ The user's save, boiled under this flame, rises faster in its first two seconds,
 Stage 1357: 0.02 mm). The drawn end was held until its change would be seen (Stage 553). Bubbles that reach the surface are held to it now within
 0.015 mm. The case is as it was, from its first frame: 3600 frames, none short.
 
+## The gas at the brim
+
+The law keeps the flame's gas undiluted, cooled only by what it gave the glass below, and puts the thinning by room air into the coefficient, which
+falls with the way gone. The heat that reaches the glass is what the law states; the two factors apart are not a real gas and a real film.
+No measurement holds the brim. Read from the model, a 250 mL beaker with 150 g of water, two minutes in:
+
+| valve | gas at the brim | coefficient | dry wall | heat to it | the same heat at 30 W/m2K: gas of |
+|---|---|---|---|---|---|
+| 0.05 | 396 C | 3.2 W/m2K | 70 C | 1.0 kW/m2 | 104 C |
+| 0.2 | 574 C | 3.7 | 102 C | 1.8 | 161 C |
+| 1 | 1076 C | 5.8 | 215 C | 5.0 | 381 C |
+
+At a full flame that heat agrees with a sum made apart from the model: a dry wall at 228 C gives off some 2.6 kW/m2 outside and about as much inwards.
+
+Where the wall is itself hot the two readings part: a crucible's wall at 644 C gets 17.4 kW/m2 from gas the model has at 1631 C, hydrate's small beaker (its "dish", of glass) at 385 C 9.8 from
+1424 C. Gas thinned to 400 C could give them nothing, or next to it. So a harsh other law was tried, not kept: a film of 30 W/m2K, its gas as cool as gives a
+cold wall the same heat, the floor's share as it is. Against main and this stage, strict plays:
+
+| | main | 1839 | thinned |
+|---|---|---|---|
+| magnesium, "the flare" | 1200 C | 1322 C | 648 C: no flare |
+| magnesium, steps of the lesson | 21155 | 22694 | 51569 |
+| hydrate, its dish as it turns white | 381 C | 361 C | 359 C |
+| chlorate, heated strongly | 636 C | 676 C | 651 C |
+| chlorate, oxygen lost | 0.5289 g | 0.5281 g | 0.5309 g |
+
+All three lessons still end as they should under it, but the magnesium's flare rests on this law. The thinning as a temperature of its own is owed (the ledger, by 2027-01-16).
+
+## Porcelain on a flame, main beside this (the inbox, 2290, condition 4)
+
+| | its time | its peak |
+|---|---|---|
+| magnesium oxide, the whole lesson | 2757 s, now 3070 s | 1200 C, now 1322 C |
+| chlorate, the whole lesson | 5773 s, now 5831 s | 636 C, now 676 C |
+| puzzle 63, blue from red: its 4 g of copper burnt to under 0.2 g at a full flame | 129 s, now 138 s | 948 C, now 991 C |
+
+None loses what it shows: the magnesium flares, the chlorate gives its oxygen (0.5281 g, was 0.5289), the copper goes black within the ten minutes. No lesson or
+puzzle on main dries anything in a porcelain dish over a flame; alum's crucible stands on the suction flask, never on a burner.
+
+## What a lesson now warns of
+
+Three lessons have a first warning main has not, each of a strained glass and each after what the lesson itself told the player to do: the demo at step 8 (6.7 s in, a
+fully open valve), `antacid` at step 9 (1449 s, fully open), `heating_curve` at step 10 (43.7 s, half open). Each step has a sentence for it now. `precipitate` and
+`specific_heat` lose theirs.
+
+## The pace
+
+Steps in all and in the dearest minute, both builds on one machine the same hour:
+
+| | main | 1839 |
+|---|---|---|
+| hydrate | 2822, 215 | 3203, 541 |
+| quota | 2007, 152 | 2347, 185 |
+| yield | 5209, 653 | 6190, 569 |
+| magnesium oxide | 6338, 555 | 6352, 841 |
+| manometer at 100x | 81, 33 | 102, 40 |
+| demo | 10276, 374 | 10387, 247 |
+| copper ore | 10139, 177 | 10254, 177 |
+
+Hydrate's dearest minute: its one beaker gives up the second and third water of the crystals within it (cut by the hidden heat of the steam, 250 steps, and by the
+two hydrates, 250); no liquid boils dry. Magnesium's: more of the metal and its nitride burn in the flare's minute.
+
 ## Limits, set before the numbers
 - no crack at flame-off, at any valve, for every tube and beaker of the palette with water in it;
 - dry and hot, then cold water, ordinary glass still cracks (TDD 714's own cases pass unedited);
@@ -109,3 +171,9 @@ cracks". It cracked at 48 s because all the flame went into its floor, no measur
 whole at 180 s. The inbox ruled (2274, 2027-01-01, on the user's "too eager to break when I use a flame on it"): empty
 glass on a flame is warned of, and cracks when something cold meets it. The case holds that now; every other case of
 `test_shock.cpp` is as it was. What may be claimed: glass no longer cracks for the wrong reason; not that it is proven whole.
+
+## One line of Stage 53's is changed (the inbox, 2319; the user's word)
+
+`test_walls.cpp`, a beaker of water on a flame, held that after two minutes on a full flame the brim is cooler than the water. Main's flame heated the floor alone. Gas that
+washes the wall makes it hotter than the water at every valve tried (0.05: 72 C over 44 C; 1: 229 over 77). The line now holds the brim hotter than the water in the
+flame, and, ten minutes after the flame is off, cooler than it again. That second rule was set before it was run.
