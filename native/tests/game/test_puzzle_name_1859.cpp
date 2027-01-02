@@ -137,17 +137,46 @@ TEST_CASE("puzzle name: pointed at, it grows and its section's name stands over 
 	CHECK_FALSE(drawn(*ui, section));
 }
 
-TEST_CASE("puzzle name: of every puzzle, grown, it stays on the screen and left of the button for the next puzzle (Stage 1859)") {
+TEST_CASE("puzzle name: of every puzzle, pointed at, it is drawn grown with its section over it, on the screen and clear of every button (Stage 1859)") {
 	std::unique_ptr<lab::Ui> ui = screen();
+	int seen = 0;
 	for (const lab::PuzzleView &p : ui->puzzle_list()) {
-		const float wide = static_cast<float>(std::max(lab::typeset::width(p.title, 25.0f, lab::typeset::Face::Bold), lab::typeset::width(section_title(*ui, p.section), 15.0f, lab::typeset::Face::Bold)));
-		CHECK_MESSAGE(wide + 24.0f < 860.0f, p.title);
-		CHECK_MESSAGE(!section_title(*ui, p.section).empty(), p.id);
+		std::string why;
+		REQUIRE_MESSAGE(ui->choose(p.id, why), p.id << ": " << why);
+		ui->pointer(960.0f, 900.0f, false);
+		ui->frame(1.0 / 60.0);
+		ui->frame(1.0 / 60.0);
+		const std::optional<lab::a11y::Element> name = element(*ui, "puzzle:name");
+		REQUIRE_MESSAGE(name, p.id);
+		ui->pointer(name->x + name->w / 2.0f, name->y + name->h / 2.0f, false);
+		for (int f = 0; f < 15; ++f) { // (a quarter of a second: 0.2 s of growing)
+			ui->frame(1.0 / 60.0);
+		}
+		const std::optional<Drawn> title = drawn(*ui, p.title), over = drawn(*ui, section_title(*ui, p.section));
+		REQUIRE_MESSAGE(title, p.title);
+		REQUIRE_MESSAGE(over, p.title);
+		CHECK_MESSAGE(title->size == doctest::Approx(25.0f), p.title);
+		CHECK_MESSAGE(over->y < title->y, p.title);
+		const float right = std::max(title->right, over->right) + 8.0f, top = over->y - over->size, foot = title->y + 4.0f;
+		CHECK_MESSAGE(right < 1920.0f, p.title);
+		CHECK_MESSAGE(top >= 0.0f, p.title);
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.actions.empty() || e.name == "puzzle:name" || e.name.rfind("goal:", 0) == 0) {
+				continue; // (what is pressed)
+			}
+			const bool over_it = e.x < right && e.x + e.w > title->x && e.y < foot && e.y + e.h > top;
+			CHECK_MESSAGE(!over_it, "\"" << p.title << "\", grown, lies on " << e.name);
+		}
+		++seen;
 	}
+	CHECK(seen == static_cast<int>(ui->puzzle_list().size()));
+	CHECK(seen > 50);
 }
 
-TEST_CASE("puzzle name: an experiment shows none (Stage 1859)") {
+TEST_CASE("puzzle name: a puzzle shows it, and an experiment opened after it shows none (Stage 1859)") {
 	std::unique_ptr<lab::Ui> ui = screen();
+	open(*ui, "pour_apart");
+	CHECK(element(*ui, "puzzle:name"));
 	open(*ui, "fizz");
 	CHECK_FALSE(element(*ui, "puzzle:name"));
 }
