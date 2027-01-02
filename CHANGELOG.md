@@ -282,6 +282,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.10 (2027-01-02, Stage 1900; puzzle 23a, white and white)
+
+- `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
+
 ## 0.1938.9 (2027-01-02, Stage 1877; a tap in two rinsing puzzles)
 
 - `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes" and "No helper on the shelf" have a tap and its sink in place of their water.
