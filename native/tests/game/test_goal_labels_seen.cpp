@@ -611,7 +611,7 @@ TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing 
 				const std::string kind = it.value("kind", "");
 				if (kind == "vessel" || kind == "balloon") {
 					if (const lab::a11y::Element *v = find("item:" + it["id"].get<std::string>()); v != nullptr && v->w > 0.0f && !person) {
-						CHECK_MESSAGE(!meets(Box{ e->x, e->y, e->w, e->h }, Box{ v->x, v->y, v->w, v->h }), id << ": the plate of " << gid << " lies on " << it["id"].get<std::string>());
+						CHECK_MESSAGE(!meets(Box{ e->x, e->y, e->w, e->h }, Box{ v->x, v->y, v->w, v->h }), id << ": the plate of " << gid << " lies on " << it["id"].get<std::string>() << ": plate " << e->x << "," << e->y << " " << e->w << "x" << e->h << ", vessel " << v->x << "," << v->y << " " << v->w << "x" << v->h);
 					}
 				}
 			}
