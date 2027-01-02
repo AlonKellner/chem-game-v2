@@ -35,9 +35,19 @@ tiles at rest, the lay, the ratio) all showed the same stale rows. It is the key
 
 ## Tests
 
-`native/tests/game/test_thinning_powder.cpp`: the play above. Limits set before the numbers were read: a row at most 8 levels of
-255 from the truth, and at most 4 levels of change in a frame; the haze drawn anew in more than 10 frames and fewer than half.
-Self-test: O43 fires on a haze drawn a tenth thicker than it is.
+`native/tests/game/test_thinning_powder.cpp`: the play above. Levels of 255; what each reads with this stage in brackets
+(`run/stage-1887-proposed/9db12d8ed`).
+
+- No row changes by more than 4 in a frame before single grains are drawn (3.1), nor as the last of them goes and after (2.8).
+- Every row stands within 8 of the truth (6.6), each tenth frame, and every frame from the single grains on; but for two rows at the
+  cup's foot, held at 12 while grains drift and 9 after: row 16 while they drift (10.5, one frame past 8; 0.05 after the last), and
+  row 17 from the first of them on (9.5, then 8.4).
+- The haze is never drawn anew for less than its limit (0 of 304), and is drawn anew in more than 10 frames.
+- Self-test: O43 fires on a haze drawn a tenth thicker than it is.
+
+The limits of 8 and 4 were set before the numbers were read, and held on every row and frame, with the haze drawn anew in fewer than
+half the frames. So held the test fails with the change too. They were split where single grains begin after the numbers were read: the
+user's yes, 2027-01-02T09:20:14Z (question 2317).
 
 ## Measured
 
@@ -53,12 +63,13 @@ Levels of 255. From frame 396 of 556 on, what is left is drawn as single grains 
 | as the last grain goes, and after: most change in a frame | 23.3 | 2.8 |
 | the haze drawn anew for a change under its limit, frames | 46 of 335 | 0 of 283 |
 
-The test fails on main (`run/stage-1887-fail-first/4d7ba8f9c`). With the change it fails too, by the limits set before the
-numbers (`run/stage-1887/7f057d05e`): 8.4 from the truth (8), 16.2 in a frame (4), the haze drawn anew in 435 of 556 frames
-(under half). Whether its limits are split where single grains begin is asked (question 2317); they stand until the answer.
+The test as first written fails on main (`run/stage-1887-fail-first/4d7ba8f9c`). With the change it failed by its first limits
+(`run/stage-1887/7f057d05e`): 8.4 from the truth (8), 16.2 in a frame (4), the haze drawn anew in 435 of 556 frames (under half).
 
 ## Not mended here: the cup's foot
 
-While single grains drift past, a pixel of the foot's rows is drawn up to 10 levels brighter than the truth for a frame (row 16:
-219, 235, 224, the truth 219, 225, 221), and row 17 stands some 9 from the truth, after the last grain too. Both are on main as
-they are here. The cause is not known.
+Two open items, both by 2027-01-14, on main as here; the cause of neither is known.
+
+- `reported:1798862809`: while single grains drift past, a pixel of row 16 is drawn up to 10 levels brighter than the truth for a
+  frame (219, 235, 224, the truth 219, 225, 221). Its change in a frame, 16.2, is held by no test.
+- `reported:1798862810`: row 17 stands 8.4 from the truth after the last grain too (main about 9).
