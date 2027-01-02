@@ -23,6 +23,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 1586) python3 -I leaves the script's own directory out
+import playing  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVERY_S = 20 * 3600     # (a day less what a quiet hour moves)
@@ -106,7 +107,7 @@ def narrowed(lands, dearer, now=time.time):
 def judged(code, out, s, sha, now):
     """The state after a hold of SHA that exited CODE and said OUT: held, dearer, or nothing said (tried again)."""
     ended = re.search(r"check_pace: (\d+) of (\d+) experiments' instructions held", out)
-    if not ended or ended.group(1) == "0":
+    if not ended or ended.group(1) == "0" or playing.WOKE in out:  # (Stage 1872) a game that slept beside it woke: whatever it said, not judged
         return {**s, "failed_at": now, "why": out.strip()[-300:]}
     lines = [l.strip()[3:] for l in out.splitlines() if l.startswith("  !! pace:")]
     new = {"at": now, "sha": sha, "ok": code == 0, "said": lines, "held": sha if code == 0 else s.get("held", "")}
@@ -268,6 +269,9 @@ def self_test():
     c = judged(1, bad, b, "c", 6)
     assert (c["held"], c["since"]) == ("a", "b"), "the same slowdown: one alarm, the last that held kept"
     assert judged(1, "ninja: failed", s, "b", 5) == {**s, "failed_at": 5, "why": "ninja: failed"}
+    for out in (ok, bad):  # (Stage 1872) all held, or one dearer, and a game woke at its end (code 75): not judged, no alarm
+        w = judged(playing.WOKE_RC, out + f"!! slots: pace-hold: {playing.WOKE}: ended, its timings thrown away", s, "b", 5)
+        assert w.get("ok") == s.get("ok") and w["failed_at"] == 5 and "said" not in w, w
     said = lambda n: f"Stage {n}"
     assert alarm(h, said) == [] and alarm({}, said) == []
     got = alarm(c, said, [591, 645])
