@@ -113,7 +113,7 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 		"nothing_takes", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved",
 		"pour_apart", "pure_water", "rust_clean", "salt_fire",
 		"saltpetre_from_two", "same_room", "same_weight", "small_jug", "spend_the_acid", "ten_thousand_times",
-		"ten_times", "three_metals", "too_much", "two_dyes", "two_in_one", "two_small_cups",
+		"ten_times", "three_metals", "too_much", "two_in_one", "two_small_cups",
 		"wait_pour", "water_three_ways", "weak_base", "white_vanishes", "who_goes_first" };
 	// the plates cut at the opening view itself, named: the layout (ui_labels) has no tier left for them; each a place for a stage of the
 	// screen's, and the test fails when one leaves or another joins

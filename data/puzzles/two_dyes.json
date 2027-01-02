@@ -32,7 +32,13 @@
 				"water": {
 					"g": 22
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "c2",
@@ -53,7 +59,13 @@
 				"sodium_hydroxide_aq": {
 					"mol": 0.026
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "c3",
@@ -74,7 +86,13 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.02
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "c4",
@@ -92,7 +110,13 @@
 				"water": {
 					"g": 30
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "c5",
@@ -113,7 +137,13 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.024
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "c6",
@@ -134,7 +164,13 @@
 				"sodium_hydroxide_aq": {
 					"mol": 0.028
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "t1",
