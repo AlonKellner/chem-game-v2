@@ -204,7 +204,7 @@ static std::string piece_list(const std::set<std::string> &pieces) {
 // (Stage 1708) a step of an item's hold. A hold that is hazardous (it asks something) is THE record of the item: it opens
 // one (replacing the last), and every step of it notes each asked piece as worn or missing; a hold that asks nothing
 // (an emptied beaker) leaves the last record as it is; the put-down closes it. What is worn after a step never undoes it.
-auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
+auto Lab::Impl::track_hold(Item &i, bool lifting, bool led) -> void {
 	if (!i.in_hand) {
 		if (i.hold_open) { // put down: said once, which pieces were worn through it and which were not (never refused)
 			i.hold_open = false;
@@ -224,8 +224,9 @@ auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 		return;
 	}
 	// (Stage 1883) a bench that puts out no gloves asks none, and the hand burns all the same: that is said at the lift, as
-	// what it does and what to do, and no record is opened. No temperature: that is a thermometer's to tell
-	if (lifting && gear.count("gloves") == 0 && burns_to_hold(i)) {
+	// what it does and what to do, and no record is opened. No temperature: that is a thermometer's to tell. Not while a
+	// lesson leads (the inbox, q2359): it told the lift, and is not to be contradicted; the hand burns as it does
+	if (lifting && !led && gear.count("gloves") == 0 && burns_to_hold(i)) {
 		person_said = "\"" + (i.label.empty() ? i.id : i.label) + "\" is hot and burns your bare hands: put it down and let it cool.";
 		++person_said_n;
 		note(Notice::Warning, i.id, person_said);

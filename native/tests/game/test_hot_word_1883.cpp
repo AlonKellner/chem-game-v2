@@ -74,3 +74,27 @@ TEST_CASE("hot word: on screen the words stand in the message line as the hand t
 	carried_off(*ui, "item:cup");
 	CHECK(ui->message() == SAID);
 }
+
+TEST_CASE("hot word: while a lesson leads, its own lift is not told off, strict or free, and the hands burn all the same; the same lift in free play is told (Stage 1883)") {
+	const std::string lesson = R"({"format": "chem-tutorial/1", "steps": [{"title": "Lift it", "text": "Take the dish away.",
+		"play": [{"drag": ["item:cup", "square:12,6"]}], "checks": [{"text": "cold", "when": {"item": "cup", "below_c": 5}}]}]})";
+	for (const int mode : { 0, 1, 2 }) { // free play, the lesson free, the lesson strict
+		INFO(mode);
+		std::string why;
+		auto ui = lab::Ui::open(bench(90, ""), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		if (mode > 0) {
+			REQUIRE_MESSAGE(ui->tutor(lesson, why), why);
+			ui->set_strict(mode == 2);
+		}
+		for (int f = 0; f < 30; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		carried_off(*ui, "item:cup");
+		REQUIRE(ui->lab().view().items.front().in_hand);
+		CHECK((ui->message() == SAID) == (mode == 0));
+		CHECK(ui->lab().view().person_said_n == (mode == 0 ? 1u : 0u));
+		REQUIRE(ui->lab().advance(120, why));
+		CHECK(ui->lab().view().hands < 1.0);
+	}
+}
