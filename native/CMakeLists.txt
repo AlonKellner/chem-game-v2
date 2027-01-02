@@ -1523,6 +1523,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 1394) GitHub refusing every request: a workflow step's outputs still hold only name=value lines
     add_test(NAME ci_outputs COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci/outputs_test.py)
     set_tests_properties(ci_outputs PROPERTIES LABELS "reads:.github;reads:tools")
+    # (Stage 1885) main's own checks spaced, none dropped
+    add_test(NAME main_spacing_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/main_spacing.py --self-test)
+    set_tests_properties(main_spacing_self_test PROPERTIES LABELS "reads:tools")
     add_test(NAME workflow_imports_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py --self-test)
     add_test(NAME free_play_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/free_play.py --self-test)  # (Stage 1068)
     set_property(TEST free_play_self_test APPEND PROPERTY LABELS "reads:data")
