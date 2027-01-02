@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1850; goals of the whole grid stand on a rectangle round it)
+
+- `docs/TDD_1850_WHOLE_GRID_GOALS.md`. A goal that hangs on no vessel (of what every vessel holds, of a slot, of the person) has its label: the
+  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 139 goals with no skip.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
