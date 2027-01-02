@@ -328,6 +328,20 @@ bool bends_alike(const float *was, const float *now, const std::vector<float> &n
 	return bands_alike(a, runs.data(), now_rows, across_cm, index_most, 0.0, fronts);
 }
 
+// (Stage 1818) how wide a vessel is to be a wide one (cm): a tube's or a jar's crossings and changes are kept apart from a
+// bath's or a beaker's (Traced.span). Any width holds (which range a crossing is in, its body's change is held against the
+// same); at this one the lab's test tubes are narrow, and what they stand in wide
+constexpr double WIDE_CM = 4.0;
+
+// (Stage 1818) a range of rows in one float, as the pass's span_pack
+double packed_rows(double lo, double hi) {
+	if (hi < lo) {
+		return -1.0;
+	}
+	const double first = std::clamp(std::floor(lo) + 1024.0, 0.0, 4095.0), last = std::clamp(std::ceil(hi) + 1024.0, 0.0, 4095.0);
+	return first * 4096.0 + (4095.0 - last);
+}
+
 // (Stage 537) How far a liquid's index may stand from the one drawn: what moves a ray's landing by OPTICS_BENT_HELD_PX at
 // the most, its way bent by the change (a ray through a round body's middle half turns by no more than the change itself)
 // over twice the body's width, through it and as far behind it. `cm_px`: how much of the room a pixel shows.
@@ -3431,6 +3445,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (!room.held || was.id != now.id || nth-- != 0) {
 					continue;
 				}
+				// (Stage 1887) What it holds up mixed through (no samples by height, Stage 568's), its haze drawn as it was until it has
+				// moved visibly from the one drawn: every pixel whose rays may cross it is keyed by it (bubbles_told), and a powder
+				// dissolving thins at every step. Gone, it is none at once.
+				if (const size_t its = static_cast<size_t>(at) * 4, from = static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS) * 4; from + BODY_VECS * 4 <= scene.table.size()) {
+					const float *drawn = &scene.table[from];
+					float &haze = t[its + MORE * 4];
+					if (haze > 0.0f && drawn[MORE * 4] > 0.0f && t[its + FORM * 4] < 0.5f && drawn[FORM * 4] < 0.5f && !(t[its + FLOCS_DRAWN * 4 + 3] > 0.0f) && !(drawn[FLOCS_DRAWN * 4 + 3] > 0.0f) &&
+							std::equal(&t[its + FLOCS_DRAWN * 4], &t[its + FLOCS_DRAWN * 4] + 4, drawn + FLOCS_DRAWN * 4) && haze_alike(static_cast<double>(drawn[MORE * 4]), static_cast<double>(haze), static_cast<double>(now.across_cm))) {
+						haze = drawn[MORE * 4];
+					}
+				}
 				const bool same_sets = was.sets.size() == now.sets.size();
 				const size_t all = static_cast<size_t>(ROWS_PER_SET * ROW);
 				const auto from_of = [&](size_t k) { return static_cast<size_t>(was.sets[k]) * all; };
@@ -4328,6 +4353,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f) && apart_at(layer); // (Stage 1616: its own layer's too, off its plane)
 		return group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] && (there != layer || flat);
 	};
+	// (Stage 1818) which of a span's two ranges a body's crossings and changes are in: 1, a wide vessel's (its width on the
+	// screen by its scale); 0, a narrow one's; 2, both: what is no vessel (a print or a dew on a tube's glass), which no ray's crossing
+	// is kept under, so that its change is held against every row the ray crossed
+	const auto side_of = [&](int b) {
+		const float *of = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4];
+		return of[FORM * 4] > 0.5f ? 2 : static_cast<double>(of[RECT * 4 + 2]) * static_cast<double>(of[FORM * 4 + 1]) >= WIDE_CM ? 1 : 0;
+	};
 	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
 	bool groups = false; // (Stage 114) whether any complex has more than one body
 	// (Stage 83, 114) on each complex's first, in its head's WITHIN_LIE: how many bodies of the complex follow it (three at
@@ -4367,6 +4399,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// them, and the rays that reach it from here see them wherever they meet it
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + STEAM_VEC) * 4], 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + 8) * 4], 4 * sizeof(float), h);
+				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + MORE) * 4], sizeof(float), h); // (Stage 1887: and what it holds up, its haze: the same)
 			}
 		}
 		put(HEADER_VECS + b * BODY_VECS + SET, 2, lower ? tag(h) : 0.0);
@@ -4995,7 +5028,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			bool lower = false;
 			uint64_t h = 1469598103934665603ull, now = h, was = h, look = h, lay = h, h_was = h;
 			bool waits = bent_was[static_cast<size_t>(b)] > -0.5f, behind_waits = false; // (Stage 564)
-			double low = 1.0e30, high = -1.0e30;
+			double low[2] = { 1.0e30, 1.0e30 }, high[2] = { -1.0e30, -1.0e30 };
 			const bool all = every(b);
 			for (int o = 0; o < count; ++o) {
 				const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
@@ -5034,8 +5067,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// (Stage 347) what a reflection meets changed only on its own rows: since Stage 133 a beam's rows are its
 					// reflections' too, the rows they crossed in bodies (Stage 109 took every row: a beaker's every pixel was
 					// traced again at each step of a thermometer's column standing in it)
-					low = std::min(low, zone_lo[static_cast<size_t>(o)]);
-					high = std::max(high, zone_hi[static_cast<size_t>(o)]);
+					// (Stage 1818: a wide body's rows and a narrow one's, apart)
+					for (size_t side = 0; side < 2; ++side) {
+						if (const int in = side_of(o); in == 2 || (in == 1) == (side == 0)) {
+							low[side] = std::min(low[side], zone_lo[static_cast<size_t>(o)]);
+							high[side] = std::max(high[side], zone_hi[static_cast<size_t>(o)]);
+						}
+					}
 				}
 			}
 			lie[28] = shape_tag[static_cast<size_t>(b)];
@@ -5065,14 +5103,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			lie[30] = content_tag[static_cast<size_t>(b)];
 			lie[31] = content_was[static_cast<size_t>(b)];
-			lie[32] = zone_lo[static_cast<size_t>(b)];
-			lie[33] = zone_hi[static_cast<size_t>(b)];
+			lie[32] = packed_rows(zone_lo[static_cast<size_t>(b)], zone_hi[static_cast<size_t>(b)]);
+			lie[33] = side_of(b);
 			lie[34] = lower ? tag(now) : 0.0;
 			// (Stage 518) as the scene before signed it, where its bodies are these: one that has come into reach or left it
 			// since is in what moved (above), and a beam that met neither goes on from the signature it had
 			lie[35] = stood ? lie_of(scene.lies, b)[34] : lower ? tag(was) : 0.0;
-			lie[36] = low;
-			lie[37] = high;
+			lie[36] = packed_rows(low[0], high[0]);
+			lie[37] = packed_rows(low[1], high[1]);
 			for (size_t k = 0; k < 4; ++k) { // (Stage 568)
 				lie[static_cast<size_t>(TINTS_LIE) + k] = static_cast<double>(held_up_rows[static_cast<size_t>(b)][k]);
 			}
@@ -5676,6 +5714,11 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 					if (!haze_alike(held_haze(body_as, table_as, row), hazed, across, 1.01 * OPTICS_COLOUR_HELD + 0.016 * hazed * across)) {
 						return say("what body " + std::to_string(b) + " holds up is drawn visibly from what it is at the row " + std::to_string(row));
 					}
+				}
+				// (Stage 1887) and mixed through: its haze alone
+				if (body_is[FORM * 4] < 0.5f && !(body_is[FLOCS_DRAWN * 4 + 3] > 0.0f) && !(body_as[FLOCS_DRAWN * 4 + 3] > 0.0f) && body_is[MORE * 4] > 0.0f &&
+						!haze_alike(static_cast<double>(body_as[MORE * 4]), static_cast<double>(body_is[MORE * 4]), static_cast<double>(held->across_cm), 1.001 * OPTICS_COLOUR_HELD)) {
+					return say("what body " + std::to_string(b) + " holds up, mixed through, is drawn visibly from what it is");
 				}
 			}
 		}

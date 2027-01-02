@@ -96,6 +96,12 @@ inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table,
 	return d;
 }
 
+// (Stage 1939) a drain's rate as the world took it. In a step under way (after a command's transfers) it is refused: the
+// drain keeps, that one step, the rate it had, and one just joined is shut. Any other refusal is a fault
+inline void drain_set(chem::Refusal why) {
+	CHEM_ASSERT(why == chem::Refusal::None || why == chem::Refusal::MidStep, chem::refusal_text(why));
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 inline uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };
@@ -709,7 +715,8 @@ struct Item : Air {
 	std::vector<Stratum::Solid> came_down; // (Stage 513) what came to lie in the step, of a cloud of several sizes: each its own
 	mutable double bed_field = chem::STANDARD_GRAVITY, gelled = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
-	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
+	// (Stage 1906: and of how much liquid: one filled at once, no step run since, has another)
+	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0, share_cm3 = -1.0;
 	// (Stage 1464, GAME_SPEC §6 A stir near the brim) what the room to its brim allows its stir, worked out with
 	// `swirl_most`: whether a vortex could come near its lip, the margin it keeps under it (its liquid's capillary length,
 	// cm), how deep its free vortex hangs a centimetre it lifts its rim, and the share of the stir's power its liquid
