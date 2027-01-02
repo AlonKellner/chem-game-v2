@@ -624,7 +624,7 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge`
 	if (g.lost) {
 		const size_t good = s.good(), few = s.few.size(), bad = s.in.size() - good - few;
 		std::string &says = g.lost_says;
-		says = good == 0 && few == 0 ? "None of these belongs here" : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
+		says = good == 0 && few == 0 ? (s.in.size() == 1 ? "This does not belong here" : "None of these belongs here") : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
 		const auto add = [&](const std::string &part) { says += (says.empty() ? "" : ", ") + part; };
 		if (bad > 0 && good > 0) {
 			add(std::to_string(bad) + (bad == 1 ? " does not" : " do not"));

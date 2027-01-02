@@ -77,8 +77,12 @@ TEST_CASE("in the way: a guided step takes the gesture that clears the lab's own
 				{ { "drag", { "item:pipette", "square:34,14" } } }, "", "take it away first" },
 		{ "a stopper in the flask to pour from", { flask, beaker, other, { { "id", "bung" }, { "kind", "stopper" }, { "wall", "latex" }, { "wall_g", 8 }, { "hold_n", 30 }, { "loss", 0.1 }, { "at", { 34, 20 } } } },
 				{ { { "drag", { "item:bung", "item:flask" } } } }, pours, { { "drag", { "item:bung", "square:34,20" } } }, "", "" },
-		{ "a tube standing in a bath, to pour from", { vessel("bath", "beaker", 1000, 8, 16, 200), vessel("flask", "test_tube", 18, 2, 18, 5), beaker, other },
-				{ { { "drag", { "item:flask", "item:bath" } } }, { { "click", "panel:stand" } } }, pours, { { "drag", { "item:flask", "square:36,18" } } }, "", "take it out first" },
+		// (Stage 1803) a tube standing in a bath was the fourth case here, its pour refused "take it out first" until the
+		// player dragged it out. That refusal is the one the user had taken away (2026-12-31: "when holding a vessel
+		// inside another one and lifting it ... pouring should be possible"): the hand lifts it out of the bath and
+		// pours, so nothing is in the way any more and the row had nothing left to test. What it held of Stage 689 --
+		// a refusal, then the gesture that clears it -- the three rows below still hold. The pour from the hand itself
+		// is held by test_in_hand.cpp ("pour from the hand is the pour from the bench, to the digit").
 		{ "a centrifuge's lid, shut", { { { "id", "spinner" }, { "kind", "centrifuge" }, { "at", { 4, 14 } } }, vessel("tube", "centrifuge_tube", 15, 24, 20, 5), other }, { { { "click", "item:spinner" } }, { { "click", "lid:spinner" } } },
 				{ { { "drag", { "item:tube", "item:spinner" } } } }, { { "click", "lid:spinner" } }, "spinner", "lid is shut" },
 	};

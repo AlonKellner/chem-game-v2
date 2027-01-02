@@ -1159,6 +1159,22 @@
 			"explain": "First: the paper keeps both, dry or with water. Then: acid left copper alone, but the black is not copper any more. Solved: in warm acid the black goes and the water turns blue, while the red lies untouched. Filter: 1.0 g of red copper. Burn the dry powder first, and most of the red turns black too: too little is left. The black is not copper any more: acid takes it, and leaves the metal."
 		},
 		{
+			"id": "what_a_balloon_weighs",
+			"title": "What a balloon weighs",
+			"number": "62c",
+			"summary": "Fill the second balloon with the same gas as the first. There is acid for one try.",
+			"kind": "T",
+			"section": "metals",
+			"bench": "puzzles/what_a_balloon_weighs.json",
+			"tutorial": null,
+			"hints": [
+				"You have made two gases with acid by now. Which two, and from what? There is acid here for one of them, so find out first which one the full balloon holds.",
+				"A gas has weight. The scale does not take a balloon, but it takes the flask, with a balloon on its mouth. Weigh it with the empty balloon, then with the full one.",
+				"The full balloon is heavier than the empty one. The gas that metal gives would make it lighter, and air would change nothing. Put the second balloon on the flask, pour in the acid, then tip in all of the chalk."
+			],
+			"explain": "First: look. Two balloons, and a gas with no colour. Chalk and iron each give a gas with acid, and there is acid for one. Then: a gas has weight, but the air carries part of it, as water carries a boat. Solved: weigh the flask with the empty balloon on it, 81.97 g, then with the full one, 82.28 g. A balloon of air would weigh the same as an empty one, for the air carries all of it. Hydrogen, the gas from iron, is lighter than air: it would read 81.41 g. This one is heavier than air, as the gas from chalk is: carbon dioxide. Put the second balloon on the flask, pour in the acid and tip in the chalk. Weigh before you spend."
+		},
+		{
 			"id": "blue_from_red",
 			"title": "Blue from red copper",
 			"number": 63,

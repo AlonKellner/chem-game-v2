@@ -91,6 +91,7 @@ const std::vector<Mystery> &mysteries() {
 		{ "rust_tells", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak", "acid" } }, // ("strong acid" is the guess all four wear: taken off before it is looked for)
 		{ "who_goes_first", { "black", "grey", "dish" }, { "oxide", "cuo", "fe(s)", "cu(s)" } }, // (their labels name the powders; what is left of them is test_puzzles_1760.cpp's)
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
+		{ "what_a_balloon_weighs", { "full", "empty", "flask" }, { "carbon", "dioxide", "co2", "nitrogen", "oxygen" } }, // (Stage 1895: the flask too, which a balloon on it breathes into)
 	};
 	return all;
 }

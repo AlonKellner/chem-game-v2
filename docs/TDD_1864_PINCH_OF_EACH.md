@@ -9,6 +9,8 @@ Judge, request 2300: three jars and three rectangles, as in 27).
 - **One rule of the lab.** A sorting goal calls a vessel "too little left" by all it holds, by mass. Before, it read its liquid only, so an emptied jar of
   powder would have counted as right. Only 27 had such a goal. A save of 27 from before keeps its cups' first amounts in mL, within 6 % of their grams.
 
+- **One wrong thing in a rectangle for one** is told as "This does not belong here"; it was "None of these belongs here" (the Judge, request 2345).
+
 ## Where it differs from the row it was written as
 
 | Written | Built | Why |
@@ -32,9 +34,13 @@ Each jar holds 4 g and a million grains, and says the same words when pointed at
 ## Tests
 
 `test_pinch_of_each_1864.cpp`: the three told apart and the bench solved; one of the six ways solves it; a jar under half is told and wrong; the three jars say the
-same when pointed at. PZ1 plays the solution. Counts of main's tests: `test_labelwords_1815.cpp`, `test_goal_labels_seen.cpp`; the puzzle named in `test_puzzle_labels.cpp`
+same when pointed at. PZ1 plays the solution. Two counts of main's tests (`test_labelwords_1815.cpp`, `test_goal_labels_seen.cpp`) are floors now, at least 82 and 143 (the Judge, request 2344); the puzzle named in `test_puzzle_labels.cpp`
 and `test_puzzle_mysteries.cpp`.
 
 ## Not covered
 
 Nobody has played it by hand yet.
+
+**Left for a stage of its own, by 2027-01-05** (the Judge, 2345): once a jar stands in its rectangle, "table salt" is cut to "table...", with room beside it. Two
+things at one foot share the place under it, and the second, set beside the first, is counted as having found none, so the longer name is cut. The mend is the
+placing's own rule and moves labels on other benches too (a funnel on its flask), so it has its own test and gate.

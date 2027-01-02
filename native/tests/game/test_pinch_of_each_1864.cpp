@@ -88,6 +88,7 @@ TEST_CASE("pinch of each: of the six ways to put three jars down, one solves it,
 		put(*l, jars[0], "place_salt");
 		CHECK(goal(*l, "salt").met == (jars[0] == "jar_3"));
 		CHECK(goal(*l, "salt").lost == (jars[0] != "jar_3"));
+		CHECK(goal(*l, "salt").lost_says == (jars[0] == "jar_3" ? "" : "This does not belong here. Start the puzzle again."));
 		put(*l, jars[1], "place_nitre");
 		put(*l, jars[2], "place_chalk");
 		solved += l->view().solved ? 1 : 0;
