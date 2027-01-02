@@ -1311,7 +1311,7 @@ struct Frames final : OpticsFramesCore {
 			return;
 		}
 		if (how == 4) {
-			// (Stage 1818) where its rays crossed its vessel and another body, the rows they crossed in the other said none
+			// (Stage 1818) where its rays crossed a wide body and a narrow one, the rows they crossed in the narrow one said none
 			const size_t rows = static_cast<size_t>(1 + 22) * 4;
 			const vec4 was = span_of(vec4(st->kept[rows], st->kept[rows + 1], 0.0, 0.0));
 			if (was.x <= was.y && was.z <= was.w) {

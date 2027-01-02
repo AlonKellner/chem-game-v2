@@ -707,9 +707,9 @@ TEST_CASE("kept: through Le Chatelier's tubes in their bath, played on, kept bea
 	CHECK(held > 1000);
 }
 
-TEST_CASE("kept: Le Chatelier's tubes in their bath seen close, a tube's contents changing: a beam whose rays cross its vessel and another body is kept only as the beam traced afresh (O12), and the rows it crossed in the other said none, O12 fires (Stage 1818)") {
-	// (a kept beam's rows are two ranges: those its rays crossed in the vessel that bends its pixel's view, held against
-	// that vessel's change, and those in any other body, held against theirs; each must hold the rows its rays cross now)
+TEST_CASE("kept: Le Chatelier's tubes in their bath seen close, a tube's contents changing: a beam whose rays cross the bath and a tube is kept only as the beam traced afresh (O12), and the rows it crossed in the tubes said none, O12 fires (Stage 1818)") {
+	// (a kept beam's rows are two ranges: those its rays crossed in wide bodies, held against their changes, and those
+	// in narrow ones, held against theirs; each must hold the rows its rays cross now)
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -756,7 +756,7 @@ TEST_CASE("kept: Le Chatelier's tubes in their bath seen close, a tube's content
 	MESSAGE(checked, " frames of a change checked, ", held, " pixels holding kept beams");
 	REQUIRE(checked >= 1);
 	CHECK(held > 1000);
-	// the self-test: a beam whose rays crossed both, the rows of the other said none
+	// the self-test: a beam whose rays crossed both, the tubes' rows said none
 	int both = 0, fired = 0;
 	for (int y = STEP / 2; y < 1080; y += STEP) {
 		for (int x = STEP / 2; x < 1920; x += STEP) {
@@ -771,7 +771,7 @@ TEST_CASE("kept: Le Chatelier's tubes in their bath seen close, a tube's content
 			}
 		}
 	}
-	MESSAGE(fired, " of ", both, " holding pixels' beams crossed their vessel and another body");
+	MESSAGE(fired, " of ", both, " holding pixels' beams crossed the bath and a tube");
 	CHECK(fired > 100);
 	CHECK(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP) != "");
 }
