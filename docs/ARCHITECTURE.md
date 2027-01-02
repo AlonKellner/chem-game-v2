@@ -2493,6 +2493,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
 - (Stage 1909, `docs/TDD_1909_TWO_AT_ONE_FOOT.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: of two stacks at one foot (`paired`) the second stands under the first (`straight`: first of all, in a rectangle) or `beside` it, and is not a failed one. Test: `test_label_pairs_1909.cpp`
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
+- (Stage 1934, `docs/TDD_1934_VORTEX_EASED.md`, GAME_SPEC §11) no header, no code: Stage 1906's vortex held by `test_vortex_eased_1934.cpp`
 - (Stage 1911, `docs/TDD_1911_TUBES_EASE.md`, GAME_SPEC §13) `ui_impl.hpp`: `Flowing::columns`, a tube's liquid as it is drawn going to the lab's (`note_tubes`, `tube_drawn`, `ui_compose.cpp`). Test: `test_tube_eases_1911.cpp`
 - (Stage 1931, `docs/TDD_1931_COLLAR_EASED.md`, GAME_SPEC §12.5) no header: `FlameShown::air` (`ui_impl.hpp`), in `flame_shown` (`ui_compose.cpp`). Test: `test_collar_eased_1931.cpp`
 - (Stage 1913, `docs/TDD_1913_THE_BATH_THROWN_OUT.md`) a condition's `place` may be `"trash"` (`conditions_json.cpp`, `schema_tables.cpp`), and a strict step's drag may end there (`Ui::Impl::guided_drop`).

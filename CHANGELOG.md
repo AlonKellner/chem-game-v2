@@ -289,6 +289,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1950.13 (2027-01-02, Stage 1934; a stirring clicked on, its vortex held to deepen from nothing and not a step at a time)
+
+- `docs/TDD_1934_VORTEX_EASED.md`. A test alone: Stage 1906's vortex follows the lab's by the screen's clock, and a stirring clicked
+  on by the hand now holds it to that. No code.
+
 ## 0.1950.12 (2027-01-02, Stage 1946; a vessel set down while its powder still falls waits over its place until it has landed)
 
 - `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a tip's falling powder on the hand's
