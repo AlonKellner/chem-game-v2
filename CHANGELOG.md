@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1876; the filter paper's flask is no warmer than what warms it)
-
-- `docs/TDD_1876_PART_EXTREMES.md`. A cup filtered and left ("Where a crystal starts", without its seed) broke T1: the air of
-  the flask under the funnel was warmed in one step 0.1 K past the room. The heat solve now holds each vessel to the
-  temperatures of what its own edges join, as the check always read it. The check is unchanged.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1899.2 (2027-01-02, Stage 1876; the filter paper's flask is no warmer than what warms it)
+
+- `docs/TDD_1876_PART_EXTREMES.md`. A cup filtered and left ("Where a crystal starts", without its seed) broke T1: the air of
+  the flask under the funnel was warmed in one step 0.1 K past the room. The heat solve now holds each vessel to the
+  temperatures of what its own edges join, as the check always read it. The check is unchanged.
 
 ## 0.1899.1 (2027-01-02, Stage 1859; the open puzzle's name under the pointer)
 
