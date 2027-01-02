@@ -88,6 +88,33 @@ Places alone, for a part is two squares by two: signals, trash, notices, sensing
     runs, and that five of ten seconds left show what five whole seconds show. It no longer measures a length: there is none.
   - the alarm let go at column 21 stands at 20 and 21, its middle at the pointer.
 
+These are main's own cases, which pass there as here: what they check is untouched, and the parts in them stand where a part of two squares by two has room.
+
+passes on base: D31's quantities: a monitor on a liquid's lightness rings as a colour comes; the notebook records its absorbance at a wavelength (Stage 288): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: cabinet: each part's box holds the part as the bench shows a fresh one, drawn by the pass in the bench's proportions at the box's size; the glass tubing's a stretch of tubing (Stage 246): main's own case; the box's part is asked at the same 28 px, and larger than on the bench
+passes on base: centrifuge: rigged, a signal starts it at a share of its most speed and stops it; the rig word spin (Stage 468): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: clock: slowed a thousandfold, a timer runs down by the clock, a wait is its seconds of the clock, a logger writes on the clock's whole seconds and a notice part holds its seconds (Stage 115): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: controller: set, rigged and tuned; its rigs follow; untuned with the reason; it acts only while let, and saved and loaded it continues exactly (Stage 26): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: debug: a vessel's pressure, a pour as a pour (its kind, rate, cap and head), and what a signal part is doing (Stage 28): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: goals: a monitor reads a goal's met, a notice part hears one goal; saved and loaded the same, and not in the digest (Stage 17): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: notices: what the signals did, and a notice part that hears warnings rings an alarm (Stage 16): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: notices: a writer writes its own notice once each time its input turns on, and notice parts hear it like the lab's own (Stage 16): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: notices: a writer writes when its input turns on, or off, or on either change (Stage 28): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: notices: a notice part hears only notices whose words contain its text, whatever their case, and signals for its seconds after one, another restarting them (Stage 28): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: notices: one told again of one item at one level in the same words, its figures aside, folds into one line, the latest, with how often; others stay their own, and a notice part hears each (Stage 1029): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: sensing: a monitor senses one item; sensing another forgets its quantity; set reads what it senses (Stage 26): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: signals: rigs set a control on events, and the last event wins (Stage 13): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: signals: parts are made from the drawer, wired, set and scrapped, and refused with the reason (Stage 13): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: signals: a monitor rigged to the valve closes the burner at 10 g of water, and an alarm stops the clock there (Stage 13): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: signals: a lab with signals saves and loads, and goes on digest for digest; a wait can wait for a ring (Stage 13): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: signals: three monitors cost little at 600x (Stage 13): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: tables: nothing a lab on tables of its own does falls back to the built-in table, through steps, signals, a trial, supplies, a save, the readings and the screen; a view made by hand does (Stage 148): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: trash: a part keeps its settings, signals nothing while it is there, and comes back with its wires and rigs (Stage 34, 38): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: trash: a circuit goes in and comes back with the parts in it, the wires among them and those to what was outside (Stage 34, 38): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: trash: emptied, everything in it leaves for good: an item out of the world with all it holds, a part scrapped with what joined it (Stage 38, 61): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: trash: a lab with things in the trash saves and loads, and goes on digest for digest (Stage 34): main's own case; its parts stand further apart, for each is two squares by two
+passes on base: wall pixels: signal parts side by side are each seen whole, a sensing line over them one body (Stage 26): main's own case; its parts stand in three rows of two, and it reads each at its dark strip
+
 ## Two things the close stills showed
 
 - **The digits broke into red, green and blue stripes at the closest view.** The pass draws every lit image as a screen of three colours side by side, which a seven-segment display is not: each of
