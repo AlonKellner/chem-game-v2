@@ -724,6 +724,11 @@ struct Item : Air {
 	Place place = Place::Cabinet;
 	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	bool in_hand = false; // (Stage 1559, GAME_SPEC §13.24) in the person's hand: lifted, not yet set down (the screen says so: lift, set_down)
+	// (Stage 1803, GAME_SPEC §13.24) where the hand took it FROM, so that letting go over nothing valid puts it back as
+	// it was: the vessel it stood in, the burner that was under it (each an index; -1: none), and the square it was on.
+	// The hand is a place of its own, so while it is held none of these reaches it (the user, 2026-12-29: cut off from
+	// the burner and from all it was rigged to), and nothing here is a second home for the thing: it is only the way back.
+	int was_in = -1, was_under = -1, was_col = -1, was_row = -1;
 	// (Stage 1708, GAME_SPEC §13.24) the item's LAST HAZARDOUS HOLD: `hazard_hold` once it has had one (a hold of a vessel
 	// that was hot or corrosive), `hold_open` while that hold goes on, `unguarded` the pieces the hazard asked and the person
 	// did not wear at some step of it. A later hold of the item once harmless (an emptied beaker) never replaces it.
@@ -2745,6 +2750,9 @@ struct Lab::Impl {
 	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
 	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
 	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
+	bool take_into_hand(int at, std::string &why); // (Stage 1803) the place it was in lets go of it, and it remembers it
+	auto off_burner(int at, const Item &was) -> void; // (Stage 1803) the burner recorded under it lets go of it: it is somewhere else (WAS: where it stood)
+	auto out_of_hand(int at) -> void; // (Stage 1803) let go over nothing valid: back where it was, as it was
 	bool cmd_hold(const json &c, std::string &why);
 	Kind poured_kind(const json &c, const char *key) const;
 	bool cmd_unpour(const json &c, std::string &why);
