@@ -45,7 +45,7 @@ sharp gas in a flask (after 72) waits for the hood, with puzzle 70.
 ## Tests
 
 `test_white_and_white_1900.cpp`: the three half ways fail, each by its own white; both orders win; the acid through the paper is won back; the two mistakes are told. PZ1
-plays the solution. `test_puzzle_mysteries.cpp`: the cup names nothing it holds. Counts of main's tests: `test_labelwords_1815.cpp`, `test_goal_labels_seen.cpp`; the
+plays the solution. `test_puzzle_mysteries.cpp`: the cup names nothing it holds. Counts of main's tests: `test_labelwords_1815.cpp`, `test_goal_labels_seen.cpp`; the cloudy water is named in `test_tip_slurry_1689.cpp`; its saltpetre, a little short of full, logs its dissolving from the first moment: `test_secret_log.cpp` expects that row once, on this bench alone, and holds it as secret as the chalk's; the
 puzzle named in `test_puzzle_labels.cpp`.
 
 ## Not covered
