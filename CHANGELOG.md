@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1970; a tip signed later takes the older one's place in the queue)
-
-- `docs/TDD_1970_THE_NEWER_SIGNED_TIP.md`. Tools alone. A stage signed again while an older tip of it was queued landed the older one. The
-  newer now takes its place in the land queue.
-
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -293,6 +288,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1970.0 (2027-01-02, Stage 1970; a tip signed later takes the older one's place in the queue)
+
+- `docs/TDD_1970_THE_NEWER_SIGNED_TIP.md`. Tools alone. A stage signed again while an older tip of it was queued landed the older one. The
+  newer now takes its place in the land queue.
 
 ## 0.1969.4 (2027-01-02, Stage 1943; the first grains a stirring lifts cloud their liquid over some frames)
 
