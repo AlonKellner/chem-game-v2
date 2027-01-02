@@ -170,6 +170,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 - `species.json`: the CRC Handbook's densities (PubChem's experimental properties; Ag2O, Zn(OH)2 and Co(OH)2 as Wikipedia's infoboxes give the CRC's), calcite's its specific gravity 2.71 (Stage 76)
 - `elements.json`: CIAAW's abridged standard atomic weights
 - `elements.json`: (Stage 1254) each element's atomic number as IUPAC's periodic table gives it, the same as the standard atomic weights' own table (Prohaska et al. 2022, Table 1)
+- `element_kinds.json`: (Stage 1964) each element's oxidation states, and beside them whether it is a metal, a metalloid ("in between") or a nonmetal, as PubChem's periodic table gives them (PUG REST, periodictable/CSV, its OxidationStates and GroupBlock, read 2027-01-02)
 - `species.json`: NIST WebBook: CODATA, Chase; Richardson and Brown; Kiseleva et al.; ISO 3585
 - `species.json`: Atkins (NBS 1982); NBS 1982; the acid's Cp a stand-in
 - `species.json`: fitted to the CRC's solubility through the model's activities
@@ -978,6 +979,7 @@ A font under the SIL Open Font License 1.1 (Stage 1240): bundled whole with the 
 - [prosen1945paraffin] Prosen, E. J.; Rossini, F. D. (1945). Heats of combustion and formation of the paraffin hydrocarbons at 25 °C (RP1642). Journal of Research of the National Bureau of Standards 34(3), 263-269. https://doi.org/10.6028/jres.034.013
 - [pubchem2026compound] National Center for Biotechnology Information (2026). PubChem: compound records (structures, ConnectivitySMILES). https://pubchem.ncbi.nlm.nih.gov (accessed 2026-12-25)
 - [pubchem2026hsdb] National Center for Biotechnology Information (2026). PubChem: Hazardous Substances Data Bank records. (accessed 2026-12-17)
+- [pubchem2027periodic] National Center for Biotechnology Information (2027). PubChem: Periodic Table of Elements. https://pubchem.ncbi.nlm.nih.gov/periodic-table/ (accessed 2027-1-2)
 - [purdy1931bezold] Purdy, D. M. (1931). Spectral hue as a function of intensity. The American Journal of Psychology 43, 541-559. https://doi.org/10.2307/1415157
 - [pytzer2026] pytzer (2026). pytzer.
 - [querry1985optical] Querry (1985). Optical constants. CRDC-CR-85034. https://refractiveindex.info/?shelf=main&book=Fe2O3&page=Querry-o

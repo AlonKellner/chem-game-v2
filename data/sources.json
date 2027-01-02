@@ -483,14 +483,14 @@
 			"refs": ["prohaska2022atomic"]
 		},
 		{
-			"data": ["elements.json/elements/{H,C,N,O,Si,S,Cu,Na,Ni,Cl,K,P,Br,Ca,Mg,Ba,Ag,Fe,Zn,Al,Co,Hg,Cr,Li,Sr,I,Mn,Pb,Cs,He}/z"],,
-		{"data": ["element_kinds.json/elements/{H,C,N,O,Si,S,Cu,Na,Ni,Cl,K,P,Br,Ca,Mg,Ba,Ag,Fe,Zn,Al,Co,Hg,Cr,Li,Sr,I,Mn,Pb,Cs,He}/states/#"], "measured": "(Stage 1964) each element's oxidation states, and beside them whether it is a metal, a metalloid (\"in between\") or a nonmetal, as PubChem's periodic table gives them (PUG REST, periodictable/CSV, its OxidationStates and GroupBlock, read 2027-01-02)", "licence": "facts", "doc": ["Metals and oxidation states (Stage 1964)"], "tests": ["sources: each element's kind and oxidation states are PubChem's periodic table's (Stage 1964)"], "refs": ["pubchem2027periodic"]}
+			"data": ["elements.json/elements/{H,C,N,O,Si,S,Cu,Na,Ni,Cl,K,P,Br,Ca,Mg,Ba,Ag,Fe,Zn,Al,Co,Hg,Cr,Li,Sr,I,Mn,Pb,Cs,He}/z"],
 			"measured": "(Stage 1254) each element's atomic number as IUPAC's periodic table gives it, the same as the standard atomic weights' own table (Prohaska et al. 2022, Table 1)",
 			"licence": "facts",
 			"doc": ["Atomic numbers", "IUPAC Periodic Table of the Elements"],
 			"tests": ["sources: atomic numbers are IUPAC's periodic table's (Stage 1254)"],
 			"refs": ["iupac2022periodic", "prohaska2022atomic"]
 		},
+		{"data": ["element_kinds.json/elements/{H,C,N,O,Si,S,Cu,Na,Ni,Cl,K,P,Br,Ca,Mg,Ba,Ag,Fe,Zn,Al,Co,Hg,Cr,Li,Sr,I,Mn,Pb,Cs,He}/states/#"], "measured": "(Stage 1964) each element's oxidation states, and beside them whether it is a metal, a metalloid (\"in between\") or a nonmetal, as PubChem's periodic table gives them (PUG REST, periodictable/CSV, its OxidationStates and GroupBlock, read 2027-01-02)", "licence": "facts", "doc": ["Metals and oxidation states (Stage 1964)"], "tests": ["sources: each element's kind and oxidation states are PubChem's periodic table's (Stage 1964)"], "refs": ["pubchem2027periodic"]},
 		{
 			"data": ["species.json/species/{water,steam,carbon_dioxide,nitrogen,oxygen,copper_oxide,copper_sulfate,malachite,glass}/thermo/*"],
 			"measured": "NIST WebBook: CODATA, Chase; Richardson and Brown; Kiseleva et al.; ISO 3585", "licence": "facts",
