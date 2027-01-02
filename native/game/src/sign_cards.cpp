@@ -1,6 +1,8 @@
 // Reaction signs on the screen (Stage 1367, GAME_SPEC §13.24): lab/sign_cards.hpp.
 #include "lab/sign_cards.hpp"
 
+#include "lab/reaction_names.hpp"
+
 #include "chem/species.hpp"
 #include "lab/atom_tints.hpp"
 
@@ -89,15 +91,28 @@ std::string check_RS2(std::span<const float> shares, double frame_s) {
 	return {};
 }
 
+void Named::follow(const ReactionSign &s, double now) {
+	if (main == s.main && backward == s.backward) {
+		return;
+	}
+	if (main.empty() || now - since >= NAME_HOLD_S) {
+		main = s.main;
+		backward = s.backward;
+		since = now;
+	}
+}
+
 std::string label_of(const ReactionSign &s, bool products_hidden, bool secret) {
 	if (secret) {
 		return std::string(SECRET_WORDS); // (R-LESSON-2) nothing it takes or makes named
 	}
+	const ReactionWay named = name_of(s, products_hidden); // (Stage 1867)
+	const std::string first = named.name.empty() ? std::string() : named.name + ": ";
 	if (!products_hidden) {
-		return s.equation;
+		return first + s.equation;
 	}
 	const size_t arrow = s.equation.find(" -> ");
-	return s.equation.substr(0, arrow) + " -> products to find out";
+	return first + s.equation.substr(0, arrow) + " -> products to find out";
 }
 
 std::string value_of(const ReactionSign &s) {
@@ -240,6 +255,9 @@ bool content_of(const ReactionSign &s, std::string_view where, bool running, boo
 		out.label = label_of(s, products_hidden, true);
 		out.said = value_of(s);
 		return true;
+	}
+	if (const ReactionWay named = name_of(s, products_hidden); !named.name.empty()) { // (Stage 1867)
+		out.over.push_back(cards::Line{ { run(named.name, cards::INK, typeset::Face::Bold), run(named.term, cards::DIM, typeset::Face::Regular, false, 0.6f) }, 18.0f });
 	}
 	out.over.push_back(cards::Line{ equation_runs(s.equation, products_hidden, cards::INK, table), 18.0f });
 	if (!products_hidden) { // (Stage 1846) where its atoms came from would tell what is hidden
