@@ -4100,10 +4100,13 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		if (x.plan_ml_s > 0.0) {
 			p.solids = packed * x.plan_ml_s * 1e-6;
 			if (x.plan_keep_m3 >= 0.0) {
-				// (the line as the bar counts it, liquid and bed together (ItemView::held_ml): a grain leaves with the liquid of its pores, so the vessel's held falls by the grain and its
-				// share of liquid: a step gives at most what stands over the line, divided by that)
-				const double grain = solid_m3(x), liquid = liquid_m3(x), over_line = std::max(liquid + grain - x.plan_keep_m3 - x.owed_m3, 0.0);
-				p.solids = std::min(p.solids, grain > 0.0 ? over_line * grain / (liquid + grain) / sim->step_seconds() : 0.0);
+				// (the line as the bar counts it (ItemView::held_ml): the liquid and the grain together, or the bed as it lies, its gaps and all, where that is more; a heap of
+				// grain alone, dry, is its bed: a grain of it takes its gaps with it, so the bed falls by the grain over the packing. A step gives at most what stands over the line)
+				const double grain = solid_m3(x), liquid = liquid_m3(x), bed = sediment * 1e-6 / contents::PACKING;
+				const bool lies = bed >= liquid + grain;
+				const double over_line = std::max((lies ? bed : liquid + grain) - x.plan_keep_m3 - x.owed_m3, 0.0);
+				const double share = lies ? contents::PACKING : (grain > 0.0 ? grain / (liquid + grain) : 0.0);
+				p.solids = std::min(p.solids, over_line * share / sim->step_seconds());
 			}
 		}
 		// (Stage 1754, the user: "target line strictly enforced") a hand given a line: the bed gives per step at most what of the
