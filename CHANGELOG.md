@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1970; a tip signed later takes the older one's place in the queue)
+
+- `docs/TDD_1970_THE_NEWER_SIGNED_TIP.md`. Tools alone. A stage signed again while an older tip of it was queued landed the older one. The
+  newer now takes its place in the land queue.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
