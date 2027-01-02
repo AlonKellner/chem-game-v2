@@ -162,6 +162,12 @@ static void scaled(std::vector<ItemView::Stratum> &strata, double k) {
 	}
 }
 
+// (Stage 1984, SM1) the share of a vessel's solids now that were there before (grown since, by crystals born or a powder come, what came
+// was not up then: its share held up falls with nothing settled, and eased as a settling it was haze for a third of a second)
+static double there_before(const ItemView &was, const ItemView &now) {
+	return now.solid_ml > was.solid_ml && now.solid_ml > 0.0 ? was.solid_ml / now.solid_ml : 1.0;
+}
+
 // (Stage 1710) what is up in a vessel's liquid and what lies, `since_s` of the screen's clock on the way from what they were in
 // `from` (Stage 1906: by gap_left): of its solids now, the share between the two held up, as the one that holds more has it (its sizes, its flocs,
 // where it is by height); the rest lies as in the one that holds less, what is still up of that off its top. None where
@@ -174,21 +180,27 @@ static void hold_up(ItemView &at, const ItemView &from, double since_s, double o
 		return;
 	}
 	const auto up_of = [](const ItemView &v) { return v.liquid_ml > 0.0 ? std::clamp(v.suspended, 0.0, 1.0) : 0.0; };
-	if (!(from.liquid_ml > 0.0) || up_of(from) == up_of(at)) {
+	const double was = up_of(from) * there_before(from, at); // (of what it holds now)
+	if (!(from.liquid_ml > 0.0) || was == up_of(at)) {
 		return;
 	}
-	const double was = up_of(from), is = std::clamp(at.suspended, 0.0, 1.0);
+	const double is = std::clamp(at.suspended, 0.0, 1.0);
 	const double up = is + gap_left(was - is, since_s, over_s) * std::min(at.liquid_ml / from.liquid_ml, 1.0); // (what is up goes with the liquid it is in: never crowded into its last)
 	const ItemView now = at;
 	const ItemView &more = was > is ? from : now, &less = was > is ? now : from;
-	const double most = std::max(was, is), least = std::min(was, is);
-	at.strata = less.strata;
-	double off = (up - least) * less.solid_ml; // (still up, or up already: off the top of what lies)
+	const double most = was > is ? up_of(from) : is; // (of its own)
+	// (Stage 1984: where it grew, what lies is the lab's now, what came since with it; else as in the one that holds less)
+	const bool grew = there_before(from, now) < 1.0 && is < 1.0;
+	const ItemView &bed = grew ? now : less;
+	const double least = grew ? is : std::min(was, is);
+	const double lies = up < least ? (1.0 - up) / (1.0 - least) : 1.0;
+	at.strata = bed.strata;
+	double off = (up - least) * bed.solid_ml; // (still up, or up already: off the top of what lies)
 	for (size_t k = at.strata.size(); k-- > 0;) {
 		ItemView::Stratum &s = at.strata[k];
 		const double gone = std::clamp(off, 0.0, std::max(s.cm3, 0.0));
 		off -= gone;
-		const double stays = s.cm3 > 0.0 ? (s.cm3 - gone) / s.cm3 * at.solid_ml / less.solid_ml : 0.0;
+		const double stays = s.cm3 > 0.0 ? (s.cm3 - gone) / s.cm3 * at.solid_ml / bed.solid_ml * lies : 0.0;
 		s.cm3 *= stays;
 		for (auto &[species, cm3] : s.solids) {
 			cm3 *= stays;
@@ -749,8 +761,8 @@ auto Ui::Impl::note_flows() -> void {
 		// (Stage 1906, SM1) and where a stirring takes up what lay, or it settles, more in a step than is seen going by: a 128th of
 		// the height of all it holds, (Stage 1943) or what is up seen as a haze by it: a stirring's first grains, under that, were a
 		// haze in the liquid at once (entropy's 6 and 9)
-		const auto lies = [](const ItemView &of_it) { return chem::portable::cbrt(1.0 - std::clamp(of_it.suspended, 0.0, 1.0)); };
-		const bool picked_up = in_view && f.ml > 0.0 && v.solid_ml > 0.0 && f.last.solid_ml > 0.0 && (std::fabs(lies(v) - lies(f.last)) >= 1.0 / 128.0 || hazed_by(f.last, v) >= TINT_STEP);
+		const auto lies = [](const ItemView &of_it, double of_now) { return chem::portable::cbrt(1.0 - std::clamp(of_it.suspended, 0.0, 1.0) * of_now); };
+		const bool picked_up = in_view && f.ml > 0.0 && v.solid_ml > 0.0 && f.last.solid_ml > 0.0 && (std::fabs(lies(v, 1.0) - lies(f.last, there_before(f.last, v))) >= 1.0 / 128.0 || hazed_by(f.last, v) >= TINT_STEP);
 		if (picked_up || (lost > 0.0 && (count == 0 || count == f.count))) { // (all of it, or off its top)
 			ItemView as_drawn = f.last;
 			as_drawn.liquid_ml = f.held.drawn_ml > 0.0 ? f.held.drawn_ml : as_drawn.liquid_ml; // (its level may still be going down)

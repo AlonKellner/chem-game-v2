@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1984; crystals grown on the floor are not haze)
+
+- `docs/TDD_1984_GROWN_IS_NOT_SETTLED.md`. Crystals growing on a vessel's floor were drawn for a third of a second as haze in its liquid, so a bottle boiled
+  down flickered as its crystals were born. Since Stage 1906. What a liquid holds up is now followed by its amount.
+
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
