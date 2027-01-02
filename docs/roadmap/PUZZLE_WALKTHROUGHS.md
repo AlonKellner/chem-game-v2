@@ -517,6 +517,16 @@ The first of the "salt water or water" roads (27). **Run:** built (Flow's Stage 
 129.82 g (each cup's glass 80 g), 3.6 g apart; the heavier two into the salt water jug, and both goals are met. The bench keeps
 each cup's contents and weight from its details: only the scale tells.
 
+### 19b. Gently, gently (R) (new, the user's ideas of 2027-01-02, 2)
+**Asked:** all three liquids in the glass, and the bead at rest between 25 and 33 mL, for a minute. *Bench: a tall glass with 19's bead; cups of water, oil and
+salt water.*
+**First:** poured in one after another, the two waters become one, lighter than the bead: it lies on the bottom.
+**Then:** the bead floats on the salt water, if that is whole and lowest. So the heavy one first, and nothing may stir it.
+**Solved:** the salt water, then the water, then the oil, each poured gently. Three layers; the bead rests at 29 mL, on the salt water, and an hour later still does.
+*Liquids that would mix can lie on one another, if the lighter is laid on gently.*
+
+**Run** (Stage 1977): won gently with the salt water before the water, the oil anywhere. Water first, or a plain pour of the water or the oil, is not.
+
 ### 20. The balloon on the empty flask (R) (the user's 14 and 15)
 **Asked:** make a balloon grow, without boiling anything. *Bench: two flasks, each with a balloon on its neck. One flask is full to the neck
 with water, the other is empty. A burner.*

@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1977; puzzle 19b, gently, gently)
+
+- `docs/TDD_1977_GENTLY_GENTLY.md`. A puzzle of laying one liquid on another: salt water, fresh water and oil in one glass, the waters unmixed, told by where a bead rests.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

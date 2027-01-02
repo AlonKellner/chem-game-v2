@@ -3137,6 +3137,45 @@
 				"seconds": 5
 			}
 		],
+		"gently_gently": [
+			{
+				"do": "pour",
+				"from": "salt",
+				"to": "glass",
+				"ml": 26,
+				"gentle": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "fresh",
+				"to": "glass",
+				"ml": 29.5,
+				"gentle": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "oil",
+				"to": "glass",
+				"ml": 18.5,
+				"gentle": true
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "wait",
+				"seconds": 75
+			}
+		],
 		"bead_hangs": [
 			{
 				"do": "pour",

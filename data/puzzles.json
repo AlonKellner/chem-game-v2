@@ -707,6 +707,22 @@
 			"explain": "First: they look alike and are equally full. Then: as in 18's first set, the same room means the weight tells what it is. Solved: each cup on the scale. The salt water cups weigh 3.6 g more than the water cups, for the same 50 mL. The heavier are salt water. Salt water is heavier for its size than water."
 		},
 		{
+			"id": "gently_gently",
+			"title": "Gently, gently",
+			"number": "19b",
+			"summary": "Salt water, fresh water and oil in one glass, and a bead that rests where the salt water ends.",
+			"kind": "R",
+			"section": "room",
+			"bench": "puzzles/gently_gently.json",
+			"tutorial": null,
+			"hints": [
+				"Oil and water stay apart by themselves. Salt water and fresh water do not: once mixed they are one water, lighter than the bead.",
+				"The bead sinks in fresh water and floats in the salt water. So the salt water must be whole, and under the rest. Which liquid goes in first?",
+				"The salt water first. Then the fresh water, and then the oil, each with \"pour gently\": it runs down the wall and lies on top, and a plain pour falls in and stirs."
+			],
+			"explain": "First: poured in one after another, the two waters are one, and the bead lies on the bottom. Then: a heavy liquid stays under a light one, if nothing stirs them. Salt water and fresh water can mix, but by themselves they do it very slowly: in an hour hardly at all. Solved: the salt water first, the fresh water gently on it, the oil gently on that. The bead is heavier than fresh water and lighter than salt water, so it comes to rest between them. In the sea it is the same: where a river runs out, its fresh water lies on the salt for a long way."
+		},
+		{
 			"id": "empty_flask",
 			"title": "The balloon on the empty flask",
 			"number": 20,

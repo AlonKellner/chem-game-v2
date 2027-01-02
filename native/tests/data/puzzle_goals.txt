@@ -31,6 +31,7 @@ first_crystal grown crystals
 four_clear_cups acid soda salt saltpetre water
 four_salts nacl kcl nano3 kno3
 full_or_not full thin
+gently_gently hangs
 green green
 heavier_for_size al fe pb
 heavier_water salt water

@@ -1,0 +1,199 @@
+{
+	"format": "chem-bench/2",
+	"tools": [
+		"reference:densities"
+	],
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"items": [
+		{
+			"id": "glass",
+			"kind": "vessel",
+			"glassware": "measuring_cylinder",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 120,
+			"at": [
+				20,
+				18
+			],
+			"label": "bead",
+			"contents": {
+				"nylon_66": {
+					"g": 0.074,
+					"particles": 1
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "bead"
+				}
+			]
+		},
+		{
+			"id": "fresh",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				24,
+				20
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 30
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "oil",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				28,
+				20
+			],
+			"label": "oil",
+			"contents": {
+				"cyclohexane": {
+					"g": 15
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "oil"
+				}
+			]
+		},
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				32,
+				20
+			],
+			"label": "salt water",
+			"contents": {
+				"water": {
+					"g": 26.58
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.15975
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "salt water"
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "mixed",
+			"name": "the two waters are mixed",
+			"hint": "The salt water and the fresh water are mixed in the glass, and the bead hangs too low. They never part again. Which one lies under the other, and how hard did the stream hit it?",
+			"for_s": 5,
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g",
+						"item": "glass"
+					},
+					"compare": "at_least",
+					"value": 52
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol",
+						"item": "glass"
+					},
+					"compare": "at_least",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "nylon_66",
+						"measure": "rests_ml",
+						"item": "glass"
+					},
+					"compare": "at_most",
+					"value": 24
+				}
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "hangs",
+			"name": "all three liquids in the glass, and the bead between 25 and 33 mL, for a minute",
+			"label": "bead rests 25-33 mL, 1 min",
+			"slot": 1,
+			"item": "glass",
+			"for_s": 60,
+			"terms": [
+				{
+					"quantity": {
+						"what": "nylon_66",
+						"measure": "rests_ml"
+					},
+					"compare": "between",
+					"values": [
+						25,
+						33
+					]
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 52
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.14
+				},
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 13
+				}
+			]
+		}
+	]
+}
