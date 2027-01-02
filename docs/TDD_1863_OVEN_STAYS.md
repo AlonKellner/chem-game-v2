@@ -23,7 +23,8 @@ Walked again on main with Stage 1803: `separate` 13 and 14, SM1 holds.
 **What is left to this stage.** The jump of 78.1 itself is mended on main by Stage 1803. This stage's own is that the oven does
 not go to the dish at all: the dish goes to the oven.
 
-Tests: `test_oven_stays.cpp` (the command), and in `test_sm1_rows.cpp` the walk of both steps of `separate`, which failed at
+Tests: `test_oven_stays.cpp` (the command; and by the hand at a person's pace, the dish on the oven's own squares in every frame it is in
+it, which fails with the screen's `onto` taken out: the Judge, 2397), and in `test_sm1_rows.cpp` the walk of both steps of `separate`, which failed at
 119.93 s by 78.06 on main's code before Stage 1803.
 passes on base: separate: the oven stays on its squares as the dish is put into it and taken out (Stage 1863): Stage 1803 landed meanwhile and made the oven glide, so main changes nothing at once there; it guards that this stage's other way keeps it so.
 passes on base: oven: without "onto" the oven goes under the dish where that stands, as a journal before has it (Stage 1863): it guards what must not change.
