@@ -1,0 +1,4 @@
+move <booknote:clock>
+move <situation>
+click
+says handed over to be saved for a report
