@@ -24,3 +24,14 @@ Tests: `test_text_player.cpp`, the two cases of Stage 1879.
 A gesture counts as played where a player made it by hand, the recording holds its marks (`gestread.py`) and the
 player's own words do not say that it failed. On main e0fb405a13: 41 at the first try, told what but not how; 35 more
 told how. The planner's script now asks for a shown plan, since its first pass had been taken without one.
+
+## From the first puzzle to the last
+
+`test_playthrough_1879.cpp` opens every puzzle in order on one screen, each by the next puzzle's button pressed by a
+gliding hand, with the progress carried. In the gate every puzzle is given as solved. With `LAB_PLAYTHROUGH=1` each is
+locked until its written solution (PZ1's) has solved it on that same screen: Playtest's weekly run, on GitHub's runners.
+
+## What the players said
+
+`docs/roadmap/PLAYTEST_FEEDBACK.md`: a row a puzzle, from every play's answers. (Not `PUZZLE_FEEDBACK.md`: on a Mac that is
+the same file as the user's own `Puzzle_Feedback.md`.)
