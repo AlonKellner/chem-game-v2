@@ -3,7 +3,7 @@
 	"tools": [
 		"reference:solubility"
 	],
-	"note": "",
+	"note": "Puzzle 11 (Stage 1259; rebuilt in Stage 1854 to the user's design of 2026-12-29: a beaker nine tenths full of salt, the tap and its sink). 49 g of table salt in a 50 mL beaker, its bed 45 mL high; a water tap over its sink. 100 g of water takes 36 g of salt: each fill takes up to 16 g of it, and what is poured off carries 8 to 14 g away: four to five fills. The goal is read at the drain: 17.7 g of sodium, the sodium of 45 g of salt, gone down dissolved (Stage 1682: solid salt is not sodium ion, and does not count).",
 	"grid": [
 		56,
 		30
@@ -20,7 +20,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				11,
+				14,
 				23
 			],
 			"label": "table salt",
@@ -32,8 +32,8 @@
 			],
 			"contents": {
 				"sodium_chloride": {
-					"g": 58,
-					"particles": 5800000
+					"g": 49,
+					"particles": 4900000
 				}
 			}
 		},

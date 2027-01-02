@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 9 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3): rinse, and rinse again (its title since Stage 1779; before, Clean sand, from a small jug). 20 g of sand wet with 7 g of strong salt water (0.038 mol, 2.2 g of salt) in a 30 mL porcelain crucible, which has room for 15 mL more; 75 g of water; a beaker for what is poured off. The sand keeps 7.5 mL whatever is poured: in five parts the water leaves 0.4 % of the salt, in two 2.2 %, all at once, over the brim, 3.9 %. The walk-through's tap is a jug here: left running, a tap rinses the sand clean by itself in 20 s.",
+	"note": "Puzzle 9 (Stage 1762; PUZZLE_WALKTHROUGHS.md, iteration 3; a tap and its sink since Stage 1854, the user, 2026-12-31): rinse, and rinse again. 20 g of sand wet with 7 g of strong salt water (0.038 mol, 2.2 g of salt) in a 30 mL porcelain crucible, which has room for some 15 mL more. The sand keeps 7.5 mL whatever is poured: five rinses leave 0.6 % of the salt and use 67 mL. Left running over the brim the tap rinses the sand by itself, with some 120 mL or more: so no more than 100 mL may go down the sink.",
 	"grid": [
 		56,
 		30
@@ -17,7 +17,7 @@
 			"wall": "porcelain",
 			"wall_g": 22,
 			"at": [
-				16,
+				18,
 				23
 			],
 			"label": "wet, salty sand",
@@ -81,6 +81,41 @@
 					},
 					"compare": "at_most",
 					"value": 0.02
+				}
+			]
+		},
+		{
+			"id": "little_water",
+			"name": "no more than 100 mL of water down the sink",
+			"label": "at most 100 mL of water",
+			"slot": 2,
+			"item": "tap",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "drain_g"
+					},
+					"compare": "at_most",
+					"value": 100
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "water_gone",
+			"name": "more than 100 mL of water went down the sink",
+			"hint": "A tap left running uses a great deal of water. How much does one small dishful use?",
+			"item": "tap",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "drain_g"
+					},
+					"compare": "above",
+					"value": 100
 				}
 			]
 		}

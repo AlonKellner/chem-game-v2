@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
+
+- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
+  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
+  beaker, and allows 100 mL of water. A bench's spoil may name a water tap.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

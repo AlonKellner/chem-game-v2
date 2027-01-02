@@ -6,6 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -44,83 +45,126 @@ lab::ItemView item(const lab::Lab &l, const std::string &id) {
 
 void wait(lab::Lab &l, double s) { must(l, { { "do", "wait" }, { "seconds", s } }); }
 
+bool met(const lab::Lab &l, const std::string &goal) {
+	for (const lab::Goal &g : l.view().goals) {
+		if (g.id == goal) {
+			return g.met;
+		}
+	}
+	FAIL("no goal " << goal);
+	return false;
+}
+
+bool all_met(const lab::Lab &l) {
+	const auto goals = l.view().goals;
+	return std::all_of(goals.begin(), goals.end(), [](const lab::Goal &g) { return g.met; });
+}
+
+bool spoilt(const lab::Lab &l) {
+	const auto spoils = l.view().spoils;
+	return std::any_of(spoils.begin(), spoils.end(), [](const lab::Goal &g) { return g.spoilt; });
+}
+
+// under the tap, filled to `ml` of liquid, and back beside the sink
+void fill(lab::Lab &l, const char *id, int under, double ml) {
+	must(l, { { "do", "place" }, { "item", id }, { "at", { under, 23 } } });
+	must(l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", ml } });
+	wait(l, 30);
+}
+
+void stirred(lab::Lab &l, const char *id, double s) {
+	must(l, { { "do", "stir" }, { "vessel", id }, { "on", true } });
+	wait(l, s);
+	must(l, { { "do", "stir" }, { "vessel", id }, { "on", false } });
+	wait(l, 30);
+}
+
+// off into the sink, from beside it
+void pour_off(lab::Lab &l, const char *id, int beside) {
+	must(l, { { "do", "place" }, { "item", id }, { "at", { beside, 23 } } });
+	must(l, { { "do", "pour" }, { "from", id }, { "to", "tap" }, { "all", true } });
+	wait(l, 20);
+}
+
+double solid(const lab::Lab &l) { return lab::grams(item(l, "salt"), "sodium_chloride"); }
+double away(const lab::Lab &l) { return lab::grams_in(item(l, "tap"), "drain", "sodium_ion"); }
+double used(const lab::Lab &l) { return lab::grams_in(item(l, "tap"), "drain", "water"); }
+double chloride(const lab::Lab &l) { return lab::grams(item(l, "dish"), "chloride_ion"); }
+
 } // namespace
 
-TEST_CASE("probe1854 salt") {
+TEST_CASE("puzzles: 11, too much salt: a fill takes some 16 g however long it is stirred; poured into the sink and filled again, 45 g has gone in four or five; solid salt never counts (Stage 1854)") {
 	auto l = bench("too_much_salt");
-	for (const auto &v : l->view().items) {
-		MESSAGE(v.id << " " << v.col << "," << v.row << " " << v.w << "x" << v.h << " liquid " << v.liquid_ml << " solid " << v.solid_ml << " bed " << v.bed_ml());
+	const double bed = item(*l, "salt").bed_ml();
+	MESSAGE("the bed stands at " << bed << " mL");
+	CHECK(bed == doctest::Approx(45.0).epsilon(0.03)); // nine tenths of the 50 mL beaker (the user)
+	fill(*l, "salt", 18, 45);
+	stirred(*l, "salt", 300);
+	const double after_5 = solid(*l);
+	stirred(*l, "salt", 900);
+	CHECK(solid(*l) == doctest::Approx(after_5).epsilon(0.01)); // full: the time is not what it lacks
+	CHECK(49.0 - solid(*l) == doctest::Approx(16.0).epsilon(0.05));
+	int fills = 1;
+	for (pour_off(*l, "salt", 14); !all_met(*l) && fills < 10; ++fills) {
+		MESSAGE(fills << " fills: " << away(*l) << " g of sodium gone, " << solid(*l) << " g of salt lying");
+		fill(*l, "salt", 18, 45);
+		stirred(*l, "salt", 300);
+		pour_off(*l, "salt", 14);
 	}
-	for (int round = 1; round <= 8; ++round) {
-		must(*l, { { "do", "place" }, { "item", "salt" }, { "at", { 18, 23 } } });
-		must(*l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", 45 } });
-		wait(*l, 10);
-		must(*l, { { "do", "stir" }, { "vessel", "salt" }, { "on", true } });
-		wait(*l, 300);
-		must(*l, { { "do", "stir" }, { "vessel", "salt" }, { "on", false } });
-		wait(*l, 30);
-		const auto s = item(*l, "salt");
-		MESSAGE("round " << round << ": " << s.liquid_ml << " mL, solid " << lab::grams(s, "sodium_chloride") << " g, sodium " << lab::grams(s, "sodium_ion"));
-		must(*l, { { "do", "place" }, { "item", "salt" }, { "at", { 11, 23 } } });
-		must(*l, { { "do", "pour" }, { "from", "salt" }, { "to", "tap" }, { "all", true } });
-		wait(*l, 20);
-		const auto t = item(*l, "tap");
-		MESSAGE("   down the drain: sodium " << lab::grams_in(t, "drain", "sodium_ion") << " salt " << lab::grams_in(t, "drain", "sodium_chloride") << ", sink solid " << lab::grams_in(t, "sink", "sodium_chloride") << ", left " << lab::grams(item(*l, "salt"), "sodium_chloride") << " met " << l->view().goals[0].met);
-	}
+	MESSAGE("met after " << fills << " fills: " << away(*l) << " g of sodium, " << solid(*l) << " g of salt lying");
+	CHECK(all_met(*l));
+	CHECK(fills >= 4);
+	CHECK(fills <= 5);
+	CHECK(lab::grams_in(item(*l, "tap"), "drain", "sodium_chloride") < 0.5); // (what lay solid stayed in the beaker)
 }
 
-TEST_CASE("probe1854 running") {
+TEST_CASE("puzzles: 11, too much salt: with the sodium of a beakerful or two gone the goal is not met, and the last gram is not asked for (Stage 1854)") {
 	auto l = bench("too_much_salt");
-	must(*l, { { "do", "place" }, { "item", "salt" }, { "at", { 18, 23 } } });
-	must(*l, { { "do", "cap" }, { "item", "tap" }, { "to", 1 } });
-	for (int k = 1; k <= 20; ++k) {
-		wait(*l, 15);
-		const auto t = item(*l, "tap");
-		MESSAGE(15 * k << " s: drain " << lab::grams_in(t, "drain", "sodium_ion") << " solid left " << lab::grams(item(*l, "salt"), "sodium_chloride"));
+	for (int k = 0; k < 2; ++k) {
+		fill(*l, "salt", 18, 45);
+		stirred(*l, "salt", 300);
+		pour_off(*l, "salt", 14);
 	}
+	CHECK_FALSE(all_met(*l));
+	CHECK(away(*l) > 5.0);
+	const double all = 49.0 * 22.98977 / 58.443;
+	CHECK(all - 17.7 > 1.5); // (some 4 g of salt may stay in the beaker)
 }
 
-TEST_CASE("probe1854 dumped dry") {
-	auto l = bench("too_much_salt");
-	must(*l, { { "do", "pour" }, { "from", "salt" }, { "to", "tap" }, { "all", true } });
-	wait(*l, 20);
-	auto t = item(*l, "tap");
-	MESSAGE("dumped: sink " << lab::grams_in(t, "sink", "sodium_chloride") << " drain " << lab::grams_in(t, "drain", "sodium_chloride") << " left " << lab::grams(item(*l, "salt"), "sodium_chloride"));
-	must(*l, { { "do", "cap" }, { "item", "tap" }, { "to", 1 } });
-	for (int k = 1; k <= 6; ++k) {
-		wait(*l, 20);
-		t = item(*l, "tap");
-		MESSAGE(20 * k << " s: sink salt " << lab::grams_in(t, "sink", "sodium_chloride") << " drain salt " << lab::grams_in(t, "drain", "sodium_chloride") << " drain sodium " << lab::grams_in(t, "drain", "sodium_ion"));
-	}
-}
-
-TEST_CASE("probe1854 sand") {
-	for (const int rounds : { 1, 2, 3, 4, 5, 6 }) {
+TEST_CASE("puzzles: 9, sand from a small dish at the tap: five rinses leave under 1 % of the salt with water to spare, six too, four do not; the tap left running spends its 100 mL first, wide open or a little (Stage 1854)") {
+	const double salt = chloride(*bench("small_jug"));
+	CHECK(salt == doctest::Approx(1.347).epsilon(0.01));
+	for (const int rinses : { 1, 4, 5, 6, 7 }) {
+		CAPTURE(rinses);
 		auto l = bench("small_jug");
-		for (const auto &v : l->view().items) {
-			if (rounds == 1) {
-				MESSAGE(v.id << " " << v.col << "," << v.row << " " << v.w << "x" << v.h << " liquid " << v.liquid_ml << " solid " << v.solid_ml);
-			}
+		CHECK_FALSE(all_met(*l));
+		for (int k = 0; k < rinses; ++k) {
+			fill(*l, "dish", 22, 21);
+			pour_off(*l, "dish", 18);
 		}
-		for (int k = 0; k < rounds; ++k) {
-			must(*l, { { "do", "place" }, { "item", "dish" }, { "at", { 22, 23 } } });
-			must(*l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", 21 } });
-			wait(*l, 30);
-			must(*l, { { "do", "place" }, { "item", "dish" }, { "at", { 16, 23 } } });
-			must(*l, { { "do", "pour" }, { "from", "dish" }, { "to", "tap" }, { "all", true } });
-			wait(*l, 10);
-		}
-		const auto t = item(*l, "tap");
-		MESSAGE(rounds << " rinses: chloride " << lab::grams(item(*l, "dish"), "chloride_ion") << " sand " << lab::grams(item(*l, "dish"), "quartz") << " water used " << lab::grams_in(t, "drain", "water") << "+" << lab::grams_in(t, "sink", "water") << " met " << l->view().goals[0].met);
+		MESSAGE(rinses << " rinses: " << 100.0 * chloride(*l) / salt << " % of the salt left, " << used(*l) << " g of water used");
+		CHECK(lab::grams(item(*l, "dish"), "quartz") > 19.0);
+		CHECK(met(*l, "sand") == (rinses >= 5));
+		CHECK(met(*l, "little_water"));
+		CHECK_FALSE(spoilt(*l));
 	}
-	for (const double open : { 1.0, 0.1 }) {
+	for (const double open : { 1.0, 0.3, 0.1 }) {
+		CAPTURE(open);
 		auto l = bench("small_jug");
 		must(*l, { { "do", "place" }, { "item", "dish" }, { "at", { 22, 23 } } });
 		must(*l, { { "do", "cap" }, { "item", "tap" }, { "to", open } });
-		for (int k = 1; k <= 20; ++k) {
-			wait(*l, open == 1.0 ? 0.5 : 2);
-			const auto t = item(*l, "tap");
-			MESSAGE("running at " << open << ", step " << k << ": chloride " << lab::grams(item(*l, "dish"), "chloride_ion") << " used " << lab::grams_in(t, "drain", "water") + lab::grams_in(t, "sink", "water") << " met " << l->view().goals[0].met);
+		bool won = false;
+		for (int k = 0; k < 600 && !met(*l, "sand"); ++k) {
+			wait(*l, 0.1);
+			won = won || all_met(*l);
 		}
+		// (the tap shut at once as the sand is clean: what stands in the sink still goes down)
+		must(*l, { { "do", "cap" }, { "item", "tap" }, { "to", 0 } });
+		wait(*l, 60);
+		MESSAGE("open " << open << ": the sand clean with " << used(*l) << " g of water gone");
+		CHECK(met(*l, "sand"));
+		CHECK_FALSE(met(*l, "little_water"));
+		CHECK(spoilt(*l));
+		CHECK_FALSE(won);
 	}
 }

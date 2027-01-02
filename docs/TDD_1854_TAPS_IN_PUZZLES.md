@@ -1,0 +1,25 @@
+# Stage 1854: a tap and its sink in two puzzles
+
+**Why:** the user, 2026-12-27: "In any puzzle where there's a large amount of water available and having infinite water won't change the puzzle, I want a tap
+instead"; 2026-12-31, of "Rinse, and rinse again": "it's a puzzle that needs a tap and sink instead of two beakers"; 2026-12-29, of "Too much salt": "a beaker 90% full
+of salt", the goal "closer to 45g dissolved salt", down the sink. The first of two or three groups; the table of all 80 is question 2301 (8 get a tap).
+
+## What changes
+
+| puzzle | before | now |
+|---|---|---|
+| Too much salt (`too_much_salt`) | 10 g of salt, two cups of 20 mL of water | 49 g of salt in a 50 mL beaker (its bed at 45 mL), a tap over its sink; 45 g down the sink, dissolved (17.7 g of sodium at the drain) |
+| Rinse, and rinse again (`small_jug`) | a jug of 75 mL, a waste beaker | the tap over its sink; a second goal, at most 100 mL of water down the sink, and a mistake card when it is passed |
+
+- **The limit of 100 mL.** Left running over the dish the tap rinses the sand by itself: under 1 % of the salt after 116 mL or more. Five rinses by hand use 67 mL, six 80.
+- **No limit in "Too much salt".** A tap left running over the unstirred beaker wins it too, in about half a minute (said in question 2301).
+- **The lab:** a bench's spoil may name a water tap, as a goal does since Stage 1682 (`lab.cpp`).
+
+## Tests
+
+- `test_puzzles_1854.cpp`: the fills counted, a longer stir dissolves no more, solid salt stays behind and does not count; rinses by 1, 4, 5, 6 and 7; the tap left running at three openings spends its
+  water before the sand is clean.
+- Taken out of main's tests, replaced by those: "puzzles: 11, too much salt: in one cup nearly 3 g stay" (`test_puzzles.cpp`) and "puzzles: 9, clean sand from a small jug"
+  (`test_puzzles_1762.cpp`): the cups and the jug they pour from are gone.
+- `test_goal_share.cpp` took "Too much salt" as its sample of a solid that dissolves in the goal's own cup: it reads that bench from `native/tests/data/too_much_salt_two_cups.json`, main's file
+  unchanged. No check in it changes.
