@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1927; no stage gate starts while a train's job waits for a runner)
-
-- `docs/TDD_1927_TRAINS_FIRST.md`. Tools alone. The conductor holds a gate 90 min at most while a train's jobs wait, a session's ask 45 (10 before),
-  main's walk and samples 5 h. Priority 1 and `REMOTE_PRIORITY=1` are not held.
-  A tooling branch that changes a file the gating game train changes waits for it; a passed train whose tool main changed too lands once the scripts
-  that read it pass on the merge.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -288,6 +281,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1927.0 (2027-01-02, Stage 1927; no stage gate starts while a train's job waits for a runner)
+
+- `docs/TDD_1927_TRAINS_FIRST.md`. Tools alone. The conductor holds a gate 90 min at most while a train's jobs wait, a session's ask 45 (10 before),
+  main's walk and samples 5 h. Priority 1 and `REMOTE_PRIORITY=1` are not held.
+  A tooling branch that changes a file the gating game train changes waits for it; a passed train whose tool main changed too lands once the scripts
+  that read it pass on the merge.
 
 ## 0.1925.3 (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
 
