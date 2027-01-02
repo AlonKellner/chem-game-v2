@@ -1259,6 +1259,9 @@ void Ui::Impl::paint_hand_words(int i) {
 	for (const auto &[k, t] : title_rects) { // (a vessel's title, and its readings' chips over it)
 		avoid.push_back(Rect{ t.x - 4.0f, t.y - 54.0f, t.w + 8.0f, t.h + 54.0f });
 	}
+	for (const Tags::Zone &z : tags.hot) { // (Stage 1888) the line that says it is hot
+		avoid.push_back(Rect{ z.x - 4.0f, z.y, z.w + 8.0f, z.h });
+	}
 	int bar_side = 0;
 	for (const auto *bars : { &hud_bars, &hud_bars_last }) {
 		for (const auto &[item, b] : *bars) {

@@ -1,7 +1,10 @@
 // The planner (GAME_SPEC §13, Stage 60).
 #include "lab/planner.hpp"
 #include "lab/calculator.hpp"
+#include "lab/names.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 
 namespace lab::plan {
@@ -17,7 +20,109 @@ int nu_of(const chem::Reaction &r, chem::SpeciesId s) {
 	return 0;
 }
 
+std::string lower(std::string_view s) {
+	std::string out;
+	for (const char c : s) {
+		out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+	}
+	return out;
+}
+
+// a name as it is compared: small letters, one space between words, none about it; OXIDATION false: its "(ii)" left out
+std::string plain(std::string_view name, bool oxidation) {
+	const std::string s = lower(name);
+	std::string out;
+	for (size_t k = 0; k < s.size(); ++k) {
+		if (s[k] == '(' && !oxidation) {
+			const size_t end = s.find(')', k);
+			if (end != std::string::npos && end > k + 1 && s.find_first_not_of("ivx", k + 1) == end) {
+				k = end;
+				continue;
+			}
+		}
+		const char c = s[k] == '_' ? ' ' : s[k];
+		if (c != ' ' || (!out.empty() && out.back() != ' ')) {
+			out += c;
+		}
+	}
+	while (!out.empty() && out.back() == ' ') {
+		out.pop_back();
+	}
+	return out;
+}
+
+int rank_of(chem::Phase p) { return p == chem::Phase::Solid ? 0 : p == chem::Phase::Aqueous ? 1 : p == chem::Phase::Liquid ? 2 : 3; }
+
 } // namespace
+
+Target find_target(const chem::SpeciesTable &table, std::string_view typed) {
+	struct Found {
+		chem::SpeciesId species;
+		std::string formula, say;
+		int rank = 9;
+	};
+	std::vector<Found> found; // one a formula
+	const auto take = [&](int s, std::string say) {
+		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ s });
+		const std::string formula(d.formula);
+		auto at = std::find_if(found.begin(), found.end(), [&](const Found &f) { return f.formula == formula; });
+		if (at == found.end()) {
+			at = found.insert(found.end(), Found{ {}, formula, std::move(say), 9 });
+		}
+		if (rank_of(d.phase) < at->rank) {
+			at->rank = rank_of(d.phase);
+			at->species = chem::SpeciesId{ s };
+		}
+	};
+	const std::string name = plain(typed, true), bare = plain(typed, false); // (a formula has no spaces: its small letters are the name's)
+	if (name.empty()) {
+		return {};
+	}
+	// each way in its turn: the first that finds anything says what was meant
+	for (int way = 0; way < 4 && found.empty(); ++way) {
+		for (int s = 0; s < table.species_count(); ++s) {
+			const chem::SpeciesDef &d = table.species(chem::SpeciesId{ s });
+			if (d.wall) {
+				continue;
+			}
+			if (way == 0) {
+				if (d.formula == typed) {
+					take(s, std::string(d.formula));
+				}
+				continue;
+			}
+			if (way == 3) {
+				if (lower(d.formula) == name) {
+					take(s, std::string(d.formula));
+				}
+				continue;
+			}
+			const SubstanceName *n = name_of(d.id);
+			if (n == nullptr) {
+				continue;
+			}
+			const bool whole = way == 1;
+			if ((!n->everyday.empty() && plain(n->everyday, whole) == (whole ? name : bare)) || plain(n->scientific, whole) == (whole ? name : bare)) {
+				take(s, n->scientific);
+			}
+		}
+		if (!found.empty()) {
+			Target out;
+			out.as_typed = way < 3;
+			if (found.size() == 1) {
+				out.species = found.front().species;
+			} else {
+				for (const Found &f : found) {
+					// (two of one name, as water's and steam's: told apart by their formulas)
+					const bool twice = std::count_if(found.begin(), found.end(), [&](const Found &o) { return o.say == f.say; }) > 1;
+					out.several.push_back(twice ? f.formula : f.say);
+				}
+			}
+			return out;
+		}
+	}
+	return {};
+}
 
 std::vector<int> makers(std::span<const chem::Reaction> all, chem::SpeciesId species) {
 	std::vector<int> out;
