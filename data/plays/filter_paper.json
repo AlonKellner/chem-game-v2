@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 1858 (GAME_SPEC S13.36 The filter paper): puzzle \"nothing_takes\"'s own bench. Sand and salt water filtered, the paper taken out of its funnel by the right button, set down with its sand, water poured into it seeping through, and set back. What the built screen shows (LAB_SHOTS).",
+	"note": "Stage 1858 (GAME_SPEC S13.36 The filter paper): puzzle \"nothing_takes\"'s own bench. The paper beside its bare funnel (Stage 1926), set in it; sand and salt water filtered, the paper taken out of its funnel by the right button, set down with its sand, water poured into it seeping through, and set back. What the built screen shows (LAB_SHOTS).",
 	"steps": [
 		{
 			"frames": 20
@@ -43,7 +43,7 @@
 			"rest": true,
 			"frames": 150,
 			"mark": "settled",
-			"shot": "paper-1-in-its-funnel"
+			"shot": "paper-1-beside-the-bare-funnel"
 		},
 		{
 			"frames": 30
