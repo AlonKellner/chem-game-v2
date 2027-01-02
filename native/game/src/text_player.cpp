@@ -16,6 +16,7 @@ namespace lab {
 namespace {
 
 constexpr double FRAME_S = 1.0 / 60.0;
+constexpr int COLOUR_SCENES_MOST = 40; // (a name settles within ten: a liquid still changing is told as it read last)
 
 std::string_view trimmed(std::string_view s) {
 	while (!s.empty() && (s.front() == ' ' || s.front() == '\t')) {
@@ -244,7 +245,22 @@ std::string TextPlayer::wait(double seconds) {
 }
 
 // what differs from what the player last had: what the screen said, its notice, the elements come, gone and changed
+// (Playtest: no puzzle of a dye's colour can be played by who hears the screen) the colour of the vessel the readout is
+// of is read by rays through the scene a host composes for its picture (GAME_SPEC §13.18); with no picture nothing
+// composes one, and "colour: reading" stood for ever: composed here before the screen is told, until its name settles
+void TextPlayer::read_colour() {
+	for (int i = 0; i < COLOUR_SCENES_MOST; ++i) {
+		ui_->optics();
+		const Ui::ColourRead read = ui_->colour_read();
+		if (read.item.empty() || read.settled) {
+			break;
+		}
+	}
+	(void)ui_->draw(); // (the readout's words with the name in them)
+}
+
 std::string TextPlayer::changed() {
+	read_colour();
 	std::string out;
 	if (!said_.empty()) {
 		out += said_ + "\n";
@@ -318,6 +334,7 @@ bool TextPlayer::squares(const a11y::Element &g, float &x0, float &y0, float &pi
 }
 
 std::string TextPlayer::look() {
+	read_colour();
 	seen_ = ui_->elements();
 	std::string out, group;
 	float out_x = 0.0f, out_y = 0.0f, pitch = 0.0f;
@@ -341,6 +358,7 @@ std::string TextPlayer::look() {
 }
 
 std::string TextPlayer::read() {
+	read_colour();
 	seen_ = ui_->elements();
 	const DrawList &d = ui_->draw();
 	using Word = a11y::Painted;

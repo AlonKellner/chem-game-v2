@@ -62,6 +62,7 @@ protected: // (Stage 1039: what the player by hand is made of too, lab/hand_play
 	virtual std::string told(const a11y::Element &e) const;
 	virtual std::string called(const a11y::Element &e) const;
 	virtual std::string changed();
+	void read_colour(); // (the colour of what the readout is of, named before the screen is told)
 	std::string finish(const std::string &first); // an action done: counted, what it changed, and the play's end at its limit
 	// the bench's squares as the view has them: the middle of square 0,0 and a square's side; false with none in sight
 	bool squares(const a11y::Element &grid, float &x0, float &y0, float &pitch) const;

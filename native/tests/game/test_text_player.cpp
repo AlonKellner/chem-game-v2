@@ -615,3 +615,32 @@ TEST_CASE("pour told: by name, a held pour let go says how much went over and wh
 	}
 	CHECK(std::fabs(ml - there) <= 1.0); // (what fell as it was said lands after)
 }
+
+// (Playtest, 2027-01-02) a puzzle of a dye's colour could not be played by text: the readout said "colour: reading" for
+// ever, for its rays go through the scene a host composes for its picture, and a play with no picture composed none
+TEST_CASE("text player: the colour of the vessel pointed at is told, by name and by hand, and a dye turned by acid is told another (Stage 1849)") {
+	const auto colour = [](lab::TextPlayer &t, const std::string &line) {
+		took(t, line);
+		for (int k = 0; k < 20; ++k) { // (its rays take a millisecond of the machine's a frame: a slow machine asks again)
+			std::istringstream in(t.look());
+			for (std::string one; std::getline(in, one);) {
+				const size_t at = one.find("; colour: ");
+				if (one.find("dye 2, beaker") != std::string::npos && at != std::string::npos) {
+					return one.substr(at + 10, one.find(',', at) - at - 10);
+				}
+			}
+			took(t, "wait 0.5");
+		}
+		return std::string("none told");
+	};
+	auto t = played("two_dyes");
+	const std::string before = colour(*t, "hover item:dye_2");
+	CHECK(before == "orange");
+	took(*t, "drag item:c3 to item:dye_2"); // (22 mmol of hydrochloric acid)
+	took(*t, "click panel:pour");
+	took(*t, "wait 4");
+	took(*t, "key escape"); // (the cup poured from no longer the one chosen)
+	const std::string after = colour(*t, "hover item:dye_2");
+	CHECK_MESSAGE(after != "none told", "the dye in acid");
+	CHECK_MESSAGE(after != before, before << ", then " << after);
+}

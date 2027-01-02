@@ -193,6 +193,7 @@ std::string HandPlayer::here() {
 }
 
 std::string HandPlayer::screen(float x, float y, float w, float h) {
+	read_colour();
 	seen_ = ui_->elements();
 	std::string out, group;
 	for (const a11y::Element &e : seen_) {
