@@ -656,6 +656,13 @@ auto Ui::Impl::paint_menu() -> void {
 		} else { // (Stage 1855) its title and its links on the first line, its summary on two, its minutes at the second's end
 			const float edge = row.x + row.w - 16;
 			text(left, row.y + 26, cut_to(e.title, trust_button(row).x - 12 - left, 18), pointed ? b::LINK : b::INK, 18);
+			float upto = edge;
+			if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) { // (Stage 229: told next after the title)
+				const std::string note = text_of("about %.0f min at a person's pace", minutes->second);
+				upto -= static_cast<float>(typeset::width(note, 13));
+				text(upto, row.y + 70, note, b::INK_QUIET, 13);
+				upto -= 24;
+			}
 			if (trust) {
 				link(trust_button(row), "how far to trust it");
 			}
@@ -670,13 +677,6 @@ auto Ui::Impl::paint_menu() -> void {
 			right(row.y + 26, state, state_ink, true);
 			size_t at_word = 0;
 			text(left, row.y + 51, cut_to(line_of(e.summary, at_word, edge - left, 14), edge - left, 14), b::INK_QUIET, 14);
-			float upto = edge;
-			if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) { // (Stage 229)
-				const std::string note = text_of("about %.0f min at a person's pace", minutes->second);
-				upto -= static_cast<float>(typeset::width(note, 13));
-				text(upto, row.y + 70, note, b::INK_QUIET, 13);
-				upto -= 24;
-			}
 			if (at_word < e.summary.size()) {
 				text(left, row.y + 70, cut_to(e.summary.substr(at_word), upto - left, 14), b::INK_QUIET, 14);
 			}
