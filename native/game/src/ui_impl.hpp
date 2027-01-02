@@ -2262,6 +2262,8 @@ struct Ui::Impl {
 	// panel, the notebook), px and py are the screen's pixels there, and what is in hand, drawn in the room, was laid out
 	// from them as if they were the room's: the hand's point is the room's wherever the view is (hand_px, hand_py)
 	bool hand_held = false;
+	std::string home_in; // (Stage 1803) the vessel what is in hand was taken out of: no square of its own to wait on while the chips ask; let go with no place given, it goes down into it again
+	bool home_after = false; // (Stage 1803) held for chips its let-go opened: shut with nothing chosen, it goes back where it was
 	float held_x = 0, held_y = 0, hand_px = 0, hand_py = 0;
 	double held_since = -1.0e9; // (and over HAND_S from then, its foot to over the other's mouth)
 	float hand_x() const { return hand_held && drag >= 0 ? held_x : hand_px; }
@@ -2934,6 +2936,7 @@ struct Ui::Impl {
 	// it rises no lower for the pointer coming back
 	float risen = 0.0f;
 	float lift_need() const; // how far it rises before it is the hand's: 0, at once
+	float rose = 0.0f; // (Stage 1803) what it needed to get clear, as it was the moment it did: not asked again in this hold
 	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
 	// clock about its foot on the housing (the lab's is open or shut at once); by the item
@@ -4190,6 +4193,14 @@ struct Ui::Impl {
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	// (Stage 588: of its flame as drawn, where that is given: going down, its floor was lost while it was still tall)
 	double flame_gap_m(int i, const ItemView *as = nullptr) const;
+	// (Stage 1803) the one reading the four are of: what stands over its flame, its gap and its half width, each by the share
+	// of it that is a floor (floor_share: its nearness to the bench's plane, and what of the flame it covers)
+	struct FlameFloor {
+		double gap_m = 0.0, over_m = 0.0;
+		int item = -1;
+	};
+	FlameFloor flame_floor(int i, const ItemView *as = nullptr) const;
+	float floor_share(int j, const Rect &a, const Rect &f) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
 	double flame_over_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)

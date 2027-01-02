@@ -795,6 +795,24 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		why = "the save's room is not in its world";
 		return nullptr;
 	}
+	// (Stage 1803) what the hand holds goes back where it was lifted from, by what the save has of it: the burner's record of
+	// it, or the square of the vessel it stood in, which it is held over until the hand moves it (no two else share one)
+	for (size_t b = 0; b < impl->items.size(); ++b) {
+		const Item &other = impl->items[b];
+		for (size_t h = 0; h < impl->items.size(); ++h) {
+			Item &x = impl->items[h];
+			if (h == b || !x.in_hand || x.retired || other.retired || x.kind != Kind::Vessel || x.place != Place::Bench) {
+				continue;
+			}
+			const bool over = other.kind == Kind::Burner && other.under == static_cast<int>(h);
+			const bool out_of = other.kind == Kind::Vessel && other.place == Place::Bench && !other.in_hand && x.col >= 0 && other.col == x.col && other.row == x.row;
+			if (over || out_of) {
+				(over ? x.was_under : x.was_in) = static_cast<int>(b);
+				x.was_col = x.col;
+				x.was_row = x.row;
+			}
+		}
+	}
 	impl->sim.emplace(std::move(*world), impl->own_reactions); // (a copy: the lab keeps its own, in their order)
 	impl->retable(); // (Stage 362) its model's tables, as its knobs say
 	impl->sim->set_guiding(true); // (Stage 117)
