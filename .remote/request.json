@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1933",
+ "kind": "check",
+ "made": 1798909618,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(lab_tests\\.(sm1_rows|in_hand|tubing|stream|boilover|bubble_texture|layers_boil|layers_boil_line|layers_boil_user|oil_on_water_boils_1852|first_year_nernst)\\.[0-9]+|lab_tests\\.smooth_screen\\.32)$",
+ "reuse": {
+  "branch": "stage-1933",
+  "gate": "4cbfa87b28356e23fb2513c41d58a9329d55aceb",
+  "main": "",
+  "run": 53318184282
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=^(lab_tests\\.(sm1_rows|in_hand|tubing|stream|boilover|bubble_texture|layers_boil|layers_boil_line|layers_boil_user|oil_on_water_boils_1852|first_year_nernst)\\.[0-9]+|lab_tests\\.smooth_screen\\.32)$",
+ "worktree": "watch8"
+}
