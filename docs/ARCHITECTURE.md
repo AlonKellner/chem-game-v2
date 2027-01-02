@@ -1301,6 +1301,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1685, `docs/TDD_1685_STACKED_POUR_BARS.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `BAR_STACK_GAP`, `POUR_VEIL`, `VEIL_EASE_S`, `bar_veil`, `bars_easing`; `ui_controls.cpp` `bar_stack` (the pairs about the press), `pour_bar`/`into_bar` stacked, `bar_target`'s gap; `ui_paint.cpp` `paint_bar`'s veil and lockable wedges, `pointer_on_layers`'s centre line; `ui.cpp` `at_rest` counts `bars_easing`.
 - (Stage 1710, `docs/TDD_1710_BEAKER_FLIP.md`, GAME_SPEC §12.8) `ui_impl.hpp`: `Flowing::Held`, `held_left`; `ui_compose.cpp`: `hold_up` (what is up and what lies, a share of the way back to another view's), noted in `note_flows`, drawn in `drawn_item`.
 - (Stage 1906, `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`, GAME_SPEC §12.8) `ui_impl.hpp`: `Flowing::Spin`, `Flowing::Sink`, `Flowing::Profile`, `Tint::follows`; `ui_compose.cpp`: `gap_left` (what is left of a gap, its cube root at one pace), `spin_left`, `sink_left`, `tint_share`, `by_height`. `lab_pouring.cpp` `free_vortex`: its kept share is of one amount of liquid.
+- (Stage 1943, `docs/TDD_1943_FIRST_GRAINS_LIFTED.md`, GAME_SPEC §12.8) no header: `hazed_by` (`ui_compose.cpp`), asked where what is held up begins to follow. Test: `test_sm1_rows.cpp`
 - (Stage 1738, `docs/TDD_1738_THE_INDEX_OF_WHAT_COMES_IN.md`, GAME_SPEC §12.3, §18 SM1) `ui_compose.cpp`: `mixing_of`, `mix_from` (what a mixture takes beyond its parts, a share of the way with its contents), `solution_of` (a liquid's volume with all it has dissolved); `Flowing::Tint::mixing`, `layers_mixing`; `lab/smooth.hpp`: `scene_no_number`, `SmoothReport::no_numbers`, `no_number`.
 - (Stage 1746, `docs/TDD_1746_THE_FIRST_OF_A_LIQUID.md`, GAME_SPEC §12.8) `ui_compose.cpp`: `stands_at` (what a vessel holds when its surface is a share of the way between two levels), what an arrival brings and an emptied vessel keeps are eased by; `lab.hpp`: `ItemView::brought` (how much of a first liquid is drawn, and so of what it holds up).
 - (Stage 1693, `docs/TDD_1693_POUR_AIM_HELD.md`, GAME_SPEC §13.26) `ui_impl.hpp`: `bar_aim_y`, `bar_aim_held`, `bar_dwell_s`, `BAR_BAND_PX`, `BAR_LAG_PX`, `BAR_DWELL_S` (the height the aim was taken at, the shake's band and the dwell that makes a held pointer the aim while a hand's pour to a mark runs: `bar_follow`, `hand_frame`).
@@ -2371,6 +2372,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
 - (Stage 1919, `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`) `.gitattributes`: `docs/roadmap/PUZZLE_PLACES.md merge=budget`; written again by the train, the land and `make budgets`.
+- (Stage 1937, `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`) `tools/merge_sections.py` (the driver `sections`: the walk-throughs by puzzle, the tests' lists by row); `tools/merge_tables.py`: an entry moved by one
+  side stays moved; `tools/puzzle_goals.py` and `native/tests/data/puzzle_goals.txt`; `tests/support/puzzle_lists.hpp`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.
@@ -2428,6 +2431,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 516, `docs/TDD_516_QUIET_WINDOWS.md`) `tools/quiet_godot.py` (`quieted`: a command and its environment with the
   quiet `godot` in both; `real`: the one behind it) and `tools/quiet_godot.m`, the library it loads; `tools/slots.py gpu`
   runs all it holds the GPU for so (ctest `quiet_godot_self_test`).
+  (Stage 1963) `tools/slots.py run` too, of every kind (`quieted`; `guard`, where it cannot be built); `tools/session_hooks.py`
+  `godot_by_hand` refuses one a session starts itself; `tools/fronts.py` reads from macOS's log which Godot came to the front
+  (ctest `fronts_self_test`; `tools/errors.py` `focus_taken`; `tools/play_ready.py` marks `make run`'s own).
 - (Stage 489, `docs/TDD_489_ALONE_BOARDS.md`) `tools/train.py boarding`: the only entry left boards at once;
   `ask_waiting`: the gates of the entries behind a train under way asked; `tools/land.py` no longer asks.
 - (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) `tools/train.py boarded`: the one way aboard, a stacked train's too;
@@ -2492,6 +2498,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1842, `docs/TDD_1842_LOOK_B_CONSTANTS.md`) `lab/look_b.hpp`: look B's numbers in one place (the 2 px corner, the icons' square, section and colours, the reactions' colours); every look-B painter reads it.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
 - (Stage 1909, `docs/TDD_1909_TWO_AT_ONE_FOOT.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: of two stacks at one foot (`paired`) the second stands under the first (`straight`: first of all, in a rectangle) or `beside` it, and is not a failed one. Test: `test_label_pairs_1909.cpp`
+- (Stage 1921, `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: a plate's room is
+  bounded by the vessels of its own row alone, feet within `ROW` in height, and a neighbour is cut for it only there and within both widths.
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
 - (Stage 1934, `docs/TDD_1934_VORTEX_EASED.md`, GAME_SPEC §11) no header, no code: Stage 1906's vortex held by `test_vortex_eased_1934.cpp`
 - (Stage 1911, `docs/TDD_1911_TUBES_EASE.md`, GAME_SPEC §13) `ui_impl.hpp`: `Flowing::columns`, a tube's liquid as it is drawn going to the lab's (`note_tubes`, `tube_drawn`, `ui_compose.cpp`). Test: `test_tube_eases_1911.cpp`
@@ -2501,7 +2509,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1863, `docs/TDD_1863_OVEN_STAYS.md`, GAME_SPEC §13) no header: `heat` takes `onto` (`lab_commands.cpp`: the vessel to the burner); `sm1_walk.hpp` walks from a step's first frame whatever the hand does. Test: `test_oven_stays.cpp`
 - (Stage 1892, `docs/TDD_1892_PLUNGER_SEEN_TO_MOVE.md`, GAME_SPEC §13) `src/ui_impl.hpp`, `src/ui_compose.cpp`: `Flowing::Plunger`, `plunger_shown`: where a syringe's plunger is drawn and grasped, noted in `note_flows`. Test: in `test_sm1_rows.cpp`
 - (Stage 1946, `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`, GAME_SPEC §13.18) no header: `Landing::waits_s` in place of `falls_near` (`ui_compose.cpp`). Test: `test_stream.cpp` (Stage 1354's)
+- (Stage 1958, `docs/TDD_1958_PUT_DOWN_IN_A_PAUSE.md`, GAME_SPEC §13.18) `ui_impl.hpp`: `stands_still` (set in `Ui::frame` before the lab's steps begin: painting does not wait for them), read by `hand_follow`. Test: `test_set_down_paused.cpp`
 - (Stage 1897, `docs/TDD_1897_FALLS_NEAR.md`, GAME_SPEC §13.18) `src/ui_impl.hpp`, `src/ui_compose.cpp`: `falls_near`, the vessels that were the hand's and what left them still falls, kept in `hand_follow`. Test: in `test_sm1_rows.cpp`
 - (Stage 1901, `docs/TDD_1901_STAND_BEHIND.md`, GAME_SPEC §13) no header: `stands_of` (`ui_compose.cpp`) puts every retort stand in the scene before the vessels (Stage 1752: a bath's alone); `UiKind::behind` (`ui_kinds.hpp`), what of a kind is given before them (a tap's pillar). Test: `test_stand_behind_1901.cpp`
 - (Stage 1904, `docs/TDD_1904_OVER_THE_RIM.md`, GAME_SPEC §13) no header: `Landing::over` (`ui_impl.hpp`), set in `hand_follow`, drawn in `landed` (`ui_compose.cpp`). Test: `test_into_pot_1904.cpp`
 - (Stage 1899, `docs/TDD_1899_LINE_ENDS.md`, GAME_SPEC §13.3) no header: `port_rect`, `sense_rect`, `sensed_point`, `control_point`, `in_point`, `out_point` take a thing where it is seen (`seen_now`). Test: `test_line_ends_1899.cpp`
+- (Stage 1967, `docs/TDD_1967_THE_FLAT_ROOM_UNDER_A_PANEL.md`, GAME_SPEC §12.7) no header: `flat_cut` (`src/ui_flat.cpp`): what the flat room's bodies paint, cut at an open Supplies or Storage. Test: `test_flat_panels_1967.cpp`.

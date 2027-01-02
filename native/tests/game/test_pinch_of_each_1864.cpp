@@ -52,7 +52,7 @@ void tip(lab::Lab &l, const std::string &jar, const std::string &cup, double g) 
 }
 void put(lab::Lab &l, const std::string &jar, const std::string &place) {
 	const lab::ItemView c = item(l, jar), r = item(l, place);
-	must(l, { { "do", "move" }, { "items", { jar } }, { "by", { r.col + 3 - c.col, r.row + 1 - c.row } } });
+	must(l, { { "do", "move" }, { "items", { jar } }, { "by", { r.col + (r.w - c.w) / 2 - c.col, r.row + r.h - c.h - c.row } } });
 	must(l, { { "do", "wait" }, { "seconds", 0.5 } });
 }
 

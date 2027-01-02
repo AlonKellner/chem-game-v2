@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1955.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1974.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5792,6 +5792,8 @@ of every ray through its area, and its colour is their average (a box filter).
       is left of the way goes at one pace, the whole of it in 0.3 s (a pile's height goes as that root). So does the last of a
       heap that dissolves. A colour that a step turns by 1 to 4 % of the light, and what is held up by height, follow too, by the same share of
       what is left in each moment. A heap tipped out goes as it lay, beside whatever comes out of the vessel's last film meanwhile.
+      (Stage 1943) What is held up begins to follow at a step that moves its bed's height by a 128th, or whose haze takes 1 % more or
+      less of the light through 3 cm.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -6816,6 +6818,8 @@ instruments read on the CPU as everywhere else.
 - Once the passes are ready, none is painted flat.
 - The host says which passes are ready (`cg_ui_set_passes_ready`); the screen decides it by the scene's own
   rectangles, as the host's pass does. O38 holds it.
+- **Under an open panel (Stage 1967).** What the room's bodies paint is cut at an open Supplies or Storage, as the passes leave it to the
+  screen; only what stands in the panel and what is in hand lie over it.
 - (Stage 352) A rectangle's passes are ready once its parts' passes (the corrections', and the one that finishes
   them) are compiled as well: the full passes trace no correction of their own.
 
@@ -7957,7 +7961,8 @@ input to them, and a session script is a list of them.
   before what stands on the bench, as it was in the hand, and down from there over 0.1 s. It comes to the hand's distance
   from the eye over 0.15 s as it is taken up, and goes back over as long. What stands on, in or over a vessel goes with it.
   (Stage 1897, `SM1`) What was poured or tipped out of it and is still falling as it stands stays before what it falls into
-  until it lands. (Stage 1946) The vessel waits over its place, in the hand's layer, until that has landed, and comes down then: what falls is on the layer of the glass it left at every frame (Stage 1354).
+  until it lands. (Stage 1946) The vessel waits over its place, in the hand's layer, until that has landed, and comes down then: what falls is on the layer of the glass it left at every frame (Stage 1354). (Stage 1958) Not for a
+  liquid's last while the lab stands still, in a pause: that hangs in the air until play, and the vessel comes down at once.
   (Stage 557, the user) Taken up, it rises first on the bench's layer, in its place, by as far as the hand has moved, until
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others as soon as the pointer moves it at all). Then it is the hand's, and goes to the pointer over

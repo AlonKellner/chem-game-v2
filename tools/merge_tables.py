@@ -14,7 +14,10 @@ entries ...) touch the same lines, and git's line merge conflicts there every ti
 - a path's "{a,b}" list in a string (data/sources.json's), changed on both sides with the rest alike: merged as a
   list of names;
 - what both added at one place: main's first, then the branch's. A table's order is its ids (the tables grow only at
-  their end, and a save made with fewer species still loads), and main's ids are the ones already given out.
+  their end, and a save made with fewer species still loads), and main's ids are the ones already given out;
+- (Stage 1937) a named element one side MOVED stays moved: put after what precedes it on that side, as an added one is. Until
+  then the branch's moves were lost without a word (1914's "Not that one" went back behind the gases). Moved by both sides to
+  two places, or a list's section (data/puzzles.json's) parted in two that neither side parted: a conflict, always stopped at.
 
 Main is THEIRS when a branch merges main in (the usual way: ours is the branch), OURS when main is checked out.
 The result is main's text, each value the branch changed replaced by the branch's text of it, each element or member
@@ -125,6 +128,10 @@ class Conflict(Exception):
     pass
 
 
+class Stop(Conflict):
+    """(Stage 1937) A conflict git's line merge may not see (an entry moved to two places would be there twice): never merged."""
+
+
 def same(a, b):
     """Equal as JSON values (true is not 1; 16.40 is 16.4)."""
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
@@ -175,6 +182,44 @@ def match(base, side):
             out[j] = first[sj]
             taken.add(first[sj])
     return out
+
+
+def moved(base, side, where):
+    """(Stage 1937) The base members (their indices) SIDE has in another order than BASE: of an array's named ones (WHERE, match()'s), all
+    but a longest run still in base's order; of two such runs, the one that leaves out entries SIDE also changed (one put in another
+    section is the one that moved, not its neighbour)."""
+    if side.kind != "array":
+        return set()
+    seq = [(b, c) for b, (_, c, _) in zip(where, side.members) if b is not None and named(identity(c.value))]
+    rank = sorted(b for b, _ in seq)
+    first = next((i for i, (b, _) in enumerate(seq) if b != rank[i]), None)
+    if first is None:
+        return set()
+    last = next(i for i in range(len(seq) - 1, -1, -1) if seq[i][0] != rank[i])
+    seq = seq[first:last + 1]  # (what stands before and after is where it was)
+    best = []  # of the runs that end at each: (its length, how many of it are unchanged), and the one before
+    for i, (b, c) in enumerate(seq):
+        n, kept, before = max(((best[j][0], best[j][1], j) for j in range(i) if seq[j][0] < b), default=(0, 0, None))
+        best.append((n + 1, kept + same(c.value, base.members[b][1].value), before))
+    stay, i = set(), max(range(len(seq)), key=lambda i: best[i][:2])
+    while i is not None:
+        stay.add(seq[i][0])
+        i = best[i][2]
+    return {b for b, _ in seq} - stay
+
+
+def precedes(where, b):
+    """The base member before B on the side WHERE is of, None where B is first."""
+    known = [x for x in where if x is not None]
+    return known[known.index(b) - 1] if known.index(b) else None
+
+
+def parted(values):
+    """(Stage 1937) The sections a list's entries name (data/puzzles.json's) that stand in more than one run."""
+    if not values or not all(isinstance(v, dict) and isinstance(v.get("section"), str) for v in values):
+        return set()
+    runs = [v["section"] for i, v in enumerate(values) if i == 0 or values[i - 1]["section"] != v["section"]]
+    return {s for s in runs if runs.count(s) > 1}
 
 
 BRACES = re.compile(r"\{([^{}]*)\}")
@@ -259,6 +304,13 @@ def merge(base, ours, theirs, otext, ttext, btext=""):
     om, tm = match(base, ours), match(base, theirs)
     o_of = {b: j for j, b in enumerate(om) if b is not None}
     t_of = {b: k for k, b in enumerate(tm) if b is not None}
+    # (Stage 1937) what ours moved is taken out of theirs' order and put where ours has it, below
+    o_moved, t_moved = moved(base, ours, om) & set(t_of), moved(base, theirs, tm)
+    for b in o_moved & t_moved:
+        if precedes(om, b) != precedes(tm, b):
+            raise Stop(f"{identity(base.members[b][1].value)[1]} was moved on both sides, to two places")
+    o_moved -= t_moved
+    moving = {}
     # theirs' members in order, each kept, merged or dropped: [text, (where from), value]
     result = []
     for k, (key, child, at) in enumerate(theirs.members):
@@ -267,7 +319,11 @@ def merge(base, ours, theirs, otext, ttext, btext=""):
             result.append([ttext[at:child.end], ("new", ident_of(theirs, key, child)), child.value])
         elif b in o_of:
             merged = merge(base.members[b][1], ours.members[o_of[b]][1], child, otext, ttext, btext)
-            result.append([ttext[at:child.start] + merged, ("base", b), None])
+            entry = [ttext[at:child.start] + merged, ("base", b), None]
+            if b in o_moved:
+                moving[b] = entry
+            else:
+                result.append(entry)
         elif not same(child.value, base.members[b][1].value):
             raise Conflict()  # (removed by ours, changed by theirs)
         # (else removed by ours: dropped)
@@ -278,11 +334,11 @@ def merge(base, ours, theirs, otext, ttext, btext=""):
     added_by_theirs = {e[1][1]: e[2] for e in result if e[1][0] == "new"}
     anchor = None
     for j, (key, child, at) in enumerate(ours.members):
-        if om[j] is not None:
+        if om[j] is not None and om[j] not in moving:
             anchor = ("base", om[j])
             continue
         ident = ident_of(ours, key, child)
-        if ident in added_by_theirs:  # (both added it: once, or a conflict if unlike)
+        if om[j] is None and ident in added_by_theirs:  # (both added it: once, or a conflict if unlike)
             if not same(added_by_theirs[ident], child.value):
                 raise Conflict()
             anchor = ("new", ident)
@@ -293,17 +349,21 @@ def merge(base, ours, theirs, otext, ttext, btext=""):
             if pos is None:  # (what preceded it is gone: after the nearest earlier one still there)
                 pos = len(result)
                 for jj in range(j - 1, -1, -1):
-                    if om[jj] is not None:
+                    if om[jj] is not None:  # (one moved and not yet put is never before j)
                         hit = next((i + 1 for i, e in enumerate(result) if e[1] == ("base", om[jj])), None)
                         if hit is not None:
                             pos = hit
                             break
         while pos < len(result) and result[pos][1][0] == "new":
             pos += 1
-        result.insert(pos, [otext[at:child.end], ("ours", j), child.value])
-        anchor = ("ours", j)
+        result.insert(pos, moving[om[j]] if om[j] is not None else [otext[at:child.end], ("ours", j), child.value])
+        anchor = result[pos][1]
     texts = [e[0] for e in result]
     if theirs.kind == "array":
+        if any("section" in t for t in texts):
+            new = parted([json.loads(t) for t in texts]) - parted(ours.value) - parted(theirs.value)
+            if new:
+                raise Stop(f"section {', '.join(sorted(new))} would stand in two places: a side moved or added an entry by a neighbour that left")
         texts = once(texts, [[json.dumps(c.value, sort_keys=True) for _, c, _ in side.members] for side in (ours, theirs)])
     return join(base, theirs, ours, btext, ttext, otext, texts)
 
@@ -347,8 +407,9 @@ def join(base, theirs, ours, btext, ttext, otext, texts):
     return ttext[theirs.start] + lead + sep.join(texts) + tail + ttext[theirs.end - 1]
 
 
-def merge_texts(btext, otext, ttext, main_is_ours=False):
-    """The merged text, main's first; None when the values conflict (or a side is not JSON)."""
+def merge_texts(btext, otext, ttext, main_is_ours=False, stops=None):
+    """The merged text, main's first; None when the values conflict (or a side is not JSON); STOPS (a list) is given why a
+    Stop's did, which git's line merge must not settle."""
     if main_is_ours:
         otext, ttext = ttext, otext
     try:
@@ -357,7 +418,9 @@ def merge_texts(btext, otext, ttext, main_is_ours=False):
         return None
     try:
         body = merge(b, o, t, otext, ttext, btext)
-    except Conflict:
+    except Conflict as e:
+        if stops is not None and isinstance(e, Stop):
+            stops.append(str(e))
         return None
     text = ttext[:t.start] + body + ttext[t.end:]
     json.loads(text)  # (what is written reads)
@@ -379,13 +442,16 @@ def main(argv):
     base, ours, theirs = argv[:3]
     path = argv[3] if len(argv) > 3 else ours
     read = lambda f: open(f, encoding="utf-8").read()
-    text = merge_texts(read(base), read(ours), read(theirs), main_is_ours=on_main())
+    stops = []
+    text = merge_texts(read(base), read(ours), read(theirs), main_is_ours=on_main(), stops=stops)
     if text is None:
         # git's own line merge, its markers in the file, as without this driver
         rc = subprocess.run(["git", "merge-file", "-L", "ours", "-L", "base", "-L", "theirs", ours, base, theirs]).returncode
         if rc != 0:
             print(f"merge_tables: {path}: both sides changed the same value; git's line merge left its markers", file=sys.stderr)
-        return 1 if rc != 0 else 0
+        for why in stops:
+            print(f"merge_tables: {path}: {why}: settle it by hand, whether or not there are markers", file=sys.stderr)
+        return 1 if rc != 0 or stops else 0
     with open(ours, "w", encoding="utf-8") as f:
         f.write(text)
     mark_written(path, read(base), read(theirs), text)

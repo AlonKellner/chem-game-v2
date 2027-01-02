@@ -322,6 +322,15 @@ paper.
 **Section summary:** what sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes
 through the paper, so choose the liquid that takes what you do not want. A wet solid keeps some of its liquid: rinse it, little and often. Sand goes into nothing (5).
 
+### 10a. Some for each (R) (the content ideas of 2027-01-02, idea 1)
+**Asked:** 40 mL of water with less than 2 % of its iodine, in the water jug; 11 mg of iodine, in the oil jar. *Bench: 50 mL of brown iodine water, 20 mL of
+oil and no more, a separating funnel with its stopper, a water jug, an oil jar.*
+**First:** all the oil at once, shaken, and the water run out from under it. It is paler, and 4 % of its iodine is still there. The same oil shaken with it again
+takes nothing more.
+**Then:** the iodine is shared, not taken: each liquid has its share, always the same. Oil that has its share takes no more; oil with none begins anew.
+**Solved:** half of the oil, shaken; the water out at the tap, shut at the line; the oil into its jar; the water back, with the other half. Less than 1 % is left.
+*New: what is dissolved shares itself between two liquids that do not mix; the separating funnel. Uses 9 (a little many times) and 10 (oil takes iodine).*
+
 ## A liquid gets full
 
 ### 11. Too much salt (I)
@@ -1035,6 +1044,17 @@ base is truly needed. No pH meter here (P16): the dye is the lesson.
 **Built (Puzzle's Stage 1483):** each of the four cups wears a mystery tag, "acid?", the same on each; solved, the two acid cups' tags tick,
 the others' cross with what they held.
 
+### 45a. Pale together (R) (new, the user's ideas of 2027-01-02, 10)
+**Asked:** one tube on the bench and one in the ice, both pale violet at the same moment, the one still warm and the other still cold. *Bench: two tubes of a
+violet dye and two spare ones; an ice bath; four small lots of caustic soda, which fades the violet.*
+**First:** the soda into both at once: the warm one is pale in a minute and clear in three, the cold one still violet. Chilled afterwards, it has
+faded before it is cold.
+**Then:** only the cold differs, and it slows the change. The two spare ones tell by how much.
+**Solved:** one tube in the ice for ten minutes, soda into it, a wait of about four minutes, soda into the warm one. A minute later both are pale.
+*A change goes more slowly in the cold.*
+
+**Run** (Stage 1966): won with the cold one, chilled for ten minutes, 1.7 to 5.9 minutes ahead. Begun at once they do not win, whatever the chill before or after.
+
 ### 46. Ten times thinner (I) (the user's 34: dilution)
 **Asked:** a cup of acid of pH 2. *Bench: 50 mL of acid at pH 1; a jug of water; a measuring glass; cups of 100 mL.*
 **First:** water into the acid, and watch the pH. Half acid, half water: pH 1.3. More water would not fit.
@@ -1056,6 +1076,16 @@ is 1 mL.*
 **Run:** built (Year1's Stage 1761, 2026-12-30) with the acid at pH 0, not 1, so ten thousand times, not a thousand, and the title says so. The least pour is a drop
 of 0.08 mL, not 1 mL: of an acid at pH 1, a drop in 80 mL is pH 4 at once, and there is no riddle. At pH 0 a drop in the fullest cup is pH 3.5,
 in all the bench's water 3.6, and two steps of a hundred read 4.00.
+
+### 47a. Not yet, not yet, now (R) (new, the user's ideas of 2027-01-02, 11)
+**Asked:** two clear liquids in one cup, clear for ten minutes, and then blue. *Bench: three cups of the first liquid and three of the second, one pair asked
+and two to try; a cup of a third, which keeps it clear; a small measuring glass.*
+**First:** the two together are blue in a second. With all of the third they stay clear for good.
+**Then:** the blue is being made all the time, and the third eats it until it is used up. How much there is of it is how long it lasts: 1 mL is a minute and a half.
+**Solved:** about 7 mL of the third measured into the cup, then the second liquid, and a wait: clear for 14 minutes, and blue at once.
+*Nothing seen is not nothing happening.*
+
+**Run** (Stage 1974): won with 5.7 to 8 mL. Less is blue too soon, more is never blue, and no push at the end wins.
 
 ### 48. Green (R) (the user's 32, made deliberate)
 **Asked:** make this yellow cup green. *Bench: 50 mL of a thin acid (pH 4) with the first dye in it; a bottle of strong caustic soda; a jug
@@ -1190,6 +1220,16 @@ fizzes away, and the rust lies whole. Filter: 0.50 g.
 
 **Run:** both (`a24`; Flow's Stage 1309, 2026-12-25: the paper keeps 0.50 g of rust and no chalk).
 
+### 54a. Sharp and deep (T) (a mystery of the user's round 3: identify the acid)
+**Asked:** each cup in its rectangle: thin strong acid, thick strong acid, thin vinegar, thick vinegar. *Bench: four clear cups of 24.4 g, alike; crumbs of
+chalk, pinches of rust; eight test tubes. Nothing on the bench tells what a cup holds.* A rectangle is judged once, as its cup is put down; a cup with under
+half left is wrong there.
+**First:** a crumb of chalk in each. All four fizz: all are acid.
+**Then:** two questions, strong or weak and thin or thick, and each needs its own test.
+**Solved:** rust in 4 mL of each: it goes in the two strong acids and lies in the vinegars (50). The same 0.3 g of chalk in 4 mL of each: gone in the thick ones,
+left over in the thin ones (34, 52). Two answers name each cup.
+*Uses 50 and 52. How hard an acid bites says nothing of how much of it there is.*
+
 **Section summary:** acids differ in how hard they bite (rust tells), and in how much they hold (chalk counts it). A sample tells how much a
 cup will take. A strong acid turns a weak one's salt back into the weak acid.
 
@@ -1319,6 +1359,16 @@ That a salt can react is not new here. Chalk is a salt and ate acid in 4, and wa
 **Run:** both (Flow's Stage 1312, 2026-12-25: the chalk's green is 63 % blue).
 
 **Name** (round 3): it was "Blue, with no base". The new one points at a salt's two halves and which one wins.
+
+### 61a. The other half (T) (a mystery of the user's round 3: identify the salt)
+**Asked:** each cup in its rectangle: washing soda, sodium sulfate, table salt. *Bench: three clear cups of 20.8 g, alike, each a salt in water; the first dye;
+barium water; six test tubes. Nothing on the bench tells what a cup holds.* A rectangle is judged once, as its cup is put down; a cup with under half left is
+wrong there.
+**First:** the dye in a little of each. One turns blue: washing soda (61). The other two do not, and the dye has no more to say.
+**Then:** all three have sodium for their base half, so the acid half must speak. Which acid half makes a solid that dissolves in nothing (55a, 56)?
+**Solved:** barium water in a little of the other two. One turns white: sodium sulfate. The one that stays clear is table salt. Barium alone is not enough, for
+it turns washing soda white as well.
+*Uses 55a, 58 and 61. One question is seldom enough.*
 
 **Section summary:** a salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A
 salt takes the side of its stronger parent.
@@ -1718,12 +1768,10 @@ chart.
 
 The user: puzzles of the forms "Identify the mysterious powder", "Isolate X from the mysterious liquid", "Replicate this mysterious gas",
 which ask for open testing, as real chemistry does. Each is a test (T) placed where its tools are known; the unknown wears a mystery tag
-("?"), and the answer is written on its label or handed in. Built: "Identify the powder", as 14a (Stage 1864). Proposed:
+("?"), and the answer is written on its label or handed in. Built: "Identify the powder", as 14a (Stage 1864); "Identify the salt", as 61a (Stage 1889); "Identify the acid", as 54a (Stage 1890). Proposed:
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
-| 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
 
 "Isolate from the liquid" after 23 is built as 23a (Stage 1900). It stood twice more, and both are dropped (the Judge, request 2318): the salt from a sea water with two
