@@ -1,5 +1,5 @@
 // The tiles of Supplies say what is in them (Stage 1917, GAME_SPEC §13.1 Supplies; docs/TDD_1917_SUPPLY_NAMES.md): each its everyday
-// name, whole, in at most two lines in the middle of its tile; never an id, never a word cut, nothing outside its tile.
+// name, whole, in two lines (a long one three) in the middle of its tile; never an id, never a word cut, nothing outside its tile.
 #include "lab/a11y.hpp"
 #include "lab/limits.hpp"
 #include "lab/names.hpp"
@@ -75,8 +75,11 @@ std::map<std::string, std::string> all_tiles(lab::Ui &ui, size_t things) {
 					wrong += "\"" + t->second.lines[k] + "\" is not in the middle; ";
 				}
 			}
-			if (t->second.lines.size() > 2) {
-				wrong += "\"" + said + "\" takes more than two lines; ";
+			if (t->second.lines.size() > (said.size() > 24 ? 3u : 2u)) {
+				wrong += "\"" + said + "\" takes too many lines; ";
+			}
+			for (const std::string &line : t->second.lines) {
+				wrong += line == "M" || line == "mL" ? "\"" + said + "\" parts a number from its unit; " : "";
 			}
 			if (said.find('_') != std::string::npos || said.back() == '.') {
 				wrong += "\"" + said + "\" is an id, or cut; ";

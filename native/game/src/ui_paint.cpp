@@ -416,25 +416,45 @@ auto Ui::Impl::name_tiles() -> void {
 
 auto Ui::Impl::paint_tile_name(const Rect &box, const std::string &name) -> void {
 	const float room = box.w - 6.0f;
-	typeset::Run run;
-	run.text = name;
-	run.face = typeset::Face::Bold;
+	const auto wide = [](const std::string &words, float size) {
+		typeset::Run run;
+		run.text = words;
+		run.face = typeset::Face::Bold;
+		return static_cast<float>(typeset::width_of(run, size));
+	};
+	std::vector<std::string> words; // a number keeps its unit beside it ("2 M", "250 mL")
+	for (size_t from = 0; from < name.size();) {
+		const size_t end = std::min(name.find(' ', from), name.size());
+		const std::string word = name.substr(from, end - from);
+		if (!words.empty() && words.back().front() >= '0' && words.back().front() <= '9' && words.back().find(' ') == std::string::npos) {
+			words.back() += " " + word;
+		} else if (!word.empty()) {
+			words.push_back(word);
+		}
+		from = end + 1;
+	}
+	// two lines from 13 px down to 11, then three; smaller yet only for what fits no other way
+	std::vector<std::string> lines;
 	float size = 13.0f;
-	std::vector<std::vector<typeset::Run>> lines;
-	for (;; size -= 1.0f) {
-		lines = typeset::wrap(std::span(&run, 1), size, room);
-		const bool fits = lines.size() <= 2 && std::all_of(lines.begin(), lines.end(), [&](const auto &l) { return typeset::width_of(l, size) <= static_cast<double>(room); });
-		if (fits || size <= 10.0f) {
-			break;
+	const auto fits = [&](float at, size_t most) {
+		size = at;
+		lines.clear();
+		for (const std::string &word : words) {
+			if (!lines.empty() && wide(lines.back() + " " + word, size) <= room) {
+				lines.back() += " " + word;
+			} else {
+				lines.push_back(word);
+			}
+		}
+		return lines.size() <= most && std::all_of(lines.begin(), lines.end(), [&](const std::string &l) { return wide(l, size) <= room; });
+	};
+	if (!fits(13.0f, 2) && !fits(12.0f, 2) && !fits(11.0f, 2) && !fits(11.0f, 3)) {
+		for (float at = 10.0f; !fits(at, 3) && at > 7.0f; at -= 1.0f) {
 		}
 	}
 	float y = box.y + box.h - 6.0f - size * static_cast<float>(lines.size() - 1);
-	for (const std::vector<typeset::Run> &line : lines) {
-		std::string words;
-		for (const typeset::Run &r : line) {
-			words += r.text;
-		}
-		bold(box.cx() - static_cast<float>(typeset::width_of(line, size)) / 2, y, words, WALL_INK, size);
+	for (const std::string &line : lines) {
+		bold(box.cx() - wide(line, size) / 2, y, line, WALL_INK, size);
 		y += size;
 	}
 }
