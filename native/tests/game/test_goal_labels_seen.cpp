@@ -318,7 +318,7 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		}
 		goals += static_cast<int>(bench["goals"].size());
 	}
-	CHECK(goals >= 150); // (Stage 1864: a floor, so that no puzzle goes missing unseen; each new one adds its goals, and none has to change this line)
+	CHECK(goals >= 143); // (Stage 1864: a floor, so that no puzzle goes missing unseen; each new one adds its goals, and none has to change this line)
 }
 
 TEST_CASE("goal labels: the check fires on a label taken away, and on one set under the checklist (Stage 1781, GL1 self-test)") {

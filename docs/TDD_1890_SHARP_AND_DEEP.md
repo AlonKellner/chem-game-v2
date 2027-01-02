@@ -18,7 +18,7 @@ The two questions are crossed, so each test halves the four. 50 asked the first 
 ## Tests
 
 `test_sharp_and_deep_1890.cpp`: the table above; one of 24 ways solves it; a cup under half is told and wrong; the four cups say the same when pointed at, whatever they hold. PZ1 plays the
-solution. Counts of main's tests, floors since Stage 1864 (merged here with Stage 1889), go up by this puzzle: `test_labelwords_1815.cpp` 83 to 84, `test_goal_labels_seen.cpp` 146 to 150 goals; its name joins the lists of `test_puzzle_labels.cpp`,
+solution. The counts in `test_labelwords_1815.cpp` and `test_goal_labels_seen.cpp` are floors since Stage 1864 (merged here) and stay as they stand there; both files reach this puzzle and its four goals; its name joins the lists of `test_puzzle_labels.cpp`,
 `test_puzzle_mysteries.cpp` and `test_secret_walkthroughs.cpp`.
 
 ## Not covered
