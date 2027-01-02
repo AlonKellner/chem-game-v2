@@ -1,0 +1,20 @@
+{"format": "chem-play/1", "whole_room": true, "note": "Stage 1803 (GAME_SPEC §12.5, §13.24): a beaker lifted off a lit Bunsen, half way to the hand, carried away and set down elsewhere, the burner burning where it stood; then carried back. The flame passes to its free shape and back as the beaker leaves the bench's plane and nears it again.", "steps": [
+	{"do": {"do": "place", "item": "beaker", "at": [26, 22]}},
+	{"do": {"do": "place", "item": "acid", "at": [10, 22]}},
+	{"do": {"do": "pour", "from": "acid", "to": "beaker", "ml": 100}},
+	{"do": {"do": "place", "item": "burner", "at": [33, 26]}},
+	{"do": {"do": "heat", "burner": "burner", "vessel": "beaker"}},
+	{"do": {"do": "valve", "burner": "burner", "to": 0.65}},
+	{"frames": 60},
+	{"to": "item:beaker", "frames": 20},
+	{"zoom": 1.25, "frames": 1},
+	{"rest": true, "frames": 150, "shot": "flame-1-over-its-burner"},
+	{"to": "item:beaker", "frames": 20, "button": "down"},
+	{"to": "square:28,20", "frames": 9, "shot": "flame-2-just-lifted"},
+	{"to": "square:33,19", "frames": 30, "shot": "flame-3-on-its-way"},
+	{"to": "square:40,20", "frames": 40},
+	{"frames": 40, "shot": "flame-4-held-away"},
+	{"to": "square:40,25", "frames": 20, "button": "up"},
+	{"to": "square:44,17", "frames": 30},
+	{"frames": 60, "shot": "flame-5-set-down-elsewhere"}
+]}

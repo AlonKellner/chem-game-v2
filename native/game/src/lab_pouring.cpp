@@ -52,7 +52,9 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		why = refuse("has_under_take_away_first", "\"{id}\" has \"{id2}\" on it or under it: take it away first", { { "id", x.id }, { "id2", items[static_cast<size_t>(x.holds >= 0 ? x.holds : x.drains_to)].id } });
 		return false;
 	}
-	if (has_standing(thing) || x.stands_in >= 0) { // (Stage 71) a bath with a tube in it, or a tube in a bath
+	// (Stage 71) a bath with a tube in it, or a tube in a bath; (Stage 1803) unless a HAND holds it, which holds what
+	// stands in it as well: a cup with a thermometer in it is poured from the hand as it is in a real lab (the Judge, 2179)
+	if ((has_standing(thing) && !x.in_hand) || x.stands_in >= 0) {
 		why = refuse("refused_3", "\"{id}\" {id2}", { { "id", x.id }, { "id2", (x.stands_in >= 0 ? "stands in \"" + items[static_cast<size_t>(x.stands_in)].id + "\": take it out first" : "has a vessel standing in it: take that out first") } });
 		return false;
 	}
@@ -3650,7 +3652,13 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	// (Stage 1279, GAME_SPEC §4.3) the air's cell is made, and its drains joined, at a step's boundary only: after a
 	// command's transfers (already the next step's, in its ledger) a vessel that has no air cell yet lets nothing leave
 	// in this step; what would have left is owed, and leaves in the next, its cell made at that step's boundary
-	const bool waits = into.index >= 0 && x.aloft_cell.index < 0 && world().mid_step();
+	// (Stage 1894) and where its drains are to be joined again (a tap's second use): a drain joined once the step has begun takes no
+	// rate (World::set_drain refuses), and stood at "all there is": a tap's 90 L went in one step
+	const auto joined_as = [&](EdgeId e, CellId a, CellId b) {
+		const std::span<const Edge> all = world().edges();
+		return e.index >= 0 && all[static_cast<size_t>(e.index)].open && (a.index < 0 || all[static_cast<size_t>(e.index)].a == a) && (b.index < 0 || all[static_cast<size_t>(e.index)].b == b);
+	};
+	const bool waits = into.index >= 0 && world().mid_step() && (x.aloft_cell.index < 0 || !joined_as(x.exits, from, CellId{}) || !joined_as(x.lands, CellId{}, into));
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
