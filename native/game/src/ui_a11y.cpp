@@ -13,6 +13,8 @@
 #include "chem/optics.hpp"
 #include "lab/breath.hpp"
 #include "ui_impl.hpp"
+
+#include "lab/look_b.hpp"
 #include "ui_kinds.hpp"
 
 #include <algorithm>
@@ -67,6 +69,9 @@ a11y::Role role_of(std::string_view name) {
 	}
 	if (starts(name, "slot-card:")) {
 		return Role::Button; // a compound's row on it: pressed to open its page
+	}
+	if (name == "puzzle:name") {
+		return Role::Region; // (Stage 1859) read alone: the pointer on it grows it
 	}
 	if (starts(name, "goals:")) {
 		return Role::Item; // (Stage 1513) a goal's chip: read, and pressed to open Storage at its slot
@@ -218,6 +223,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+		add("menu:list"); // (Stage 1865)
 		add("menu:puzzles:order"); // (Stage 1435)
 	}
 	if (spoil_shown() != nullptr) {
@@ -229,6 +235,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("sorted:again"); // (Stage 1825) a failed sorting goal's button
 	}
 	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
+		if (!strip_title().empty()) {
+			add("puzzle:name"); // (Stage 1859) the open puzzle's name, over them
+		}
 		for (const GoalChip &c : goal_chips) {
 			add("goals:" + c.id);
 		}
@@ -521,7 +530,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
-	if (starts(name, "goals:")) {
+	if (starts(name, "goals:") || name == "puzzle:name") {
 		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
 	}
 	if (starts(name, "booknote:")) {
@@ -627,7 +636,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	};
 	const auto painted_on = [&](const Rect &r) {
 		for (const DrawCommand &c : drawn.commands) {
-			if (c.type == DrawCommand::Rect && c.color == BUTTON_ON && std::abs(c.x - r.x) < 1 && std::abs(c.y - r.y) < 1 && std::abs(c.w - r.w) < 1 && std::abs(c.h - r.h) < 1) {
+			if (c.type == DrawCommand::Rect && (c.color == BUTTON_ON || c.color == look_b::HEADING) && std::abs(c.x - r.x) < 1 && std::abs(c.y - r.y) < 1 && std::abs(c.w - r.w) < 1 && std::abs(c.h - r.h) < 1) {
 				return true;
 			}
 		}
@@ -808,6 +817,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			const size_t k = static_cast<size_t>(std::atoi(std::string(name.substr(10)).c_str()));
 			e.label = k < slot_card.row_words.size() ? slot_card.row_words[k] : std::string(name);
 			e.value = "opens its page";
+		} else if (name == "puzzle:name") {
+			e.label = strip_title();
+			e.value = "of the section " + strip_section();
 		} else if (name == "puzzle:next_solved") {
 			e.label = next_label(); // (Stage 1670) what the press does, in words
 			const int after = puzzle_beside(shown_k, 1);
@@ -1056,6 +1068,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (of == ListLayer && starts(name, "experiment:")) { // (Stage 1435) a puzzle's row: solved, open or locked, and why
 			for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
 				const Experiment &x = catalogue[static_cast<size_t>(k)];
+				if (name.substr(11) == x.id) {
+					e.state |= k == shown_k ? a11y::On : 0u; // (Stage 1865: the bench that is open, told so and not by its colour)
+				}
 				if (x.puzzle && name.substr(11) == x.id) {
 					const std::string lock = puzzle_lock(k);
 					e.value = done.count(x.id) != 0 ? "solved" : lock.empty() ? "open" : lock;

@@ -244,6 +244,9 @@ auto Lab::Impl::crack(size_t i, double at_cm, double ratio, const std::string &c
 }
 
 auto Lab::Impl::set_cracks() -> void {
+	if (world().mid_step()) { // (Stage 1902) what a command moved in this step is not settled: no drain can be made, given a rate or closed now; the next step does it
+		return;
+	}
 	for (Item &x : items) {
 		if (!x.cracked || x.retired || x.burst || world().meta(x.cell).frozen) {
 			continue;
@@ -251,6 +254,7 @@ auto Lab::Impl::set_cracks() -> void {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		const int tray_at = find("tray");
 		const CellId onto = x.col >= 0 ? puddle_at(item_x_cm(x)) : tray_at >= 0 ? items[static_cast<size_t>(tray_at)].cell : CellId{};
+		leak_only_onto(x, onto); // (Stage 1902) moved, it leaks where it stands and nowhere else
 		if (g == nullptr || onto.index < 0) {
 			continue;
 		}
@@ -263,7 +267,27 @@ auto Lab::Impl::set_cracks() -> void {
 		const double level_m = held.defined ? std::max(g->level(held.condensed * 1e6) - g->floor, 0.0) / 100.0 : 0.0;
 		const bool floor = !(x.crack_cm > g->floor);
 		const double rate = shock::slit_m3_s(shock::crack(), floor ? 0.0 : (x.crack_cm - g->floor) / 100.0, level_m, floor);
-		world().set_drain(edge, std::min(rate, liquid_m3(x.cell) / sim->step_seconds()), 0.0, 0.0);
+		const Refusal set = world().set_drain(edge, std::min(rate, liquid_m3(x.cell) / sim->step_seconds()), 0.0, 0.0);
+		CHEM_ASSERT(set == Refusal::None, refusal_text(set)); // (Stage 1902: a drain with no rate lets everything through)
+	}
+}
+
+// (Stage 1902) a cracked vessel's leaks to the places it stood at before are closed: every drain of its cells to a puddle, a tray
+// or a sink that is not `onto`, its own pour's aside (what it pours goes through the cell its stream hangs in, or to what it pours into)
+auto Lab::Impl::leak_only_onto(const Item &x, CellId onto) -> void {
+	std::vector<CellId> cells = layers_of(x);
+	cells.push_back(x.cell);
+	const CellId poured = x.pours_into >= 0 ? poured_cell(items[static_cast<size_t>(x.pours_into)]) : CellId{};
+	const auto stood_at = [&](CellId c) {
+		return std::any_of(puddles.begin(), puddles.end(), [&](const Puddle &p) { return p.cell == c; }) ||
+			std::any_of(items.begin(), items.end(), [&](const Item &i) { return (i.kind == Kind::Tray && i.cell == c) || (i.kind == Kind::WaterTap && i.sink == c); });
+	};
+	for (size_t e = 0; e < world().edges().size(); ++e) {
+		const Edge &d = world().edges()[e];
+		if (d.open && d.drain && !(d.b == onto) && !(d.b == poured) && std::find(cells.begin(), cells.end(), d.a) != cells.end() && stood_at(d.b)) {
+			const Refusal parted = world().disconnect(EdgeId{ static_cast<int32_t>(e) });
+			CHEM_ASSERT(parted == Refusal::None, refusal_text(parted));
+		}
 	}
 }
 

@@ -592,20 +592,21 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 	Settling none;
 	const SpeciesTable &table = world_.species();
 	const CellMeta &meta = world_.meta(cell);
-	double boils = 0.0; // the most any solvent gains by leaving, J/mol
+	double boils = 0.0; // the most any solvent gains by leaving, J for what weighs as a mol of water (range_steps' measure)
 	size_t leaves = equilibria_.size(); // its equilibrium
 	bool leaves_forward = false;
 	for (const size_t e : boils_) {
 		const Reaction &r = equilibria_[e];
 		const bool first = table.species(r.terms()[0].species).phase == Phase::Liquid;
 		const Term &liquid = r.terms()[first ? 0 : 1];
-		if (state.amount[static_cast<size_t>(liquid.species.index)] <= 0) {
+		const SpeciesDef &held_by = table.species(liquid.species);
+		if (state.amount[static_cast<size_t>(liquid.species.index)] <= 0 || !held_by.dissolves) { // (Stage 1853: no oil holds the ions)
 			continue;
 		}
 		const AffinityProbe probe(table, state, r.terms(), &meta);
 		double a = 0.0;
 		if (probe.at(0.0, a) && a == a) {
-			a = (liquid.nu < 0 ? a : -a) / static_cast<double>(liquid.nu < 0 ? -liquid.nu : liquid.nu);
+			a = (liquid.nu < 0 ? a : -a) / (static_cast<double>(liquid.nu < 0 ? -liquid.nu : liquid.nu) * held_by.solvent_weight);
 			if (a > boils) {
 				boils = a;
 				leaves = e;
@@ -647,7 +648,7 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 	const Reaction &reaction = reactions_[best], &boiling = equilibria_[leaves];
 	const Term &solvent = boiling.terms()[table.species(boiling.terms()[0].species).phase == Phase::Liquid ? 0 : 1];
 	const double before = entropy(table, state, thermal_state(table, state, &meta).temperature, &meta);
-	const double least = LEAST_BOILED_OUT * cell_mixtures(table, state).liquid;
+	const double least = LEAST_BOILED_OUT * cell_mixtures(table, state).solvent;
 	for (int64_t take = feasible_extent(state, reaction.terms(), true); take > 0; take /= 4) {
 		CellState trial = state;
 		for (const Term &t : reaction.terms()) {
@@ -661,7 +662,7 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 			}
 		}
 		const CellMixtures left = cell_mixtures(table, trial);
-		const double freed = left.liquid * (1.0 - left.ionic / MOST_IONIC_STRENGTH); // quanta: down to the edge again
+		const double freed = left.solvent * (1.0 - left.ionic / MOST_IONIC_STRENGTH); // quanta by weight: down to the edge again
 		if (!(freed >= least)) {
 			break; // (less of the salt frees less)
 		}
@@ -671,7 +672,7 @@ Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
 		for (size_t s = trial.amount.first(); s < trial.amount.size() && !solute; s = trial.amount.after(s)) {
 			solute = trial.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous;
 		}
-		const int64_t goes = std::min(static_cast<int64_t>(freed) - (solute ? 1 : 0), static_cast<int64_t>(trial.amount[static_cast<size_t>(solvent.species.index)])) / each;
+		const int64_t goes = std::min(static_cast<int64_t>(freed / table.species(solvent.species).solvent_weight) - (solute ? 1 : 0), static_cast<int64_t>(trial.amount[static_cast<size_t>(solvent.species.index)])) / each;
 		if (goes <= 0) {
 			break;
 		}
@@ -1972,6 +1973,9 @@ bool Simulation::conduct_heat_once() {
 		std::vector<double> net(cells, 0.0);
 		std::vector<double> gains(n, 0.0);
 		std::vector<size_t> touches(n, 0);
+		// (Stage 1876) by node: the root of its part of its network, by the edges alone, and by root the part's extremes, K
+		std::vector<int32_t> part(n, -1);
+		std::vector<double> part_lo(n, 1e300), part_hi(n, -1e300);
 		for (size_t root_k = 0; root_k < n; ++root_k) {
 			const std::vector<size_t> &ls = by[root_k];
 			if (ls.empty()) {
@@ -2009,22 +2013,42 @@ bool Simulation::conduct_heat_once() {
 			// began, left a stretch of a thermometer's thread 0.004 K past the bath it was coming to (T1). The network
 			// runs as far as leaves every sealed cell, by its own state, within the extremes the network began with.
 			{
-				double lo = 1e300, hi = -1e300;
-				for (const size_t k : ls) {
-					const Link &l = links[k];
-					const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
-					lo = std::min({ lo, ta, tb });
-					hi = std::max({ hi, ta, tb });
-					const double sa = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, sb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb; // (Stage 483)
-					lo = std::min({ lo, sa, sb, ta + l.d, tb - l.d }); // (Stage 692: and as its offset moves its ends)
-					hi = std::max({ hi, sa, sb, ta + l.d, tb - l.d });
-				}
-				// (Stage 692) and each cell with a face's heat of its own, as it would stand with that heat alone
+				// (Stage 1876) The walls' vapour joins in this network what no edge joins (a beaker's walls and the air of a
+				// flask beside it): each part its edges join is held to its own extremes, its vapours' dew points and its
+				// cells' faces' heat among them, as T1 reads it. The air of a flask under a funnel, its mist foretold to hide
+				// the heat it drew, was given it to the dew point of another vessel's air, 0.1 K past the room and its own walls
 				for (const size_t u : nodes_of[root_k]) {
-					if (extra[u] != 0.0) {
-						const double alone = t0[u] + extra[u] / c[u];
-						lo = std::min(lo, alone);
-						hi = std::max(hi, alone);
+					part[u] = static_cast<int32_t>(u);
+				}
+				const auto part_of = [&](int32_t u) {
+					while (part[static_cast<size_t>(u)] != u) {
+						u = part[static_cast<size_t>(u)];
+					}
+					return static_cast<size_t>(u);
+				};
+				for (const size_t k : ls) {
+					if (const Link &l = links[k]; l.edge < edges.size() && l.a >= 0 && l.b >= 0) {
+						const size_t x = part_of(l.a), y = part_of(l.b);
+						part[std::max(x, y)] = static_cast<int32_t>(std::min(x, y));
+					}
+				}
+				const auto reaches = [&](int32_t u, std::initializer_list<double> kelvins) {
+					const size_t p = part_of(u);
+					for (const double k : kelvins) {
+						part_lo[p] = std::min(part_lo[p], k);
+						part_hi[p] = std::max(part_hi[p], k);
+					}
+				};
+				for (const size_t u : nodes_of[root_k]) {
+					reaches(static_cast<int32_t>(u), { t0[u], ts[u], t0[u] + extra[u] / c[u] });
+				}
+				for (const size_t k : ls) { // a reservoir an edge meets; a vapour's dew point at each of its ends
+					const Link &l = links[k];
+					if (l.a >= 0 && (l.b < 0 || l.edge >= edges.size())) {
+						reaches(l.a, { (l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb) - l.d });
+					}
+					if (l.b >= 0 && (l.a < 0 || l.edge >= edges.size())) {
+						reaches(l.b, { (l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta) + l.d });
 					}
 				}
 				// (Stage 168) each node's heat in over the step, J, and the links that touch it: one pass of the network's
@@ -2058,7 +2082,8 @@ bool Simulation::conduct_heat_once() {
 					const size_t touching = touches[u];
 					const double capacity = began.heat_capacity;
 					const double quanta = capacity > 0.0 ? 2.0 * static_cast<double>(touching + nodes_of[root_k].size() + 1) * JOULE_PER_QUANTUM / capacity : 0.0;
-					const double slack = 0.5 * ((sealed ? 0.0 : 1e-7 * hi) + quanta);
+					const double low = part_lo[part_of(static_cast<int32_t>(u))], high = part_hi[part_of(static_cast<int32_t>(u))];
+					const double slack = 0.5 * ((sealed ? 0.0 : 1e-7 * high) + quanta);
 					const double gain = gains[u]; // J into it over the step
 					if (gain == 0.0) {
 						continue;
@@ -2072,12 +2097,12 @@ bool Simulation::conduct_heat_once() {
 						if (plain) {
 							const int64_t energy = energy_began + std::llround(of * gain / JOULE_PER_QUANTUM);
 							const double temperature = T0 + (static_cast<double>(energy) * JOULE_PER_QUANTUM - plain_formation) / plain_capacity;
-							return temperature >= lo - slack && temperature <= hi + slack;
+							return temperature >= low - slack && temperature <= high + slack;
 						}
 						CellState state = world_.snapshot_cell(id);
 						state.energy += std::llround(of * gain / JOULE_PER_QUANTUM);
 						const Thermal ends = thermal_state(world_.species(), state, &world_.meta(id));
-						return ends.defined && ends.temperature >= lo - slack && ends.temperature <= hi + slack;
+						return ends.defined && ends.temperature >= low - slack && ends.temperature <= high + slack;
 					};
 					if (within(share)) {
 						continue;
@@ -2548,14 +2573,15 @@ bool stays_a_solution(const SpeciesTable &table, const CellState &cell, double s
 		}
 	}
 	neutral_part(table, runs);
-	double liquid = 0.0, was_liquid = 0.0, charged = 0.0, was_charged = 0.0; // quanta; sum z^2 n
+	double liquid = 0.0, solvent = 0.0, was_solvent = 0.0, charged = 0.0, was_charged = 0.0; // quanta; by weight; sum z^2 n
 	bool dissolved = false;
 	for (const SpeciesAmount &m : runs) {
 		const SpeciesDef &def = table.species(m.species);
 		const int64_t was = cell.amount[static_cast<size_t>(m.species.index)], stays = was - m.amount.quanta;
 		if (def.phase == Phase::Liquid) {
 			liquid += static_cast<double>(stays);
-			was_liquid += static_cast<double>(was);
+			solvent += def.dissolves ? static_cast<double>(stays) * def.solvent_weight : 0.0; // (Stage 1853)
+			was_solvent += def.dissolves ? static_cast<double>(was) * def.solvent_weight : 0.0;
 		} else {
 			const double z2 = static_cast<double>(def.charge) * static_cast<double>(def.charge);
 			charged += z2 * static_cast<double>(stays);
@@ -2563,12 +2589,12 @@ bool stays_a_solution(const SpeciesTable &table, const CellState &cell, double s
 			dissolved = dissolved || stays > 0;
 		}
 	}
-	if (!(liquid > 0.0)) {
+	if (!(solvent > 0.0)) {
 		return !dissolved;
 	}
 	const double per_kg = 0.5 * excess::SOLVENT_MOL_PER_UNIT;
-	const double ionic = per_kg * charged / liquid;
-	return ionic <= MOST_IONIC_STRENGTH || ionic <= per_kg * was_charged / was_liquid * (1.0 + std::max(1e-6, 1.0 / liquid));
+	const double ionic = per_kg * charged / solvent;
+	return ionic <= MOST_IONIC_STRENGTH || ionic <= per_kg * was_charged / was_solvent * (1.0 + std::max(1e-6, 1.0 / liquid));
 }
 
 } // namespace
@@ -4102,7 +4128,7 @@ bool Simulation::project(CellId cell) {
 			const auto as_dry = [&](size_t reaction) { return dry_slot_[reaction]; };
 			const auto at_edge = [&] {
 				const CellMixtures &mixed = mixtures(cell);
-				return !dry_rated_.empty() && mixed.liquid > 0.0 && mixed.ionic >= std::min(DRY_EDGE, 1.0 - 1.0 / mixed.liquid) * MOST_IONIC_STRENGTH;
+				return !dry_rated_.empty() && mixed.solvent > 0.0 && mixed.ionic >= std::min(DRY_EDGE, 1.0 - 1.0 / mixed.solvent) * MOST_IONIC_STRENGTH;
 			};
 			const auto dry = [&] {
 				if (!at_edge()) {
@@ -4173,27 +4199,52 @@ bool Simulation::project(CellId cell) {
 			bool speck = false;
 			const auto speck_of = [&table](const std::vector<double> &quanta) {
 				int kinds = 0;
-				double all = 0.0;
+				double all = 0.0, gas = 0.0;
 				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
-					if (quanta[s2] > 0.0 && table.species(SpeciesId{ static_cast<int32_t>(s2) }).phase == Phase::Liquid) {
+					const Phase phase = quanta[s2] > 0.0 ? table.species(SpeciesId{ static_cast<int32_t>(s2) }).phase : Phase::Solid;
+					if (phase == Phase::Liquid) {
 						++kinds;
 						all += quanta[s2];
 					}
+					gas += phase == Phase::Gas ? quanta[s2] : 0.0;
 				}
-				if (kinds < 2 || all < 1e6) {
-					return kinds > 1;
+				if (kinds > 1 && all < 1e6) {
+					return true;
+				}
+				if (kinds == 0) {
+					return false;
 				}
 				// (Stage 830) nor where the liquid that dissolves is itself a trace (the water an oil holds) and what is dissolved in it
 				// is a quantum or so (its oxygen): made whole, that moves the liquid's activity by its share of it, past what P1 allows
 				double solvent = 0.0, off = 0.0;
+				std::string_view formula;
 				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
 					if (quanta[s2] > 0.0) {
 						const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
-						solvent += d.phase == Phase::Liquid && d.dissolves ? quanta[s2] : 0.0;
+						if (d.phase == Phase::Liquid && d.dissolves) {
+							solvent += quanta[s2];
+							formula = d.formula;
+						}
 						off += d.phase == Phase::Aqueous && quanta[s2] < 1e6 ? std::fabs(quanta[s2] - std::round(quanta[s2])) : 0.0;
 					}
 				}
-				return solvent > 0.0 && off > 1e-6 * solvent;
+				if (!(solvent > 0.0) || off == 0.0) {
+					return false;
+				}
+				if (kinds > 1 && off > 1e-6 * solvent) {
+					return true;
+				}
+				// (Stage 1853) nor where that moves the solvent's balance with its own vapour by more than half of what P1 allows it
+				// (a quantum for each species, and one, of the vapour and of the gas): the dodecane over a beaker of water
+				// held 1.2e7 quanta of it, and 15 of oxygen in that
+				double vapour = 0.0;
+				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
+					if (quanta[s2] > 0.0) {
+						const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+						vapour += d.phase == Phase::Gas && d.formula == formula ? quanta[s2] : 0.0;
+					}
+				}
+				return vapour > 0.0 && off / solvent > 0.5 * static_cast<double>(table.species_count() + 1) * (1.0 / vapour + 1.0 / gas);
 			};
 			// (Stage 572) whether the cell holds a liquid that dissolves: a solve plans what can be there from what is, so
 			// one that makes the first of it (dew into an oil) leaves what it dissolves dormant, and is solved again
