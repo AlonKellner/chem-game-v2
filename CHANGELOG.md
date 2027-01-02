@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1955; a test alone)
-
-- The test of a colour read aloud while the copper dissolves went by how busy the machine was; it is played under two held
-  clocks instead (docs/TDD_1955_TWO_HELD_CLOCKS.md).
-
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -293,6 +288,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1955.0 (2027-01-02, Stage 1955; a test alone)
+
+- The test of a colour read aloud while the copper dissolves went by how busy the machine was; it is played under two held
+  clocks instead (docs/TDD_1955_TWO_HELD_CLOCKS.md).
 
 ## 0.1950.13 (2027-01-02, Stage 1934; a stirring clicked on, its vortex held to deepen from nothing and not a step at a time)
 
