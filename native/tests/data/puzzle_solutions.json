@@ -6312,6 +6312,38 @@
 				"slot": 1
 			}
 		],
+		"white_from_blue": [
+			{
+				"do": "tip",
+				"from": "jar",
+				"to": "crucible",
+				"species": "copper_sulfate_pentahydrate",
+				"g": 5.45
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "crucible"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			}
+		],
 		"blue_out": [
 			{
 				"do": "pour",

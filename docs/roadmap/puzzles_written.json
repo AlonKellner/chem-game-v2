@@ -232,6 +232,12 @@
    "bench": "4625f02cba4aed1d",
    "says": "same"
   },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
+   "says": "same"
+  },
   "24": {
    "id": "cold_back",
    "text": "ac01767b36f300a7",
@@ -512,6 +518,12 @@
    "bench": "b964edb9729fde67",
    "says": "same"
   },
+  "64a": {
+   "id": "white_from_blue",
+   "text": "6e4d1e79b01a14fa",
+   "bench": "889770b7b74b005c",
+   "says": "same"
+  },
   "65": {
    "id": "blue_out",
    "text": "2b7164a6b30fb93e",
@@ -596,12 +608,6 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
-   "says": "same"
-  },
-  "23a": {
-   "id": "white_and_white",
-   "text": "6fa4817a24998197",
-   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }

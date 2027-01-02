@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1959; puzzle 64a, lighter, and white)
+
+- `docs/TDD_1959_WHITE_FROM_BLUE.md`. A puzzle of weighing: white powder out of blue crystals, with most of the crystals left blue. The dry crystals hold water, always the same share.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
