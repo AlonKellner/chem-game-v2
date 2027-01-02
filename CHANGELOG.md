@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1912 (1849 B); a bed and a dry heap poured in the plan's time)
+
+- `docs/TDD_1912_SOLIDS_POUR_B.md`. The hand's pour of a vessel with solids no longer goes the old way (8 lab-s bell, clock 2x): a bed, a dry heap and a slurry leave in the
+  plan's 1.5 s, the line kept as the bar counts it. By the heap's own law 60 g of dry quartz would take 19 s; the quicker pour is the user's choice.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -16676,8 +16681,3 @@ The revision, signed off by the user on 2026-11-17 ("LGTM, approved, proceed"):
 - First specification: principles, numeric conventions, the conservation kernel, every system in
   full with its demo subset, the 3-stage demo, the invariant catalogue, declared simplifications.
 - Implemented: the build identity and the error and log plumbing (§14).
-
-## Unreleased (2027-01-02, Stage 1912 (1849 B); a bed and a dry heap poured in the plan's time)
-
-- `docs/TDD_1912_SOLIDS_POUR_B.md`. The hand's pour of a vessel with solids no longer goes the old way (8 lab-s bell, clock 2x): a bed, a dry heap and a slurry leave in the
-  plan's 1.5 s, the line kept as the bar counts it. By the heap's own law 60 g of dry quartz would take 19 s; the quicker pour is the user's choice.
