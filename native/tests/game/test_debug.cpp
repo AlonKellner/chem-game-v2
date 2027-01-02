@@ -233,6 +233,13 @@ TEST_CASE("debug: on the screen: the panel for the item selected, a single step,
 	CHECK(ui->paused());
 	click("debug:step");
 	CHECK(ui->lab().step() == before + 2);
+	// (Stage 1803) selecting the flask by clicking it also PICKS IT UP, and what the hand holds is off the burner, so
+	// the flame heats nothing while it is held. Clicked again where it stands, it is let go of over the place it came
+	// from and the burner has it back -- and Stage 53's line is drawn again. (Before this stage the lift left the
+	// burner rigged to a flask in the hand, and the line was drawn throughout.)
+	CHECK_FALSE(drawn("heat with flask.floor:"));
+	click("item:flask");
+	REQUIRE(ui->lab().advance(2, why));
 	CHECK(drawn("heat with flask.floor:")); // (Stage 53: the flame heats its floor, which heats what it holds)
 	// scrolled, and back
 	click("debug:down");
