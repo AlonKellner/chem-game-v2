@@ -767,16 +767,22 @@ void behind_water_tap(Ui::Impl &, const KindBody &b) {
 		// outlet in the middle; its two side walls and their lips
 		const Rect in = tap_basin(r);
 		const float mm = square / static_cast<float>(10.0 * glass::square_cm()), wall = SINK_WALL_MM * mm, lip = SINK_LIP_MM * mm, round = SINK_ROUND_MM * mm;
+		const float lean = SINK_LEAN_MM * mm, foot = in.y + in.h;
 		const auto slab = [&](const char *part, const Rect &at, float corner, const char *of) {
 			thing(who, part, OpticsBody::Slab, at, corner, of, nullptr, in_hand);
 			bodies.back().depth = 0.9f * behind;
 		};
-		// (round at the foot alone: one round shape in another, each squared over its upper half)
-		slab("sink bowl", Rect{ in.x - wall, in.y + 0.4f * in.h, in.w + 2.0f * wall, 0.6f * in.h + wall }, round + wall, "sink_resin");
-		slab("sink left", Rect{ in.x - wall, in.y, wall, 0.7f * in.h }, 0.0f, "sink_resin");
-		slab("sink right", Rect{ in.x + in.w, in.y, wall, 0.7f * in.h }, 0.0f, "sink_resin");
-		slab("sink back", Rect{ in.x, in.y, in.w, in.h }, round, "sink_inside");
-		slab("sink back top", Rect{ in.x, in.y, in.w, 0.5f * in.h }, 0.0f, "sink_inside");
+		// its foot round, one round shape in another; over it its inside, and its two walls leaning out to its rim
+		slab("sink bowl", Rect{ in.x + lean - wall, in.y + 0.4f * in.h, in.w - 2.0f * lean + 2.0f * wall, 0.6f * in.h + wall }, round + wall, "sink_resin");
+		slab("sink foot", Rect{ in.x + lean, in.y, in.w - 2.0f * lean, in.h }, round, "sink_inside");
+		slab("sink back", Rect{ in.x, in.y, in.w, in.h - round }, 0.0f, "sink_inside");
+		for (const float side : { -1.0f, 1.0f }) {
+			const float top = (side < 0.0f ? in.x : in.x + in.w) + 0.5f * side * wall, low = lean * (in.h - round) / in.h;
+			bar(who, side < 0.0f ? "sink left" : "sink right", top, in.y + 0.5f * wall, top - side * low, foot - round, wall, "sink_resin", in_hand);
+			bodies.back().depth = 0.9f * behind;
+		}
+		const float bore = static_cast<float>(instruments::water_tap().drain_mm) * mm, collar = SINK_COLLAR_MM * mm;
+		slab("sink outlet", Rect{ x - 0.5f * bore, foot - collar, bore, collar }, 0.0f, "powder_dark");
 		slab("sink left lip", Rect{ in.x - lip, in.y, lip, wall }, 0.3f * wall, "sink_resin");
 		slab("sink right lip", Rect{ in.x + in.w, in.y, lip, wall }, 0.3f * wall, "sink_resin");
 	}
@@ -797,13 +803,6 @@ void body_water_tap(Ui::Impl &, const KindBody &b) {
 	const float px = x + 12 * s, py = r.y + 0.62f * r.h;
 	bar(who, "handle", px, py, px + length * static_cast<float>(chem::portable::cos(turn)), py - length * static_cast<float>(chem::portable::sin(turn)), 8.0f * s, "powder_dark", in_hand);
 	bodies.back().depth = 0.5f * behind;
-	// (Stage 1373) its sink's rim, set in the bench about its spout (its span, 40 pixels a square)
-	if (!in_hand) { // (Stage 1940: its floor, cut as its walls are, in the bench's top; its outlet's bore through its middle)
-		const Rect in = tap_basin(r);
-		const float mm = 0.25f * r.w / static_cast<float>(10.0 * glass::square_cm()), wall = SINK_WALL_MM * mm, round = SINK_ROUND_MM * mm, bore = static_cast<float>(instruments::water_tap().drain_mm) * mm;
-		thing(who, "sink", OpticsBody::Slab, Rect{ in.x + round, in.y + in.h, in.w - 2.0f * round, wall }, 0.0f, "sink_resin", nullptr, in_hand);
-		thing(who, "sink outlet", OpticsBody::Slab, Rect{ mx - 0.5f * bore, in.y + in.h, bore, wall }, 0.0f, "powder_dark", nullptr, in_hand);
-	}
 }
 
 void readout_water_tap(Ui::Impl &, const KindReadout &o) {

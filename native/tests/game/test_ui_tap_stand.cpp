@@ -229,7 +229,7 @@ TEST_CASE("tap stand: by the keys, a beaker taken up while its fill runs and set
 
 TEST_CASE("tap stand: the tap's experiment by the keys: its big beaker filled to 500 by its marks, taken up a second and a half on and carried away, gets no more than its line (Stage 1412)") {
 	Bench b("data/benches/tap.json");
-	b.ui->focus("square:20,16");
+	b.ui->focus("square:20,22");
 	b.frames(4);
 	for (int k = 0; k < 6 && b.ui->focused() != "fill:beaker_1000ml"; ++k) {
 		b.ui->key(lab::Ui::KeyTab);

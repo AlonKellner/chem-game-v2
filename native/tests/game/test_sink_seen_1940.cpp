@@ -25,7 +25,7 @@ void shot(const lab::OpticsScene &scene, const std::string &name) {
 	if (dir == nullptr) {
 		return;
 	}
-	const float *r = rect_of(scene, lab::optics_part(scene, "tap/sink back"));
+	const float *r = rect_of(scene, lab::optics_part(scene, "tap/sink foot"));
 	const int x0 = static_cast<int>(r[0] - 0.35f * r[2]), x1 = static_cast<int>(r[0] + 1.35f * r[2]), y0 = static_cast<int>(r[1] - 1.7f * r[3]), y1 = static_cast<int>(r[1] + 1.3f * r[3]);
 	std::ofstream out(std::string(dir) + "/" + name + ".ppm", std::ios::binary);
 	out << "P6\n" << x1 - x0 << " " << y1 - y0 << "\n255\n";
@@ -82,12 +82,19 @@ TEST_CASE("sink seen: its basin is 203 mm wide and 147 mm deep at the glass's sc
 	const int back = lab::optics_part(scene, "tap/sink back"), cup = lab::optics_body(scene, "beaker");
 	REQUIRE(back >= 0);
 	REQUIRE(cup >= 0);
-	const float *in = rect_of(scene, back), *glass = rect_of(scene, cup);
-	CHECK(in[2] / in[3] == doctest::Approx(203.0 / 147.0).epsilon(0.02)); // (the maker's table: D03C, its 203 mm along the bench)
+	const int foot = lab::optics_part(scene, "tap/sink foot"), outlet = lab::optics_part(scene, "tap/sink outlet");
+	REQUIRE(foot >= 0);
+	REQUIRE(outlet >= 0);
+	const float *rim = rect_of(scene, back), *in = rect_of(scene, foot), *out = rect_of(scene, outlet), *glass = rect_of(scene, cup);
+	CHECK(rim[2] / in[3] == doctest::Approx(203.0 / 147.0).epsilon(0.02)); // (the maker's table: D03C, its 203 mm along the bench, at its rim)
+	CHECK(in[2] < rim[2]); // (its walls lean)
+	CHECK(rim[1] == doctest::Approx(in[1]).epsilon(0.005));
+	CHECK(out[1] + out[3] == doctest::Approx(in[1] + in[3]).epsilon(0.005)); // (its outlet is over its floor, where the bench's top does not hide it)
+	CHECK(out[2] / rim[2] == doctest::Approx(38.0 / 203.0).epsilon(0.03));
 	CHECK(in[1] + in[3] == doctest::Approx(glass[1] + glass[3]).epsilon(0.005)); // (what stands in it stands on its floor)
 	CHECK(in[0] < glass[0]);
 	CHECK(in[0] + in[2] > glass[0] + glass[2]);
-	for (const char *part : { "sink bowl", "sink back", "sink left", "sink right", "sink left lip", "sink right lip" }) {
+	for (const char *part : { "sink bowl", "sink foot", "sink back", "sink left", "sink right", "sink outlet", "sink left lip", "sink right lip" }) {
 		CHECK_MESSAGE(lab::optics_part(scene, std::string("tap/") + part) < cup, part);
 	}
 	shot(scene, "sink_cup");
@@ -105,7 +112,7 @@ TEST_CASE("sink seen: salt poured into it lies there as a heap, and the water in
 	REQUIRE(ml > 15.0); // (40 g of salt)
 	{
 		const lab::OpticsScene &scene = ui->optics();
-		const int heap = lab::optics_body(scene, "tap~heap"), back = lab::optics_part(scene, "tap/sink back");
+		const int heap = lab::optics_body(scene, "tap~heap"), back = lab::optics_part(scene, "tap/sink foot");
 		REQUIRE(heap >= 0);
 		const float *h = rect_of(scene, heap), *in = rect_of(scene, back);
 		const double cm = in[3] / 14.7, high = h[3] / cm;
@@ -126,10 +133,10 @@ TEST_CASE("sink seen: salt poured into it lies there as a heap, and the water in
 	frames(*ui, 120);
 	const int water = lab::optics_body(ui->optics(), "tap~sink");
 	REQUIRE(water >= 0);
-	const float *w = rect_of(ui->optics(), water), *in = rect_of(ui->optics(), lab::optics_part(ui->optics(), "tap/sink back"));
+	const float *w = rect_of(ui->optics(), water), *in = rect_of(ui->optics(), lab::optics_part(ui->optics(), "tap/sink foot"));
 	CHECK(w[1] + w[3] == doctest::Approx(in[1] + in[3]).epsilon(0.005));
 	CHECK(w[2] < in[2]); // (between its walls: narrower where it is shallow, the sink being round at its foot, by no more than that round at each side)
-	CHECK(w[2] > in[2] * (1.0f - 2.0f * 1.8f / 20.3f) - 1.0f);
+	CHECK(w[2] > in[2] * (1.0f - 2.0f * 1.8f / 19.0f) - 1.0f);
 	CHECK(w[0] + 0.5f * w[2] == doctest::Approx(in[0] + 0.5f * in[2]).epsilon(0.005));
 	shot(ui->optics(), "sink_water");
 }

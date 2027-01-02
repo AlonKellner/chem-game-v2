@@ -174,8 +174,8 @@ TEST_CASE("fit: the fit command on a compact bench is closer than the opening vi
 TEST_CASE("fit: seen whole, a hand that goes from a small vessel under the tap to its bar by the straight way keeps the bar, and a press on it fills (Stage 1669)") {
 	Person p("data/benches/tap.json");
 	std::string why;
-	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"beaker_1000ml","at":[39,13]})", why), why);
-	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"beaker_250ml","at":[20,15]})", why), why);
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"beaker_1000ml","at":[39,19]})", why), why);
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"place","item":"beaker_250ml","at":[20,21]})", why), why);
 	p.ui->whole_view();
 	p.pause(0.5);
 	float vx = 0, vy = 0;

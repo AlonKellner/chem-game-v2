@@ -41,7 +41,7 @@
 				"item": "beaker_1000ml",
 				"at": [
 					6,
-					16
+					22
 				]
 			}
 		},
@@ -60,7 +60,7 @@
 			"button": "down"
 		},
 		{
-			"to": "square:22,8",
+			"to": "square:22,14",
 			"frames": 30
 		},
 		{
@@ -71,12 +71,12 @@
 			"frames": 420
 		},
 		{
-			"to": "square:22,8",
+			"to": "square:22,14",
 			"frames": 5,
 			"button": "up"
 		},
 		{
-			"to": "square:22,19",
+			"to": "square:22,25",
 			"frames": 30
 		},
 		{
@@ -84,12 +84,12 @@
 			"shot": "sink-2-filled-over-the-sink"
 		},
 		{
-			"to": "square:22,19",
+			"to": "square:22,25",
 			"frames": 30,
 			"button": "down"
 		},
 		{
-			"to": "square:22,22",
+			"to": "square:22,28",
 			"frames": 30
 		},
 		{
@@ -100,7 +100,7 @@
 			"frames": 300
 		},
 		{
-			"to": "square:22,22",
+			"to": "square:22,28",
 			"frames": 5,
 			"button": "up"
 		},
@@ -109,7 +109,7 @@
 			"shot": "sink-4-back-in-the-hand"
 		},
 		{
-			"to": "square:22,19",
+			"to": "square:22,25",
 			"frames": 20,
 			"button": "click"
 		},

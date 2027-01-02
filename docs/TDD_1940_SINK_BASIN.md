@@ -11,11 +11,15 @@ a puzzle's opening view shows about two, and its labels are there.
 
 **What lies in it.** Its liquid is a puddle at its own depth, as wide as the sink is at its surface, its solids a heap under the spout: a cone at 35 degrees, half of it powder, as a vessel's heap is. 40 g of table salt is about 3 cm high.
 
+**Two benches (the Judge, 2027-01-02).** The tap's own bench (`data/benches/tap.json`) hung six rows over the bench's top, its basin in the air: all of it is set down by six rows, its tutorial and its play with
+it. In "Too much salt" the cup starts two squares further left, its labels clear of the sink's wall; its written solution is unchanged.
+
 ## Left out
 
-- Wall thickness, lips, the round foot (18 mm) and greys are a design: the table has none. The maker's side view, which has no scale, shows the lip and the round foot.
-- In that view the walls lean out a little toward the rim; here they stand upright.
-- A heap wider than the floor (over some 800 g of salt) is drawn steeper, not as a level bed.
+- The table gives no figures for the walls' thickness (10 mm), the lips (22 mm), the round foot (18 mm), the lean of the walls (6.4 mm from rim to foot, 2.5 degrees), the outlet's collar (5 mm over
+  the floor, so that the bench's top does not hide it) or the greys: they are this stage's design, after the maker's side view, which has no scale. Only the picture reads them: how much the sink holds
+  and how it drains goes by its 203 mm and its depth, as before.
+- A heap wider than the level of the floor (over some 350 g of salt) is drawn steeper, not as a level bed.
 - A heap is drawn under the spout, wherever over the sink it was poured.
 - The bars of the tap and its sink: Stage 1930.
 

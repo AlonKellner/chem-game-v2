@@ -41,13 +41,13 @@
 				{
 					"drag": [
 						"item:beaker_1000ml",
-						"square:40,16"
+						"square:40,22"
 					]
 				},
 				{
 					"drag": [
 						"item:beaker_250ml",
-						"square:21,19"
+						"square:21,25"
 					]
 				},
 				{
