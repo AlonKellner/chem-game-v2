@@ -4,6 +4,7 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "puzzle_lists.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -318,7 +319,11 @@ TEST_CASE("goal labels: every shipped puzzle's opening view shows each vessel go
 		}
 		goals += static_cast<int>(bench["goals"].size());
 	}
-	CHECK(goals >= 143); // (Stage 1864: a floor, so that no puzzle goes missing unseen; each new one adds its goals, and none has to change this line)
+	int listed = 0; // (Stage 1937: exact, by puzzle; tools/puzzle_goals.py holds each line to its bench, and a goal that goes to the stage's document)
+	for (const std::vector<std::string> &row : puzzle_lists::read("puzzle_goals.txt")) {
+		listed += static_cast<int>(row.size()) - 1;
+	}
+	CHECK(goals == listed);
 }
 
 TEST_CASE("goal labels: the check fires on a label taken away, and on one set under the checklist (Stage 1781, GL1 self-test)") {
@@ -564,4 +569,13 @@ TEST_CASE("goal labels: the rectangle rule fires on a label moved to the neighbo
 		}
 	}
 	CHECK(!rectangle_label_faults(bench, tree).empty());
+}
+
+TEST_CASE("the tests' lists of the puzzles: a puzzle twice, or out of its place, is a fault (Stage 1937 self-test)") {
+	using puzzle_lists::faults;
+	using puzzle_lists::rows_of;
+	CHECK(rows_of("# a note\na 1.5 # why\n\nb 2\n") == puzzle_lists::Rows{ { "a", "1.5" }, { "b", "2" } });
+	CHECK(faults(rows_of("a 1\nb 2\nc 3\n")).empty());
+	CHECK(faults(rows_of("a 1\nb 2\nb 3\n")) == std::vector<std::string>{ "b stands twice" });
+	CHECK(faults(rows_of("a 1\nc 2\nb 3\n")) == std::vector<std::string>{ "b stands after c" });
 }
