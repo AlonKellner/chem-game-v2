@@ -44,3 +44,9 @@ does not close and open again).
 
 `inbox/evidence/stage1836/`: `rest.svg.png` (a jar at rest: cup, kettlebell, sun; no section), `heat0-2.svg.png` (the heated beaker: the sun's section open with one triangle up, in its pale tint;
 the row over the title). Not yet looked at: the pH icon's section, a pour, the vessel in the hand; the carried vessel's head over neighbours' titles is a stage of its own.
+
+## Fail-first
+
+The six cases of `test_icons_1836.cpp` do not compile on main (no `look_b` icons, no `lab::trend`): `make fail-first` lists them "not compiled", which is a failure on main.
+
+- passes on base: bar target by side: at a person's pace, a wedge is drawn only where the line can lock (Stage 1685): main draws no trend triangles, so its wedge count is the same with or without the stage's change of the counter; the change only keeps the new triangles (3 points like a wedge) from being counted as wedges once they are on the screen.
