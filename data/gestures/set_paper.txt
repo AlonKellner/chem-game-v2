@@ -1,6 +1,6 @@
 move <item:funnel>
 click right
-move <square:22,14>
+move <square:22,18>
 click
 move <item:paper>
 click

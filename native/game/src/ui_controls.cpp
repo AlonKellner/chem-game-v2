@@ -1474,6 +1474,9 @@ auto Ui::Impl::visible(int index) const -> bool {
 	if (v.place == "trash") {
 		return index == trash_top();
 	}
+	if (v.place == "retired") {
+		return false; // (Stage 61: it has left the world; Stage 1858: or is a paper in its funnel, drawn with that)
+	}
 	return v.place != "circuit" || (!opened.empty() && v.part.in == opened);
 }
 

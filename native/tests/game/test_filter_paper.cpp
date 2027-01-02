@@ -305,7 +305,12 @@ TEST_CASE("paper: in a puzzle the right button takes the paper out of its funnel
 	h.click(lab::Ui::ModRight);
 	CHECK(h.item("funnel").glassware == "funnel");
 	CHECK(h.item("paper").glassware == "filter_paper");
-	h.reach("square:22,14");
+	float hx = 0.0f, hy = 0.0f;
+	h.reach("square:22,18");
+	h.ui->locate("square:22,18", px, py);
+	REQUIRE(h.ui->locate("held:paper", hx, hy)); // (taken by the funnel's middle, its stem: the hand has it at the pointer)
+	CHECK(std::abs(hx - px) < 80.0f);
+	CHECK(std::abs(hy - py) < 80.0f);
 	h.click();
 	CHECK(h.item("paper").place == "bench");
 	CHECK(h.item("paper").col < 26);
@@ -316,6 +321,8 @@ TEST_CASE("paper: in a puzzle the right button takes the paper out of its funnel
 	h.click();
 	CHECK(h.item("funnel").glassware == "filter_funnel");
 	CHECK(h.item("paper").place == "retired");
+	CHECK_MESSAGE(!h.ui->locate("item:paper", px, py), "in its funnel it is no thing of its own on the screen");
+	CHECK_MESSAGE(h.ui->selected() == "funnel", "chosen: " << h.ui->selected());
 }
 
 TEST_CASE("paper: on any bench a funnel's readout has its button, and the paper it takes out comes to the hand (Stage 1858)") {

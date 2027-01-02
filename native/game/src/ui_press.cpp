@@ -188,6 +188,9 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			if (act({ { "do", "line" }, { "item", v.id }, { "in", t.id } }) && from_hand) {
 				paper_ways[t.id] = PaperWay{ *from_hand, clock };
 			}
+			if (item_index(v.id) >= 0 && view.items[static_cast<size_t>(item_index(v.id))].place == "retired") {
+				choose_only(item_index(t.id)); // (it is its funnel's: chosen on, it stood outlined beside the bench)
+			}
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
 			// the vessel, its tip in the mouth, and drains into it. (Stage 85, 1631) Empty is no more than its `empty_ml` (a pipette's tolerance; a dropper's, under a drop): what
@@ -1119,8 +1122,9 @@ void Ui::Impl::take_paper(int index) {
 	}
 	choose_only(paper);
 	const Rect lay = paper_lies(index, cone);
-	// (held where the pointer has it, so that it stays where it lay; from its button, by its middle)
-	const bool on_it = cone.has(px, py);
+	// (held where the pointer has it, so that it stays where it lay; a pointer beside it, on its funnel's stem or on its button,
+	// has it by its middle: held from there it went about far off the pointer)
+	const bool on_it = lay.has(px, py);
 	grab(paper, on_it ? px : lay.cx(), on_it ? py : lay.y + 0.5f * lay.h, lay);
 	carrying = true;
 }
