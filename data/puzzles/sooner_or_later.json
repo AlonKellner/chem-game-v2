@@ -131,7 +131,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				9,
+				7,
 				23
 			],
 			"label": "dyed water",
@@ -164,7 +164,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				15,
+				11,
 				23
 			],
 			"label": "dyed water",
@@ -194,7 +194,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				20,
+				15,
 				23
 			],
 			"label": "caustic soda",
@@ -221,7 +221,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				25,
+				19,
 				23
 			],
 			"label": "acid",
@@ -245,11 +245,11 @@
 			"kind": "mark",
 			"at": [
 				3,
-				14
+				17
 			],
 			"size": [
-				8,
-				7
+				5,
+				6
 			],
 			"label": "aluminium"
 		},
@@ -257,12 +257,12 @@
 			"id": "place_zinc",
 			"kind": "mark",
 			"at": [
-				12,
-				14
+				10,
+				17
 			],
 			"size": [
-				8,
-				7
+				5,
+				6
 			],
 			"label": "zinc"
 		},
@@ -270,12 +270,12 @@
 			"id": "place_magnesium",
 			"kind": "mark",
 			"at": [
-				21,
-				14
+				17,
+				17
 			],
 			"size": [
-				8,
-				7
+				5,
+				6
 			],
 			"label": "magnesium"
 		}

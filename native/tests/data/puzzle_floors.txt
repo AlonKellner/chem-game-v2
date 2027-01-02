@@ -33,6 +33,7 @@ nothing_takes 3.3
 one_burner 4.0
 one_cup_short 4.0
 one_dye_a_little_base 2.9
+pinch_of_each 3.0
 pour_apart 3.2
 red_out_of_black 3.0
 rust_clean 2.9
@@ -42,6 +43,7 @@ salt_from_two 3.4
 same_room 2.6
 same_weight 2.6
 sharp_or_deep 3.3
+sooner_or_later 3.0
 spend_the_acid 4.0
 too_little_water 4.0
 too_much_salt 3.0
