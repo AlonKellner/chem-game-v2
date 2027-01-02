@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1927; no stage gate starts while a train's job waits for a runner)
+
+- `docs/TDD_1927_TRAINS_FIRST.md`. Tools alone. The conductor holds a gate 90 min at most while a train's jobs wait, a session's ask 45 (10 before),
+  main's walk and samples 5 h. Priority 1 and `REMOTE_PRIORITY=1` are not held.
+
 ## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and false refusals of the ruling tools)
 
 - `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next

@@ -1039,9 +1039,66 @@ def gates_in_flight(gate=None, now=None, tips=None):
 CAPPED_NOW = set()  # (Stage 1325) the tips held for the cap, their gates not asked: said so, not as running
 
 
-def capped_ask(b, tip, gate=None, ask=None, now=None, tips=None):
-    """(Stage 807) ask_gate, unless GATES_MOST gates run already: then CAPPED (true: its entry held for it)."""
+# (Stage 1927, docs/TDD_1927_TRAINS_FIRST.md; the Judge's yes, 2027-01-02) a gate is not asked while a train's job waits for a runner: GitHub gives a
+# free runner to whoever asked first. Held GIVE_WAY_S at most, kept on disk over a new conductor, so that a stuck train never stops every gate. An
+# entry of priority 1 is not held. LAND_GIVE_WAY_S=0: as before
+GIVE_WAY_S = float(os.environ.get("LAND_GIVE_WAY_S", "5400"))
+GIVING_WAY = set()  # the tips held so now
+TRAINS_WANT = [0.0, 0]  # when GitHub was asked, and what it said: one question a minute, not one an entry
+
+
+def held_path():
+    return os.path.join(L.cache_dir(), "train.gates_held.json")
+
+
+def trains_want(now):
+    if now - TRAINS_WANT[0] >= 60:
+        import commit_gate
+        try:
+            n = commit_gate.trains_wanting(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()))
+        except (RuntimeError, OSError, ValueError, KeyError, ci.Offline):
+            n = 0  # (GitHub silent holds nothing)
+        TRAINS_WANT[:] = [now, n]
+    return TRAINS_WANT[1]
+
+
+def first_rank(b):
+    """Whether B's entry has priority 1."""
+    with Queue() as q:
+        return any(e["branch"] == b and str(e.get("priority")) == "1" for e in q.items)
+
+
+def gives_way(b, tip, now, want=None, first=None, path=None, asked=None):
+    """(Stage 1927) Whether TIP's gate waits for the trains' jobs to have their runners. One asked already (ASKED: on disk) does not."""
+    GIVING_WAY.discard(tip)
+    path = path or held_path()
+    if GIVE_WAY_S <= 0 or tip in asked_on_disk(asked, now) or not (want or trains_want)(now) or (first or first_rank)(b):
+        return False
+    try:
+        held = json.load(open(path))
+    except (OSError, ValueError):
+        held = {}
+    if tip not in held:
+        held = {t: at for t, at in held.items() if now - at < 86400}
+        held[tip] = now
+        tmp = f"{path}.{os.getpid()}"
+        with open(tmp, "w") as f:
+            json.dump(held, f)
+        os.replace(tmp, path)
+    if now - held[tip] >= GIVE_WAY_S:
+        return False
+    GIVING_WAY.add(tip)
+    return True
+
+
+def capped_ask(b, tip, gate=None, ask=None, now=None, tips=None, way=None):
+    """(Stage 807) ask_gate, unless GATES_MOST gates run already, or (Stage 1927) a train's jobs wait for a runner: then CAPPED (true: its entry
+    held for it)."""
     CAPPED_NOW.discard(tip)
+    way = way or (gives_way if ask is None else lambda *a: False)
+    if tip not in OWN_GATE_ASKED and LAND_OWN_GATE != "0" and not DRY and way(b, tip, time.time() if now is None else now):
+        CAPPED_NOW.add(tip)
+        return CAPPED
     if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now, tips)) >= GATES_MOST:
         CAPPED_NOW.add(tip)
         return CAPPED
@@ -1796,6 +1853,8 @@ def boarded(entries, aboard=(), idle=False):
             HELD_SAID[e["branch"]] = e["tip"]
             log(f"{e['branch']}: " + (f"GitHub does not answer for its own gate on {e['tip'][:9]}: held until it does "
                                       f"(at most {OWN_GATE_SILENT_S / 60:.0f} min)" if e["tip"] in OWN_GATE_SILENT else
+                                      f"its own gate on {e['tip'][:9]} not asked yet, a train's jobs wait for a runner: held till they have one "
+                                      f"(at most {GIVE_WAY_S / 60:.0f} min)" if e["tip"] in GIVING_WAY else
                                       f"its own gate on {e['tip'][:9]} not asked yet, {GATES_MOST} run already: held till one ends"
                                       if e["tip"] in CAPPED_NOW else
                                       f"its own gate runs on {e['tip'][:9]}: held for it (at most {OWN_GATE_WAIT_S / 60:.0f} min)"))
@@ -8145,6 +8204,7 @@ def self_tests():
     self_test_743()
     self_test_796()
     self_test_807()
+    self_test_1927()
     self_test_811()
     self_test_845()
     self_test_854()
@@ -10278,6 +10338,35 @@ def self_test_796():
     order = [e["branch"] for e in sorted(q, key=lambda e: rank[e["branch"]])]
     assert order == ["stage-5", "stage-2", "stage-3", "stage-4", "stage-1"], order
     assert inherited(q, under=lambda e: set())["stage-2"] == (0, 2.0)
+
+
+def self_test_1927():
+    """(Stage 1927) No gate asked while a train's job waits for a runner, GIVE_WAY_S at most over conductors, priority 1 at once."""
+    import tempfile
+    saved, was = dict(OWN_GATE_ASKED), set(GIVING_WAY)
+    try:
+        OWN_GATE_ASKED.clear()
+        with tempfile.TemporaryDirectory() as d:
+            path, on_disk, asked, want = os.path.join(d, "held.json"), os.path.join(d, "asked.json"), [], [3]
+            none = lambda t: (None, None, None, None)
+            fake = lambda b, tip: (asked.append(b), True)[1]
+            way = lambda b, t, n: gives_way(b, t, n, lambda n: want[0], lambda b: b == "first", path, on_disk)
+            go = lambda b, tip, at: capped_ask(b, tip, none, fake, at, {tip}, way)
+            assert go("a", "A", 1000.0) == CAPPED and not asked and "A" in GIVING_WAY and "A" in CAPPED_NOW, asked
+            assert go("first", "F", 1000.0) is True and asked == ["first"], "priority 1 waits for no train"
+            want[0] = 0
+            assert go("b", "B", 1000.0) is True and asked == ["first", "b"], "no train waits: at once"
+            want[0] = 3
+            GIVING_WAY.clear()  # (a new conductor: what is on disk stands)
+            assert go("a", "A", 1000.0 + GIVE_WAY_S - 1) == CAPPED and asked == ["first", "b"], asked
+            assert go("a", "A", 1000.0 + GIVE_WAY_S) is True and asked == ["first", "b", "a"] and "A" not in GIVING_WAY, "it has an end"
+            asked_kept("C", 1000.0, on_disk)
+            assert go("c", "C", 1001.0) is True, "asked by another conductor: not said to be held"
+    finally:
+        OWN_GATE_ASKED.clear()
+        OWN_GATE_ASKED.update(saved)
+        GIVING_WAY.clear()
+        GIVING_WAY.update(was)
 
 
 def self_test_807():
