@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1947; a test left out of a gate runs by name before the ask)
+
+- `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`. A sign-off names the tests its gate left out for their time that the stage is about, and
+  waits until they have passed by name. Stage 1897 had broken one so, and every train after it failed.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
