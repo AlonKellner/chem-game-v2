@@ -365,7 +365,7 @@ auto Ui::Impl::page_now() const -> const PageKept & {
 		if (!ahead.term.empty()) {
 			words(ahead.term, DIM, 15.0f, 60);
 		}
-		for (const std::vector<typeset::Run> &l : typeset::wrap(signs::equation_runs(k.rx.equation, hides, INK, table), 18.0f, W)) {
+		for (const std::vector<typeset::Run> &l : typeset::wrap(hides ? signs::equation_runs(k.rx.equation, true, INK, table) : equation_runs(k.rx.equation, INK, table), 18.0f, W)) {
 			k.parts.push_back(PagePart{ PagePart::Runs, "", Rect{ x0, y, W, 28.0f }, {}, 0, INK, 18.0f, l, 0 });
 			y += 28.0f;
 		}

@@ -17,6 +17,8 @@ A row of the notebook's reactions, or a reaction on a substance's page. The one 
   written there; the watts are the sign's. Nothing is solved again. The line's words change each second, its place never.
 - **What it does to an open vessel** is in words from the equation: condensed volumes, gases' mass, heat, H+ and OH-. How much each
   sign moves a bar a second needs the vessel's buffering for the pH and is a stage of its own, with Screen's rows.
+- **Found by looking at its still, by no test:** a log's row whose second line wraps ran into the next; "volume: it grows" of carbon
+  dioxide dissolving, its 24 L of gas left out; "compounds" lit over a reaction. The first two have a test now.
 - A log's file gains `reaction` and `backward` in a row that has them; an older row is written as it was.
 
 ## Tests

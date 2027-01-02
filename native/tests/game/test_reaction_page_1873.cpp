@@ -99,6 +99,14 @@ TEST_CASE("reaction page: what it does to an open vessel, in words (Stage 1873)"
 		REQUIRE(lab::page::reaction_page(lab::builtin_table(), tables.reactions, nullptr, lab::page::Works{}, id, p));
 		return p.does[1] + "; " + p.does[2] + "; " + p.does[3];
 	};
+	const auto volume = [&](const char *id) {
+		lab::page::ReactionPage p;
+		REQUIRE(lab::page::reaction_page(lab::builtin_table(), tables.reactions, nullptr, lab::page::Works{}, id, p));
+		return p.does[0];
+	};
+	CHECK(volume("carbon_dioxide_dissolution") == "volume: 24.1 L of gas taken up a mole, at 20 \xC2\xB0" "C; the rest grows"); // (not "it grows")
+	CHECK(has(volume("zinc_in_acid"), " L of gas made a mole"));
+	CHECK(!has(volume("iron_rusts"), "L of gas"));
 	CHECK(does("zinc_in_acid") == "mass: it falls as the gas leaves; temperature: it rises; pH: it rises");
 	CHECK(does("water_vaporization") == "mass: it falls as the gas leaves; temperature: it falls; pH: no acid or base is made or taken up");
 	CHECK(does("iron_rusts") == "mass: as it was; temperature: it rises; pH: it rises");
@@ -130,6 +138,40 @@ TEST_CASE("reaction page: a row of the log pressed opens it, back closes it; how
 	REQUIRE(hand.ui->press("page:back"));
 	hand.pause(1.0);
 	CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") == nullptr);
+}
+
+TEST_CASE("reaction page: a log's row whose second line wraps keeps its height: no row runs into the next (Stage 1873)") {
+	std::string bench = chalk("");
+	const std::string at = R"("id": "flask",)";
+	bench.replace(bench.find(at), at.size(), at + R"( "label": "the beaker of chalk and acid I set out first",)");
+	Hand hand(bench);
+	REQUIRE(hand.ui->press("notebook"));
+	hand.pause(1.0);
+	REQUIRE(hand.ui->press("notebook:tab:reactions"));
+	hand.pause(2.0);
+	std::vector<lab::a11y::Element> rows;
+	for (const lab::a11y::Element &e : hand.ui->elements()) {
+		if (e.name.starts_with("notebook:reaction:")) {
+			rows.push_back(e);
+		}
+	}
+	REQUIRE(rows.size() > 1);
+	const lab::DrawList drawn = hand.ui->draw();
+	for (size_t k = 0; k + 1 < rows.size(); ++k) {
+		CHECK(rows[k].y + rows[k].h <= rows[k + 1].y + 0.5f);
+	}
+	// and its lines, by where each begins, stand a line apart
+	std::vector<float> lines;
+	for (const lab::DrawCommand &c : drawn.commands) {
+		if (c.type == lab::DrawCommand::Text && c.x >= rows[0].x - 1.0f && c.x < rows[0].x + 16.0f && c.y > rows[0].y && c.y < rows.back().y + rows.back().h) {
+			lines.push_back(c.y);
+		}
+	}
+	std::sort(lines.begin(), lines.end());
+	REQUIRE(lines.size() > 2 * rows.size()); // (one wrapped at the least)
+	for (size_t k = 0; k + 1 < lines.size(); ++k) {
+		CHECK_MESSAGE(lines[k + 1] - lines[k] > 15.0f, lines[k] << ", then " << lines[k + 1]);
+	}
 }
 
 TEST_CASE("reaction page: a bench that hides its products has a page that names none; a secret bench's has none (Stage 1873)") {

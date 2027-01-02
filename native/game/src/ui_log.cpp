@@ -103,10 +103,17 @@ auto Ui::Impl::log_row_words(const LoggedReaction &r) const -> std::string {
 	return r.equation;
 }
 
+// a row's second line: its name, its heat, where and when it was first seen
+auto Ui::Impl::log_note_runs(const LoggedReaction &r) const -> std::vector<typeset::Run> {
+	const std::string called = log_row_name(r);
+	return { run_of((called.empty() ? std::string() : called + "  \u00b7  ") + "heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench), DIM) };
+}
+
 auto Ui::Impl::log_row_height(const LoggedReaction &r) const -> float {
 	const std::vector<typeset::Run> runs = log_row_runs(r);
 	const size_t lines = std::max<size_t>(1, typeset::wrap(runs, LOG_SIZE, list_area().w).size());
-	return static_cast<float>(lines) * typeset::LINE_EM * LOG_SIZE + typeset::LINE_EM * LOG_NOTE_SIZE + LIST_GAP;
+	const size_t notes = std::max<size_t>(1, typeset::wrap(log_note_runs(r), LOG_NOTE_SIZE, list_area().w - 12).size()); // (Stage 1873: its name makes it two lines)
+	return static_cast<float>(lines) * typeset::LINE_EM * LOG_SIZE + static_cast<float>(notes) * typeset::LINE_EM * LOG_NOTE_SIZE + LIST_GAP;
 }
 
 auto Ui::Impl::log_shown_h(size_t row) const -> float {
@@ -169,9 +176,9 @@ auto Ui::Impl::list_rows() const -> std::vector<ListRow> {
 			row.fade = fade_in(area, top, top + h - LIST_GAP);
 			if (row.fade > 0.0f) {
 				row.laid = typeset::lay_block(log_row_runs(r), area.x, top + LOG_SIZE, LOG_SIZE, area.w);
-				const float note_y = top + h - LIST_GAP - 0.5f * typeset::LINE_EM * LOG_NOTE_SIZE + 0.35f * LOG_NOTE_SIZE;
-				const std::string called = log_row_name(r);
-				std::vector<typeset::Run> note{ run_of((called.empty() ? std::string() : called + "  \u00b7  ") + "heat " + heat_said(r) + "  \u00b7  first seen in " + r.vessel + " at " + when(r.ticks) + (r.bench.empty() ? "" : ", " + r.bench), DIM) };
+				const std::vector<typeset::Run> note = log_note_runs(r);
+				const auto notes = static_cast<float>(std::max<size_t>(1, typeset::wrap(note, LOG_NOTE_SIZE, area.w - 12).size()));
+				const float note_y = top + h - LIST_GAP - (notes - 0.5f) * typeset::LINE_EM * LOG_NOTE_SIZE + 0.35f * LOG_NOTE_SIZE; // (the first of its lines)
 				for (typeset::Laid &l : typeset::lay_block(note, area.x + 12, note_y, LOG_NOTE_SIZE, area.w - 12)) {
 					row.laid.push_back(std::move(l));
 				}

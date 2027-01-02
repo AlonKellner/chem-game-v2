@@ -1664,7 +1664,9 @@ struct Ui::Impl {
 	// from where it is (SM1) where GENTLY, else at once (from another page, as the reference's pages swap)
 	void comp_choose(bool table, bool gently);
 	// (Stage 1487) the reference's entry K chosen: "elements" while the compendium shows the table, "compendium" the list
-	bool ref_chosen(int k) const { return k == MIXTURES_PAGE ? reference_page == k || mixture_page_open() : k <= 1 ? reference_page == 1 && !mixture_page_open() && comp_table == (k == 0) : reference_page == k; }
+	// (Stage 1873) a reaction's page is under "reactions", where the bench gives those (a puzzle does not)
+	bool reaction_page_open() const { return reference_page == 1 && page_open.starts_with("reaction:") && ref_given(2); }
+	bool ref_chosen(int k) const { return k == MIXTURES_PAGE ? reference_page == k || mixture_page_open() : k <= 1 ? reference_page == 1 && !mixture_page_open() && !reaction_page_open() && comp_table == (k == 0) : reference_page == k || (k == 2 && reaction_page_open()); }
 	void paint_comp_views(); // the list and the table, the one going faded out as the other fades in
 	void fade_commands(size_t first, float share); // the draw list's commands from `first` on, their alpha times `share`
 	std::map<int, double> pt_open_since; // a slot first drawn open while new: when (its fade from its "?")
@@ -3828,6 +3830,7 @@ struct Ui::Impl {
 	std::string log_row_name(const LoggedReaction &r) const; // (Stage 1873) what a row is called, as it may be shown; "" for none
 	bool log_press(float x, float y); // (Stage 1873) a row of the log pressed: its reaction's page
 	float log_row_height(const LoggedReaction &r) const;
+	std::vector<typeset::Run> log_note_runs(const LoggedReaction &r) const; // (Stage 1873) its second line, which may wrap
 	// (Stage 1488, SM1) each row's height as shown, oldest first: a row's height changes with what its words say (its bench
 	// solved), and eases from where it stood to there, the rows under it moving with it, the scroll limit with the total;
 	// none while the log's tab is shut (every row then shown at its height)

@@ -11671,11 +11671,11 @@ it", and "The page: LGTM, Love it!"). The page goes with the notebook, as the li
   one. Its name and the textbook's word, its equation, its name run backward; **NOW**: where it runs on the bench, the mass of all
   it takes up a second, the equation's moles a second and its heat in W, from the sign's own rates (nothing is solved again),
   the vessel where most is used up named; **WHAT IT DOES** to the volume, the mass, the temperature and the pH of an open
-  vessel, in words; for each mole as written its heat, its volume and its gas, each fact sourced (PG1); why it happens
+  vessel, in words, a gas's 24 L a mole apart from what the rest gains; for each mole as written its heat, its volume and its gas, each fact sourced (PG1); why it happens
   (`data/reactions.json`'s "explain"); what it takes and makes, each a name with its "›"; its sources. **It hides what the log
   hides** (`reaction_shown_as`, the least hidden row that has it): on a bench whose products are to be found, its kind's name,
   what it takes, "?", and no heat, reason, product or source; a secret bench's has no page. A row of an older file opens none
-  until the reaction is seen again.
+  until the reaction is seen again. While it is open "reactions" is the chosen button, where the bench gives that page.
 - **A named mixture's page** (`lab::page::mixture_page`; Stage 1730): opened from its row, its name, or a compound's page, as `mixture:<id>`, only once it is met. Its two names, its kind, "WHAT IT IS" (the row's rule), "WHAT IS IN IT" (each component's name with its part, solvent, solute or gas, and `page:goto:<species>`), "HOW MUCH" (the row's numbers a source has, PG1; a limit that is the game's own choice is said in the rule's words and claims no source; of air, what the source counts and the lab has not: argon, then the traces' sum) and its sources. "‹ back" goes the way it came, then to the mixtures' list; a page come to from a mixture's (a component's) names beside it the page it goes back to, and the "mixtures" button stays the chosen one. A compound's page has "IN MIXTURES YOU HAVE MET", the ones it is in, in any of its states; nothing stands there where there is none.
 - **An element's page** (`lab::page::element_page`; Stage 1581): its simple substances met ("AS A SUBSTANCE": iron; O2 and O3 together; each `page:goto:`),
   "on the periodic table" (`page:slot:<symbol>`, the strip's "elements" entry's door: none in a puzzle that does not give it), and "COMPOUNDS AND
