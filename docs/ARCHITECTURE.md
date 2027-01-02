@@ -1275,6 +1275,10 @@ header. The clauses stage by stage follow, a section a layer.
   `name_card_at` (`name_at`), `open_card`, `paint_name_cards` (`src/ui_name_cards.cpp`); the names in `locate_area`,
   `names_now`, the tree (`ui_a11y.cpp`: the group `names`, a grid; a name's label and value its card's; `readout:rows`
   reads a lesson in runs by its words). Tests: `test_name_cards.cpp`.
+- (Stage 1867, `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name") `reaction_names.hpp`, `src/reaction_names.cpp`: a
+  reaction's simple name each way it runs (`data/reaction_names.json`, embedded in parts): `reaction_names`, `reaction_name_of`,
+  `name_of` (a sign's, or its kind's alone). `lab.hpp`: `ReactionSign::main`, `backward` (set in `src/lab_signs.cpp`).
+  `sign_cards.hpp`: `Named` (a shown name held `NAME_HOLD_S`).
 - (Stage 1367, `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24) `sign_cards.hpp`, `src/sign_cards.cpp`
   (`lab::signs`: `FADE_S`, `HAND_FADE_S`, `BADGE_PX`, `SHOWN_MOST`, `Heat`, `heat_of`, `key_of`, `toward`, `check_RS2`,
   `label_of`, `value_of`, `heat_said`, `equation_runs`, `table_formula`, `species_of`, `content_of`: a sign's panel as a
@@ -2357,6 +2361,7 @@ header. The clauses stage by stage follow, a section a layer.
   `tools/remote.py` `NONE_GRACE_S`.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
+- (Stage 1919, `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`) `.gitattributes`: `docs/roadmap/PUZZLE_PLACES.md merge=budget`; written again by the train, the land and `make budgets`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.
@@ -2475,6 +2480,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1846, `docs/TDD_1846_ATOM_COLOURS.md`, GAME_SPEC §13.24) `atom_tints.hpp`, `src/atom_tints.cpp`: `atoms::tint` (an equation's runs given their atoms' colours, `typeset::Run::tints`, which the layout never reads), `second_at` (the two colourings' turn), `pieces` (a run as painted), `check_AT2`; `Ui::Impl::glow_of` and `paint_run` (`ui_text.cpp`) paint them; a Text command's style 10 n + k is the k-th of its n upright strips (the host's `paint_strip`, `draw_list.cpp`). Test: `test_atom_tints_1846.cpp`.
 - (Stage 1842, `docs/TDD_1842_LOOK_B_CONSTANTS.md`) `lab/look_b.hpp`: look B's numbers in one place (the 2 px corner, the icons' square, section and colours, the reactions' colours); every look-B painter reads it.
 - (Stage 1841, `docs/TDD_1841_GOALS_READ_DOWN.md`) no header: `ui_labels.cpp` stacks a vessel's goals in the list's order under its name. Test: `test_goal_order_1841.cpp`
+- (Stage 1909, `docs/TDD_1909_TWO_AT_ONE_FOOT.md`, GAME_SPEC §13.10) no header: `ui_labels.cpp` `follow_labels`: of two stacks at one foot (`paired`) the second stands under the first (`straight`: first of all, in a rectangle) or `beside` it, and is not a failed one. Test: `test_label_pairs_1909.cpp`
 - (Stage 1837, `docs/TDD_1837_ALWAYS_JUDGED.md`) `middle_in` (conditions.hpp) says whether a vessel stands in a sorting goal's rectangle; `GoalSort::few` those judged with too little left, `fits` what the ticks read
+- (Stage 1863, `docs/TDD_1863_OVEN_STAYS.md`, GAME_SPEC §13) no header: `heat` takes `onto` (`lab_commands.cpp`: the vessel to the burner); `sm1_walk.hpp` walks from a step's first frame whatever the hand does. Test: `test_oven_stays.cpp`
+- (Stage 1901, `docs/TDD_1901_STAND_BEHIND.md`, GAME_SPEC §13) no header: `stands_of` (`ui_compose.cpp`) puts every retort stand in the scene before the vessels (Stage 1752: a bath's alone); `UiKind::behind` (`ui_kinds.hpp`), what of a kind is given before them (a tap's pillar). Test: `test_stand_behind_1901.cpp`
 - (Stage 1904, `docs/TDD_1904_OVER_THE_RIM.md`, GAME_SPEC §13) no header: `Landing::over` (`ui_impl.hpp`), set in `hand_follow`, drawn in `landed` (`ui_compose.cpp`). Test: `test_into_pot_1904.cpp`
 - (Stage 1899, `docs/TDD_1899_LINE_ENDS.md`, GAME_SPEC §13.3) no header: `port_rect`, `sense_rect`, `sensed_point`, `control_point`, `in_point`, `out_point` take a thing where it is seen (`seen_now`). Test: `test_line_ends_1899.cpp`

@@ -1254,6 +1254,90 @@
 				"burner": "burner"
 			}
 		],
+		"pinch_of_each": [
+			{
+				"do": "tip",
+				"from": "jar_1",
+				"to": "water_1",
+				"species": "potassium_nitrate",
+				"g": 1
+			},
+			{
+				"do": "stir",
+				"vessel": "water_1",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "jar_2",
+				"to": "water_2",
+				"species": "calcium_carbonate",
+				"g": 1
+			},
+			{
+				"do": "stir",
+				"vessel": "water_2",
+				"on": true
+			},
+			{
+				"do": "tip",
+				"from": "jar_3",
+				"to": "water_3",
+				"species": "sodium_chloride",
+				"g": 1
+			},
+			{
+				"do": "stir",
+				"vessel": "water_3",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "move",
+				"items": [
+					"jar_3"
+				],
+				"by": [
+					-7,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"jar_1"
+				],
+				"by": [
+					12,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"jar_2"
+				],
+				"by": [
+					16,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			}
+		],
 		"hold_salt": {
 			"ways": {
 				"by the crust": [
@@ -3799,6 +3883,113 @@
 			{
 				"do": "wait",
 				"seconds": 10
+			}
+		],
+		"clean_up_the_spill": [
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "spill",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "spill",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "detach",
+				"item": "funnel"
+			},
+			{
+				"do": "tip",
+				"from": "powder",
+				"to": "flask",
+				"species": "magnesium_carbonate",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "flask",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "attach",
+				"item": "funnel_2",
+				"to": "dish"
+			},
+			{
+				"do": "pour",
+				"from": "flask",
+				"to": "funnel_2",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 200
+			},
+			{
+				"do": "detach",
+				"item": "funnel_2"
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "dish"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.2
+			},
+			{
+				"do": "wait",
+				"seconds": 1000
 			}
 		],
 		"blue_yellow_blue": [
