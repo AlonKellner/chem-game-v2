@@ -23,7 +23,15 @@ off steam, and there is neither a monohydrate nor an anhydrous salt. The law is 
 The tables make a hydrate's entropy from its solubility through the game's own activities. The dihydrate's comes out at 136 J/mol/K. CaCl2's own is 104.6, and a
 crystal's water commonly adds about 40 (Latimer's rule of thumb; its source is to be read before it is used), so about 185 is expected; Stage 1196's estimator by volume says 216 +- 27.
 It matters as soon as the salt can dry: with 136 the dihydrate and the dry salt would be in balance with 12 mbar of steam, a room's, near 20 °C,
-so crystals on the bench would dry by themselves. With 185 to 195 that is at 62 to 69 °C.
+so crystals on the bench would dry by themselves. With 185 to 195 that is at 59 to 69 °C.
 
 So the two lower salts cannot only be added. Either the dihydrate's own entropy is mended (then its solubility at 45 to 100 °C must still hold:
 the fault would be in the activities at 12 to 14 mol/kg, or in the heat capacities left out between 25 and 100 °C), or the gap is told and kept. First: which.
+
+## 4. The monohydrate's heat does not fit the measured line
+
+With NBS's -1109.2 the step .2H2O to .H2O takes 51.9 kJ. With 40 to 45 J/mol/K a water, its line at 12 mbar is then at -1 to 22 °C, not at the 60 to 81 °C that
+was seen (section 2); no entropy near the usual brings it there. The sum of both steps, 123.4 kJ, does fit (59 to 69 °C, their mean). So the heat of the
+monohydrate alone is in doubt, not the dihydrate's or the dry salt's. Sinke, Mossner and Curnutt (1985, J. Chem. Thermodyn. 17, 893; title and citation seen, not read)
+measured the lower hydrates' heats of solution again and found a third-hydrate (Eberbach 2025 says so); NBS's table is of 1968. Until a newer
+value is read, the monohydrate's heat is an estimate set within the bracket, and said to be one.
