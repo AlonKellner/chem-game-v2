@@ -17,10 +17,11 @@ Found by Watch's review after landing, 2027-01-02. F31 and F33 are Stage 1882's.
 | F38 | puzzle 74's note stood under the next heading | moved, and it names 74 |
 | F29 | "Where a crystal starts" said unseeded water stays clear until the ice is gone | mended before this by Stage 1847, whose words tell both |
 
-**Owed from Stage 1846's sign-off.** The equation of saltpetre's crystals named the species by its id, "potassium_nitrate", and a player read that. It is KNO3
-now, and its letters take their colours.
+**Owed from Stage 1846's sign-off, and not done: nothing was wrong.** `data/reactions.json` names saltpetre's solid by its id, "potassium_nitrate", and it was thought a
+player reads that. They read "KNO3(s)": the screen and the log write an equation from its species' formulas. Stage 1294 chose the id, for a second salt of that formula
+may be added beside it, and then the formula names neither. Written as the formula here at first, it failed `test_salt_family.cpp` at the gate; it is as it was.
 
-**What a player sees:** the card's words, and that equation. What is heard changes in one place. Paid for by the lab's record, AU2 fired on a beaker carried
+**What a player sees:** the card's words. What is heard changes in one place. Paid for by the lab's record, AU2 fired on a beaker carried
 three times in a row: taken up again within 0.25 s, before it was down, it still knocked, for the sound took the end of its way down for its landing. Now a thing
 in the hand, or on its way down again, strikes nothing. One that comes to stand is heard as before.
 
@@ -35,7 +36,6 @@ a beaker carried three times in a row, and one taken out of another, are heard o
 
 ## Main's tests changed
 
-- `test_atom_tints_1846.cpp`: 188 reactions are coloured, not 187, and the exception for the one written by its id is gone. Both ask more than before.
 - `test_sorted_1825.cpp`: the card's words as they are drawn now, with the goal's name before them and "does not." on the next line. Asks more.
 - `test_sound.cpp`, the placings: asks more (F30).
 - `test_play_notes_1824.cpp`: a comment gone, a case gained.

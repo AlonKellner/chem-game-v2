@@ -2,8 +2,7 @@
 
 ## Unreleased (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
 
-- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. Saltpetre's equation ends in KNO3, not in
-  the name of a file's row. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
+- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
   it was down no longer knocks. The names' cases are held to their benches.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
