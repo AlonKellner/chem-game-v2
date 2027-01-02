@@ -68,7 +68,7 @@ TEST_CASE("start again: with the notebook open over it, a click there is the not
 			ui->draw();
 		}
 	};
-	const auto click = [&](float x, float y) { // walked to in half a second, and pressed
+	const auto walk = [&](float x, float y) { // in half a second
 		const float x0 = px, y0 = py;
 		for (int f = 1; f <= 30; ++f) {
 			px = x0 + (x - x0) * static_cast<float>(f) / 30.0f;
@@ -76,10 +76,23 @@ TEST_CASE("start again: with the notebook open over it, a click there is the not
 			ui->pointer(px, py, false);
 			frames(1);
 		}
+	};
+	const auto click = [&](float x, float y) { // walked to, and pressed
+		walk(x, y);
 		ui->pointer(px, py, true);
 		frames(1);
 		ui->pointer(px, py, false);
 		frames(40);
+	};
+	const auto notebook = [&] { // (its button is in the clock's menu: the hand rests on the clock first), and the hand gone from there after
+		float cx = 0.0f, cy = 0.0f;
+		REQUIRE(ui->locate("booknote:clock", cx, cy));
+		walk(cx, cy);
+		frames(40);
+		REQUIRE(ui->locate("notebook", cx, cy));
+		click(cx, cy);
+		walk(300.0f, 500.0f);
+		frames(60);
 	};
 	ui->whole_view();
 	frames(30);
@@ -91,15 +104,13 @@ TEST_CASE("start again: with the notebook open over it, a click there is the not
 	float x = 0.0f, y = 0.0f, nx = 0.0f, ny = 0.0f;
 	REQUIRE(ui->locate("sorted:again", x, y));
 	CHECK(told(*ui).count("sorted:again") == 1);
-	REQUIRE(ui->locate("notebook", nx, ny));
-	click(nx, ny);
+	notebook();
 	CHECK_FALSE(ui->locate("sorted:again", nx, ny)); // (the notebook lies over it)
 	CHECK(told(*ui).count("sorted:again") == 0);
 	click(x, y);
 	CHECK(goal(ui->lab(), "water").lost); // (the bench stands as it was)
 	CHECK(goal(ui->lab(), "water").sort.in.size() == 3);
-	REQUIRE(ui->locate("notebook", nx, ny));
-	click(nx, ny);
+	notebook();
 	REQUIRE(ui->locate("sorted:again", x, y));
 	click(x, y);
 	CHECK_FALSE(goal(ui->lab(), "water").lost);
