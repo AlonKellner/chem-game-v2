@@ -303,7 +303,8 @@ rinses.
 **Run:** Chem's Stage 1167 (a branch, 2026-12-24): 20 g of fine sand keeps about 7.5 mL in its pores, and each 15 mL rinse poured off left a
 third of the salt (0.74, 0.25, 0.083, 0.028 g). Built (Year1's Stage 1762, 2026-12-30)
 with a jug of 75 mL and not the tap (its title until Stage 1779: "Clean sand, from a small jug"): left running, a tap rinses the sand clean by itself in 20 s, over the brim. The dish is the 30 mL porcelain
-crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %.
+crucible. Five parts of 15 mL leave 0.4 % of the salt, two halves 2.2 %, all at once 3.9 %. Since Stage 1854 (the user, 2026-12-31) the tap and its sink, no
+jug and no waste beaker, and at most 100 mL of water: five rinses use 67 mL, the tap left running needs some 120 mL.
 
 ### 10. The wrong one kept (R)
 **Asked:** dry salt with no iodine in it. *Bench: two jars of the same mixed powder (3.2 g of table salt, 0.2 g of iodine), water, oil, a funnel,
@@ -330,6 +331,8 @@ through the paper, so choose the liquid that takes what you do not want. A wet s
 *A liquid gets full.*
 
 **Run:** both.
+
+**Built since Stage 1854** (the user, 2026-12-29): a 50 mL beaker nine tenths full of salt (49 g), a tap and its sink; 45 g of it down the sink, dissolved, in four to five fills.
 
 **Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
 difference is that 3 had two salts.
@@ -370,6 +373,16 @@ refuses the salt. Filter: 6.1 of 6.5 g.
 *Uses 4, 7 and 13.*
 
 **Run:** both, with plain salt (iteration 2's B). Only written: the last filtering.
+
+### 14a. A pinch of each (I) (new, the user's round 3)
+**Asked:** each jar in its rectangle: table salt, saltpetre, chalk. *Bench: three jars of 4 g of white powder, alike; three cups of 20 mL of water. Nothing
+on the bench tells what a jar holds.* A rectangle is judged once, as its jar is put down; a jar with under half of its powder left is wrong there.
+**First:** look at them. They are the same.
+**Then:** water treats them differently, and a little is enough to see it.
+**Solved:** 1 g of each stirred into its own cup. One stays cloudy: chalk. Two vanish, and one of those makes its water much colder: saltpetre.
+*Uses 3 and 5. What a thing does tells what it is.*
+
+**Run** (Stage 1864): 1 g in 20 mL after a minute: 19.3 °C (salt), 16.7 °C (saltpetre), 20 °C and white (chalk).
 
 **Section summary:** a liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.
 
@@ -645,7 +658,7 @@ grains it started with; boiled down to 10 g of water, 9.06 g of salt.
 ### 27. A little tells all (R)
 **Asked:** the three cups of salt water in the rectangle "salt water", the three of water in the rectangle "water". *Bench: six clear
 cups, filled to different heights, each wearing the tag "salt water?"; a pipette; a dish; a burner. This bench keeps the cups' weights:
-weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away no longer counts.
+weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away counts as wrong (Stage 1837): too little is left of it.
 (Stage 1825, the user, 2027-01-01) A rectangle says only how many cups stand in it until the third. Then it is judged, once: all three right, it passes
 and stays passed; else it has failed until the puzzle is begun again, and each of the three wears a tick or a cross.
 **First:** boil a cup: a white crust. Salt water, but the cup is gone, and the goal needs it.
@@ -797,7 +810,7 @@ thing: the acid is what must be shared, not the water.
 Built (Flow's Stage 1471): the four cups clamped; 7 mL from the big acid cup into the small one, then each into its pile, still solves it.
 
 ### 35. Fill the balloon, keep it full (R) (the user's 26)
-**Asked:** a balloon that is still full when everything is back at room temperature. *Bench: a flask, a balloon, acid, chalk, a burner.*
+**Asked:** a balloon that is still full when everything is back at room temperature, and not of air alone. *Bench: a flask, a balloon, acid, chalk, a burner.*
 **First:** hot air, as in 20. The balloon swells, and when the flask cools, it hangs empty.
 **Then:** hot air shrinks again. They need a gas that is a gas at room temperature. Every time acid ate chalk, it fizzed. The sign said CO₂.
 Where did it go?
@@ -807,6 +820,7 @@ Where did it go?
 
 **Run:** with baking soda in chalk's place (iteration 2's 26). Built and run (Flow's Stage 1327, 2026-12-25), with chalk: hot air holds
 68 mL at 90 °C and 0.1 mL once cool; chalk in first and then the balloon, 0 mL; balloon on, then the chalk, 235 mL at 20 °C, and it stays.
+(Stage 1929) Taken off the flask at 180 °C, a balloon of hot air keeps 124 mL too: the gas in it is at the room's temperature already. So not of air alone.
 
 ### 36. Lighter, with nothing poured away (R) (the user's 41, its opposite)
 **Asked:** make what is on the scales 2 g lighter. Nothing may be poured off the scales or spilled. *Bench, on the scales: a cup of 50 mL of
@@ -920,14 +934,19 @@ beaker cracks in the ice), then stirred in the bath twenty minutes: 0.285 g of s
 Six tubes (the same five serve the first two steps), two pans, a 2000 mL bath.
 
 ### 42. Clean up the spill (S)
-**Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of
-chalk, a water tap, a funnel, a flask, a burner.*
-**Solved:** rinse the sand on the paper, little and often (9). Chalk into the rinsings, too much, until it stops fizzing (33). Filter off the
-spare chalk. Boil dry (26): white calcium chloride, the acid's salt.
+**Asked:** the sand with no acid left in it, and the spilled acid made into a dry salt you can hand in. *Bench: 20 g of sand that acid was spilled on; 60 mL of water; a
+jar of powder (magnesium carbonate); two funnels with paper; a flask; a dish of quartz glass; a burner.*
+**First:** all the water over the sand at once. The sand still holds acid, and the water is gone.
+**Solved:** rinse the sand on the paper, little and often (9). Powder into the rinsings, too much, until it stops fizzing (33). Filter off the spare. Boil dry (26): a
+white salt.
 *Uses 9, 26 and 33. A spill used to be a disaster; now it is a salt.*
 
-**Run:** only written. Calcium chloride boiled down does not yet dry to a true white salt on the engine (Chem's Stage 1200 waits for a
-source); until then this show-off ends at a dry, not a white, salt.
+**Run** (Stage 1903): three rinses of 20 mL leave 0.042 g of the acid in the sand, two of 30 mL 0.077 g, one of 60 mL 0.19 g. The rinsings give 2.65 g of magnesium
+sulfate monohydrate, dry.
+
+**Why it differs from what was written** (the Judge, request 2330): it was hydrochloric acid and chalk, whose salt, calcium chloride, does not boil to a dry white salt in the
+game. This acid with chalk would make gypsum, which hardly dissolves, so the powder is magnesium carbonate. The sand is asked clean, not dry: on the paper it keeps 9 mL of water,
+and drying it would only repeat the boiling. The water is a cupful, for a tap left running rinses by itself (9). If calcium chloride dries one day, this stays as built.
 
 **Section summary:** a little of a cup tells about all of it. Chalk finds acid; acid and chalk together find base. Acid and base make a salt
 and water. Their heat can be used.
@@ -1664,11 +1683,10 @@ and bring nothing in, give it more than it can eat of what you want. Plan with t
 
 The user: puzzles of the forms "Identify the mysterious powder", "Isolate X from the mysterious liquid", "Replicate this mysterious gas",
 which ask for open testing, as real chemistry does. Each is a test (T) placed where its tools are known; the unknown wears a mystery tag
-("?"), and the answer is written on its label or handed in. Proposed:
+("?"), and the answer is written on its label or handed in. Built: "Identify the powder", as 14a (Stage 1864). Proposed:
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 14 | Identify the powder | a white powder: salt, saltpetre, chalk or sand? (Stage 1753: sand is tan, so its colour gives it away: a white quartz powder, or another white powder, before this is built) | water (3), the cold (3), acid (4), nothing takes it (5) |
 | 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
 | 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |

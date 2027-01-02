@@ -452,6 +452,7 @@ TEST_CASE("goal strip: every shipped puzzle's every goal row shows its label who
 			for (const nlohmann::json &g : bench["goals"]) {
 				if (("goals:" + g["id"].get<std::string>()) == e.name) {
 					words = g.value("label", g.value("name", std::string())) + (g.contains("sort") ? ": 0 of " + std::to_string(g["sort"]["right"].size()) : std::string()); // (Stage 1825: a sorting goal's row counts)
+					words += g["terms"].is_array() && g["terms"].size() == 1 && g["terms"][0]["quantity"].value("measure", std::string()) == "spent_g" ? ": 0 mL" : ""; // (Stage 1854: so does a limit on a tap's water)
 				}
 			}
 			if (words.empty()) { // (a row the lab makes itself, not a bench's goal: the gear's)
