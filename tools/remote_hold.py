@@ -10,6 +10,9 @@ A held run is a file (~/Library/Caches/chem-game-v2/remote/held/SHA.json) and it
 (refs/held/SHA): neither needs the session that asked. One process on the machine, the keeper, pushes them; it goes on when
 the session ends and when the Mac wakes, and any `make` starts it again where it is gone (alive()).
 
+(Stage 1884, docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md) And while a branch's own gate waits for a runner: a wide check and a command (one job too) wait here,
+GATES_MOST_S at most. A check by file or by case is pushed as before: a stage's ask wants it as much as its gate.
+
   remote_hold.py list            # what is held, and for what
   remote_hold.py keep            # the keeper (started by remote.py)
   remote_hold.py --self-test
@@ -134,13 +137,23 @@ def looked(api, noted):
 TRAINS_MOST_S = 600.0  # (Stage 1379) held for a train's shards, at most
 
 
-def turn(waiting, trains, jobs, now, most=REMOTE_MOST, wanted=0):
+GATES_MOST_S = 900.0  # (Stage 1884) held for a branch's gate that waits, at most: then in turn, whatever waits
+
+
+def gives_way(request, jobs):
+    """(Stage 1884) Whether REQUEST, of JOBS jobs, is one that a branch's gate goes before: a wide check, or a command."""
+    return jobs > 1 or request["kind"] != "check"
+
+
+def turn(waiting, trains, jobs, now, most=REMOTE_MOST, wanted=0, gates=0):
     """(how many of WAITING, in their order, go now; why the next does not). (Stage 1379) WANTED: a train's jobs wait for
     runners, or will as its build ends (commit_gate.trains_wanting): one asked less than TRAINS_MOST_S ago waits."""
     go, pushed = 0, 0
     for e in waiting:
         if wanted and now - e["made"] < TRAINS_MOST_S:
             return go, "a train's jobs wait for a runner, or will as its build ends (10 min at most, Stage 1379)"
+        if gates and now - e["made"] < GATES_MOST_S:
+            return go, f"{gates} of the branches' gates wait for a runner ({GATES_MOST_S / 60:.0f} min at most, Stage 1884)"
         if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > most:
             return go, (f"{len(trains)} train{'s' if len(trains) > 1 else ''} at the runners ({', '.join(trains)}) and remote runs have "
                         f"{jobs} jobs already (at most {most} beside a train)")
@@ -193,10 +206,11 @@ def step(api, push_, now, unref_, say=print, noted=None):
     try:
         trains, jobs = looked(api, noted or {e["ref"]: e["jobs"] for e in entries()})
         wanted = commit_gate.trains_wanting(api) if trains else 0
+        gates = commit_gate.gates_waiting(api)
     except (ci.Offline, RuntimeError, OSError, ValueError, KeyError) as x:
-        trains, jobs, wanted = ["GitHub not answering"], REMOTE_MOST, 0
+        trains, jobs, wanted, gates = ["GitHub not answering"], REMOTE_MOST, 0, 0
         say(f"remote_hold: GitHub not asked ({str(x)[:120]})")
-    go, why = turn(waiting, trains, jobs, now, remote_most(), wanted)
+    go, why = turn(waiting, trains, jobs, now, remote_most(), wanted, gates)
     for e in waiting[:go]:
         if (read(e["sha"]) or {}).get("state") != "held":
             continue  # (dropped meanwhile)
@@ -327,6 +341,9 @@ def self_test():
     assert turn([a, b], t, 9, 300, most=26)[0] == 2, "(Stage 729) on forty runners, 26 beside a train"
     assert turn([a, b], t, 0, 300, wanted=1) == (0, "a train's jobs wait for a runner, or will as its build ends (10 min at most, Stage 1379)")
     assert turn([a, b], t, 0, 100 + TRAINS_MOST_S, wanted=1)[0] == 1, "(Stage 1379) ten minutes at most, each by its own time"
+    assert turn([a, b], [], 0, 300, gates=2) == (0, "2 of the branches' gates wait for a runner (15 min at most, Stage 1884)"), "no train, and a gate waits"
+    assert turn([a, b], [], 0, 150 + GATES_MOST_S, gates=2)[0] == 1, "fifteen minutes at most, each by its own time"
+    assert [gives_way(r, n) for r, n in (({"kind": "check", "lsf": "a.cpp"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "cmd"}, 1))] == [False, True, True]
     # how many jobs
     for request, want in [({"kind": "check", "tc": "x*"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "check", "entries_count": 2}, 1),
                           ({"kind": "cmd"}, 1), ({"kind": "cmd", "items": ["a", "b"]}, 2), ({"kind": "cmd", "items": "@experiments"}, 8),
@@ -338,6 +355,8 @@ def self_test():
     def api(path, trains=("land/train",)):
         if "preland" in path:
             return {"workflow_runs": [{"id": 9, "head_branch": x} for x in (*trains, "land/stage-3")] if "queued" in path else []}
+        if "stage.yml" in path:
+            return {"workflow_runs": []}
         if "remote.yml" in path:
             return {"workflow_runs": [{"id": 1, "head_branch": "run/x/1"}, {"id": 2, "head_branch": "run/y/2"}]}
         return {"jobs": [{"name": n, "status": s} for n, s in jobs[int(path.split("/")[2])]]}
@@ -366,6 +385,16 @@ def self_test():
             write({**a, "state": "held", "why": "?"})
             go(free, a["made"] + 3 * HOLD_MOST_S, "no network")
             assert read("a")["state"] == "dropped" and "lost" in read("a")["why"], "a run that cannot be pushed is said lost"
+            # (Stage 1884) a gate's job waits, no train about: held; the gate served, pushed
+            stage_runs = [{"id": 3}]
+            gate = lambda p: {"workflow_runs": stage_runs} if "stage.yml/runs?status=queued" in p else free(p)
+            write({**b, "sha": "g", "state": "held", "why": "?"})
+            pushed.clear()
+            assert go(gate, b["made"] + 60) == KEEP_POLL_S and not pushed and "gates wait" in read("g")["why"]
+            stage_runs.clear()
+            go(gate, b["made"] + 120)
+            assert pushed == ["g"]
+            os.unlink(path_of("g"))
             lines = []
             banner("stage-1", lines.append)
             assert len(lines) == 2 and "lost" in lines[0] and "started" in lines[1], lines
