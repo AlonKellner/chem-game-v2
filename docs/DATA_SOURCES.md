@@ -22,6 +22,14 @@ Cl 17, K 19, Ca 20, Cr 24, Mn 25, Fe 26, Co 27, Ni 28, Cu 29, Zn 30, Br 35, Sr 3
 Pb 82; the names in IUPAC's spelling (aluminium, caesium, sulfur). Check: `sources: atomic numbers are IUPAC's periodic
 table's (Stage 1254)`, each element's number written out in the test against the file.
 
+**The names of the periodic table's groups** (`lab::ptable::group_name`; Stage 1944, GAME_SPEC §13.33): IUPAC's Red Book 2005
+[@connelly2005red], IR-3.5 (p. 51, read 2027-01-02): groups 1 to 18; the approved collective names alkali metals, alkaline earth metals,
+pnictogens, chalcogens, halogens and noble gases, hydrogen in none of them; any other group by its first element ("elements of the boron
+group"); groups 3 to 12 the transition elements, "though the elements of group 12 are not always included". It prefers "lanthanoid" and
+"actinoid" to the "lanthanides" and "actinides" of the table's two rows, which the game keeps as the words in common use. Words, not numbers:
+no row of `data/`. Check: `periodic structure: a group is named as IUPAC has it, after its first element once that is found, and by its number
+before (Stage 1944)`.
+
 **Every number in `data/` has an entry in `data/sources.json`** saying whether it is measured
 (with the tests that hold it to its source and the phrases of its row here), calibrated (why, and
 its row here) or a choice of the game's design; `tools/check_sources.py` (the ctest entries

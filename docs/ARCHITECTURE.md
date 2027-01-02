@@ -1399,6 +1399,7 @@ header. The clauses stage by stage follow, a section a layer.
   `paint_ptable` (`src/ui_ptable.cpp`); `comp_search` narrower by the switch (Stage 1487: full width again); `compendium_shown` the list alone; an open
   slot's element spot no name of `names_now`; the slots in `locate_area`, `names_now`, the tree (`ui_a11y.cpp`: the group
   `periodic table`, a grid). Tests: `test_periodic_table.cpp`.
+- (Stage 1944, `docs/TDD_1944_PERIODIC_STRUCTURE.md`, GAME_SPEC §13.33) `periodic_table.hpp`: `family_of`, `TINTS`, `group_name`, `column_told`, `period_told`, `weight_share`, all from a slot's place and what is found. `ui_impl.hpp`: `pt_headed`, `pt_y` (the table's top, under its heads where there is room).
 - (Stage 1487, `docs/TDD_1487_ELEMENTS_PAGE_IS_THE_TABLE.md`, GAME_SPEC §13.1, §13.33) `ui_impl.hpp`: `comp_choose` (the
   list or the table, eased or at once: from the reference's "elements" and "compendium" entries
   in `notebook_press`), `ref_chosen` (the tab bar's chosen entry, from the one state); `reference_page` starts at the

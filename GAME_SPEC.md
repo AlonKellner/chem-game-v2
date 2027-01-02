@@ -11776,6 +11776,15 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   one over the other, the rows below with all that stands over them, are at least 0.09 apart in OKLab to each of four kinds of eye (Stage
   1846's measure); **any other two**, and each from the white card, at least 0.045; each word on them has a contrast of 4.5 to 1 or
   more; and they are as light as that allows. Hydrogen has no family's tint.
+- **Its structure** (Stage 1944; the user, 2027-01-02T09:47:24Z: "common periodic table indicators which help understand its structure"). Over each
+  column stands its number, and its group's name upright where IUPAC approves one or its first element is found (groups 3 to 12 under one name, transition elements); at the left of each row its period's
+  number. Pointed at, a head lights its tiles (the others' tints fade, their words keep their ink) and the card at the foot tells of it: its
+  name, what is found there and how many are hidden, and the charges in water of the ions found; never a word of a hidden element. Two
+  buttons choose what a tile shows: "families", or "atomic weight", each found tile filled from its foot by its weight, full at 300 (a
+  scale that never moves with what is found); a hidden tile is not filled. Turned, the one goes into the other over frames (SM1). Each head is
+  `ptable:group:<n>` or `ptable:period:<n>`, each button `ptable:show:<what>`: a stop of Tab of their own, before the slots. Heads, buttons
+  and card stand where the body is tall enough for them (`reflayout::table_headed`); in a lower one the table stands alone, in its colours, so
+  the least rectangle is as it was (RB1).
 
 - **The tables' tab** (Stage 1712, `docs/TDD_1712_TABLES_TAB.md`; S5 of the screen-information redesign, q1792; the user, 2026-12-27: "It should not be
   part of the help tab, it should be independent. I want it where `details` is today."): a handle `booknote:tables` on the right edge under the details',

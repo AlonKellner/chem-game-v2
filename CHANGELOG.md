@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1944; the periodic table shows its structure)
+
+- `docs/TDD_1944_PERIODIC_STRUCTURE.md`. Each tile of the periodic table stands on its family's colour, found or not. Over the columns and
+  beside the rows stand their numbers and the families' names; pointed at, one lights its tiles and tells of what you have found there.
+  "atomic weight" fills each found tile by how heavy its atom is.
+
 ## Unreleased (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
 
 - `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.

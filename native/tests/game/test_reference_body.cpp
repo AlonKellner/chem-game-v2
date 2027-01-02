@@ -70,6 +70,19 @@ TEST_CASE("reference body: RB1 fires on a body that draws or answers outside its
 		}
 	}
 	CHECK(check_RB1(wide, body.first, body.count, TALL) != "");
+	// (Stage 1944) a word turned a quarter to read upward: within, where it would stick out at the right were it read level; out past the top
+	lab::DrawList up;
+	up.text = std::string("alkaline earth metals") + '\0';
+	lab::DrawCommand turned;
+	turned.type = lab::DrawCommand::Text;
+	turned.width = 3.0f;
+	turned.h = 12.0f;
+	turned.x = TALL.x + TALL.w - 10.0f;
+	turned.y = TALL.y + 300.0f;
+	up.commands = { turned };
+	CHECK(check_RB1(up, 0, 1, TALL) == "");
+	up.commands[0].y = TALL.y + 40.0f;
+	CHECK(check_RB1(up, 0, 1, TALL) != "");
 	std::vector<lab::a11y::Element> tree = hand.ui->elements();
 	CHECK(check_RB1_names(tree, TALL) == "");
 	for (lab::a11y::Element &e : tree) {
