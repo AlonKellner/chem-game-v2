@@ -529,10 +529,10 @@
 			"tutorial": null,
 			"hints": [
 				"Boil one cup over the burner and see what stays. Then think about whether that cup can still be put in its rectangle.",
-				"A cup boiled away no longer counts. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
+				"A cup boiled away counts as wrong: too little is left of it. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
 				"Pour a few drops of each cup into the quartz dish, one cup at a time, and boil it dry: a new white crust means salt water. Then put each cup in its rectangle."
 			],
-			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and no longer counts. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then put each cup in its rectangle. A little of a cup tells about all of it."
+			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone, and in its rectangle it counts as wrong. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then put each cup in its rectangle. A little of a cup tells about all of it."
 		},
 		{
 			"id": "full_or_not",
@@ -730,17 +730,17 @@
 			"id": "balloon_full",
 			"title": "Fill the balloon, keep it full",
 			"number": 35,
-			"summary": "A balloon still full when everything is back at room temperature.",
+			"summary": "A balloon still full when everything is back at room temperature, and not of air alone.",
 			"kind": "R",
 			"section": "base",
 			"bench": "puzzles/balloon_full.json",
 			"tutorial": null,
 			"hints": [
 				"Put the balloon on the empty flask and warm it. Watch the balloon, then let the flask cool.",
-				"Hot air shrinks again. You need something that is still a gas at room temperature. What did the chalk do every time acid ate it?",
+				"Hot air shrinks again, and a balloon taken off while it is hot holds only air. You need another gas, one that is made here. What did the chalk do every time acid ate it?",
 				"Pour the acid into the flask, put the balloon on first, and only then tip in the chalk. The gas is made the moment the chalk lands."
 			],
-			"explain": "First: warm the air in the flask. The balloon swells, but at 90 °C it holds only 68 mL, and cooled it hangs empty. Then: acid on chalk fizzes. Where does the fizz go? Solved: acid in the flask, balloon on, then the chalk. It swells to about 235 mL at 20 °C and stays up. The balloon must be on before the chalk goes in: chalk first leaves it empty. The fizz is a new substance, a gas, carbon dioxide."
+			"explain": "First: warm the air in the flask. The balloon swells, but at 90 °C it holds only 68 mL, and cooled it hangs empty. Taken off the hot flask it stays up, but it holds only air that was in the flask. Then: acid on chalk fizzes. Where does the fizz go? Solved: acid in the flask, balloon on, then the chalk. It swells to about 235 mL at 20 °C and stays up. The balloon must be on before the chalk goes in: chalk first leaves it empty. The fizz is a new substance, a gas, carbon dioxide."
 		},
 		{
 			"id": "lighter",
