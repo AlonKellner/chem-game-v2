@@ -20,7 +20,7 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
 - **The sink says what it is** (the Judge, 2027-01-02; `ui_labels.cpp`). A goal judged at a tap wears its label as a vessel's does, under the sink; until now only the checklist told it
   (GL1, `test_goal_labels_seen.cpp`, failed on both puzzles: found in Stage 1877's run, left out of this stage's first ask). In a puzzle the sink has its name on a plate. "Too much salt"'s row
   and label read "45 g dissolved salt, down the sink".
-- **The view takes in the sink** (`placed_bounds`, `ui_notebook.cpp`). A fit counted what hangs of a tap alone, so the sink stood at the screen's foot and its labels were pushed up over the pillar (seen in the
+- **The view takes in the sink** (`fit_box`, `ui_notebook.cpp`: a fit's box alone, so a free bench opens as before, `test_ui_tap_held.cpp`). A fit counted what hangs of a tap alone, so the sink stood at the screen's foot and its labels were pushed up over the pillar (seen in the
   first stills). Counted to its sink, the band for labels that the opening keeps under the lowest thing lies under it. The opening is 3.06x where it was 3.3x.
 - **The lab:** a bench's spoil may name a water tap, as a goal does since Stage 1682 (`lab.cpp`).
 

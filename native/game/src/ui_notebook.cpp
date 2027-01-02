@@ -45,10 +45,6 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 		if (body.w > 0.0f && body.h > 0.0f) {
 			take(body.x, body.y, body.x + body.w, body.y + body.h);
 		}
-		if (v.kind == "water_tap" && v.place == "bench") { // (Stage 1854) its sink, in the bench under it: poured into, and its labels hang from it
-			const Rect sink = tap_sink(body);
-			take(sink.x, sink.y, sink.x + sink.w, sink.y + sink.h);
-		}
 		// its handles too (a press on them is the bench's: as Ui::press_targets), a syringe's plunger drawn out among them
 		const auto handle = [&](const Rect &h) {
 			if (h.w > 0.0f && h.h > 0.0f) {
@@ -98,13 +94,23 @@ auto Ui::Impl::view_limit() const -> ViewRoom {
 	return ViewRoom{ l, t, r - l, b - t };
 }
 
-// what a fit takes in: what is placed, and the squares the lesson's step is asking the hand to reach (Stage 1669): what a player must see
+// what a fit takes in: what is placed, a tap's sink, and the squares the lesson's step is asking the hand to reach (Stage 1669): what a player must see
 auto Ui::Impl::fit_box() const -> std::optional<Rect> {
 	const std::optional<Rect> placed = placed_bounds();
 	if (!placed) {
 		return std::nullopt;
 	}
 	float l = placed->x, t = placed->y, r = placed->x + placed->w, b = placed->y + placed->h;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) { // (Stage 1854) a tap's sink, in the bench under it: poured into, and its labels hang from it
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind == "water_tap" && v.place == "bench" && visible(i)) {
+			const Rect sink = tap_sink(rect(i));
+			l = std::min(l, sink.x);
+			t = std::min(t, sink.y);
+			r = std::max(r, sink.x + sink.w);
+			b = std::max(b, sink.y + sink.h);
+		}
+	}
 	if (tutorial && running()) {
 		const float sq = square();
 		for (const TutorialGesture &g : tutorial->step_gestures()) {
