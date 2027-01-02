@@ -1003,9 +1003,9 @@ float haze_seen(Layer l, float x, float y) {
 // opaque; 0: a sediment, as before) along its chord through what lies (Stage 473: level to MORE's w over its floor, a cone
 // on it, MORE's z its foot's radius and FORM's w its top, pixels; a sludge's foot past any vessel: level) within the vessel's
 // (`bent`: a traced ray's, met under its floor: bent up through its base into the bed's foot, as it ended in an opaque
-// bed there; read at its floor. Stage 1858: through a base, no thicker than BASE_MOST_CM. What is under a higher floor is a
-// stem, a funnel's: a ray there never comes to the bed, and sand on a paper was seen all the way down the stem)
-const float BASE_MOST_CM = 2.0; // (the thickest in data/glassware.json 1 cm, a measuring cylinder's foot; the shortest stem 7.5)
+// bed there; read at its floor. Stage 1858: through a base, under 2 cm thick. What is under a higher floor is a
+// stem, a funnel's: a ray there never comes to the bed, and sand on a paper was seen all the way down the stem. The thickest base
+// in data/glassware.json is 1 cm, a measuring cylinder's foot; the shortest stem 7.5)
 float bed_depth(int body, float x, float y, bool bent) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 more = scene_vec(at + 2);
@@ -1015,7 +1015,7 @@ float bed_depth(int body, float x, float y, bool bent) {
 	vec4 rect = scene_vec(at);
 	vec4 form = scene_vec(at + 1);
 	float up = rect.y + rect.w - scene_vec(at + 5).z / form.y - y; // (over its floor, pixels)
-	if (bent && scene_vec(at + 5).z < BASE_MOST_CM) {
+	if (bent && scene_vec(at + 5).z < 2.0) {
 		up = max(up, 0.0);
 	}
 	if (form.x > 0.5 || !(form.w > 0.0) || up < 0.0 || up > form.w) {

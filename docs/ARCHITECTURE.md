@@ -1274,6 +1274,10 @@ header. The clauses stage by stage follow, a section a layer.
   `name_card_at` (`name_at`), `open_card`, `paint_name_cards` (`src/ui_name_cards.cpp`); the names in `locate_area`,
   `names_now`, the tree (`ui_a11y.cpp`: the group `names`, a grid; a name's label and value its card's; `readout:rows`
   reads a lesson in runs by its words). Tests: `test_name_cards.cpp`.
+- (Stage 1867, `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name") `reaction_names.hpp`, `src/reaction_names.cpp`: a
+  reaction's simple name each way it runs (`data/reaction_names.json`, embedded in parts): `reaction_names`, `reaction_name_of`,
+  `name_of` (a sign's, or its kind's alone). `lab.hpp`: `ReactionSign::main`, `backward` (set in `src/lab_signs.cpp`).
+  `sign_cards.hpp`: `Named` (a shown name held `NAME_HOLD_S`).
 - (Stage 1367, `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24) `sign_cards.hpp`, `src/sign_cards.cpp`
   (`lab::signs`: `FADE_S`, `HAND_FADE_S`, `BADGE_PX`, `SHOWN_MOST`, `Heat`, `heat_of`, `key_of`, `toward`, `check_RS2`,
   `label_of`, `value_of`, `heat_said`, `equation_runs`, `table_formula`, `species_of`, `content_of`: a sign's panel as a

@@ -288,6 +288,32 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.5 (2027-01-02, Stage 1867; a simple name for each reaction)
+
+- `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name". A reaction's panel says what it is in plain words over its
+  equation ("Chalk and acid", "Table salt dissolving", "Silver plates the copper"), the textbook's word small after them. A
+  puzzle that hides what forms says only what kind it is. No record moves.
+
+## 0.1919.4 (2027-01-02, Stage 1865; the list and its menus in look B)
+
+- `docs/TDD_1865_MENUS_LOOK_B.md`. The puzzles and experiments stand on a white card under one row of tabs; the puzzles under their
+  sections' blue headings, with how many are solved. A row's two links show where the pointer or the keys are.
+
+## 0.1919.3 (2027-01-02, Stage 1849; water over a bed poured in the plan's 1.5 s)
+
+- `docs/TDD_1849_SOLIDS_POUR_A.md`. A hand's aim over a bed's top, with liquid over the bed, takes the plan of any liquid (0.5 s and 1.5 s at the lab's own clock); the lab's
+  line counts the bed's grains as the bar does. A line under the bed's top, a dry heap and a pour of all of it keep the old pour until part B. No record moves.
+
+## 0.1919.2 (2027-01-02, Stage 1886; two checks get their limits back)
+
+- `docs/TDD_1886_TWO_LIMITS_BACK.md`. Tests only: the demo distillate's dissolved oxygen is held under 1 mg, and a bubble at rest in a tube in
+  air has a limit on its crossings.
+
+## 0.1919.1 (2027-01-02, Stage 1855; the list's lines stand apart)
+
+- `docs/TDD_1855_LIST_LINES.md`. In the lists of puzzles and experiments no line runs into another: each text is measured and ends before
+  what stands beside it, and the line that counts the solved stands clear of the tabs.
+
 ## 0.1919.0 (2027-01-02, Stage 1919; tooling, no version: the puzzles' places never a conflict)
 
 - `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`. Two stages that each add a puzzle no longer conflict in
