@@ -676,6 +676,15 @@ def gate_away(no_wait=False, git_=None, snap=None, tip=None, push=None, asker=No
             push(f":refs/heads/{ref}")
 
 
+def gate_waits():
+    """(Stage 1884) Whether a branch's own gate waits for a runner now; GitHub not answering, none is taken to."""
+    import commit_gate
+    try:
+        return commit_gate.gates_waiting(lambda p: json.loads(ci.gh("api", f"repos/{ci.repo()}/{p}"))) > 0
+    except (ci.Offline, RuntimeError, OSError, ValueError, KeyError):
+        return False
+
+
 def submit(request, wait_after=True):
     listing = local_listing() if request["kind"] == "check" else None
     request["os_split"] = split(request, listing)
@@ -708,11 +717,12 @@ def submit(request, wait_after=True):
     entry = {"command": command, "items": items, "ref": ref, "sha": sha, "head": head, "what": request["what"], "made": request["made"], "same": same, "jobs": jobs,
              "worktree": request["worktree"], "os": list(request["os_split"])}
     # (Stage 682) more than one job: held on this Mac while a train is at the runners and remote runs have their share
-    if jobs > 1 and os.environ.get("REMOTE_PRIORITY") != "1" and not os.environ.get("CI"):
+    # (Stage 1884) and a command of one job too, while a branch's own gate waits for a runner; with none about it is pushed at once, as it was
+    if os.environ.get("REMOTE_PRIORITY") != "1" and not os.environ.get("CI") and (jobs > 1 or remote_hold.gives_way(request, jobs) and gate_waits()):
         remote_hold.hold(entry)
         note(entry)
         remote_hold.alive()
-        print(f"remote: {ref}: {jobs} jobs, given to this Mac's keeper: pushed at once where no train is at the runners, else in its turn "
+        print(f"remote: {ref}: {jobs} job{'s' if jobs > 1 else ''}, given to this Mac's keeper: pushed at once where no train is at the runners and no gate waits, else in its turn "
               f"(tools/remote_hold.py list; REMOTE_PRIORITY=1: past it, for a fix of main's red alone)")
         print(f"remote: `tools/remote.py wait {ref}` says when it starts and fetches its outcome")
         return wait(ref) if wait_after else 0

@@ -292,6 +292,11 @@
   A wall in the flame's gas loses no heat to the room's air there. Hot porcelain radiates less, as its glaze does (a stand-in).
   The chlorate lesson's first flame is a tenth, and "Copper, there and back" burns its dust for half an hour.
 
+## 0.1884.0 (2027-01-02, Stage 1884; gates before wide checks)
+
+- `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`. Tools alone. While a branch's own gate waits for a runner, wide remote checks and commands
+  wait on this Mac, 15 minutes at most. Checks by file or by case go at once.
+
 ## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
 
 - `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after
