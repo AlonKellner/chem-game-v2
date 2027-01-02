@@ -947,6 +947,10 @@ def looser(W, t, judge):
         got = W.users_own(place, text_of, spoken)
         assert (word in got) if word else got == "", (place, got)
     assert "cannot be told" in W.users_own(p(2), text_of, ""), "judged with no document to go by"
+    # (Stage 1924) a helper of one plain word, which the spec's prose holds too, names no test of its; written there as code, or by the names' own convention, it does
+    for name, spec, word in (("broken", "broken grains, C = 1.40", ""), ("broken", "held by `broken`", "broken"), ("golden", "broken grains", "golden"), ("salt_kept", "held by salt_kept", "salt_kept")):
+        got = W.users_own(p(2, "tools/q.py"), lambda file: [f"def {name}():", "    assert ms < 200"], spec)
+        assert (word in got) if word else got == "", (name, spec, got)
     # (Stage 1871) what the program calls put aside, or a way out, has no word of a skip in it, and is the user's all the same: by any of the three rulings
     offs = ("a test may be put aside: a condition or a block comment put in", "a way out put into a test", "a skip or a known wrong put in")
     for k, why in enumerate(offs):
@@ -1147,6 +1151,15 @@ def carried(t, refused, taken, judge):
     assert m and not said, "what the ruling leaned on does not stand here"
     _, m, said = stage({"native/tests/c.cpp": moved})
     assert m is None and len(said) == 1, (m, said)
+    # what main has changed so since the branch left it (a landed stage's own lines, carried here) is no change of its; what it was before is
+    mine = was.replace("139", "150")
+    t.git("checkout", "-q", "main")
+    e = t.branch({"native/tests/c.cpp": mine.replace("kept(7)", "kept(9)")})
+    assert len(R.changed_tests_of(e)) == 2
+    t.main("the goals of a landed stage", {"native/tests/c.cpp": mine})
+    assert ["kept(9)" in str(p["now"]) for p in R.changed_tests_of(e)] == [True], "its own alone"
+    t.main("taken back", {"native/tests/c.cpp": was})
+    assert len(R.changed_tests_of(e)) == 2, "main has it no more: asked"
 
 
 def alike(t, refused, taken, judge):

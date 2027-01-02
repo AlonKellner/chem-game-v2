@@ -505,7 +505,9 @@ def users_own(p, text_of, spoken):
     gone = [n for line in p["was"] if (n := of(line))]
     ends = next((k for k in range(min(p["line"], len(lines)) - 1, -1, -1) if of(lines[k]) or re.match(r"[})]", lines[k])), 0)
     inside = around is not None and bool(of(lines[ends]))
-    named = lambda n: bool(KEPT_CASE.match(n) or flat(re.sub(r"\s*\(Stage[^)]*\)\s*$", "", n)) in flat(spoken) or re.search(r"\bcheck_[A-Z]+\d|\b(?:SM|C|D|T|RF|DL)\d+\b", n))
+    # (Stage 1924) a function of one plain word is named there only as code is: a helper `broken` was taken for an invariant's test, for "broken grains"
+    prose = lambda n: re.fullmatch(r"[a-z]+", n) and not re.search(rf"`{n}(?:\(\))?`", spoken)
+    named = lambda n: bool(KEPT_CASE.match(n) or not prose(n) and flat(re.sub(r"\s*\(Stage[^)]*\)\s*$", "", n)) in flat(spoken) or re.search(r"\bcheck_[A-Z]+\d|\b(?:SM|C|D|T|RF|DL)\d+\b", n))
     for n in [*gone, *([around] if inside else every)]:  # (outside any case a line may hold every one of the file)
         if named(n):
             return f"\"{n}\" is a test of measured data or of an invariant"

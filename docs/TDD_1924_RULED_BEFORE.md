@@ -16,6 +16,18 @@ Asked as before:
 
 The list that the user reads on Saturday names such a place once, where it was first ruled on.
 
+## Two refusals mended with it (the Judge, 2027-01-02)
+
+- **Lines that are on main already.** 1873 was asked about five lines that had landed with 1867 six minutes before: it carried 1867's commits, and not its
+  merge, so the two were compared from before both. A place that main itself has changed so since they parted, letter for letter, is no longer listed.
+  Taken back on main, it is listed again.
+- **A helper's name that is a plain word.** 1893's place 6 was held to be "a test of measured data or of an invariant", since a helper there is called
+  `broken` and the spec writes of "broken grains". A function's name of one plain word is now looked for in the spec only as code, in backticks. The names that say what they
+  are of (golden, measured, sweeps) are kept as before.
+
+Not changed: a row added to a test's table of floors (2418). In that table a puzzle with no row is not held at all, so the row judges more; in a table of exceptions
+the same line judges less. A program cannot tell which, so it stays the Judge's `reasonable`.
+
 ## Measured
 
 Of 437 places ruled on until 2027-01-02, 21 would have been carried, in ten requests; three of those requests (2376, 2381, 2409) had nothing else in them.

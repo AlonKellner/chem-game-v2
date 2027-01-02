@@ -897,13 +897,25 @@ def patterns_gone(tip):
 
 
 def changed_tests_of(tip):
-    """(Stage 1786) What the stage at TIP changes of what main tests: [{file, line, was, now, hunk, basis, why}], by a program alone."""
+    """(Stage 1786) What the stage at TIP changes of what main tests: [{file, line, was, now, hunk, basis, why}], by a program alone.
+    (Stage 1924) Less what main itself has changed so since the two parted, letter for letter: TIP may carry a landed stage's commits without its
+    merge (1873 was asked of five lines that had landed with 1867 six minutes before)."""
+    base = git("merge-base", MAIN, tip).strip()
+    now = changes_between(base, tip)
+    if not now or base == git("rev-parse", MAIN).strip():
+        return now
+    landed = {p["hunk"] for p in changes_between(base, MAIN)}
+    return [p for p in now if p["hunk"] not in landed]
+
+
+def changes_between(base, tip):
+    """What the lines from BASE to TIP change of what main tests."""
     import changed_tests
     import review_rulings
     listed = places_rules()
     if listed is None:
         return []
-    diff = git("diff", "-U0", "--full-index", "--no-renames", "--no-color", "--no-ext-diff", git("merge-base", MAIN, tip), tip)
+    diff = git("diff", "-U0", "--full-index", "--no-renames", "--no-color", "--no-ext-diff", base, tip)
     out, seen, short = [], {}, lambda lines: lines[:changed_tests.SHOWN] + ([f"(and {len(lines) - changed_tests.SHOWN} more lines)"] if len(lines) > changed_tests.SHOWN else [])
 
     def tests_from(file):  # (Stage 1871) where the build's own list turns to the tests; the whole of it where that cannot be told
