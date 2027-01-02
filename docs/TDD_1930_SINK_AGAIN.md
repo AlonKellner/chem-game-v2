@@ -24,5 +24,5 @@ The review after landing of Stage 1844 (findings F83 to F89, 2027-01-02). Each f
 
 `test_sink_pour.cpp`, seven new cases, each pointer at a person's pace. Seen failing on main (cab219a371): the press on the way back, the
 menu by keys, the tap with no step run. The bar's line and the empty beaker held on main already and are guards:
-passes on base: sink: the bar's line is kept: dragged up to a quarter of the bar, what is under the line stays in the beaker (Stage 1930): a guard, F85
-passes on base: sink: an empty beaker held there pours nothing: it is stood under the tap (Stage 1930): a guard, F85
+passes on base: sink: the bar's line is kept: dragged up to a quarter of the bar, what is under the line stays in the beaker (Stage 1930): no fault of main's; the review (F85) found that Stage 1844 held the bar's line over a sink by no test, and this stage changes the code that pours there
+passes on base: sink: an empty beaker held there pours nothing: it is stood under the tap (Stage 1930): no fault of main's; the review (F85) found no test of an empty vessel over a sink, and this stage changes what a press there begins
