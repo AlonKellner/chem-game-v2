@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1947.0 (2027-01-02, Stage 1947; a test left out of a gate runs by name before the ask)
+
+- `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`. A sign-off names the tests its gate left out for their time that the stage is about, and
+  waits until they have passed by name. Stage 1897 had broken one so, and every train after it failed.
+
 ## 0.1938.14 (2027-01-02, Stage 1868; a tap in "Ten times thinner")
 
 - `docs/TDD_1868_TAPS_FOR_THINNING.md`. "Ten times thinner" has a tap and its sink in place of its jug of water. "Ten thousand times
