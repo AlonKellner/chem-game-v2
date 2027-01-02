@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1867; a simple name for each reaction)
+
+- `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name". A reaction's panel says what it is in plain words over its
+  equation ("Chalk and acid", "Table salt dissolving", "Silver plates the copper"), the textbook's word small after them. A
+  puzzle that hides what forms says only what kind it is. No record moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

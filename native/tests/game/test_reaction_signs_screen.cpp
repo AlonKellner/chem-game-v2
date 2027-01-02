@@ -222,7 +222,7 @@ TEST_CASE("reaction signs: a panel says the equation, what it takes and makes as
 	CHECK(has(said, "[name:carbon_dioxide"));
 	CHECK(has(said, "kJ/mol, gives heat, "));
 	CHECK(shown.formula.empty()); // (no picture)
-	CHECK(shown.label == chalk->equation);
+	CHECK(shown.label == "Chalk and acid: " + chalk->equation); // (Stage 1867: its name first)
 	CHECK(shown.said.rfind("gives heat, ", 0) == 0);
 	CHECK(shown.said.ends_with(" W now"));
 	// its equation's formulas as the table spells them, counts lowered: CaCO3's 3 a level under
@@ -244,7 +244,7 @@ TEST_CASE("reaction signs: a panel says the equation, what it takes and makes as
 		CHECK_MESSAGE(!has(hid.label, product), product);
 	}
 	CHECK(hid.label.ends_with(" -> products to find out"));
-	CHECK(hid.label.rfind("CaCO3(s) + 2 HCl(aq)", 0) == 0);
+	CHECK(hid.label.rfind("Acid dissolves a solid: CaCO3(s) + 2 HCl(aq)", 0) == 0); // (Stage 1867: its kind first)
 	// the ring's mark by its heat
 	CHECK(lab::signs::heat_of(*chalk) == lab::signs::Heat::Gives);
 	lab::ReactionSign unknown = *chalk;
@@ -388,7 +388,7 @@ TEST_CASE("reaction signs: at a person's pace, a rest opens the panel after 0.3 
 	const lab::a11y::Element *sign = hand.element(tree, s.name);
 	REQUIRE(sign != nullptr);
 	CHECK(sign->role == lab::a11y::Role::Button);
-	CHECK(sign->label == s.equation);
+	CHECK(sign->label == "Chalk and acid: " + s.equation); // (Stage 1867)
 	CHECK_MESSAGE(heat_value(sign->value), sign->value);
 	float nx = 0.0f, ny = 0.0f;
 	REQUIRE_MESSAGE(hand.ui->locate("name:calcium_carbonate", nx, ny), "chalk named in the panel");
@@ -527,7 +527,7 @@ TEST_CASE("reaction signs: at a person's pace, Tab comes to a sign after its ves
 	CHECK(e->group == "bench");
 	const auto now = std::find_if(hand.signs.begin(), hand.signs.end(), [&](const lab::Ui::SignView &v) { return v.name == name; });
 	REQUIRE(now != hand.signs.end());
-	CHECK(e->label == now->equation); // (the equation as written: its process's now)
+	CHECK(e->label == "Chalk and acid: " + now->equation); // (Stage 1867: its name first) (the equation as written: its process's now)
 	CHECK(has(e->label, " -> "));
 	CHECK_MESSAGE(heat_value(e->value), e->value);
 	// Enter pins its panel, as a press does

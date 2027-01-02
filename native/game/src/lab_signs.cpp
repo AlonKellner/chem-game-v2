@@ -3,6 +3,7 @@
 // slot, and read as a view is made
 #include "lab_impl.hpp"
 #include "lab/calculator.hpp"
+#include "lab/reaction_names.hpp"
 #include "chem/formula.hpp"
 
 #include <array>
@@ -848,6 +849,21 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		g.members.erase(std::unique(g.members.begin(), g.members.end()), g.members.end());
 		for (const size_t k : g.members) {
 			sign.reactions.emplace_back(went[k].reaction->id());
+		}
+		// (Stage 1867) the reaction that names it
+		double most = -1.0;
+		bool by_step = true;
+		for (const size_t k : g.members) {
+			const bool backward = went[k].rate < 0.0;
+			const ReactionName *name = reaction_name_of(went[k].reaction->id());
+			const bool step = name == nullptr || name->way(backward).name.empty() || name->way(backward).step;
+			const double turns = std::fabs(went[k].rate);
+			if ((by_step && !step) || (by_step == step && turns > most)) {
+				sign.main = went[k].reaction->id();
+				sign.backward = backward;
+				by_step = step;
+				most = turns;
+			}
 		}
 		// one term a formula changing one way, a term under SHOWN_SHARE of the largest left out
 		std::vector<Shown> kept = kept_of(g.net);

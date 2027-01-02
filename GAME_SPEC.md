@@ -11357,6 +11357,13 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   1173's drawn arrow is on main); "from" and what it takes, and "makes" and what it makes, each a name whose card opens
   over it (the species over a fiftieth of its largest change); and its heat, "−17.8 kJ/mol, gives heat, 105 W now" or
   "not known".
+- **Its name** (Stage 1867, the user 2027-01-01: "a simple name, just like the compounds have"; `docs/TDD_1867_REACTION_NAMES.md`):
+  over its equation the panel says what one sees in plain words of at most 28 characters, "Chalk and acid", "Table salt
+  dissolving", "Rusting", and after them, small, the textbook's word ("precipitation"). `data/reaction_names.json` has one for
+  each reaction of the tables for each way it runs, none twice. A sign is a net of several: it is named by the one that is no
+  mere step (an acid giving up its hydrogen, a gas dissolving, a part joining an ion), of two such the one that turns most a
+  second, of steps alone likewise; a name shown stands 2 s before another takes its place. Where a bench hides what forms, its
+  kind alone ("Something clouds out"), which names no substance; on a secret bench, nothing. Its label in the tree begins with it.
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
 - **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the

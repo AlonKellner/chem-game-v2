@@ -21,6 +21,7 @@ namespace lab::signs {
 
 inline constexpr double FADE_S = 2.0; // (§13.24) a sign's whole fade as it starts or stops running (SM1)
 inline constexpr double HAND_FADE_S = 0.25; // a sign's whole fade as its vessel is taken up or set down, or leaves the view
+inline constexpr double NAME_HOLD_S = 2.0; // (Stage 1867) a name shown stands at least so long before another of the same sign's takes its place
 inline constexpr float BADGE_PX = 24.0f; // a badge across, the screen's pixels at every zoom (WCAG 2.5.8's least target)
 inline constexpr float BADGE_GAP = 4.0f; // between two badges of a row
 inline constexpr int SHOWN_MOST = 3; // badges in a vessel's row; the rest counted in a "+n" after them
@@ -33,6 +34,15 @@ Heat heat_of(const ReactionSign &s); // by its heat per mole as written (negativ
 
 // a sign as the screen keeps it from frame to frame: the kernel's reactions it is made of, in order ("a,b,c")
 std::string key_of(const ReactionSign &s);
+
+// (Stage 1867) the reaction a shown sign is named by: the sign's own, taken up at once where none was, else no sooner than
+// NAME_HOLD_S after the last was. Two reactions turning alike never flicker
+struct Named {
+	std::string main;
+	bool backward = false;
+	double since = 0.0; // the screen's clock, s
+	void follow(const ReactionSign &s, double now);
+};
 
 // a share moved from `share` toward 1 (`up`) or 0 by `dt` seconds, `fade_s` for the whole way
 float toward(float share, bool up, double dt, double fade_s);
@@ -67,7 +77,8 @@ std::string table_formula(std::string_view written, const chem::SpeciesTable &ta
 // the largest first (the names of its panel's "from" and "makes")
 void species_of(const ReactionSign &s, std::vector<int32_t> &consumed, std::vector<int32_t> &formed);
 
-// what its panel says, as a card's lines: where it is and whether it runs; its equation; "from" and what it takes as
+// what its panel says, as a card's lines: where it is and whether it runs; (Stage 1867) its name (lab/reaction_names.hpp; its
+// kind's alone where the bench hides what it makes) and the textbook's word, small; its equation; "from" and what it takes as
 // names ("name:<species>", their cards open over it); "makes" and what it makes, or "?" where the bench hides them; its
 // heat. No picture. `label` and `said` the tree's (label_of, value_of). `secret` (a secret bench not yet solved): where it
 // is, SECRET_WORDS and its heat, no equation and no names
