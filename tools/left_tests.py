@@ -119,6 +119,16 @@ def covers(request, name, known):
         not request.get("ltc") or remote.filter_matches(request["ltc"], title))
 
 
+def trees_alike(shas, tip, root):
+    """Those of SHAS whose judged directories are TIP's, asked of git in one call."""
+    shas = [s for s in dict.fromkeys(shas) if s]
+    r = subprocess.run(["git", "cat-file", "--batch-check=%(objectname)"], cwd=root, capture_output=True, text=True,
+                       input="".join(f"{s}:{d}\n" for s in [tip, *shas] for d in JUDGED))
+    got = [l if re.fullmatch(r"[0-9a-f]{40,}", l) else "" for l in r.stdout.splitlines()]  # ("... missing": a directory it has not)
+    k = len(JUDGED)
+    return {s for i, s in enumerate(shas, 1) if got[i * k:i * k + k] == got[:k] and any(got[:k])}
+
+
 def ran(names, tip, root, notes=None, run_of=None, failures=None):
     """({entry: run} that passed by name on a tree alike, {entry: run} that failed there, [runs still going])."""
     import remote
@@ -126,12 +136,13 @@ def ran(names, tip, root, notes=None, run_of=None, failures=None):
         import ci
         notes, run_of, failures = remote.notes(), remote.run_of, ci.run_failures
     known, ok, bad, going = cases(tip, root), {}, {}, []
+    alike = trees_alike([n.get("sha", "") for n in notes[-3000:]], tip, root)
     for n in reversed(notes[-3000:]):
         want = [x for x in names if x not in ok and x not in bad]
         if not want:
             break
         sha = n.get("sha", "")
-        if not sha or subprocess.run(["git", "diff", "--quiet", sha, tip, "--", *JUDGED], cwd=root, capture_output=True).returncode != 0:
+        if sha not in alike:
             continue
         try:
             request = json.loads(git("show", f"{sha}:.remote/request.json", root=root) or "{}")
