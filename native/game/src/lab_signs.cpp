@@ -851,18 +851,18 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 			sign.reactions.emplace_back(went[k].reaction->id());
 		}
 		// (Stage 1867) the reaction that names it
-		double most = -1.0;
+		double most_turns = -1.0;
 		bool by_step = true;
 		for (const size_t k : g.members) {
 			const bool backward = went[k].rate < 0.0;
 			const ReactionName *name = reaction_name_of(went[k].reaction->id());
 			const bool step = name == nullptr || name->way(backward).name.empty() || name->way(backward).step;
 			const double turns = std::fabs(went[k].rate);
-			if ((by_step && !step) || (by_step == step && turns > most)) {
+			if ((by_step && !step) || (by_step == step && turns > most_turns)) {
 				sign.main = went[k].reaction->id();
 				sign.backward = backward;
 				by_step = step;
-				most = turns;
+				most_turns = turns;
 			}
 		}
 		// one term a formula changing one way, a term under SHOWN_SHARE of the largest left out
