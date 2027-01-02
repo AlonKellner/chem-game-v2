@@ -50,10 +50,11 @@ void command(lab::Lab &lab, const std::string &c) {
 	REQUIRE_MESSAGE(lab.command(c, why), c << ": " << why);
 }
 
-const lab::ItemView *thing(const lab::LabView &v, const std::string &id) {
+// (a copy of its own: view() gives a new view each time, and a pointer into it was read after the view had gone; main's sanitizers, 2027-01-02)
+std::shared_ptr<const lab::ItemView> thing(const lab::LabView &v, const std::string &id) {
 	for (const lab::ItemView &i : v.items) {
 		if (i.id == id) {
-			return &i;
+			return std::make_shared<const lab::ItemView>(i);
 		}
 	}
 	return nullptr;
@@ -86,7 +87,7 @@ TEST_CASE("in hand: puzzle 22's cup is lifted out of the ice bath and poured int
 	if (!lifted) {
 		return; // (the rest says nothing until it can be)
 	}
-	const lab::ItemView *cup = thing(lab->view(), "cup");
+	const std::shared_ptr<const lab::ItemView> cup = thing(lab->view(), "cup");
 	CHECK_MESSAGE(cup->in_hand, "the cup was lifted and is not in the hand");
 	CHECK_MESSAGE(cup->stands_in.empty(), "the cup is in the hand and still stands in \"" << cup->stands_in << "\"");
 
@@ -146,7 +147,7 @@ TEST_CASE("in hand: a vessel lifted off a burner is cut off from it, the flame b
 	command(*lab, R"({"do": "lift", "item": "cup"})");
 	const lab::LabView held = lab->view();
 	CHECK_MESSAGE(thing(held, "cup")->in_hand, "the cup was lifted and is not in the hand");
-	const lab::ItemView *flame = thing(held, "lamp");
+	const std::shared_ptr<const lab::ItemView> flame = thing(held, "lamp");
 	CHECK_MESSAGE(flame->lit, "the flame went out when the cup was lifted off it: a flame with nothing over it burns on");
 	// (Stage 1803) the RECORD of the rig stands while the cup is merely held over it -- the picture is drawn from it
 	// (the tripod, the gauze, the burner's own place) and cutting it at the lift moved the whole rig in a frame of no
@@ -228,7 +229,7 @@ TEST_CASE("in hand: a save keeps the hand, and what it holds goes back where it 
 	std::string why;
 	std::unique_ptr<lab::Lab> again = lab::Lab::load(saved, why);
 	REQUIRE_MESSAGE(again != nullptr, why);
-	const lab::ItemView *cup = thing(again->view(), "cup");
+	const std::shared_ptr<const lab::ItemView> cup = thing(again->view(), "cup");
 	CHECK_MESSAGE(cup->in_hand, "the save was made with a full hand and opened with an empty one");
 	CHECK_MESSAGE(cup->stands_in.empty(), "the cup opened still standing in \"" << cup->stands_in << "\", though the hand holds it");
 	const std::map<std::string, long long> before = all_matter(*lab), after = all_matter(*again);
@@ -236,7 +237,7 @@ TEST_CASE("in hand: a save keeps the hand, and what it holds goes back where it 
 
 	// let go over nothing in the loaded lab: the square it is held over is the bath's, and says where it came from
 	command(*again, R"({"do": "set_down", "item": "cup"})");
-	const lab::ItemView *down = thing(again->view(), "cup");
+	const std::shared_ptr<const lab::ItemView> down = thing(again->view(), "cup");
 	CHECK_FALSE(down->in_hand);
 	CHECK_MESSAGE(down->stands_in == "bath", "let go over nothing in the loaded lab, the cup did not go back into its bath: two vessels stand on one square");
 
@@ -282,7 +283,7 @@ TEST_CASE("in hand: the place it was lifted from is taken while it is held, so i
 	std::string why;
 	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "cup"})", why), why);
 	const lab::LabView v = lab->view();
-	const lab::ItemView *cup = thing(v, "cup");
+	const std::shared_ptr<const lab::ItemView> cup = thing(v, "cup");
 	CHECK_MESSAGE(cup->stands_in.empty(), "the cup went back into the bath where \"flask\" now stands");
 	CHECK_MESSAGE(!cup->in_hand, "it was set down and is still in the hand");
 	bool said = false;
@@ -330,7 +331,7 @@ TEST_CASE("in hand: a cup carries its thermometer, and is poured from and stood 
 	// CARRIED, which main refused: the pair moves together and stays a pair
 	REQUIRE_MESSAGE(lab->command(R"({"do": "move", "items": ["cup"], "by": [8, 0]})", why), why);
 	const lab::LabView moved = lab->view();
-	const lab::ItemView *cup = thing(moved, "cup"), *thermo = thing(moved, "thermo");
+	const std::shared_ptr<const lab::ItemView> cup = thing(moved, "cup"), thermo = thing(moved, "thermo");
 	CHECK_MESSAGE(thermo->stands_in == "cup", "the thermometer was left behind when the hand carried the cup");
 	const bool together = thermo->col == 26 && cup->col == 18; // each carried the same eight squares, keeping its own place in the pair
 	CHECK_MESSAGE(together, "the cup went to [" << cup->col << ", " << cup->row << "] and its thermometer to ["
@@ -446,7 +447,7 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 			}
 		}
 		for (const std::string &id : inner) {
-			const lab::ItemView *was = thing(lab->view(), id);
+			const std::shared_ptr<const lab::ItemView> was = thing(lab->view(), id);
 			if (was == nullptr) {
 				continue;
 			}
@@ -464,13 +465,13 @@ TEST_CASE("in hand: over every shipped bench, each vessel standing in another is
 				continue;
 			}
 			++lifted;
-			const lab::ItemView *held = thing(lab->view(), id);
+			const std::shared_ptr<const lab::ItemView> held = thing(lab->view(), id);
 			const bool in_hand = held != nullptr && held->in_hand; // (doctest reads one comparison)
 			const bool out_of_it = held != nullptr && held->stands_in.empty();
 			CHECK_MESSAGE(in_hand, name << ": \"" << id << "\" was lifted and is not in the hand");
 			CHECK_MESSAGE(out_of_it, name << ": \"" << id << "\" is in the hand and still stands in something");
 			REQUIRE_MESSAGE(lab->command(json{ { "do", "set_down" }, { "item", id } }.dump(), why), name << ": " << why);
-			const lab::ItemView *down = thing(lab->view(), id);
+			const std::shared_ptr<const lab::ItemView> down = thing(lab->view(), id);
 			const bool home = down != nullptr && down->stands_in == outer;
 			CHECK_MESSAGE(home, name << ": \"" << id << "\" was lifted out of \"" << outer << "\" and let go where it was, and stands in \""
 					<< (down == nullptr ? std::string("nothing") : down->stands_in) << "\"");
@@ -549,7 +550,7 @@ TEST_CASE("in hand: the pointer lifts the cup out of the ice bath and carries it
 	frames(4);
 	// pressed and not yet moved, the hand has not got it: the picture is rising it out of the bath, and the lab still
 	// has it in there, which is what lets the bath's level fall as it rises (Stage 646, and smooth_screen's own case)
-	const lab::ItemView *pressed = thing(ui->lab().view(), "cup");
+	const std::shared_ptr<const lab::ItemView> pressed = thing(ui->lab().view(), "cup");
 	const bool not_yet = pressed != nullptr && !pressed->in_hand;
 	CHECK_MESSAGE(not_yet, "the cup was in the hand at the press, before the picture had it clear of the bath's mouth");
 	const bool still_in = pressed != nullptr && pressed->stands_in == "bath";
@@ -560,7 +561,7 @@ TEST_CASE("in hand: the pointer lifts the cup out of the ice bath and carries it
 		frames(1);
 	}
 	// carried clear of the mouth, the hand has it, and it is out of the bath
-	const lab::ItemView *held = thing(ui->lab().view(), "cup");
+	const std::shared_ptr<const lab::ItemView> held = thing(ui->lab().view(), "cup");
 	const bool lifted = held != nullptr && held->in_hand;
 	CHECK_MESSAGE(lifted, "the pointer carried the cup out of the ice bath and the screen never lifted it");
 	const bool out_of_the_bath = held != nullptr && held->stands_in.empty(); // (doctest reads one comparison)
@@ -588,10 +589,10 @@ TEST_CASE("in hand: every rig a vessel can be in, and what a lift does to it (St
 	SUBCASE("a funnel standing on the flask comes with it, and is still on it when it is let go") {
 		command(*lab, R"({"do": "attach", "item": "funnel", "to": "flask"})");
 		REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "flask"})", why), why);
-		const lab::ItemView *on = thing(lab->view(), "funnel");
+		const std::shared_ptr<const lab::ItemView> on = thing(lab->view(), "funnel");
 		MESSAGE("the funnel while the flask is held: place \"" << on->place << "\", on \"" << on->stands_in << "\"");
 		REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "flask"})", why), why);
-		const lab::ItemView *after = thing(lab->view(), "funnel");
+		const std::shared_ptr<const lab::ItemView> after = thing(lab->view(), "funnel");
 		CHECK_MESSAGE(after->place != "cabinet", "the funnel was put away when the flask it sat on was lifted");
 	}
 
@@ -606,7 +607,7 @@ TEST_CASE("in hand: every rig a vessel can be in, and what a lift does to it (St
 			{"id": "rack", "kind": "rack", "at": [2, 13]},
 			{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [16, 2], "contents": {"water": {"g": 5}}}]})");
 		REQUIRE_MESSAGE(racked->command(R"({"do": "load", "rack": "rack", "item": "tube"})", why), why);
-		const lab::ItemView *in_rack = thing(racked->view(), "tube");
+		const std::shared_ptr<const lab::ItemView> in_rack = thing(racked->view(), "tube");
 		MESSAGE("a tube loaded into a rack: place \"" << in_rack->place << "\", stands in \"" << in_rack->stands_in << "\"");
 		const bool took = racked->command(R"({"do": "lift", "item": "tube"})", why);
 		MESSAGE("lifting it out of the rack by hand: " << (took ? std::string("done") : why));
@@ -620,7 +621,7 @@ TEST_CASE("in hand: every rig a vessel can be in, and what a lift does to it (St
 	SUBCASE("a tube laid into the flask: cut off while the flask is held, and joined again when it is let go") {
 		// the tube is laid straight down into the flask's mouth, in the bench's centimetres
 		const lab::LabView v0 = lab->view();
-		const lab::ItemView *f = thing(v0, "flask");
+		const std::shared_ptr<const lab::ItemView> f = thing(v0, "flask");
 		const double square = lab::glass::square_cm();
 		const double x = (f->col + 0.5 * f->w) * square, floor_cm = (v0.rows - (f->row + f->h)) * square;
 		const std::string path = "[[" + std::to_string(x) + ", " + std::to_string(floor_cm + 1.0) + "], ["
@@ -668,14 +669,14 @@ TEST_CASE("in hand: a vessel lifted off a gas burner leaves the burner standing 
 	command(*lab, R"({"do": "valve", "burner": "burner", "to": 0.65})");
 	std::string ran;
 	REQUIRE_MESSAGE(lab->advance(600, ran), ran);
-	const lab::ItemView *was = thing(lab->view(), "burner");
+	const std::shared_ptr<const lab::ItemView> was = thing(lab->view(), "burner");
 	const int col = was->col, row = was->row;
 	const std::string place = was->place;
 	REQUIRE(col >= 0);
 
 	std::string why;
 	REQUIRE_MESSAGE(lab->command(R"({"do": "lift", "item": "beaker"})", why), why);
-	const lab::ItemView *now = thing(lab->view(), "burner");
+	const std::shared_ptr<const lab::ItemView> now = thing(lab->view(), "burner");
 	// (Stage 1803) the heat is cut at the lift; the rig's RECORD, which the picture is drawn from, stands until the
 	// beaker is carried off -- and the burner does not stir from its square either way
 	CHECK_MESSAGE(now->under >= 0, "the burner let go of the beaker at the lift: the record stands until it is carried off");
@@ -689,7 +690,7 @@ TEST_CASE("in hand: a vessel lifted off a gas burner leaves the burner standing 
 	REQUIRE_MESSAGE(lab->advance(600, ran), ran);
 	REQUIRE_MESSAGE(lab->command(R"({"do": "move", "items": ["beaker"], "by": [4, 0]})", why), why);
 	REQUIRE_MESSAGE(lab->command(R"({"do": "set_down", "item": "beaker"})", why), why);
-	const lab::ItemView *after = thing(lab->view(), "burner");
+	const std::shared_ptr<const lab::ItemView> after = thing(lab->view(), "burner");
 	// (the beaker is somewhere else now, so the burner is under nothing: on the bench where it was SEEN, under where the
 	// beaker stood at [16, 22], not back at the square it had before it was put there, and not in the cabinet)
 	const bool on_the_bench = after->place == "bench" && after->under < 0 && after->valve > 0.0;
@@ -765,7 +766,7 @@ struct HandWalk {
 		frames(2, false);
 	}
 	lab::ItemView item(const std::string &id) const {
-		const lab::ItemView *v = thing(ui->lab().view(), id);
+		const std::shared_ptr<const lab::ItemView> v = thing(ui->lab().view(), id);
 		REQUIRE_MESSAGE(v != nullptr, id);
 		return *v;
 	}
