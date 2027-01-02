@@ -147,7 +147,7 @@ TEST_CASE("periodic screen: no head, no card and no trend tells what a hidden sl
 		float x = 0.0f, y = 0.0f;
 		REQUIRE(h.seen("ptable:" + std::to_string(z), x, y));
 		for (const lab::DrawCommand &c : d.commands) {
-			CHECK_MESSAGE(!(c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0x8fc3eau && x >= c.x && x < c.x + c.w && std::fabs(c.y + c.h - y) < 30.0f && c.y > y - 30.0f), "slot " << z << " is filled");
+			CHECK_MESSAGE(!(c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0x8fc3eau && x >= c.x && x < c.x + c.w && c.y < y + 15.0f && c.y + c.h > y - 15.0f), "slot " << z << " is filled");
 		}
 	}
 }

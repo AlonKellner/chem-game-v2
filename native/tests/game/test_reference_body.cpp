@@ -828,16 +828,20 @@ TEST_CASE("reference body: with the search open a page scrolled under it moves t
 TEST_CASE("reference body: the least rectangle is computed from the layout, not chosen: the table's last row and its foot line stand within it, tight to it; the API says where it is (Stage 1649)") {
 	Hand hand;
 	hand.remember(progress_of(many(), { "Cu", "H", "O", "Fe", "C", "Na" }));
-	tab(hand, TALL);
+	// (Stage 1944) in a tab a little over the floor: a tall one has the table's heads over its rows, which the floor does not pay for
+	float fw = 0.0f, fh = 0.0f;
+	lab::Ui::reference_least(TALL.w, fw, fh);
+	const Box low{ TALL.x, TALL.y, TALL.w, fh + 10.0f };
+	tab(hand, low);
 	hand.pause(0.3);
 	hand.press("compendium:ptable");
 	hand.pause(1.0);
 	REQUIRE(hand.ui->compendium_view() == "periodic table");
 	// where the table's last row ends in the body's own px (lawrencium: the actinides' row), from the tab it is drawn in
-	const float s_tall = TALL.w / 530.0f;
+	const float s_tall = low.w / 530.0f;
 	float cx = 0.0f, cy = 0.0f;
 	REQUIRE(hand.seen("ptable:103", cx, cy));
-	const float last_bottom = (cy + 20.0f * s_tall - TALL.y) / s_tall;
+	const float last_bottom = (cy + 20.0f * s_tall - low.y) / s_tall;
 	float lw = 0.0f, lh = 0.0f;
 	lab::Ui::reference_least(320.0f, lw, lh);
 	CHECK(lw == doctest::Approx(320.0f));
