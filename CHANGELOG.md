@@ -308,6 +308,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1974.5 (2027-01-02, Stage 1959; puzzle 64a, lighter, and white)
+
+- `docs/TDD_1959_WHITE_FROM_BLUE.md`. A puzzle of weighing: white powder out of blue crystals, with most of the crystals left blue. The dry crystals hold water, always the same share.
+
 ## 0.1974.4 (2027-01-02, Stage 1941; the puzzle's help is a question mark in the top row)
 
 - `docs/TDD_1941_HELP_TOP.md`. A small square with a question mark beside the bars of health and the clock opens a puzzle's hints and

@@ -1,0 +1,154 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 64a (Stage 1959; PUZZLE_WALKTHROUGHS.md): white powder from blue crystals. 15 g of copper sulfate pentahydrate in a jar, an empty crucible, a burner, a balance. The flame drives the crystals' five waters off (36.1 % of their weight): 3.2 g of the white salt take 5.0 g of the blue, and 8.8 g of the blue are to be left, so half of the jar is too much, and the crystals to heat are reckoned, not guessed.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"spoils": [
+		{
+			"id": "too_much_heated",
+			"name": "too few blue crystals are left",
+			"hint": "The fire has turned more of the crystals than could be spared, and nothing here turns them blue again. What does a small lot of them weigh before the fire, and after it?",
+			"for_s": 5,
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_sulfate_pentahydrate",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 8.8
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "jar",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				20
+			],
+			"label": "blue crystals",
+			"contents": {
+				"copper_sulfate_pentahydrate": {
+					"g": 15,
+					"particles": 3000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "blue crystals"
+				}
+			]
+		},
+		{
+			"id": "crucible",
+			"kind": "vessel",
+			"glassware": "crucible",
+			"volume_ml": 30,
+			"wall": "porcelain",
+			"wall_g": 22,
+			"at": [
+				23,
+				20
+			],
+			"label": "crucible",
+			"labels": [
+				{
+					"type": "given",
+					"text": "crucible"
+				}
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				26,
+				23
+			]
+		},
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "top_loading",
+			"at": [
+				18,
+				24
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "white",
+			"name": "the white powder",
+			"label": "3.2 g white powder, no blue",
+			"slot": 1,
+			"item": "crucible",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_sulfate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 3.2
+				},
+				{
+					"quantity": {
+						"what": "copper_sulfate_pentahydrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.03
+				},
+				{
+					"quantity": {
+						"what": "copper_sulfate_trihydrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.03
+				},
+				{
+					"quantity": {
+						"what": "copper_sulfate_monohydrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.03
+				}
+			]
+		},
+		{
+			"id": "blue",
+			"name": "blue crystals left",
+			"label": "8.8 g blue crystals",
+			"slot": 2,
+			"item": "jar",
+			"terms": [
+				{
+					"quantity": {
+						"what": "copper_sulfate_pentahydrate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 8.8
+				}
+			]
+		}
+	]
+}

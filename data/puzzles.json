@@ -1363,6 +1363,22 @@
 			"explain": "First: the crystals dissolve and the sand stays on the paper. Cooling gives nothing, and boiling dry gives no copper metal. Then: acid took iron and left copper, so iron goes into water more willingly. Solved: put the iron dust into the clear blue water and stir. Red copper comes where the grey was and the blue fades. There is a little less iron than copper, so no iron is left over: 0.57 g of copper. A metal that goes into water more willingly takes the place of one that goes less willingly."
 		},
 		{
+			"id": "white_from_blue",
+			"title": "Lighter, and white",
+			"number": "64a",
+			"summary": "White powder, at least 3.2 g, out of blue crystals. At least 8.8 g of the crystals are to stay blue.",
+			"kind": "R",
+			"section": "metals",
+			"bench": "puzzles/white_from_blue.json",
+			"tutorial": null,
+			"hints": [
+				"Put a few of the crystals in the crucible over the flame, and weigh them before and after. Where did the rest go?",
+				"The crystals hold water, though they are dry to look at, and the fire takes it. Keep it up until the weight stops falling: a powder that is nearly white still holds some.",
+				"Whatever you heat, the same share of it is water: a little more than a third. So 3.2 g of white take 5 g of blue. Heat a little over that, and leave the rest in the jar."
+			],
+			"explain": "First: heat as much blue as the white that is asked. It comes out too light. Heat the whole jar, and there is white enough and no blue left. Then: the crystals lose weight on the fire, and nothing is seen to go but steam. Dry crystals had water in them. Solved: weigh 1 g of the crystals into the crucible, and heat it until the weight stops falling: 0.64 g is left. So each gram of white takes 1.56 g of blue, and 3.2 g take 5 g. Heat a little over 5 g for about ten minutes at a full flame; nearly white is not yet done. The water is always the same share of the crystals, for each bit of the salt holds five of water."
+		},
+		{
 			"id": "blue_out",
 			"title": "The blue out of the water",
 			"number": 65,

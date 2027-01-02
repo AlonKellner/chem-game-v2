@@ -1496,6 +1496,16 @@ From here on, the bench has two tools for planning (P18, the user's 51 and 53):
 
 Both let the player work an idea out before trying it, instead of guessing.
 
+### 64a. Lighter, and white (R) (new, the user's ideas of 2027-01-02, 16)
+**Asked:** at least 3.2 g of white powder out of blue crystals, no blue in it, and at least 8.8 g of the crystals still blue. *Bench: a jar of 15 g of blue
+crystals; an empty crucible; a burner; a balance.*
+**First:** heat as much blue as the white asked for: 2 g of white. Heat the whole jar: white enough, and no blue left.
+**Then:** the crystals lose weight on the fire though nothing was wet. What went was water, and it is the same share of any lot.
+**Solved:** 1 g weighed, heated until its weight stops falling: 0.64 g. So 5 g of blue for 3.2 g of white; a little over that, ten minutes at a full flame.
+*A dry solid can hold water, always the same share of it.*
+
+**Run** (Stage 1959): as above, at a low flame and at a full one. Nearly white, after four minutes, still holds water.
+
 ### 65. The blue out of the water (R)
 **Asked:** clear, colourless water, and the blue on the paper. *Bench: a blue water (from 63); a funnel, two flasks; caustic soda; acid; the
 cold bath.*

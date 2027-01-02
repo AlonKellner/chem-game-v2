@@ -518,6 +518,12 @@
    "bench": "b964edb9729fde67",
    "says": "same"
   },
+  "64a": {
+   "id": "white_from_blue",
+   "text": "6e4d1e79b01a14fa",
+   "bench": "889770b7b74b005c",
+   "says": "same"
+  },
   "65": {
    "id": "blue_out",
    "text": "2b7164a6b30fb93e",
