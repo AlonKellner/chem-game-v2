@@ -11769,6 +11769,14 @@ mock-up). It goes with the notebook, as the list and the pages do (§13.27, §13
   rows below". The tab bar's "elements" is On while the table shows. `Ui::locate` finds each while the table is shown;
   `Ui::compendium_view` and `Ui::periodic_table` tell the view and every slot as drawn (its share and its dot's).
 
+- **The families' colours** (Stage 1944, `docs/TDD_1944_PERIODIC_STRUCTURE.md`; the user, 2027-01-02T10:09:31Z: "Colour the whole tile"). Nine tints in one
+  place (`ptable::TINTS`): alkali metals, alkaline earth metals, transition elements, groups 13 and 14, pnictogens, chalcogens,
+  halogens, noble gases, and the two rows below. Their rule is this table's own, since each family is also named in words over its
+  column and none is told by colour alone (set 2027-01-02, before the tints were sought): **two families that touch**, side by side or
+  one over the other, the rows below with all that stands over them, are at least 0.09 apart in OKLab to each of four kinds of eye (Stage
+  1846's measure); **any other two**, and each from the white card, at least 0.045; each word on them has a contrast of 4.5 to 1 or
+  more; and they are as light as that allows. Hydrogen has no family's tint.
+
 - **The tables' tab** (Stage 1712, `docs/TDD_1712_TABLES_TAB.md`; S5 of the screen-information redesign, q1792; the user, 2026-12-27: "It should not be
   part of the help tab, it should be independent. I want it where `details` is today."): a handle `booknote:tables` on the right edge under the details',
   its panel in the details' place, opened by a PRESS (the handle's, or any page that opens it) and never by a rest of the pointer, slid in and out over frames (SM1) and shut by the handle, Escape or the notices.
