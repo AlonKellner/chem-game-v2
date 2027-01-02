@@ -219,14 +219,6 @@ auto Ui::Impl::keep_press(float x, float y, bool pressed) -> bool {
 }
 
 auto Ui::Impl::replays_press(float x, float y) -> bool {
-	if (!catalogue.empty() && replays_button().has(x, y)) {
-		menu_replays = !menu_replays;
-		menu_settings = false; // (Stage 238)
-		menu_packs = false; // (Stage 245)
-		menu_models = false; // (Stage 1207)
-		library_typing = false;
-		return true;
-	}
 	if (!menu_replays) {
 		return false;
 	}
