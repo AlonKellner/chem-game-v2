@@ -74,7 +74,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			continue;
 		}
 		Tags::One &t = tags.of[v.id];
-		const double dt = std::clamp(a11y_clock - t.hot_seen, 0.0, 0.1);
+		const double dt = std::clamp(a11y_clock - t.hot_seen, 0.0, t.hot > 0.0f ? 0.1 : 1.0 / 60.0); // (SM1: newly said, it was not watched before: a frame's worth, no more)
 		t.hot_seen = a11y_clock;
 		t.hot += ((says ? 1.0f : 0.0f) - t.hot) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
 		if (!says && t.hot < 0.01f) {
