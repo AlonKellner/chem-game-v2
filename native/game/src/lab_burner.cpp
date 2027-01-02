@@ -109,12 +109,17 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	std::vector<EdgeId> laid(v != nullptr ? v->rings.size() : 0), stray;
 	for (const int32_t at : w.edges_of(x.cell)) {
 		const Edge &e = w.edges()[static_cast<size_t>(at)];
-		if (!e.open || !(e.b == x.cell) || e.phases != PHASES_NONE || e.feeds || e.conductance != 0.0 || at == x.heats.index || (v != nullptr && std::any_of(v->flame_faces.begin(), v->flame_faces.end(), [&](EdgeId f) { return f.index == at; })) || at == x.gas.plume.index || at == x.gas.radiates.index || at == x.gas.air.index) {
+		if (!e.open || !(e.b == x.cell) || e.phases != PHASES_NONE || e.feeds || at == x.heats.index || at == x.gas.plume.index || at == x.gas.radiates.index || at == x.gas.air.index) {
 			continue;
 		}
 		size_t ring = 0;
 		while (ring < laid.size() && !(v->rings[ring] == e.a)) {
 			++ring;
+		}
+		// (Stage 1839: a ring over the floor has one edge to the flame, its heat's and its soot's, so that a game opened from a
+		// save finds the same; any other that conducts is not a soot's)
+		if (e.conductance != 0.0 && !(ring > 0 && ring < laid.size())) {
+			continue;
 		}
 		(ring < laid.size() ? laid[ring] : stray.emplace_back()) = EdgeId{ at };
 	}
@@ -190,8 +195,9 @@ double Lab::Impl::wash_walls(Item &v, CellId from, const flame::Flame *f, double
 		for (size_t r = 1; r < v.rings.size(); ++r) {
 			for (const int32_t at : w.edges_of(from)) {
 				const Edge &e = w.edges()[static_cast<size_t>(at)];
-				if (e.open && e.a == v.rings[r] && e.b == from && e.phases == PHASES_NONE && !e.feeds && !(e.soot > 0.0)) {
-					v.flame_faces[r] = EdgeId{ at };
+				if (e.open && e.a == v.rings[r] && e.b == from && e.phases == PHASES_NONE && !e.feeds) {
+					v.flame_faces[r] = EdgeId{ at }; // (its soot's too, lay_soot)
+					break;
 				}
 			}
 			if (v.flame_faces[r].index < 0) {
@@ -379,6 +385,8 @@ auto Lab::Impl::set_burners() -> void {
 	for (size_t i = 0; i < items.size(); ++i) { // (Stage 1839) taken off its flame: nothing more through its wall's edges to it
 		if (!items[i].flame_faces.empty() && std::none_of(items.begin(), items.end(), [&](const Item &b) { return b.kind == Kind::Burner && b.under == static_cast<int>(i) && b.heats.index >= 0; })) {
 			wash_walls(items[i], items[i].flame_from, nullptr, 0.0, 0.0);
+			items[i].flame_faces.clear(); // (the burner takes them away as strays, lay_soot: found or made anew over a flame)
+			items[i].flame_from = CellId{};
 		}
 	}
 }
