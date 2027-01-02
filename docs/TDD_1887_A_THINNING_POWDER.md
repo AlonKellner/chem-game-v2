@@ -66,6 +66,26 @@ Levels of 255. From frame 396 of 556 on, what is left is drawn as single grains 
 The test as first written fails on main (`run/stage-1887-fail-first/4d7ba8f9c`). With the change it failed by its first limits
 (`run/stage-1887/7f057d05e`): 8.4 from the truth (8), 16.2 in a frame (4), the haze drawn anew in 435 of 556 frames (under half).
 
+### The pass size record, and the GPU's time
+
+`tools/pass_budget.json` rises by 41 instructions in each pass that reads the haze: 0.06 to 0.09 %, RESAMPLE 0.28 %. `shader_budget.json`
+stands as it was. The user lets the record rise where drawing is measured no slower (2027-01-02T09:20:14Z).
+
+`make pass-times PLAY=data/plays/cost.json SECONDS=2 TURNS=3 BASE=cab219a37`, this Mac (M3 Pro), main's shader and this stage's in this
+stage's build, turn about; all passes, milliseconds a frame, the three turns' median and range:
+
+| mark | main's shader | this stage's |
+|---|---|---|
+| settled | 4.86 (4.79 to 4.90) | 4.79 (4.73 to 4.84) |
+| carry | 7.85 (7.78 to 8.09) | 7.73 (7.46 to 8.13) |
+| pour | 8.96 (8.73 to 8.99) | 8.67 (8.48 to 9.15) |
+| rest | 7.95 (7.80 to 8.24) | 7.72 (7.45 to 8.28) |
+| stir | 7.25 (6.86 to 7.42) | 6.89 (6.83 to 6.95) |
+| fast | 4.96 (4.95 to 5.13) | 4.90 (4.86 to 4.94) |
+| infrared | 4.34 (4.31 to 4.38) | 4.26 (4.26 to 4.35) |
+
+No slower. The play stirs and pours, but dissolves no powder to its last grain: that moment's own time is not measured.
+
 ## Not mended here: the cup's foot
 
 Two open items, both by 2027-01-14, on main as here; the cause of neither is known.
