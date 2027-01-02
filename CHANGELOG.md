@@ -277,6 +277,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1896.5 (2027-01-02, Stage 1857; liquid seen down the stem)
+
+- `docs/TDD_1857_STEM_LIQUID.md`. A filter funnel's and a separating funnel's liquid is seen all the way down the stem to the
+  drop: it runs down as the outlet begins, and falls out to a short plug as it ends. No drop starts from thin air.
+
 ## 0.1896.4 (2027-01-02, Stage 1881; the trust page tells sand's colour and the pink salt's as they are)
 
 - `docs/TDD_1881_SAND_AND_SALT_TOLD_TRULY.md`. Words and classes only: sand is told as the quartz sand it is drawn as, and the pink
