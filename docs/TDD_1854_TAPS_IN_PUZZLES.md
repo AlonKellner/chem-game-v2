@@ -30,3 +30,8 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
 - `test_puzzle_fit_1725.cpp`: a tap's box is what hangs, its pillar down to the bench and its sink (6 x 11 squares), not the 4 x 2 that hang: nothing stood on a puzzle's bench with a tap before. Counted
   as 4 x 2 it made the least rectangle one that no tap fits in. The limit (1.2) is unchanged.
 - "Too much salt" opens at 3.3x, not 4x: its floor in that file follows. The tap stands 11 rows high, and the view takes it in. `test_goal_strip.cpp` reads the new row with its "0 mL".
+
+Run on main without the stage (`make fail-first`, 173e5d0fd): six of the eight cases it adds or changes fail there. The other two are main's own, which hold every puzzle and only follow this stage's benches:
+
+passes on base: goal strip: every shipped puzzle's every goal row shows its label whole, inside its box, none ending in "..." (Stage 1722): it only learns to read the new row with its "0 mL", and main has no such row
+passes on base: a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725): its floor for "Too much salt" goes from 4.0 to 3.3, where the tall tap puts it; main's bench has no tap and opens at 4
