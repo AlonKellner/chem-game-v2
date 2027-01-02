@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1917",
+ "kind": "check",
+ "lsf": "test_supply_names_1917.cpp,*test_cabinet_tabs.cpp,*test_stock.cpp,*test_side_tabs_1875.cpp,*test_a11y_spectra.cpp,*test_a11y.cpp,*test_author.cpp,*test_names.cpp",
+ "made": 1798869774,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_supply_names_1917.cpp,*test_cabinet_tabs.cpp,*test_stock.cpp,*test_side_tabs_1875.cpp,*test_a11y_spectra.cpp,*test_a11y.cpp,*test_author.cpp,*test_names.cpp",
+ "worktree": "stage-1917"
+}
