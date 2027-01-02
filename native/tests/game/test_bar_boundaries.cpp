@@ -1079,7 +1079,7 @@ TEST_CASE("bar target by side: at a person's pace, a wedge is drawn only where t
 	int up = 0, down = 0;
 	std::vector<float> where;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Polygon && c.count == 3) {
+		if (c.type == lab::DrawCommand::Polygon && c.count == 3 && (c.color & 0xffffff00u) != 0xa51d2b00u && (c.color & 0xffffff00u) != 0x1d4f9c00u) { // (Stage 1836: not a reading's trend triangle, dark red or blue)
 			const size_t at = 2 * static_cast<size_t>(c.first);
 			const float cx = (d.points[at] + d.points[at + 2] + d.points[at + 4]) / 3.0f, cy = d.points[at + 3];
 			if (cx > kMl - 1.0f && cx < kMl + 28.0f) {
