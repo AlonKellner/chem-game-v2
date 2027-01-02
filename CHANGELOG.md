@@ -277,6 +277,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.5 (2027-01-02, Stage 1867; a simple name for each reaction)
+
+- `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name". A reaction's panel says what it is in plain words over its
+  equation ("Chalk and acid", "Table salt dissolving", "Silver plates the copper"), the textbook's word small after them. A
+  puzzle that hides what forms says only what kind it is. No record moves.
+
 ## 0.1919.4 (2027-01-02, Stage 1865; the list and its menus in look B)
 
 - `docs/TDD_1865_MENUS_LOOK_B.md`. The puzzles and experiments stand on a white card under one row of tabs; the puzzles under their

@@ -1504,6 +1504,7 @@ struct Ui::Impl {
 		std::string name, vessel, key; // name "sign:<vessel>:<slot>"; key signs::key_of
 		int slot = 0;
 		ReactionSign sign; // as last made (a sign stopped keeps its last words while it fades)
+		signs::Named named; // (Stage 1867) what it is called now
 		bool lit = false; // running now
 		bool up = false; // its vessel on the bench, not carried, in the view, its badge under no panel
 		float lit_share = 0.0f, hand_share = 0.0f;
