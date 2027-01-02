@@ -22,6 +22,10 @@ The rows `vacuum` step 4 and `nernst` steps 7 and 11 of main's SM1 walks (GAME_S
 - **Its layer** (`tubing_layer`, `tubing_depth`): which layer each tubing has is as it was. One that another is laid across waits in the layer it has while a hand carries a thing or one is on its way down; then it
   comes the depth between, toward the eye, in 0.3 s, and goes back the same way.
 
+- **The walk itself** (`Ui::hand_busy`): it begins again from places where no hand is at work, and took one where the chips between two vessels stood open. No
+  resume point holds them, so the press on "bridge" met nothing in the screen played again, and the lab's clock, which stands till a guided step has its
+  gesture, was a frame behind ("the screen stood at another time"). Open chips are a hand at work now. It finds no less: such a place is only not begun from.
+
 Nothing of the lab's state, its readings or its records changes; what is drawn alone.
 
 ## Left out

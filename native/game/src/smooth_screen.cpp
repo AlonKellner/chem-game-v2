@@ -201,17 +201,6 @@ bool SmoothScreen::place(const Place &to) {
 		// (Stage 837) a step whose own input acts (a click that pours) had its time told after it, and here it is not given yet:
 		// the step after it says whether it did the same
 		if (at_.pieces.empty() && at_.step > 0 && !to.base->steps[at_.step].acts && ticks >= 0 && again_->lab().ticks() != ticks && why_.empty()) {
-			for (size_t k = at_.step > 6 ? at_.step - 6 : 0; k < std::min(to.base->steps.size(), at_.step + 3); ++k) { // DBG1933
-				const Step &q = to.base->steps[k];
-				std::string t;
-				for (const Input &in : q.inputs) {
-					t += std::string(" ") + in.kind;
-					for (const double v : in.values) {
-						t += "," + std::to_string(v);
-					}
-				}
-				fprintf(stderr, "DBG1933 step %zu%s ticks %lld s %.6f acts %d given %zu%s\n", k, k == at_.step ? "*" : "", static_cast<long long>(q.ticks), q.seconds, q.acts ? 1 : 0, to.base->given, t.c_str());
-			} // DBG1933
 			why_ = "played again, the screen stood at another time than the first had (" + std::to_string(again_->lab().ticks()) + " ticks for " + std::to_string(ticks) + ")";
 		}
 		piece(1.0);

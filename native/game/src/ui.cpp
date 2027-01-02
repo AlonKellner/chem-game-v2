@@ -2900,7 +2900,7 @@ bool Ui::hand_busy() const {
 	impl_->hand_follow();
 	impl_->supports_follow(); // (Stage 547: a stand that a gesture just now called for is on its way)
 	const Impl &m = *impl_;
-	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tap_fill >= 0 || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding();
+	return m.panel || m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tap_fill >= 0 || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding(); // (Stage 1933: two vessels' chips open, which no resume point holds: placed there, the press on one met nothing)
 }
 
 bool Ui::working() const {
