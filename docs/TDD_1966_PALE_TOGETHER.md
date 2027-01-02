@@ -52,6 +52,12 @@ which the middle three win; the moment at a fast clock; the mistake told, and no
 **Labels.** With the whole room in view six names in a row were cut (Stage 1815's rule). The bench stands four squares higher, so the names have a second row under them, and the
 tubes "to try" are "spare". Three to five squares do.
 
+## Played by hand
+
+Year1, 2027-01-02, `tools/play.py --hand`: a violet tube and a spare stood in the ice, ten minutes there (20 s at 29x), soda into the cold one, 3 min 50 s at 1x until it was pale, soda into the warm one: both pale 48 s
+later, solved at 14 min 59 s of the lab's clock, at the first try, without a fault. About five minutes of a player's time with the chill at a fast clock, 15 at 1x. The text player tells no colours: when the cold one was pale was
+read from its goal's bar, so the spares were not used for a trial. The warm one stayed pale for about 50 s.
+
 ## Not covered
 
-No person has played it yet.
+No one but its maker has played it.
