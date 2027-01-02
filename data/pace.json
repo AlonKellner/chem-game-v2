@@ -528,14 +528,14 @@
 				"work_most": 1731932186
 			},
 			"owed": {
-				"why": "since Stage 1345 (Chem's word, listed for the inbox in its ask, 2026-12-27): a filtered solid stays wet (Stage 773), so the copper is washed on its funnel and dried in a 110 C oven before it is weighed; and since Stage 890 (the inbox, 2026-12-27): 1.11 of what was owed (work_all; at 100x all_steps 1.12), its wash at step 21, under the same debt",
-				"all_steps": 10211,
-				"work_all": 168348671810,
-				"work_most": 2254127692,
+				"why": "since Stage 1345 (Chem's word, listed for the inbox in its ask, 2026-12-27): a filtered solid stays wet (Stage 773), so the copper is washed on its funnel and dried in a 110 C oven before it is weighed; and since Stage 890 (the inbox, 2026-12-27): 1.11 of what was owed (work_all; at 100x all_steps 1.12), its wash at step 21, under the same debt; and since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so its water leaves as steam faster",
+				"all_steps": 10254,
+				"work_all": 169053443825,
+				"work_most": 2245455529,
 				"x100": {
-					"all_steps": 3146,
-					"work_all": 44017349910,
-					"work_most": 2134573005
+					"all_steps": 2990,
+					"work_all": 41289795000,
+					"work_most": 2124036151
 				}
 			}
 		},
@@ -575,14 +575,14 @@
 			},
 			"work_why": "Stage 1167: the lesson is longer, dry crystals need a filter, four more steps (the inbox, question 1126, 2026-12-24)",
 			"owed": {
-				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted; and since Stage 1345 (listed for the inbox in its ask, 2026-12-27): demo's filters keep their liquor (Stage 773) and its dried crystals settle at the activity model's edge (step 39); and since Stage 890 (the inbox, 2026-12-27): +5 % at step 39, the trace solved against its own solvent; and since Stage 1752 (the inbox, 2026-12-30): 3 steps more, 9 at 100x",
-				"all_steps": 10276,
-				"work_all": 95604099029,
-				"work_most": 2894677318,
+				"why": "Stage 1167: at 100x the lesson is four gestures longer, dry crystals need a filter (accepted under the inbox pace authority, q1126 and q1389, 2026-12-25); owed to Speed's steps work; and since Stage 773 (q1310, q1392): Stage 1375 (the demo's bench at main's cost a step) owes the dearer steps of its four new items; the longer lesson (Dry on the suction, q1310 (a)) is accepted; and since Stage 1345 (listed for the inbox in its ask, 2026-12-27): demo's filters keep their liquor (Stage 773) and its dried crystals settle at the activity model's edge (step 39); and since Stage 890 (the inbox, 2026-12-27): +5 % at step 39, the trace solved against its own solvent; and since Stage 1752 (the inbox, 2026-12-30): 3 steps more, 9 at 100x; and since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so its water leaves as steam faster",
+				"all_steps": 10387,
+				"work_all": 102103439685,
+				"work_most": 3093934620,
 				"x100": {
-					"all_steps": 4727,
-					"work_all": 36378422310,
-					"work_most": 2677845352
+					"all_steps": 4817,
+					"work_all": 40633688935,
+					"work_most": 2849074214
 				}
 			}
 		},
@@ -948,6 +948,17 @@
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
+			},
+			"owed": {
+				"why": "since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so its second and third water leave as steam in fewer and dearer minutes",
+				"most_steps": 541,
+				"work_all": 4889508738,
+				"work_most": 729272188,
+				"x100": {
+					"most_steps": 541,
+					"work_all": 1561306770,
+					"work_most": 690307304
+				}
 			}
 		},
 		"hydrogen_volume": {
@@ -1100,12 +1111,14 @@
 				"work_most": 885117983
 			},
 			"owed": {
-				"why": "since Stage 591; Wall owes the fix; and since Stage 890 (the inbox, 2026-12-27): 1.35 of the record (main 1.31), at step 16, under Wall's debt",
-				"work_all": 17259843875,
-				"work_most": 1276752530,
+				"why": "since Stage 591; Wall owes the fix; and since Stage 890 (the inbox, 2026-12-27): 1.35 of the record (main 1.31), at step 16, under Wall's debt; and since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so more of its metal burns in the minute of the flare",
+				"most_steps": 841,
+				"work_all": 17285900059,
+				"work_most": 1821269841,
 				"x100": {
-					"work_all": 9276668197,
-					"work_most": 1198321751
+					"most_steps": 841,
+					"work_all": 8263963616,
+					"work_most": 1771218671
 				}
 			}
 		},
@@ -1126,6 +1139,13 @@
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
+			},
+			"owed": {
+				"why": "since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so its gas is hotter and moves the mercury farther",
+				"x100": {
+					"all_steps": 102,
+					"most_steps": 40
+				}
 			}
 		},
 		"metal_unknown": {
@@ -1370,6 +1390,17 @@
 			},
 			"paid": {
 				"why": "since Stage 591; Wall owes the fix"
+			},
+			"owed": {
+				"why": "since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so its steam leaves faster",
+				"all_steps": 2347,
+				"most_steps": 185,
+				"x100": {
+					"all_steps": 1141,
+					"most_steps": 174,
+					"work_all": 7947275542,
+					"work_most": 1272469967
+				}
 			}
 		},
 		"rate": {
@@ -1637,22 +1668,22 @@
 						"work_all": 4866232804,
 						"work_most": 585686942
 					},
-					"points": "259e7d58f5239eaa23ba546c"
+					"points": "c1ee24fa4c359fa022be4deb"
 				},
 				{
-					"all_steps": 2359,
+					"all_steps": 2173,
 					"most_steps": 63,
-					"samples": 38,
-					"work_all": 20368158037,
+					"samples": 35,
+					"work_all": 20364593467,
 					"work_most": 567195403,
 					"x100": {
-						"all_steps": 445,
+						"all_steps": 407,
 						"most_steps": 13,
-						"samples": 38,
+						"samples": 35,
 						"work_all": 3368851657,
 						"work_most": 101078846
 					},
-					"points": "259e7d58f5239eaa23ba546c"
+					"points": "c1ee24fa4c359fa022be4deb"
 				},
 				{
 					"all_steps": 2360,
@@ -1661,13 +1692,13 @@
 					"work_all": 21113174429,
 					"work_most": 661341256,
 					"x100": {
-						"all_steps": 506,
-						"most_steps": 32,
+						"all_steps": 510,
+						"most_steps": 30,
 						"samples": 38,
 						"work_all": 3908702892,
-						"work_most": 251453057
+						"work_most": 250646287
 					},
-					"points": "259e7d58f5239eaa23ba546c"
+					"points": "c1ee24fa4c359fa022be4deb"
 				}
 			]
 		},
@@ -2036,16 +2067,16 @@
 			},
 			"work_why": "Stage 773 (filter cake on Stage 1167's kept liquor) and Stage 1345 (the film settle that pays its (b)): the longer lesson's share and real transients of the kept liquor on hot gauze, accepted by the inbox under its pace authority (q1310 (a), q1392)",
 			"owed": {
-				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 773 and Stage 1345 (q1310 (a), q1392; 1345's rise listed for the inbox in its ask, 2026-12-27): step 14's 3.9 mg of liquor left in the cake flashes off the beaker's 473 K floor, every solve there settling (717 of 717; with the slopes held at 1, 120 of 169 gave up and the step count stood still); and since Stage 890 (the inbox, 2026-12-27): 1.07 of what was owed (work_most, step 14), under the same debt; and since Stage 1803 (q2286): one step more, the burner's link cut while the beaker is in the hand and made again as it is put down",
-				"all_steps": 5210,
-				"most_steps": 653,
-				"work_all": 63555644826,
-				"work_most": 9431744807,
+				"why": "since Stage 773 (q1310 (a), q1392): the lessons' steps are longer by their filter, wash and drying; accepted, no stage owes them back; and since Stage 773 and Stage 1345 (q1310 (a), q1392; 1345's rise listed for the inbox in its ask, 2026-12-27): step 14's 3.9 mg of liquor left in the cake flashes off the beaker's 473 K floor, every solve there settling (717 of 717; with the slopes held at 1, 120 of 169 gave up and the step count stood still); and since Stage 890 (the inbox, 2026-12-27): 1.07 of what was owed (work_most, step 14), under the same debt; and since Stage 1803 (q2286): one step more, the burner's link cut while the beaker is in the hand and made again as it is put down; and since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so more steam leaves through its lesson, its dearest minute cheaper",
+				"all_steps": 6190,
+				"most_steps": 569,
+				"work_all": 85171938685,
+				"work_most": 8443547208,
 				"x100": {
-					"all_steps": 3038,
-					"most_steps": 653,
-					"work_all": 38723937319,
-					"work_most": 9321486334
+					"all_steps": 4216,
+					"most_steps": 569,
+					"work_all": 57658340872,
+					"work_most": 8340312597
 				}
 			}
 		}
