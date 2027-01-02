@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1950.2 (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
+
+- `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`. A kept beam's rows are two ranges, wide bodies' and narrow ones': a change of what
+  lies in one of Le Chatelier's tubes no longer traces again every pixel that looks through the bath beside it.
+
 ## 0.1950.1 (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
 
 - `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before

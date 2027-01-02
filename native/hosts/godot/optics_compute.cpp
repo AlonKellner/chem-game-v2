@@ -696,10 +696,10 @@ void main() {
 	}
 #endif
 	if (v5.z > 0.0) {
-		correction_span = vec2(1.0e30, -1.0e30);
+		correction_span = span_none();
 		flew_none();
 		light = light + v5.z * beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
-		job_buffer.v[at + 5u] = vec4(correction_span.x, correction_span.y, v5.z, v5.w); // (Stage 248: its ray's rows, for the finishing pass)
+		job_buffer.v[at + 5u] = vec4(span_pack(vec2(correction_span.x, correction_span.y)), span_pack(vec2(correction_span.z, correction_span.w)), v5.z, v5.w); // (Stage 248: its ray's rows, for the finishing pass; Stage 1818: packed)
 		job_buffer.v[at] = flew_crossed(); // (Stage 518: and where it flew, in what this pass alone reads)
 		job_buffer.v[at + 1u] = vec4(flew_pack(vec2(q.x, q.y)), 0.0, 0.0, 0.0);
 	}
@@ -736,10 +736,9 @@ void main() {
 		// (Stage 248) a correction's ray's rows taken into its beam's record (here: parts of one beam run side by side)
 		vec4 v5 = job_buffer.v[uint(job) * JOB_VECS + 5u];
 		int beam_at = beam_place(job_buffer.v[uint(job) * JOB_VECS + 2u].w, v5.w);
-		if (v5.z > 0.0 && v5.y >= v5.x) {
+		if (v5.z > 0.0 && (v5.x >= 0.0 || v5.y >= 0.0)) { // (Stage 1818: its two ranges packed; none: -1)
 			int kept_at = beam_at + 22;
-			vec4 passed = kept_vec(kept_at);
-			kept_put(kept_at, vec4(min(passed.x, v5.x), max(passed.y, v5.y), passed.z, passed.w));
+			kept_put(kept_at, span_into(kept_vec(kept_at), span_of(v5)));
 		}
 		if (v5.z > 0.0) {
 			// (Stage 518) and where it flew

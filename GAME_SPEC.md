@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1950.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1950.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5258,6 +5258,13 @@ of every ray through its area, and its colour is their average (a box filter).
     lies there changed on those; held, it is taken as traced (its history starts again), so the
     picture is as it was. `O12`. Where the change is on no row at all (Stage 542: a bed seen through, which
     moves no ray) it is one of colour, and the pixel's history follows its colour.
+    The rows are kept in two ranges (Stage 1818, `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`): those its rays
+    crossed in wide bodies (4 cm across and more: a bath, a beaker) and those in narrow ones (a tube),
+    each held against the changes of its own kind. A ray seen through a bath crosses the water from its
+    surface to its floor, and in one range with a tube's every tube's change traced it again. Which
+    range a body is in is its own shape's, so a shared corner and the pixels beside it say the same.
+    What is no vessel (a print or a dew on a tube's glass) is in both: no ray's crossing is kept under
+    its name, so its change is held against every row a ray crossed.
   - **A kept beam stands while nothing moved where its rays flew** (Stage 518,
     `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`). A beam was kept under the places of every body its rays
     *could* reach: through a vessel's glass a reflection may go anywhere, so a bottle carried along
