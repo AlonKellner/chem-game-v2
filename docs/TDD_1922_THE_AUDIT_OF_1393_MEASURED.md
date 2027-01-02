@@ -18,5 +18,18 @@ The cells that come to no rest are mostly strong: 7,528 over 12 mol/kg, 2,992 fr
 slope. `settle_by_slopes` (Stage 1589, for T-CORE-6) solves 1,283 of the 10,833. Whether the lessons meet such cells was
 not counted.
 
-Not looked at: ammine's conductivity, 931.43 to 931.11 uS/cm in Stage 1393, and the freeze of `layers_boil_line.2` on
-Linux alone. Both stay open.
+## The freeze of `layers_boil_line.2` on Linux
+
+Counted in the store of CI's results (`ci_failures`), by run, up to 2027-01-02 07:45Z:
+
+- Since Stage 1393 landed (2026-12-26 12:33Z): listed as run in 751 runs, 11 of them under ASan. One failed, and in that one 2,927 of
+  3,241 entries failed with it (05fb5def6, a broken branch). The freeze has not been seen again.
+- Before: 185 runs, two failures. One is the freeze (a4d2d8841, run 51843597335). The other, eight hours earlier, was not known to 1393: on
+  Stage 1280's branch (061ef2755, run 51787922486), which has none of 1393's change, the same test alone stopped with a segmentation fault, twice,
+  before its second assertion: while the save was being opened.
+
+So the slope is not the only thing that made this test fail on Linux that day. A test that crashes on one branch and freezes on another, and
+passes once it prints more, looks like a fault of memory; that is a reading and not a proof, and no cause was found. Stage 1393's guess (an
+unfloored slope) is neither shown nor refuted.
+
+Not looked at: ammine's conductivity, 931.43 to 931.11 uS/cm in Stage 1393. It stays open.
