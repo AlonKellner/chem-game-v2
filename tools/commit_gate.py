@@ -258,7 +258,7 @@ def trains_first(api, n, waiting=None, sleep=time.sleep, clock=time.time, most=N
                       file=sys.stderr)
             break
         if not said and say:
-            say(f"a train's jobs wait for a runner, or will as its build ends: the gate is asked once they have one, in {most / 60:.0f} min at most. It "
+            say(f"a train's jobs wait for a runner, or will as its build ends, or {GATES_MOST} branches' gates run already: the gate is asked in its turn, in {most / 60:.0f} min at most. It "
                 "waits here, on no runner and no slot of this Mac; run it in the background")
             said = True
         if not said:
@@ -341,6 +341,77 @@ def origin_tip(branch):
     return out[0] if out else None
 
 
+# (Stage 1988, docs/TDD_1988_EIGHT_GATES_AT_ONCE.md; the Judge, 2027-01-02) The branches' gates at the runners at once. A gate was held only
+# while a train waited, so between two trains all went, and the next train stood behind them: 35 and 40 minutes on 2027-01-02, fifteen gates
+# before it. Past this many the next waits on its Mac, first asked first. 0: as before
+GATES_MOST = int(os.environ.get("CI_GATES_MOST") or 8)
+ASKED_SHOWS_S = 60.0  # a gate just asked counts so long by its ticket: GitHub lists its run some seconds later
+
+
+def gates_live(api):
+    """(Stage 1988) How many branches' own gates have not ended."""
+    return sum(r.get("status") != "completed" for r in api("actions/workflows/stage.yml/runs?per_page=50").get("workflow_runs", []))
+
+
+class Turn:
+    """(Stage 1988) An ask's place among those that wait on this Mac: a file named by when it came and its process. One whose process has
+    ended is none."""
+
+    def __init__(self, folder=None, now=time.time, pid=None):
+        self.folder = folder or os.path.join(os.path.expanduser("~/Library/Caches/chem-game-v2"), "gate_turns")
+        self.now, self.pid = now, pid or os.getpid()
+        self.name = f"{now():017.6f}-{self.pid}"
+        os.makedirs(self.folder, exist_ok=True)
+        open(os.path.join(self.folder, self.name), "w").close()
+
+    def ahead(self, alive=None):
+        """Those that came before and wait yet, and those asked in the last minute."""
+        n = 0
+        for f in sorted(os.listdir(self.folder)):
+            path = os.path.join(self.folder, f)
+            try:
+                if f.endswith(".asked"):
+                    if self.now() - os.path.getmtime(path) < ASKED_SHOWS_S:
+                        n += 1
+                    else:
+                        os.remove(path)
+                elif f < self.name:
+                    if (alive or _alive)(int(f.split("-")[1])):
+                        n += 1
+                    else:
+                        os.remove(path)
+            except (OSError, ValueError, IndexError):
+                pass
+        return n
+
+    def over(self, asked=True):
+        path = os.path.join(self.folder, self.name)
+        try:
+            if asked:
+                os.utime(path, (self.now(), self.now()))
+                os.replace(path, path + ".asked")
+            else:
+                os.remove(path)
+        except OSError:
+            pass
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
+def gates_over(api, turn, most=None):
+    """(Stage 1988) By how many the gates at the runners and the asks before TURN pass what is let go at once; 0: its turn."""
+    most = GATES_MOST if most is None else most
+    return 0 if most <= 0 else max(0, gates_live(api) + turn.ahead() - most + 1)
+
+
 UNHELD = " (at once: not held for the trains, Stage 1331)"  # the conductor's asks, and a session's --no-wait
 
 
@@ -354,7 +425,13 @@ def yield_here(api, sha, say, waiting=None, sleep=time.sleep, clock=time.time, m
             return 0.0
     except (RuntimeError, OSError, ValueError, KeyError):
         return 0.0  # (the ask itself says what GitHub answers)
-    return trains_first(api, 2, waiting or (lambda: trains_wanting(api)), sleep, clock, ASK_HOLD_S if most is None else most, say)  # (Stage 1379)
+    if waiting:
+        return trains_first(api, 2, waiting, sleep, clock, ASK_HOLD_S if most is None else most, say)
+    turn = Turn()
+    try:  # (Stage 1379; Stage 1988: and in its turn)
+        return trains_first(api, 2, lambda: trains_wanting(api) or gates_over(api, turn), sleep, clock, ASK_HOLD_S if most is None else most, say)
+    finally:
+        turn.over()
 
 
 def under_way(api, sha):
@@ -591,6 +668,26 @@ def self_test_1013():
             bad.append(f"yield_here, its own bound: {got} s")
     finally:
         judged = live
+    # (Stage 1988) eight gates at once; the asks past them in the order they came, a dead one's place not kept, one just asked counted
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        now, runs = [1000.0], [7]
+        api = lambda path: {"workflow_runs": [{"status": "queued"}] * (runs[0] - 2) + [{"status": "in_progress"}] * 2 + [{"status": "completed"}] * 9}
+        turns = []
+        for pid in (11, 12, 13):
+            now[0] += 1
+            turns.append(Turn(d, lambda: now[0], pid))
+        lives = lambda pid: pid != 12
+        over = lambda k: max(0, gates_live(api) + turns[k].ahead(lives) - 8 + 1)
+        got = [over(0), over(1), over(2)]  # (7 run: the first's turn; 12's process has ended: its file goes as the third looks)
+        turns[0].over()
+        got += [over(2)]  # (the first asked, its run not listed yet)
+        now[0] += 61
+        got += [over(2)]  # (never listed: it holds nobody)
+        runs[0] = 8
+        got += [over(2), gates_over(api, turns[2], 0)]
+        if got != [0, 1, 1, 1, 0, 1, 0] or [f for f in os.listdir(d) if "-13" not in f]:
+            bad.append(f"gates_over: {got}, {os.listdir(d)}")
     # (Stage 1331) a session's ask: told what is waited for and how long; one a gate judges already is not waited for
     live = judged
     try:

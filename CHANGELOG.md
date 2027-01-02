@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1988; eight branch gates at once, the next in turn)
+
+- `docs/TDD_1988_EIGHT_GATES_AT_ONCE.md`. Tools alone. Between two trains every gate that had been held went at once, and the next train waited up to 40 minutes
+  behind them. Past eight the next gate waits on this Mac, first asked first.
+
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
