@@ -1274,6 +1274,10 @@ header. The clauses stage by stage follow, a section a layer.
   `name_card_at` (`name_at`), `open_card`, `paint_name_cards` (`src/ui_name_cards.cpp`); the names in `locate_area`,
   `names_now`, the tree (`ui_a11y.cpp`: the group `names`, a grid; a name's label and value its card's; `readout:rows`
   reads a lesson in runs by its words). Tests: `test_name_cards.cpp`.
+- (Stage 1867, `docs/TDD_1867_REACTION_NAMES.md`, GAME_SPEC §13.24 "Its name") `reaction_names.hpp`, `src/reaction_names.cpp`: a
+  reaction's simple name each way it runs (`data/reaction_names.json`, embedded in parts): `reaction_names`, `reaction_name_of`,
+  `name_of` (a sign's, or its kind's alone). `lab.hpp`: `ReactionSign::main`, `backward` (set in `src/lab_signs.cpp`).
+  `sign_cards.hpp`: `Named` (a shown name held `NAME_HOLD_S`).
 - (Stage 1367, `docs/TDD_1367_REACTION_SIGNS_SCREEN.md`, GAME_SPEC §13.24) `sign_cards.hpp`, `src/sign_cards.cpp`
   (`lab::signs`: `FADE_S`, `HAND_FADE_S`, `BADGE_PX`, `SHOWN_MOST`, `Heat`, `heat_of`, `key_of`, `toward`, `check_RS2`,
   `label_of`, `value_of`, `heat_said`, `equation_runs`, `table_formula`, `species_of`, `content_of`: a sign's panel as a
@@ -2358,6 +2362,7 @@ header. The clauses stage by stage follow, a section a layer.
   `tools/remote.py` `NONE_GRACE_S`.
 - (Stage 1046, `docs/TDD_1046_CITATIONS_BATCH_1.md`) `references.py`'s `findable`: where a reader finds each work; batch 1 migrated (655 left).
 - (Stage 1098, `docs/TDD_1098_SESSION_RESULTS_MERGED.md`) `.gitattributes`: `bench/sessions/*.results.txt merge=golden`.
+- (Stage 1919, `docs/TDD_1919_PLACES_WRITTEN_AGAIN.md`) `.gitattributes`: `docs/roadmap/PUZZLE_PLACES.md merge=budget`; written again by the train, the land and `make budgets`.
 - (Stage 1097, `docs/TDD_1097_CREDITS_WRITTEN_AGAIN.md`) `.gitattributes`: `data/CREDITS.md merge=budget`; `tools/train.py` `BUDGET_WRITERS` writes it again on a merge.
 - (Stage 1000, `docs/TDD_1000_TIMES_IN_SCOPE.md`) `tools/records_scope.py times`: the times a branch can move; `make times-record ID=`.
 - (Stage 988, `docs/TDD_988_USER_BUILDS_WHOLE.md`) `tools/slots.py` SLOTS_USER (`user_running`): the user's own run keeps its jobs and runs alone; `tools/inbox.py` `look_ready`.

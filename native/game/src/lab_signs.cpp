@@ -4,6 +4,7 @@
 #include "lab_impl.hpp"
 #include "lab/buffering.hpp"
 #include "lab/calculator.hpp"
+#include "lab/reaction_names.hpp"
 #include "chem/formula.hpp"
 
 #include <array>
@@ -903,6 +904,58 @@ auto Lab::Impl::signs_of(const std::vector<CellId> &cells, std::span<const SignQ
 		g.members.erase(std::unique(g.members.begin(), g.members.end()), g.members.end());
 		for (const size_t k : g.members) {
 			sign.reactions.emplace_back(went[k].reaction->id());
+		}
+		// (Stage 1867) the reaction that names it: the one that says most of what the sign's own equation does. The fast
+		// equilibria are solved together and told as an independent set of them, any that will do: chalk in acid is told as chalk
+		// dissolving and its carbonate taken up, never as its reaction with the acid. So every equilibrium among the species the
+		// sign's reactions touch is asked beside its own; no mere step where another is; then by the sign's terms it has,
+		// water and its ions last; then by what it turns
+		struct Naming {
+			bool whole = false; // no mere step
+			int own = 0, all = 0; // the sign's terms it has: all but the hubs, and all
+			double turns = -1.0; // mol/s; 0: none of the sign's own
+			bool operator<(const Naming &o) const { return std::tie(whole, own, all, turns) < std::tie(o.whole, o.own, o.all, o.turns); }
+		};
+		Naming closest;
+		std::set<int32_t> species_met;
+		for (const size_t k : g.members) {
+			for (const Term &t : went[k].reaction->terms()) {
+				species_met.insert(t.species.index);
+			}
+		}
+		double largest = 0.0;
+		for (const auto &[sp, d] : g.net) {
+			largest = std::max(largest, std::fabs(d));
+		}
+		const auto sign_has = [&](std::string_view formula, bool made) { // the sign makes it (or uses it up), in any phase
+			return std::any_of(g.net.begin(), g.net.end(), [&](const auto &n) {
+				return (n.second > 0.0) == made && std::fabs(n.second) > ReactionSign::SHOWN_SHARE * largest && table.species(SpeciesId{ n.first }).formula == formula;
+			});
+		};
+		const auto asked = [&](const Reaction &r, bool backward, double turns) {
+			const ReactionName *name = reaction_name_of(r.id());
+			Naming of;
+			of.whole = name != nullptr && !name->way(backward).name.empty() && !name->way(backward).step;
+			of.turns = turns;
+			for (const Term &t : r.terms()) {
+				const int met = sign_has(table.species(t.species).formula, (t.nu > 0) != backward) ? 1 : 0;
+				of.all += met;
+				of.own += hub(t.species.index) ? 0 : met;
+			}
+			if (closest < of) {
+				closest = of;
+				sign.main = r.id();
+				sign.backward = backward;
+			}
+		};
+		for (const size_t k : g.members) {
+			asked(*went[k].reaction, went[k].rate < 0.0, std::fabs(went[k].rate));
+		}
+		for (const Reaction &r : sim->equilibria()) {
+			if (std::all_of(r.terms().begin(), r.terms().end(), [&](const Term &t) { return species_met.count(t.species.index) != 0; })) {
+				asked(r, false, 0.0);
+				asked(r, true, 0.0);
+			}
 		}
 		// one term a formula changing one way, a term under SHOWN_SHARE of the largest left out
 		std::vector<Shown> kept = kept_of(g.net);

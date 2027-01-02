@@ -22,6 +22,11 @@ save or a digest holds is changed.
 - Volumes add: what mixing itself does to a volume is not in it.
 - The pH, which needs the liquid's buffering: a stage of its own.
 
+## Four words of Stage 1867 (the Judge, 2027-01-02)
+
+`copper_oxidation` is of the kind "Electrons change hands" and no burning; `iodine_into_oil` has a kind of its own, "Something changes
+liquid", and is no gas; "Chlorate to perchlorate" and back; permanganate's text no longer spells the equation that stands above it.
+
 ## Tests
 
 `test_sign_effects_1923.cpp`: 2 g of chalk in 100 g of 1 mol/kg acid, half a second in: -0.228 g/s (its CO2 by 44.009
