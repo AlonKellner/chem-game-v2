@@ -199,8 +199,9 @@ The amounts are exactly half of what puzzle 12 asks for. That is a clue for late
 
 **Run:** the solution (iteration 2's 11: the halves in one 20 mL cup). Only written: how cold the cup gets with these amounts.
 
-**Round 3:** the two powders lie together on a scale that reads "10 g". 11 has the same scale with the salt alone on it, also 10 g, and it
-does not all go: the player should think back to here.
+~~**Round 3:** the two powders lie together on a scale that reads "10 g". 11 has the same scale with the salt alone on it, also 10 g, and it
+does not all go: the player should think back to here.~~
+(No scale: 2027-01-02, request 2294. 11 is another puzzle now, and pointing at a dish shows its grams.)
 
 ### 4. No room for water (R) (the user's 4; reworked 2026-12-24 for the engine's physics)
 **Asked:** make the chalk disappear, and keep all of the water, clean, in cup B. *Bench: cup A, a 50 mL beaker filled to the brim (74.5 mL) with 70 g of water,
@@ -331,8 +332,9 @@ through the paper, so choose the liquid that takes what you do not want. A wet s
 
 **Run:** both.
 
-**Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
-difference is that 3 had two salts.
+~~**Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
+difference is that 3 had two salts.~~
+(No scale: 2027-01-02, request 2294. 11 is another puzzle now, and pointing at a dish shows its grams.)
 
 ### 12. Full, but not for that (R)
 **Asked:** dissolve both solids. *Bench: 12 g of table salt, 8 g of saltpetre, two cups of 20 mL of water.*
@@ -344,7 +346,8 @@ That is exactly half of what is here.
 
 **Run:** both.
 
-**Round 3:** the two solids are on the scale again (12 g and 8 g), so 3 and 11 are fresh: 3's halves in one cup, 11's one salt too much.
+~~**Round 3:** the two solids are on the scale again (12 g and 8 g), so 3 and 11 are fresh: 3's halves in one cup, 11's one salt too much.~~
+(No scale: 2027-01-02, request 2294. 11 is another puzzle now, and pointing at a dish shows its grams.)
 
 ### 13. Pink wash (R) (the user's 12)
 **Asked:** at least 5 g of the pink salt, with no saltpetre on it. *Bench: 6 g of pink rock salt with 1 g of saltpetre mixed in; 50 mL of water;
@@ -576,6 +579,16 @@ and 9.5 g on the paper with the sand; heated to 71 °C, all dissolved, and filte
 
 **Name** (round 3): it was "Filter it hot", which is the whole solution.
 
+### 23a. White, and white (T) (new, the user's round 3)
+**Asked:** the sand out of a cloudy liquid, alone on the paper, 1.5 g or more. *Bench: a cup of cloudy water; 12 mL of acid; an empty cup; a burner; a funnel with
+paper over a flask; no clean water. Nothing on the bench tells what else is in the cup.*
+**First:** filter it as it is. White lies on the paper with the sand.
+**Then:** try what took a white solid before. Warmed, part of the white goes and part stays. With acid, part fizzes and goes, and part stays. So the white was two.
+**Solved:** the acid in, warm until no white is left (by about 60 °C), and filter at once. Or warm first, and the acid over the paper.
+*Uses 5, 7 and 23. What looks like one thing may be two: whatever takes only a part of it tells you so.*
+
+**Run** (Stage 1900): 2 g of sand alone, in either order. Warmth alone leaves 1 g of chalk, acid alone 5.3 g of saltpetre.
+
 **Section summary:** warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.
 
 ## Cold gives back, fire gives back
@@ -747,7 +760,8 @@ a flask, a burner, cups.*
 **Solved:** pour the oil off (1). Wait and pour the water off the sand (6), filtering the last of it (7). Boil it dry (26): white salt.
 *Uses 1, 6, 7 and 26. On day one this bucket was a mess; now it is four steps.*
 
-**Run:** only written.
+**Run:** Stage 1851, all of it. On the engine the beach water boiled as it is gives the salt at once (the sand stays behind in the pour, the
+oil goes into the air), so the bench asks for all three: 3 g of dry salt (4.5 reached), 12 g of oil in its can (15.5), 9 g of sand on the paper (10).
 
 **Section summary:** some things take heat as they dissolve or melt. Salt on ice goes far below 0 °C.
 
@@ -930,14 +944,19 @@ beaker cracks in the ice), then stirred in the bath twenty minutes: 0.285 g of s
 Six tubes (the same five serve the first two steps), two pans, a 2000 mL bath.
 
 ### 42. Clean up the spill (S)
-**Asked:** the sand clean and dry, and the spilled acid made into salt you can hand in. *Bench: 20 g of sand that acid was spilled on, a jar of
-chalk, a water tap, a funnel, a flask, a burner.*
-**Solved:** rinse the sand on the paper, little and often (9). Chalk into the rinsings, too much, until it stops fizzing (33). Filter off the
-spare chalk. Boil dry (26): white calcium chloride, the acid's salt.
+**Asked:** the sand with no acid left in it, and the spilled acid made into a dry salt you can hand in. *Bench: 20 g of sand that acid was spilled on; 60 mL of water; a
+jar of powder (magnesium carbonate); two funnels with paper; a flask; a dish of quartz glass; a burner.*
+**First:** all the water over the sand at once. The sand still holds acid, and the water is gone.
+**Solved:** rinse the sand on the paper, little and often (9). Powder into the rinsings, too much, until it stops fizzing (33). Filter off the spare. Boil dry (26): a
+white salt.
 *Uses 9, 26 and 33. A spill used to be a disaster; now it is a salt.*
 
-**Run:** only written. Calcium chloride boiled down does not yet dry to a true white salt on the engine (Chem's Stage 1200 waits for a
-source); until then this show-off ends at a dry, not a white, salt.
+**Run** (Stage 1903): three rinses of 20 mL leave 0.042 g of the acid in the sand, two of 30 mL 0.077 g, one of 60 mL 0.19 g. The rinsings give 2.65 g of magnesium
+sulfate monohydrate, dry.
+
+**Why it differs from what was written** (the Judge, request 2330): it was hydrochloric acid and chalk, whose salt, calcium chloride, does not boil to a dry white salt in the
+game. This acid with chalk would make gypsum, which hardly dissolves, so the powder is magnesium carbonate. The sand is asked clean, not dry: on the paper it keeps 9 mL of water,
+and drying it would only repeat the boiling. The water is a cupful, for a tap left running rinses by itself (9). If calcium chloride dries one day, this stays as built.
 
 **Section summary:** a little of a cup tells about all of it. Chalk finds acid; acid and chalk together find base. Acid and base make a salt
 and water. Their heat can be used.
@@ -1693,12 +1712,13 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
-| 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
-| 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
+
+"Isolate from the liquid" after 23 is built as 23a (Stage 1900). It stood twice more, and both are dropped (the Judge, request 2318): the salt from a sea water with two
+unknowns (after 31) is 28 with saltpetre as an unknown, 13 with a dye, and 31 with oil and sand; the copper from a water of three metals (after 72) is 76, which parts
+three and asks for all of them. The sharp gas after 72 waits for the hood, as 70 does. The forms are the user's, who may ask any of them back.
 
 Each is only written; the forms are the user's, the benches mine.
 

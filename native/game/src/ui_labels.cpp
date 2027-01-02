@@ -372,6 +372,13 @@ auto Ui::Impl::follow_labels() -> void {
 	// mouth keeps its line straight and crossing no label; one that cannot stand there is in its short form (a goal's tab alone)
 	// or at an edge, its leader slanting (Stage 1781)
 	std::stable_sort(vessels.begin(), vessels.end(), [](const Worn &a, const Worn &b) { return a.ax < b.ax; });
+	// (Stage 1909) two things at one foot (a jar in its rectangle, a funnel on its flask, a cup under a tap): a rectangle's name comes first
+	const auto one_foot = [](const Worn &a, const Worn &b) { return std::abs(a.ax - b.ax) <= 24.0f; };
+	for (size_t k = 0; k + 1 < vessels.size(); ++k) {
+		if (vessels[k + 1].rect && !vessels[k].rect && one_foot(vessels[k], vessels[k + 1])) {
+			std::swap(vessels[k], vessels[k + 1]);
+		}
+	}
 	struct Line {
 		float x, from, to; // a placed stack's line: down from its foot to its mouth
 	};
@@ -467,6 +474,12 @@ auto Ui::Impl::follow_labels() -> void {
 		float x = v.ax, foot = 0.0f, wide = 0.0f, tall = -BETWEEN;
 		bool shorten = behind != nullptr || stage >= 1;
 		bool loose = false; // (nothing clear even at an edge: the rule of a vessel's middle above is dropped, and told by the tests)
+		// (Stage 1909) the one placed second stands under the first, their lines one; else beside it, its line slanting. That is its
+		// place, not a want of one: nothing is cut for it
+		const bool paired = std::any_of(vessels.begin(), vessels.end(), [&](const Worn &o) { return &o != &v && !o.behind && one_foot(o, v); });
+		bool beside = false;
+		// what stands in a rectangle reads down: the rectangle's name (and goal), then its own, before any place at their side
+		bool straight = !v.rect && std::any_of(vessels.begin(), vessels.end(), [&](const Worn &o) { return o.rect && !o.behind && one_foot(o, v); });
 		bool edge = false; // no place over its mouth clear of the cover: the short form at the cover's nearest edge
 		for (;; shorten = true) {
 			wide = 0.0f;
@@ -483,7 +496,10 @@ auto Ui::Impl::follow_labels() -> void {
 			const float half = wide / 2;
 			float lo = behind ? behind->x + behind->w + half + 2.0f : edge ? left + half : std::max(left + half, v.ax + HELD - half);
 			float hi = behind ? right - half : edge ? right - half : std::min(right - half, v.ax - HELD + half);
-			if (!behind && !edge && v.room_r - v.room_l >= wide) { // (between its neighbours' lines)
+			if (beside) {
+				lo = std::max(left, v.room_l) + half;
+				hi = std::min(right, v.room_r) - half;
+			} else if (!behind && !edge && v.room_r - v.room_l >= wide) { // (between its neighbours' lines)
 				lo = std::max(lo, v.room_l + half);
 				hi = std::min(hi, v.room_r - half);
 			}
@@ -509,12 +525,13 @@ auto Ui::Impl::follow_labels() -> void {
 							return false; // on a control's place
 						}
 					}
-					for (const Rect &o : placed) {
+					for (size_t p = 0; p < placed.size(); ++p) {
+						const Rect &o = placed[p];
 						const bool across = r.x < o.x + o.w + APART - 0.01f && o.x < r.x + r.w + APART - 0.01f;
 						if (across && r.y < o.y + o.h + APART - 0.01f && o.y < r.y + r.h + APART - 0.01f) {
 							return false; // on a stack
 						}
-						if (!behind && !edge && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y < foot && o.y + o.h > v.ay) {
+						if (!behind && !edge && !beside && !one_foot(vessels[p], v) && v.ax > o.x - HELD / 2 && v.ax < o.x + o.w + HELD / 2 && o.y < foot && o.y + o.h > v.ay) {
 							return false; // its line through a stack
 						}
 					}
@@ -548,7 +565,7 @@ auto Ui::Impl::follow_labels() -> void {
 						x = c;
 					}
 				};
-				if (!found) {
+				if (!found && !straight) {
 					for (const Rect &o : placed) {
 						try_at(o.x - APART - half);
 						try_at(o.x + o.w + APART + half);
@@ -588,7 +605,16 @@ auto Ui::Impl::follow_labels() -> void {
 			if (found) {
 				break;
 			}
+			if (straight) {
+				straight = false;
+				continue;
+			}
+			if (shorten && paired && !beside && !edge && !behind) {
+				beside = true;
+				continue;
+			}
 			if (shorten && !edge && !behind) {
+				beside = false;
 				edge = true;
 				continue;
 			}
@@ -618,7 +644,7 @@ auto Ui::Impl::follow_labels() -> void {
 				l.w = l.full_w;
 			}
 			// each over the line, however narrow; one behind a drawer stands at its edge, the leader running on behind it
-			const float reach = behind || edge ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
+			const float reach = behind || edge || beside ? 1.0e6f : std::max(0.0f, l.w / 2 - HELD);
 			l.dx = std::clamp(x, v.ax - reach, v.ax + reach) - v.ax;
 			l.dy = under + l.h - v.ay;
 			l.ax = v.ax;
