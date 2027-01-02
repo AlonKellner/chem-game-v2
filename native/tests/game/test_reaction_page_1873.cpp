@@ -21,7 +21,10 @@ namespace {
 std::string chalk(const std::string &more) {
 	return R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, )" + more + R"("items": [
 		{"id": "flask", "at": [12, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
-			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}, "calcium_carbonate": {"g": 6, "particles": 20000}}}]})";
+			"contents": {"water": {"g": 100}, "hydrochloric_acid_aq": {"mol": 0.1}}},
+		{"id": "jar", "at": [22, 7], "kind": "vessel", "volume_ml": 100, "wall": "glass", "wall_g": 60, "loss": 0.9,
+			"contents": {"calcium_carbonate": {"g": 20, "particles": 20000}}}],
+		"setup": [{"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 6}]})";
 }
 
 struct Hand {
