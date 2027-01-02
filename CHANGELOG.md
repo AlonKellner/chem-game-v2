@@ -294,6 +294,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1987.0 (2027-01-02, Stage 1987; an old failed run is not asked of GitHub at every look)
+
+- `docs/TDD_1987_OLD_RUNS_ASKED_RARELY.md`. Tools alone. Since Stage 1950 half of what GitHub allows this Mac in an hour went on asking whether old failed runs
+  had been run again, and the trains were refused. Such a run is asked about once a tenth of its age has gone by.
+
 ## 0.1973.2 (2027-01-02, Stage 1967; an open panel stands whole over the flat room)
 
 - `docs/TDD_1967_THE_FLAT_ROOM_UNDER_A_PANEL.md`. While the graphics get ready after a start, or where they cannot run, the bench's front no longer
