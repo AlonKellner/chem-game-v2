@@ -6433,7 +6433,8 @@ CaCl₂·2H₂O loses its water in two steps, 2 → 1 → 0. Tests: `native/test
 - **The monohydrate's heat is an estimate**, −1099.8 kJ/mol, and its entropy, 147.6 J/(mol K), halfway between its neighbours'. The NBS table's −1109.2 would put the dihydrate and the monohydrate
   together under a room's 12 mbar between −1 and 22 °C; Eberbach and others 2025 saw the first water leave at 60 to 81 °C. The estimate puts it at 62.5 °C. Density 2.316 by Eberbach's cell.
 - **The rates**: Kato and Koga 2024 (PCCP 26, 12358), Table 2, grains of 300 to 500 µm in dry nitrogen: 72.5 kJ/mol, 1.16e8 /s; 81.5 kJ/mol, 1.06e9 /s. Each has a fitted shape of its own there; **first order here**.
-- **Not modelled**: the third-hydrate; the outermost layer drying at once to the dry salt; the hexahydrate and tetrahydrate drying as solids.
+- **Not modelled**: the third-hydrate; the outermost layer drying at once to the dry salt; the hexahydrate and tetrahydrate drying as solids; the dry salt
+  taking water back from damp air (with a tenth of it monohydrate, 1 % more in an hour; wholly dry, none).
 - **To replace when read**: Sinke, Mossner and Curnutt 1985 (J. Chem. Thermodyn. 17, 893), who measured the lower hydrates' heats; Lannung 1936, the steam over each pair.
 
 ## Names of lights (Stage 1152)

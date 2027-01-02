@@ -122,7 +122,7 @@ TEST_CASE("calcium chloride's dihydrate keeps its water in a room and loses it o
 	CHECK(after(150.0, 600.0)[1] > 0.99);
 }
 
-TEST_CASE("calcium chloride with some water in it takes more from a room's damp air, and the wholly dry salt (Stage 1932)") {
+TEST_CASE("calcium chloride with some water in it takes more from damp air, slowly, and the wholly dry salt none: what is left out (Stage 1932)") {
 	// 1.11 g under ten moles of air with 12 mbar of steam, an hour at 21 C
 	const auto after = [&](std::vector<std::pair<SpeciesId, double>> salt) {
 		salt.insert(salt.end(), { { builtin::nitrogen, 10.0 }, { builtin::steam, 0.12 } });
@@ -136,8 +136,9 @@ TEST_CASE("calcium chloride with some water in it takes more from a room's damp 
 		MESSAGE(two << " mol dihydrate, " << one << " monohydrate, " << dry << " dry");
 		return two + one;
 	};
-	after({ { builtin::calcium_chloride, 0.01 } });
-	after({ { builtin::calcium_chloride, 0.009 }, { builtin::calcium_chloride_monohydrate, 0.001 } });
+	// (the simplification calcium_chloride_dries_by_two_steps says so; a law for it changes the first line)
+	CHECK(after({ { builtin::calcium_chloride, 0.01 } }) == 0.0);
+	CHECK(after({ { builtin::calcium_chloride, 0.009 }, { builtin::calcium_chloride_monohydrate, 0.001 } }) > 0.00101);
 }
 
 TEST_CASE("the dry calcium chloride dissolves in water again and heats it by NBS's 81 kJ a mole (Stage 1932)") {

@@ -117,3 +117,11 @@ is scanned 3.0633), and 6.5 is left out, its scanned phi not fitting its neighbo
 Under 12 mbar, by heats and entropies at 25 C alone: 6 to 4 at 38.0 C, 4 to 2 at 57.4 C, 2 to the dry salt (NBS's) at 64.9 C. The steps are in order, and the last is inside Eberbach's
 60 to 81 C for 2 to 1. Over the dihydrate at 21 C stand 0.45 mbar. The error stays as large as said above (1 kJ or 3 J/K moves a step about 2.7 C), and the table is for 25 C only: the
 activity at 40 to 60 C rests on Pitzer and Shi's abstract.
+
+## What was built, and the reported scene (2027-01-02 13:00Z)
+
+- **Species** `calcium_chloride_monohydrate`, `calcium_chloride`; **reactions** the two losses (first order, Kato and Koga 2024's measured rates) and each salt's crystallization.
+- **The monohydrate** is set as section 4 says: entropy 147.6 J/(mol K), halfway between its neighbours'; heat -1099.8 kJ/mol, so that it and the dihydrate stand together under 12 mbar at 62.5 C. The last water
+  then goes at 67.4 C. The range that satisfies both (the first step at 60 C or over, the last one hotter) is some 5 C wide.
+- **The scene** (`test_calcium_boiled_dry_1932.cpp`): 0.01 mol in 40 g of water, a silica dish, half a flame. It boils at 101 C, is dry in the eighth minute, 1.110 g of the dry salt, and is dry yet after 20 minutes' cooling.
+- **Left out**: the dry salt takes no water back from damp air (one with a tenth of monohydrate takes 1 % more in an hour); a real one grows wet. A law for it is wanted for nickel's and copper's salts too.
