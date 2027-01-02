@@ -879,6 +879,11 @@ auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 				for (const GoalPlate &o : out) {
 					others.push_back(o.r);
 				}
+				for (const HelpPart &h : help_layout_as(false)) { // (Stage 1850, the inbox's second ruling) the help tab, folded or open: its sign and number stay readable
+					if (h.name == "booknote:help") {
+						others.push_back(h.at);
+					}
+				}
 				for (const Rect &o : others) {
 					if (o.w > 0.0f && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) {
 						hit = &o;

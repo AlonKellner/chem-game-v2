@@ -634,7 +634,7 @@ TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing 
 
 // (Stage 1850, the inbox's ruling of request 2444) a level's goal met by hand, at a person's pace: the rectangle goes from blue towards green
 // and its label stays read whole, under the HUD row and the checklist, before and after
-TEST_CASE("goal labels: a level goal met by hand turns its rectangle from blue to green and its label stays whole (Stage 1850, at a person's pace)") {
+TEST_CASE("goal labels: a level goal met at a person's pace turns its rectangle from blue to green and its label stays whole (Stage 1850, at a person's pace)") {
 	std::string why;
 	auto ui = lab::Ui::open(pupil::read("data/puzzles/first_crystal.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -694,4 +694,30 @@ TEST_CASE("goal labels: a level goal met by hand turns its rectangle from blue t
 	CHECK_MESSAGE(after.first < before.first, "the rectangle's colour leaves blue");
 	CHECK_MESSAGE(after.second >= before.second, "and goes towards green");
 	whole("after");
+}
+
+// (Stage 1850, the inbox's second ruling of request 2491) the level's plate is clear of the help tab at every place the view puts the grid: the
+// first_crystal still had the tab lying on the plate's left end (help 700..820, y 72..104), which the opening view does not show
+TEST_CASE("goal labels: a level's plate stays clear of the help tab as the view is moved along (Stage 1850, at a person's pace)") {
+	std::string why;
+	auto ui = lab::Ui::open(pupil::read("data/puzzles/first_crystal.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	int seen = 0;
+	for (int step = 0; step < 24; ++step) {
+		for (int f = 0; f < 20; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		const lab::a11y::Element *p = nullptr, *h = nullptr;
+		for (const lab::a11y::Element &e : tree) {
+			p = e.name == "goalplate:grown" ? &e : p;
+			h = e.name == "booknote:help" ? &e : h;
+		}
+		if (p != nullptr && p->w > 0.0f && h != nullptr && h->w > 0.0f) {
+			++seen;
+			CHECK_MESSAGE(!meets(Box{ p->x, p->y, p->w, p->h }, Box{ h->x, h->y, h->w, h->h }), "step " << step << ": the plate " << p->x << "," << p->y << " " << p->w << "x" << p->h << " lies on the help tab " << h->x << "," << h->y << " " << h->w << "x" << h->h);
+		}
+		ui->pan(60.0f, 0.0f);
+	}
+	CHECK_MESSAGE(seen > 0, "the plate and the tab were both told");
 }
