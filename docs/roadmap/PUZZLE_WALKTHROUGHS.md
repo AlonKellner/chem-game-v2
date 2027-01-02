@@ -366,7 +366,7 @@ within two hours, leaving 1.4 mg of hematite specks; whole for two hours in full
 funnel, a flask.*
 **First:** the acid, for the chalk. It takes all three.
 **Solved:** stir white salt into the acid until some is left over, and filter. The powder in: the full acid takes the chalk and the saltpetre and
-refuses the salt. Filter: 5.6 of 6 g.
+refuses the salt. Filter: 6.1 of 6.5 g.
 *Uses 4, 7 and 13.*
 
 **Run:** both, with plain salt (iteration 2's B). Only written: the last filtering.
@@ -689,7 +689,7 @@ cups' tags tick, the others' cross with what they held.
 1. Heat until all of it is dissolved (65 °C). Cool, put in the grain and stir. Filter: 9.5 g of saltpetre, no salt in it.
 2. Boil the water that came through until only about 7 mL are left. Hot water still has room for all of the saltpetre, but not for the salt:
    the salt falls out while the cup boils.
-3. Filter it hot (23): 6.9 g of salt, no saltpetre in it.
+3. Filter it hot (23): about 5 g of salt, no saltpetre in it.
 
 *Uses 21 to 26: the saltpetre leaves in the cold, the salt in the heat.*
 
@@ -697,14 +697,15 @@ cups' tags tick, the others' cross with what they held.
 12.6 g in 150 s and 14.5 g in 15 minutes, with no salt in it. Flow's Stage 1353 (2026-12-25, on 1294): dissolved at 67 °C,
 cooled in ice, seeded and stirred 15 minutes, 14.5 g of saltpetre with no salt. Boiled to 10 g of water only 4.0 g of salt came out (the
 flask boils at 128 °C with 7.5 g of saltpetre still in it, and that keeps more salt dissolved); boiled to 7 g (120 °C), 7.35 g of salt and
-no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
+no saltpetre, filtered hot 7.39 g: hence "about 7 mL". Since Stage 1785 its written solution gives 5.05 g of salt at 7 g of water, 3.86 g at 8 g.
+
+**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
+what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
 crystal starts far sooner on a first crystal of its own kind. A few drops tell about a whole cup.
 
 ## Cold from salt
-**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
-what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 ### 29. Ice that melts to freeze (R)
 **Asked:** freeze the water in the tube. *Bench: a tube of 10 mL of water, a bowl of crushed ice with a little meltwater, a jar of table salt.*
@@ -1168,7 +1169,7 @@ dissolved in water; a burner; the cold bath; a funnel, a flask, an empty beaker.
 no chalk.
 **Then:** it is not in there as chalk any more: part of it left as gas (35). Something has to bring that part back. Nobody has yet poured one
 clear water into another and expected a solid.
-**Solved:** pour in the soda water. The cup goes white at once: 0.92 g. Filter: 1.03 g of chalk, no sand.
+**Solved:** pour in the soda water. The cup goes white at once: 1.02 g. Filter: 1.03 g of chalk, no sand.
 *What an acid has changed does not come back by itself. Two clear waters can make a solid.*
 
 **Run:** both (`a24`, barium sulfate in sand's place; Flow's Stage 1309, 2026-12-25, with real quartz for the sand, one funnel).
@@ -1329,6 +1330,18 @@ burner.*
 
 **Run:** built (Year1's Stage 1760, 2026-12-30): 20 mmol of sulfuric acid in 60 g of water, warmed to 88 °C and left ten minutes: no black left,
 1.00 g of red on the paper. The goal asks for 0.8 g, with at most 0.05 g of black.
+
+### 62c. What a balloon weighs (T) (new, the user's round 3)
+**Asked:** the second balloon full of the same gas as the first. *Bench: a full, shut balloon; an empty one; a flask; one cup of acid; chalk; iron dust; a
+burner; a scale. Nothing on the bench tells what the full balloon holds.* There is acid for one gas.
+**First:** look at it. A gas with no colour. Iron gave the last one (62): iron into the acid, and it is the wrong one.
+**Then:** chalk and iron each give a gas with acid, and a gas has weight (36). The scale takes no balloon, but it takes the flask with a balloon on it.
+**Solved:** the flask with the empty balloon, 81.97 g; with the full one, 82.28 g. Heavier than air: the gas from chalk. The second balloon onto the flask, the
+acid in, then the chalk.
+*Uses 35, 36 and 62. The air carries a balloon as water carries a boat; what it does not carry tells the gases apart.*
+
+**Run** (Stage 1895): the scale reads 81.97 g with a balloon of air too, and 81.41 g with one of hydrogen. Chalk and acid put 0.33 g of carbon dioxide (390 mL with the
+flask's air) in the balloon within a minute. Chalk in before the balloon is on: the gas is gone. The iron's gas comes only warm, as in 62.
 
 ### 63. Blue from red copper (R) (the user's 44)
 **Asked:** blue crystals, at least 2 g. *Bench: 1 g of fine copper powder (20 µm); thin sulfuric acid; a dish; a burner; the cold bath; a funnel, a flask; a
@@ -1658,16 +1671,17 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 | 14 | Identify the powder | a white powder: salt, saltpetre, chalk or sand? (Stage 1753: sand is tan, so its colour gives it away: a white quartz powder, or another white powder, before this is built) | water (3), the cold (3), acid (4), nothing takes it (5) |
 | 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
 | 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
-| 36 | Replicate the gas | fill this balloon with the same gas as the sealed one | its weight on the scale (36), chalk and acid (35) |
-| 42 | Identify the liquid | one cup: acid, base, salt water or water? | chalk (37), acid added (38), the dish (27) |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
-| 62 | Replicate the gas | the balloon that rises: the same gas | acid on iron (62): hydrogen, lighter than air |
 | 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
 | 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
 
 Each is only written; the forms are the user's, the benches mine.
+
+"Replicate the gas" stood after 36 and after 62. At 36 the player has made one gas only, so there is nothing to find out; it is built once, as 62c, where chalk's gas and
+iron's are both possible (Stage 1895; the Judge, request 2312). "Identify the liquid" stood after 42 (one cup: acid, base, salt water or water?): dropped, for 41 asks the same
+four names by the same tests (the Judge, request 2311). The forms are the user's, who may ask it back.
 
 ---
 
