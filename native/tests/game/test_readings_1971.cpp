@@ -12,7 +12,7 @@
 namespace {
 // a test tube (narrow) holding several species, so its title is the longest of the bench; a beaker beside it
 const char *TUBE_BENCH = R"({"format": "chem-bench/2", "grid": [30, 16], "room": {"celsius": 20}, "items": [
-	{"id": "tube", "at": [10, 7], "kind": "vessel", "glassware": "test_tube", "volume_ml": 20, "wall": "glass", "wall_g": 8,
+	{"id": "tube", "at": [10, 7], "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 8,
 		"contents": {"water": {"g": 8}, "hydrochloric_acid_aq": {"mol": 0.004}, "calcium_carbonate": {"g": 0.2, "particles": 200}}},
 	{"id": "flask", "at": [20, 7], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100,
 		"contents": {"water": {"g": 100}}}]})";
@@ -82,18 +82,19 @@ TEST_CASE("readings: a reaction's sign is hidden at rest, open on the vessel poi
 	CHECK_MESSAGE(strongest_sign(*ui) < 0.01f, "the pointer away: the sign stayed");
 }
 
-TEST_CASE("readings: in a pour both vessels wear their readings with the pointer away, and none after (Stage 1971, F100)") {
+TEST_CASE("readings: held over another, both vessels wear their readings with the pointer away, and none after (Stage 1971, F100)") {
 	auto ui = open(POUR_BENCH);
 	frames(*ui, 5.0f, 5.0f, 60);
 	CHECK(count(*ui, "mL") == 0);
 	std::string why;
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "a", "to": "b", "ml": 60})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "hold", "item": "a", "over": "b"})", why), why);
 	int most = 0;
 	for (int k = 0; k < 90; ++k) {
 		frames(*ui, 5.0f, 5.0f, 1);
 		most = std::max(most, count(*ui, "mL"));
 	}
 	CHECK_MESSAGE(most >= 2, "in the pour the source and the target did not both open: " << most);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "unpour", "item": "a"})", why), why);
 	frames(*ui, 5.0f, 5.0f, 600);
 	CHECK_MESSAGE(count(*ui, "mL") == 0, "the pour done: the readings stayed");
 }
