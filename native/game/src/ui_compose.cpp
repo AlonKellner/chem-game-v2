@@ -2158,7 +2158,6 @@ auto Ui::Impl::hand_follow() -> void {
 	// glass it falls into, at once. (Stage 1946) So it waits over its place, the hand's still and what falls with it on one
 	// layer (Stage 1354), until that has landed, and comes down then. Not for what drips from a standing tip: that has no end
 	// (and not, the lab standing, for what hangs in the air with it until play: what is tipped falls on by the screen's clock)
-	const bool stands_still = paused || lab->failed() || held();
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const auto l = landings.find(v.id);

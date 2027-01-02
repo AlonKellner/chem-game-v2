@@ -9,6 +9,9 @@ vessel stayed over its place, in the hand's layer and the hand busy with it, unt
 **Now.** While the lab stands still (paused, failed, or held by a guided step) what hangs in the air does not hold the vessel up. What is
 tipped out does: it falls on by the screen's clock in a pause too (`eased_s`).
 
+Whether the lab stands is read once a frame, before its steps begin (`stands_still`, set in `Ui::frame`). The first version asked the lab
+as it painted, and so waited for the frame's steps (Stage 164); `capi_c_smoke` refused it.
+
 **Where it cannot happen.** A pour asked for in its panel: its last lands some 3 s before the vessel sets off.
 
 **Not changed.** The lab: no digest, no reading.

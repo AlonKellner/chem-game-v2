@@ -3594,6 +3594,7 @@ struct Ui::Impl {
 	float menu_pan = 0.0f;
 	double clock = 0.0;
 	double paused_s = 0.0; // (Stage 764) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
+	bool stands_still = false; // (Stage 1958) whether the lab stood in the last frame (paused, failed, held), read before its steps began: painting does not wait for them
 	int selected = -1; // the last item chosen
 	// signals (§13.3): the part editor, a part being made or wired, what rang
 	Draft draft;
