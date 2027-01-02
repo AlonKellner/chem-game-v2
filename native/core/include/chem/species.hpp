@@ -144,6 +144,8 @@ struct PairDef {
 	Tempered t_beta0{}, t_beta1{}, t_beta2{}, t_c_phi{}; // (Stage 341)
 	Warm w_beta0{}, w_beta1{}, w_beta2{}, w_c_phi{}; // (Stage 341) their fits (warm_fit), when the table is made
 	bool held = false; // (Stage 563) its fit, short of its salt's saturation, is taken at the edge past it, as psi's is
+	// (Stage 1932, GAME_SPEC §10) the ionic strength, mol/kg, past which its osmotic coefficient stays what it is there; 0: none
+	double edge = 0.0;
 };
 
 // (Stage 427, GAME_SPEC §10, Volumes that mix) Pitzer's volume terms of one cation and one anion: the pressure's

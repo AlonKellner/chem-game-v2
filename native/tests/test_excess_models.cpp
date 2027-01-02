@@ -372,3 +372,56 @@ TEST_CASE("excess: a slope made wrong is caught (Stage 1589)") {
 	CHECK(off.symmetry > 1e-3);
 	CHECK(off.sum > 1e-4);
 }
+
+namespace {
+
+// (Stage 1932) calcium chloride under its edge (7 mol/kg, 0.126 a mol of water), at it, past it and as a drying film, alone, with other
+// salts and in mixed liquids
+const std::vector<std::vector<Row>> EDGED = {
+	{ { "water", 1.0 }, { "calcium_ion", 0.1 }, { "chloride_ion", 0.2 } },
+	{ { "water", 1.0 }, { "calcium_ion", 0.126 }, { "chloride_ion", 0.252 } },
+	{ { "water", 1.0 }, { "calcium_ion", 0.21 }, { "chloride_ion", 0.42 } },
+	{ { "water", 0.1 }, { "calcium_ion", 0.1 }, { "chloride_ion", 0.2 } },
+	{ { "water", 1.0 }, { "calcium_ion", 0.15 }, { "sodium_ion", 0.05 }, { "chloride_ion", 0.33 }, { "nitrate_ion", 0.02 } },
+	{ { "water", 1.0 }, { "ethanol", 0.2 }, { "calcium_ion", 0.2 }, { "chloride_ion", 0.4 } },
+};
+
+// the osmotic coefficient of m mol/kg of calcium chloride, by the pair's own model
+double osmotic(const SpeciesTable &table, double m) {
+	const double water = 1000.0 / 18.015;
+	const Given at = given(excess::pitzer(), table, amounts_of(table, { { "water", water }, { "calcium_ion", m }, { "chloride_ion", 2.0 * m } }), Part::Value, 298.15);
+	return 1.0 - at.each[0] * water / (3.0 * m);
+}
+
+} // namespace
+
+TEST_CASE("excess: past its pair's edge a salt's activities are still one energy's, its slopes theirs (Stage 1932)") {
+	const SpeciesTable &table = builtin_species();
+	for (size_t m = 0; m < EDGED.size(); ++m) {
+		const Amounts rows = rows_of(table, amounts_of(table, EDGED[m]));
+		for (const double kelvin : { 298.15, 340.0 }) {
+			CAPTURE(m);
+			CAPTURE(kelvin);
+			CHECK(off(excess::pitzer(), table, rows, Part::Value, kelvin) <= 1e-6);
+			const Off slopes = off_slopes(excess::pitzer(), table, rows, slopes_of(excess::pitzer(), table, rows, kelvin), kelvin);
+			CHECK(slopes.difference <= 1e-6);
+			CHECK(slopes.symmetry <= 1e-10);
+			CHECK(slopes.sum <= 1e-10);
+		}
+	}
+}
+
+// Pitzer and Shi 1993: constant from about 7 mol/kg to saturation. The long-range term, which has no edge, still moves it a little
+TEST_CASE("excess: calcium chloride's osmotic coefficient stays what it is at 7 mol/kg, and under 5 is the fit's (Stage 1932)") {
+	const SpeciesTable &table = builtin_species();
+	const double at = osmotic(table, 9.0);
+	for (const double m : { 1.0, 3.0, 5.0, 7.0, 9.0, 11.73, 15.0, 30.0 }) {
+		const double phi = osmotic(table, m);
+		MESSAGE(m << " mol/kg: " << phi << ", water's activity " << std::exp(-3.0 * m * phi * 0.018015));
+		if (m >= 9.0) {
+			CHECK(phi == doctest::Approx(at).epsilon(0.03));
+		}
+	}
+	CHECK(osmotic(table, 1.0) == doctest::Approx(1.047).epsilon(0.002)); // (the fit's, by docs/TDD_1932's script)
+	CHECK(osmotic(table, 3.0) == doctest::Approx(1.763).epsilon(0.005));
+}

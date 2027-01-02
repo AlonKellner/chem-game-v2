@@ -1,5 +1,7 @@
 #include "excess.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -306,7 +308,8 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 		of(p.alpha2, g2, h2);
 		const double zc = static_cast<double>(model.ions[c].charge), za = static_cast<double>(-model.ions[a].charge);
 		// (Stage 563) a held pair's value layer is taken at the edge, where psi's is
-		for (size_t L = p.held ? first : from; L < (p.held ? psi_to : last); ++L) {
+		// (Stage 1932) and one with an edge of its own is added after (edged), its value layer not here
+		for (size_t L = p.held ? first : p.edge > 0.0 ? std::max<size_t>(from, 1) : from; L < (p.held ? psi_to : last); ++L) {
 			const double beta0 = layer_of(L, p.beta0, p.w_beta0), beta1 = layer_of(L, p.beta1, p.w_beta1), beta2 = layer_of(L, p.beta2, p.w_beta2);
 			const double b_ca = beta0 + beta1 * g1 + beta2 * g2;
 			const double b_ionic = (beta1 * h1 + beta2 * h2) / ionic; // dB/dI
@@ -460,6 +463,125 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	}
 }
 
+// (Stage 1932, GAME_SPEC §10 "Past a pair's edge") A number with its first and second derivatives by the five amounts a pair's own
+// terms read: its cation's and anion's quanta, every ion's z^2 / 2 and |z| summed, and the solvent's
+struct Jet {
+	static constexpr size_t N = 5;
+	double v = 0.0;
+	std::array<double, N> d{};
+	std::array<double, N * N> h{};
+};
+
+Jet amount(double v, size_t of) {
+	Jet out;
+	out.v = v;
+	out.d[of] = 1.0;
+	return out;
+}
+
+// f(x), by f's value and its two derivatives there
+Jet through(const Jet &x, double f, double f1, double f2) {
+	Jet out;
+	out.v = f;
+	for (size_t i = 0; i < Jet::N; ++i) {
+		out.d[i] = f1 * x.d[i];
+		for (size_t j = 0; j < Jet::N; ++j) {
+			out.h[i * Jet::N + j] = f1 * x.h[i * Jet::N + j] + f2 * x.d[i] * x.d[j];
+		}
+	}
+	return out;
+}
+
+Jet operator*(const Jet &a, const Jet &b) {
+	Jet out;
+	out.v = a.v * b.v;
+	for (size_t i = 0; i < Jet::N; ++i) {
+		out.d[i] = a.d[i] * b.v + a.v * b.d[i];
+		for (size_t j = 0; j < Jet::N; ++j) {
+			out.h[i * Jet::N + j] = a.h[i * Jet::N + j] * b.v + a.d[i] * b.d[j] + a.d[j] * b.d[i] + a.v * b.h[i * Jet::N + j];
+		}
+	}
+	return out;
+}
+
+Jet operator*(double k, const Jet &a) {
+	return through(a, k * a.v, k, 0.0);
+}
+
+Jet operator+(Jet a, const Jet &b) {
+	a.v += b.v;
+	for (size_t i = 0; i < Jet::N; ++i) {
+		a.d[i] += b.d[i];
+	}
+	for (size_t i = 0; i < Jet::N * Jet::N; ++i) {
+		a.h[i] += b.h[i];
+	}
+	return a;
+}
+
+Jet over(const Jet &a) {
+	return through(a, 1.0 / a.v, -1.0 / (a.v * a.v), 2.0 / (a.v * a.v * a.v));
+}
+
+// A pair with an edge of its own: its value layer's G / RT, quanta. H is the pair's terms with the solvent made up toward its
+// edge, n_eff = (n^8 + n_edge^8)^(1/8), as a held pair's; past the edge the osmotic coefficient stays what it is there, which is
+//   G = H(n_eff) + S p_c p_a k / n_edge ln(n_eff / n),   k = 2 B + 2 I dB/dI + 2 Z C at the edge in its salt alone:
+// one function of the amounts, of the first degree in them (Gibbs-Duhem), smooth
+Jet edged(const SolutionDef &model, const PairDef &p, double cation, double anion, double charged, double sized, double solvent) {
+	constexpr double S = SOLVENT_MOL_PER_UNIT;
+	const Jet pc = amount(cation, 0), pa = amount(anion, 1), halves = amount(charged, 2), sizes = amount(sized, 3), n = amount(solvent, 4);
+	const Jet at_edge = (S / p.edge) * halves;
+	const Jet ratio = at_edge * over(n);
+	const double r = ratio.v, q = r > 1.0 ? 1.0 / r : r, q2 = q * q, q4 = q2 * q2, q8 = q4 * q4, one = 1.0 + q8;
+	// ln(n_eff / n) = ln(1 + r^8) / 8
+	const Jet grown = r > 1.0 ? through(ratio, log(r) + 0.125 * log(one), q / one, (7.0 * q8 * q2 - q2) / (one * one))
+							  : through(ratio, 0.125 * log(one), q4 * q2 * q / one, (7.0 * q4 * q2 - q8 * q4 * q2) / (one * one));
+	const double e = exp(grown.v);
+	const Jet n_eff = n * through(grown, e, e, e);
+	const Jet per = S * over(n_eff), ionic = halves * per;
+	const double i = ionic.v, s = std::sqrt(i), x1 = p.alpha1 * s, x2 = p.alpha2 * s;
+	double g1 = 0.0, h1 = 0.0, g2 = 0.0, h2 = 0.0;
+	pitzer_g(x1, g1, h1);
+	pitzer_g(x2, g2, h2);
+	// (bend's: dB/dI, and h's own derivative in I)
+	const Jet b = through(ionic, p.beta0 + p.beta1 * g1 + p.beta2 * g2, (p.beta1 * h1 + p.beta2 * h2) / i,
+			-(p.beta1 * (0.5 * x1 * exp(-x1) + 2.0 * h1) + p.beta2 * (0.5 * x2 * exp(-x2) + 2.0 * h2)) / (i * i));
+	const double zc = static_cast<double>(model.ions[static_cast<size_t>(p.cation)].charge), za = static_cast<double>(-model.ions[static_cast<size_t>(p.anion)].charge);
+	const double c_ca = p.c_phi / (2.0 * std::sqrt(zc * za));
+	const double s_e = std::sqrt(p.edge);
+	pitzer_g(p.alpha1 * s_e, g1, h1);
+	pitzer_g(p.alpha2 * s_e, g2, h2);
+	const double k = 2.0 * (p.beta0 + p.beta1 * (g1 + h1) + p.beta2 * (g2 + h2)) + 8.0 * p.edge / (zc + za) * c_ca; // (Z = 4 I / (z_c + z_a))
+	const Jet both = pc * pa;
+	return both * per * (2.0 * b + c_ca * (sizes * per)) + (S * k) * (both * over(at_edge) * grown);
+}
+
+// each pair with an edge of its own that is there, and its place by the particles: `take(jet, its cation, its anion)`
+template <typename Take>
+void each_edged(const SolutionDef &model, const Mix &mix, const Subset *subset, const Take &take) {
+	double charged = 0.0, sized = 0.0;
+	bool summed = false;
+	const size_t pairs = subset ? subset->pair_count : model.pairs.size(), n = subset ? subset->ion_count : model.ions.size();
+	for (size_t k = 0; k < pairs; ++k) {
+		const PairDef &p = model.pairs[subset ? static_cast<size_t>(subset->pairs[k]) : k];
+		if (!(p.edge > 0.0)) {
+			continue;
+		}
+		const double cation = mix.particles[static_cast<size_t>(p.cation)], anion = mix.particles[static_cast<size_t>(p.anion)];
+		if (!(cation * anion > 0.0)) {
+			continue;
+		}
+		for (size_t l = 0; l < n && !summed; ++l) {
+			const size_t j = subset ? static_cast<size_t>(subset->ions[l]) : l;
+			const double z = static_cast<double>(model.ions[j].charge);
+			charged += 0.5 * z * z * mix.particles[j];
+			sized += std::fabs(z) * mix.particles[j];
+		}
+		summed = true;
+		take(edged(model, p, cation, anion, charged, sized, mix.solvent), static_cast<size_t>(p.cation), static_cast<size_t>(p.anion));
+	}
+}
+
 // The excess at 25 °C and its layers (Stage 341). Past the temperature terms' range (WARM_MOST_IONIC_STRENGTH) the
 // layers are the model's of the mixture with its solvent made up toward the range's edge: n_eff = (n^8 + n_edge^8)^(1/8),
 // n_edge the solvent that would put it at the edge. One function of the amounts (each particle's slope its share's
@@ -520,6 +642,14 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 	} else {
 		excess_pass(model, mix, subset, 0, LAYERS, 1.0);
 	}
+	each_edged(model, mix, subset, [&](const Jet &g, size_t cation, size_t anion) { // (Stage 1932)
+		for (size_t k = 0; k < n; ++k) {
+			const size_t j = ion(k);
+			const double z = static_cast<double>(model.ions[j].charge);
+			mix.ln_gamma[j] += (j == cation ? g.d[0] : j == anion ? g.d[1] : 0.0) + 0.5 * z * z * g.d[2] + std::fabs(z) * g.d[3];
+		}
+		mix.solvent_excess += g.d[4];
+	});
 	double lambda = 0.0, kappa = 0.0;
 	if (edge7 != 0.0) {
 		for (size_t k = 0; k < n; ++k) {
@@ -661,8 +791,9 @@ Bent bend(const SolutionDef &model, std::span<const ParticleIndex> of, std::span
 		}
 		const auto jc = static_cast<size_t>(c), ja = static_cast<size_t>(a);
 		const double mm = m[jc] * m[ja];
-		const double beta0 = weighed(p.beta0, p.w_beta0, p.held), beta1 = weighed(p.beta1, p.w_beta1, p.held), beta2 = weighed(p.beta2, p.w_beta2, p.held);
-		const double c_ca = weighed(p.c_phi, p.w_c_phi, p.held) / (2.0 * std::sqrt(size[jc] * size[ja]));
+		const double whole = p.edge > 0.0 ? 0.0 : 1.0; // (Stage 1932: its value layer is edged's)
+		const double beta0 = weighed(whole * p.beta0, p.w_beta0, p.held), beta1 = weighed(whole * p.beta1, p.w_beta1, p.held), beta2 = weighed(whole * p.beta2, p.w_beta2, p.held);
+		const double c_ca = weighed(whole * p.c_phi, p.w_c_phi, p.held) / (2.0 * std::sqrt(size[jc] * size[ja]));
 		double g1 = 0.0, h1 = 0.0, g2 = 0.0, h2 = 0.0;
 		const double x1 = p.alpha1 * s, x2 = p.alpha2 * s;
 		pitzer_g(x1, g1, h1);
@@ -847,6 +978,35 @@ void slopes_of(const SolutionDef &model, const Mix &mix, Slopes &out) {
 		part(mix.solvent, 1.0, 0.0, 0.0, 0.0, false);
 		part(mix.solvent / share, 0.0, 1.0, u, v, true);
 	}
+	each_edged(model, mix, nullptr, [&](const Jet &g, size_t cation, size_t anion) { // (Stage 1932) by the chain rule, each sum linear in the amounts
+		const auto by = [&](size_t j) {
+			const double z = static_cast<double>(model.ions[out.of[j]].charge);
+			return std::array<double, 4>{ out.of[j] == cation ? 1.0 : 0.0, out.of[j] == anion ? 1.0 : 0.0, 0.5 * z * z, std::fabs(z) };
+		};
+		for (size_t j = 0; j < n; ++j) {
+			if (!(mix.particles[out.of[j]] > 0.0)) {
+				continue;
+			}
+			const std::array<double, 4> bj = by(j);
+			for (size_t a = 0; a < 4; ++a) {
+				by_solvent[j] += bj[a] * g.h[a * Jet::N + 4];
+			}
+			for (size_t k = 0; k < n; ++k) {
+				if (!(mix.particles[out.of[k]] > 0.0)) {
+					continue;
+				}
+				const std::array<double, 4> bk = by(k);
+				double sum = 0.0;
+				for (size_t a = 0; a < 4; ++a) {
+					for (size_t b = 0; b < 4; ++b) {
+						sum += bj[a] * bk[b] * g.h[a * Jet::N + b];
+					}
+				}
+				out.at(j, k) += sum;
+			}
+		}
+		solvent += g.h[4 * Jet::N + 4];
+	});
 	out.add_solvent(mix, by_solvent, solvent);
 }
 
