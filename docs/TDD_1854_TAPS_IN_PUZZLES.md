@@ -27,3 +27,5 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
   (`test_puzzles_1762.cpp`): the cups and the jug they pour from are gone.
 - `test_goal_share.cpp` took "Too much salt" as its sample of a solid that dissolves in the goal's own cup: it reads that bench from `native/tests/data/too_much_salt_two_cups.json`, main's file
   unchanged. No check in it changes.
+- `test_puzzle_fit_1725.cpp`: a tap's box is what hangs, its pillar down to the bench and its sink (6 x 11 squares), not the 4 x 2 that hang: nothing stood on a puzzle's bench with a tap before. Counted
+  as 4 x 2 it made the least rectangle one that no tap fits in. The limit (1.2) is unchanged.
