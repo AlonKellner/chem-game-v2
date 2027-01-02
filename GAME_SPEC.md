@@ -8254,7 +8254,7 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
-- **Its name** *(Stage 1917)* stands in the box, whole, in the middle, in two lines where one is too short: the first words of its label by
+- **Its name** *(Stage 1917)* stands in the box, whole, in the middle, in two lines where one is too short (three for the longest): the first words of its label by
   their everyday name (`data/names.json`: "sodium carbonate, anhydrous" is "washing soda"); with no label, what it holds where the bench
   tells that; else its id in words ("beaker 250 mL"). Two that would say the same each add their label's strength ("caustic soda, 2 M").
   A stock's count stands at the box's top.

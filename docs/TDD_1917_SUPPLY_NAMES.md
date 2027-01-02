@@ -14,11 +14,12 @@ soda, ammonia solution, table salt (one of the two dry, so only the dissolved on
 
 "water" is the scientific name of ice and steam too, so a name that several substances share stays as it is written.
 
-A name is measured by the face's own advances (TX1) and wrapped; 13 px, smaller where two lines do not hold it, 10 px at the least. The
+A name is measured by the face's own advances (TX1) and wrapped, a number kept beside its unit; 13 px, down
+to 11 where two lines do not hold it, then three lines ("potassium hydrogen phthalate"), and smaller only for what fits no other way. The
 signal parts and the glass tubing, named under their boxes until now (in the gap to the next row), are named in them alike. A stock's
 count, drawn across the name, is at the tile's top. The pictures are as they were: their cache is keyed by what is in them, not by their
 size on the tile.
 
 Test: `test_supply_names_1917.cpp`: every tile of the lab's bench and of the author's cabinet (every kind, every species' jar), each row
-come to by the wheel: no underscore, nothing cut, no line outside its tile or off its middle, no more than two lines, and on the lab's bench no
+come to by the wheel: no underscore, nothing cut, no line outside its tile or off its middle, no more than two lines (three for a name over 24 characters), no number parted from its unit, and on the lab's bench no
 two the same; and that what may not be told is not.
