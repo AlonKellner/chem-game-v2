@@ -38,3 +38,11 @@ No check's tolerance is changed, here or in P1 or X3.
 - `test_equilibrium.cpp`: the oil's cell with its trace of water, 24 amounts of it, eight steps each under P1; and the last water's cell and others like it, beside dodecane and beside ethanol: the most `within_range` lets go keeps the strength within 20,
   and one more would pass it.
 - `test_head.cpp`: a sealed cell that tells the two forms of `head_potential` apart.
+
+## 5. Measured
+
+All eight runs that had stopped, 20 minutes each with every check on, by name (the flame, the wait): 0.3 by 1 s and 5 s; 1 by 5 s and 60 s; 0.1 by 1, 5, 15
+and 60 s. None stopped. The step's own settling takes over, by the new test, in 7 to 15 % of their solves.
+
+In lessons, 15 minutes at a full flame: "boiling" 0 of 2,808 solves; "boiling_point" 3,426 of 42,722 (8 %). With the new test turned off it has
+42,723 solves, and its time is within what two runs of one build differ by (9.2 and 7.8 s with it, 10.1 and 8.3 s without).
