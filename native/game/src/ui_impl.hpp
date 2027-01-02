@@ -1406,7 +1406,7 @@ struct Ui::Impl {
 	void slot_card_settle();
 	bool slot_card_press(float x, float y);
 	void paint_slot_card(int i, const Rect &first);
-	std::vector<std::pair<std::string, std::string>> share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const;
+	std::vector<std::pair<std::string, std::string>> share_rows(const ItemView &v, const std::vector<SubstanceView> &in, bool mass_hidden, size_t most, size_t *counted = nullptr) const; // counted: how many parts there are in all
 	// (Stage 1812) the parts card: a rest of CARD_REST_S on a vessel's title opens a list of every part of the whole, each with its share, largest first
 	struct PartsCard {
 		int item = -1; // the vessel whose title it is
@@ -2807,15 +2807,21 @@ struct Ui::Impl {
 		std::string words() const { return (share.empty() ? std::string() : share + " ") + name + (formula.empty() ? std::string() : " " + formula) + (more.empty() ? std::string() : " " + more); }
 		bool empty() const { return share.empty() && name.empty(); }
 	};
+	struct TitlePart { // (Stage 1880, F42) one entry of the title's count: a salt's ions are one, as the title says; `species` the page it opens
+		std::string species, name, formula;
+		double g = 0.0;
+	};
 	Title vessel_title(const ItemView &v, bool hint = false) const; // (hint: the "+N" of what the title leaves out, Stage 1792) // the title above a vessel's hover card
-	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false, int *others = nullptr) const; // by the share of the mass (GAME_SPEC 13.1)
+	Title contents_title(const ItemView &v, const std::vector<SubstanceView> &in, bool strength_hidden = false, int *others = nullptr, std::vector<TitlePart> *parts = nullptr) const; // by the share of the mass (GAME_SPEC 13.1); parts: every entry the title weighs, as it counts them (Stage 1880)
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
 	Tags tags; // (Stage 1792) the standing tags' whole state
+	bool covered_by_panels(float x, float y) const; // (Stage 1880) a panel drawn over the cards holds the point (ui_tags.cpp)
 	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
 	Title layer_title_of(const ItemView &v, int layer, int phases = 0) const; // phases: 0 all, 1 the liquid's own, 2 the solids'
 	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
+	void paint_title_in(float x, float baseline, float w, const Title &t, uint32_t colour); // (Stage 1880) in `w` px: whole, smaller, or on two lines
 	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr, const BarOpts &opts = {}); // (Stage 1832: what a call asks of the one bar is a value of the call, `opts`; `outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);

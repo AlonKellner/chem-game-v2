@@ -295,11 +295,16 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 // (Stage 1812, the user 01-01: "resting on the title opens every part, with its everyday name and its %, largest first") a vessel's title rested on
 // CARD_REST_S (the pointer within CARD_STRAY_PX of where it came to rest) opens a card of every part of the whole, as the title counts them (the
 // layers' and the solids': one list); it stays while the pointer is on the title, the card or the way between; a second card or a vessel in the hand: none
+// (Stage 1880, F40) whether a panel drawn over the cards covers the point: the tables' panel, the notebook and its button, a reference tab, the notices, the debug panel
+bool Ui::Impl::covered_by_panels(float x, float y) const {
+	return under_panel(x, y) || notebook_button().has(x, y) || (notebook_open && NOTEBOOK.has(x, y)) || tab_covers(x, y) || (notices_open && NOTICES.has(x, y)) || (debug_open && DEBUG.has(x, y));
+}
+
 void Ui::Impl::parts_card_follow() {
 	const float x = screen_px, y = screen_py;
 	int over = -1;
 	for (const auto &[i, r] : title_rects) {
-		if (r.has(x, y)) {
+		if (r.has(x, y) && !covered_by_panels(x, y)) { // (Stage 1880, F40: no card opens unseen beneath a panel)
 			over = i;
 		}
 	}
@@ -336,7 +341,11 @@ void Ui::Impl::parts_card_follow() {
 }
 
 auto Ui::Impl::parts_card_press(float x, float y) -> bool {
-	if (!parts_card.open || !parts_card.at.has(x, y) || (mods & Ui::ModRight) || under_panel(x, y)) {
+	if (!parts_card.open || !parts_card.at.has(x, y)) {
+		return false;
+	}
+	// (Stage 1880, F40) what is drawn over the card takes its own presses, as slot_card_press has it
+	if ((mods & Ui::ModRight) || covered_by_panels(x, y)) {
 		return false;
 	}
 	for (const auto &[species, r] : parts_card.rows) {
@@ -375,13 +384,14 @@ auto Ui::Impl::paint_parts_card() -> void {
 	const Rect &room_pill = tr->second;
 	const float room = std::max(1064.0f - (room_pill.y + room_pill.h), room_pill.y);
 	const size_t MOST_ROWS = static_cast<size_t>(std::max(3.0f, std::floor((room - 2.0f * PAD - 20.0f + 8.0f) / ROW_H)));
-	const auto rows = share_rows(in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS);
+	size_t parts_n = 0;
+	const auto rows = share_rows(v, in, view.secret && view.limits.hides(v.id, "mass"), MOST_ROWS, &parts_n);
 	if (rows.empty()) {
 		parts_card.open = false;
 		return;
 	}
 	const auto wide = [](const std::string &t, float size, lab::typeset::Face f) { return static_cast<float>(lab::typeset::width(t, size, f)); };
-	const std::string more = in.size() > rows.size() ? text_of("%.0f more not listed", static_cast<double>(in.size() - rows.size())) : std::string();
+	const std::string more = parts_n > rows.size() ? text_of("%.0f more not listed", static_cast<double>(parts_n - rows.size())) : std::string();
 	float widest = wide(more, 13.0f, lab::typeset::Face::Regular);
 	for (const auto &r : rows) {
 		widest = std::max(widest, wide(r.second, 15.0f, lab::typeset::Face::Regular));
