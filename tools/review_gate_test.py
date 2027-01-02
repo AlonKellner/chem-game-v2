@@ -947,6 +947,20 @@ def looser(W, t, judge):
         got = W.users_own(place, text_of, spoken)
         assert (word in got) if word else got == "", (place, got)
     assert "cannot be told" in W.users_own(p(2), text_of, ""), "judged with no document to go by"
+    # (Stage 1871) what the program calls put aside, or a way out, has no word of a skip in it, and is the user's all the same: by any of the three rulings
+    offs = ("a test may be put aside: a condition or a block comment put in", "a way out put into a test", "a skip or a known wrong put in")
+    for k, why in enumerate(offs):
+        off = p(2, was=(), now=("if (slow) {", "return;", "}"), why=why, hunk=f"off{k}", basis="main")
+        assert "aside" in W.users_own(off, text_of, spoken), why
+        W.pend("stage-99998", [off], lambda put: 9997)
+        for ruling in ("no_less", "stricter", "reasonable"):
+            try:
+                W.rule("stage-99998", 9997, k + 1, ruling, why="it was run before and it is run now, 1 and 2: nothing is lost, and what would fail before fails now as well, as anyone can see",
+                       text_of=text_of, by=judge)
+                raise SystemExit(f"{why}: ruled {ruling}")
+            except ValueError as err:
+                assert "aside" in str(err), (ruling, err)
+    os.remove(W.path("stage-99998"))
     # at one stage of its own: refused with half a reason and from another hand, then kept in its own list
     branch, places = "stage-99999", [p(2, "native/tests/ui.cpp", hunk="h1", basis="main", why="listed"), p(5, hunk="h2", basis="main", why="listed")]
     W.pend(branch, places, lambda put: 9998)
@@ -1042,8 +1056,31 @@ def after_landing(t, here, refused, taken):
     taken(t.ask())
     t.put("wider", {"native/tests/p.cpp": was.replace("0.2)", "0.5)")})
     refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    leaning(t, refused, taken, judge)
     alike(t, refused, taken, judge)
     in_hunks(t, refused, taken, judge)
+
+
+def leaning(t, refused, taken, judge):
+    """(Stage 1871) A ruling that leaned on a check the stage added elsewhere in the file holds while that check stands."""
+    import review_rulings as W
+    case = lambda name, *body: f'TEST_CASE("{name}") {{\n' + "".join(f"\t{line}\n" for line in body) + "}\n"
+    was = case("a", "x();", "CHECK(kept(1));") + case("b", "y();")
+    t.main("one to lean on", {"native/tests/lean.cpp": was})
+    t.git("checkout", "-q", "main")
+    moved = case("a", "x();") + case("b", "y();", "CHECK(kept(1));")
+    t.branch({"native/tests/lean.cpp": moved})
+    branch = f"stage-{t.stage}"
+    n = R.ask_changed(branch, "HEAD")
+    W.rule(branch, n, 1, "no_less", why="it checked kept(1) in the case a, it checks kept(1) in the case b now: the same call on the same thing",
+           text_of=lambda file: R.git("show", f"HEAD:{file}").splitlines(), by=judge)
+    assert W.load(branch)[0]["leans"] == ["CHECK(kept(1));"]
+    taken(t.ask())
+    t.put("the cover gone", {"native/tests/lean.cpp": case("a", "x();") + case("b", "y();")})
+    refused(t.ask(), "1 changed places of its tests are not asked of the Judge")
+    again = R.ask_changed(branch, "HEAD")
+    assert again and [p["ruling"] for p in W.load(branch)] == ["lapsed", "pending"] and R.ask_changed(branch, "HEAD") is None, "asked anew, once"
+    refused(t.ask(), "wait for the Judge's ruling")
 
 
 def alike(t, refused, taken, judge):
