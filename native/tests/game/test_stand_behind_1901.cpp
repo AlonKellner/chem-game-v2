@@ -70,3 +70,41 @@ TEST_CASE("stand behind: a funnel's stand, its rod and its clamp, comes before e
 		}
 	}
 }
+
+TEST_CASE("stand behind: a tap's pillar is hidden by salt in the cup before it, and seen through water there (Stage 1901)") {
+	for (const bool salt : { true, false }) {
+		CAPTURE(salt);
+		const std::string contents = salt ? R"({"sodium_chloride": {"g": 120, "particles": 1000000}})" : R"({"water": {"g": 150}})";
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000},
+		"items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [21, 16], "contents": )" +
+						contents + R"(}, {"id": "tap", "kind": "water_tap", "at": [16, 12]}]})",
+				why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		namespace L = lab::optics_layout;
+		const int pillar = lab::optics_part(scene, "tap/pillar"), cup = lab::optics_body(scene, "beaker");
+		REQUIRE(pillar >= 0);
+		REQUIRE(cup >= 0);
+		CHECK(pillar < cup);
+		CHECK(lab::optics_part(scene, "tap/nozzle") > cup); // (what hangs over the cup stays before it)
+		const auto rect_of = [&](int b) { return &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4]; };
+		const float *p = rect_of(pillar), *c = rect_of(cup);
+		const int y = static_cast<int>(c[1] + 0.85f * c[3]), on = static_cast<int>(p[0] + 0.5f * p[2]), beside = static_cast<int>(p[0] + p[2] + 0.15f * c[2]);
+		REQUIRE(static_cast<float>(beside) < c[0] + 0.9f * c[2]);
+		double a[3] = {}, b[3] = {};
+		lab::optics_area_truth(scene, on, y, 4, a);
+		lab::optics_area_truth(scene, beside, y, 4, b);
+		const double apart = std::fabs(a[1] - b[1]) / std::max(a[1], b[1]);
+		MESSAGE((salt ? "salt" : "water") << ": before the pillar " << a[1] << ", beside it " << b[1] << ": " << 100.0 * apart << " % apart");
+		if (salt) {
+			CHECK(apart < 0.05);
+		} else {
+			CHECK(apart > 0.15);
+		}
+		shot(scene, salt ? "tap_salt" : "tap_water", { "beaker" });
+	}
+}

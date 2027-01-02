@@ -3,7 +3,8 @@
 ## Unreleased (2027-01-02, Stage 1901; a retort stand stands behind the glass)
 
 - `docs/TDD_1901_STAND_BEHIND.md`. A beaker put down beside a funnel's stand no longer goes behind its clamp at once: the rod and
-  the clamp are seen through the glass (SM1, gravimetric and sulfate by 25.9 on the eye).
+  the clamp are seen through the glass (SM1, gravimetric and sulfate by 25.9 on the eye). A tap's pillar is behind what stands
+  under the tap: salt in a cup hides it, clear water does not.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
