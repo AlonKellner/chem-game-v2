@@ -152,6 +152,10 @@ struct ReactionSign {
 	};
 	std::vector<Change> changes; // by species
 	std::vector<std::string> reactions; // the kernel's reactions it is made of, by id, in the simulation's order
+	// (Stage 1867, §13.24 "Its name") the reaction of the tables that names it (lab/reaction_names.hpp) and whether it runs
+	// backward: the one that says most of this sign's equation, of these or of the equilibria among the same species
+	std::string main;
+	bool backward = false;
 	std::string equation, ionic, molecular;
 	bool whole = true;
 	double rate_mol_s = 0.0;
@@ -412,6 +416,7 @@ struct ItemView {
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
 	bool in_hand = false; // (Stage 1559) in the person's hand: lifted, not yet set down
+	std::string lifted_from; // (Stage 1803) while it is in the hand: the vessel it was lifted out of, which a step's `place` and `stands_in` go on reading until it is put down
 	bool hazard_hold = false; // (Stage 1708) it has had a hazardous hold (hot or corrosive); hold_unguarded: the worn pieces it asked and missed
 	std::vector<std::string> hold_unguarded;
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)

@@ -380,23 +380,17 @@ auto Ui::Impl::paint_reference() -> void {
 	}
 }
 
-auto Ui::Impl::plan_species() const -> chem::SpeciesId {
+auto Ui::Impl::plan_found() const -> const plan::Target & { // (asked several times a frame: kept while neither the words nor the table change)
 	const chem::SpeciesTable &table = lab_table();
-	chem::SpeciesId best{};
-	int rank = 9;
-	for (int s = 0; s < table.species_count(); ++s) {
-		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ s });
-		if (d.wall || std::string(d.formula) != plan_target) {
-			continue;
-		}
-		const int r = d.phase == chem::Phase::Solid ? 0 : d.phase == chem::Phase::Aqueous ? 1 : d.phase == chem::Phase::Liquid ? 2 : 3;
-		if (r < rank) {
-			rank = r;
-			best = chem::SpeciesId{ s };
-		}
+	if (plan_kept_for != plan_target || plan_kept_of != table.serial()) {
+		plan_kept = plan::find_target(table, plan_target);
+		plan_kept_for = plan_target;
+		plan_kept_of = table.serial();
 	}
-	return best;
+	return plan_kept;
 }
+
+auto Ui::Impl::plan_species() const -> chem::SpeciesId { return plan_found().species; }
 
 auto Ui::Impl::plan_asked(size_t k) const -> chem::SpeciesId {
 	if (k == 0) {
@@ -430,7 +424,11 @@ auto Ui::Impl::plan_now() const -> plan::Plan {
 	const chem::SpeciesId target = plan_species();
 	if (target.index < 0) {
 		plan::Plan p;
-		p.why = plan_target.empty() ? "type a target's formula, such as CuSO4.5H2O" : "the tables hold no " + plan_target;
+		const std::vector<std::string> &several = plan_found().several;
+		p.why = plan_target.empty() ? "type a target's formula or its name, such as CuO or copper oxide" : several.empty() ? "the tables hold no " + plan_target : "which one: ";
+		for (size_t k = 0; k < several.size() && k < 3; ++k) {
+			p.why += (k == 0 ? "" : " or ") + several[k];
+		}
 		return p;
 	}
 	char *end = nullptr;
@@ -508,7 +506,7 @@ auto Ui::Impl::plan_press(float x, float y) -> void {
 		if (end != nullptr && *end == '\0' && purity > 0.0) {
 			terms.push_back({ { "quantity", { { "what", id }, { "measure", "purity" } } }, { "compare", "at_least" }, { "value", purity } });
 		}
-		act({ { "do", "goal" }, { "slot", slot }, { "name", plan_grams + " g of " + plan_target }, { "terms", terms } });
+		act({ { "do", "goal" }, { "slot", slot }, { "name", plan_grams + " g of " + (plan_found().as_typed ? plan_target : std::string(lab_table().species(plan_species()).formula)) }, { "terms", terms } });
 	}
 }
 
@@ -525,14 +523,14 @@ auto Ui::Impl::type_plan(Ui::Key key, uint32_t codepoint) -> bool {
 		f = &plan_yields[k];
 	}
 	const bool formula = plan_focus == "plan:target";
-	const bool ok = formula ? (std::isalnum(static_cast<int>(codepoint)) != 0 || codepoint == '(' || codepoint == ')' || codepoint == '.') : ((codepoint >= '0' && codepoint <= '9') || codepoint == '.');
+	const bool ok = formula ? (std::isalnum(static_cast<int>(codepoint)) != 0 || codepoint == '(' || codepoint == ')' || codepoint == '.' || codepoint == '-' || (codepoint == ' ' && !plan_target.empty())) : ((codepoint >= '0' && codepoint <= '9') || codepoint == '.');
 	const bool replacing = plan_fresh;
 	plan_fresh = false;
 	if (key == Ui::KeyText && ok && codepoint < 128) {
 		if (replacing) {
 			f->clear();
 		}
-		if (f->size() < 24) {
+		if (f->size() < (formula ? 48u : 24u)) { // (Stage 1898: a name is longer than a formula)
 			*f += static_cast<char>(codepoint);
 		}
 		if (formula && plan_reactions.empty()) {
@@ -564,7 +562,12 @@ auto Ui::Impl::paint_planner() -> void {
 		const Rect f = notebook_rect(name);
 		rect_fill(f, rgba(24, 24, 24));
 		outline(f, plan_focus == name ? GUIDE : GRID, plan_focus == name ? 2.0f : 1.0f);
-		text(f.x + 6, f.y + 21, value + (plan_focus == name ? "_" : ""), INK, 15);
+		// (Stage 1898) longer than its field: its end, where it is being typed
+		std::string shown = value + (plan_focus == name ? "_" : "");
+		while (shown.size() > 1 && typeset::width(shown, 15.0f, typeset::Face::Regular) > f.w - 12.0f) {
+			shown.erase(0, 1);
+		}
+		text(f.x + 6, f.y + 21, shown, INK, 15);
 	};
 	text(NOTEBOOK.x + 20, NOTEBOOK.y + 80, "a target, and the route to it, from the target back", DIM, 13);
 	text(NOTEBOOK.x + 20, NOTEBOOK.y + 121, "target", INK, 15);

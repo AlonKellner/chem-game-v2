@@ -136,7 +136,7 @@ TEST_CASE("look B, the clock's menu: opened by a hand's rest, white, every word 
 		CHECK_MESSAGE(menu.x + menu.w <= element(*h.ui, tab).x, tab);
 	}
 	// a hand on each button's right end, where a tab lay over it, is on that button
-	for (const std::string button : { "debug", "notices", "check" }) {
+	for (const std::string button : { "debug", "notices", "check", "situation" }) {
 		const lab::a11y::Element e = element(*h.ui, button);
 		h.glide(e.x + e.w - 3.0f, e.y + e.h / 2, 0.3);
 		CHECK_MESSAGE(h.ui->name_at(h.x, h.y) == button, button << ": " << h.ui->name_at(h.x, h.y));

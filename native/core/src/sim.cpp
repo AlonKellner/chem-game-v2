@@ -1972,6 +1972,9 @@ bool Simulation::conduct_heat_once() {
 		std::vector<double> net(cells, 0.0);
 		std::vector<double> gains(n, 0.0);
 		std::vector<size_t> touches(n, 0);
+		// (Stage 1876) by node: the root of its part of its network, by the edges alone, and by root the part's extremes, K
+		std::vector<int32_t> part(n, -1);
+		std::vector<double> part_lo(n, 1e300), part_hi(n, -1e300);
 		for (size_t root_k = 0; root_k < n; ++root_k) {
 			const std::vector<size_t> &ls = by[root_k];
 			if (ls.empty()) {
@@ -2009,22 +2012,42 @@ bool Simulation::conduct_heat_once() {
 			// began, left a stretch of a thermometer's thread 0.004 K past the bath it was coming to (T1). The network
 			// runs as far as leaves every sealed cell, by its own state, within the extremes the network began with.
 			{
-				double lo = 1e300, hi = -1e300;
-				for (const size_t k : ls) {
-					const Link &l = links[k];
-					const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
-					lo = std::min({ lo, ta, tb });
-					hi = std::max({ hi, ta, tb });
-					const double sa = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, sb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb; // (Stage 483)
-					lo = std::min({ lo, sa, sb, ta + l.d, tb - l.d }); // (Stage 692: and as its offset moves its ends)
-					hi = std::max({ hi, sa, sb, ta + l.d, tb - l.d });
-				}
-				// (Stage 692) and each cell with a face's heat of its own, as it would stand with that heat alone
+				// (Stage 1876) The walls' vapour joins in this network what no edge joins (a beaker's walls and the air of a
+				// flask beside it): each part its edges join is held to its own extremes, its vapours' dew points and its
+				// cells' faces' heat among them, as T1 reads it. The air of a flask under a funnel, its mist foretold to hide
+				// the heat it drew, was given it to the dew point of another vessel's air, 0.1 K past the room and its own walls
 				for (const size_t u : nodes_of[root_k]) {
-					if (extra[u] != 0.0) {
-						const double alone = t0[u] + extra[u] / c[u];
-						lo = std::min(lo, alone);
-						hi = std::max(hi, alone);
+					part[u] = static_cast<int32_t>(u);
+				}
+				const auto part_of = [&](int32_t u) {
+					while (part[static_cast<size_t>(u)] != u) {
+						u = part[static_cast<size_t>(u)];
+					}
+					return static_cast<size_t>(u);
+				};
+				for (const size_t k : ls) {
+					if (const Link &l = links[k]; l.edge < edges.size() && l.a >= 0 && l.b >= 0) {
+						const size_t x = part_of(l.a), y = part_of(l.b);
+						part[std::max(x, y)] = static_cast<int32_t>(std::min(x, y));
+					}
+				}
+				const auto reaches = [&](int32_t u, std::initializer_list<double> kelvins) {
+					const size_t p = part_of(u);
+					for (const double k : kelvins) {
+						part_lo[p] = std::min(part_lo[p], k);
+						part_hi[p] = std::max(part_hi[p], k);
+					}
+				};
+				for (const size_t u : nodes_of[root_k]) {
+					reaches(static_cast<int32_t>(u), { t0[u], ts[u], t0[u] + extra[u] / c[u] });
+				}
+				for (const size_t k : ls) { // a reservoir an edge meets; a vapour's dew point at each of its ends
+					const Link &l = links[k];
+					if (l.a >= 0 && (l.b < 0 || l.edge >= edges.size())) {
+						reaches(l.a, { (l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb) - l.d });
+					}
+					if (l.b >= 0 && (l.a < 0 || l.edge >= edges.size())) {
+						reaches(l.b, { (l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta) + l.d });
 					}
 				}
 				// (Stage 168) each node's heat in over the step, J, and the links that touch it: one pass of the network's
@@ -2058,7 +2081,8 @@ bool Simulation::conduct_heat_once() {
 					const size_t touching = touches[u];
 					const double capacity = began.heat_capacity;
 					const double quanta = capacity > 0.0 ? 2.0 * static_cast<double>(touching + nodes_of[root_k].size() + 1) * JOULE_PER_QUANTUM / capacity : 0.0;
-					const double slack = 0.5 * ((sealed ? 0.0 : 1e-7 * hi) + quanta);
+					const double low = part_lo[part_of(static_cast<int32_t>(u))], high = part_hi[part_of(static_cast<int32_t>(u))];
+					const double slack = 0.5 * ((sealed ? 0.0 : 1e-7 * high) + quanta);
 					const double gain = gains[u]; // J into it over the step
 					if (gain == 0.0) {
 						continue;
@@ -2072,12 +2096,12 @@ bool Simulation::conduct_heat_once() {
 						if (plain) {
 							const int64_t energy = energy_began + std::llround(of * gain / JOULE_PER_QUANTUM);
 							const double temperature = T0 + (static_cast<double>(energy) * JOULE_PER_QUANTUM - plain_formation) / plain_capacity;
-							return temperature >= lo - slack && temperature <= hi + slack;
+							return temperature >= low - slack && temperature <= high + slack;
 						}
 						CellState state = world_.snapshot_cell(id);
 						state.energy += std::llround(of * gain / JOULE_PER_QUANTUM);
 						const Thermal ends = thermal_state(world_.species(), state, &world_.meta(id));
-						return ends.defined && ends.temperature >= lo - slack && ends.temperature <= hi + slack;
+						return ends.defined && ends.temperature >= low - slack && ends.temperature <= high + slack;
 					};
 					if (within(share)) {
 						continue;

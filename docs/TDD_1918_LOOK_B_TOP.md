@@ -8,6 +8,7 @@ look's colours; the pill, the bars and the gear read `look_b.hpp` themselves.
 - **Gear**: worn, white on the open tab's blue; there and not worn, black; not on this bench, the mass icon's grey (3.1 to 1 on white).
 - **The clock's menu** is 24 px narrower, its left edge where it was. Its right edge lay under the side tabs, 16 px of "debug" and "notices" with it; now no tab and no
   menu cover each other, so a click is never another's. Its buttons are painted by several panels, so the menu is turned at the end, by place.
+  "save the situation for a report (F5)" (Stage 1870, met when main was merged) is 288 wide like its neighbours.
 - "whole" and its scale were light words on the light wall.
 
 Left: the vessels' titles, the pour's actions and bars (row style2, Screen's); the details' panel.
