@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1926",
+ "kind": "check",
+ "made": 1798910577,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^lab_tests\\.puzzles\\.(7|13|23)$",
+ "reuse": {
+  "branch": "stage-1926",
+  "gate": "581bf5d14c65a7ed79d6169750450697d05e3965",
+  "main": "3a985b0639acc63cb000850b534872157c279c01",
+  "run": 53324461140
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=^lab_tests\\.puzzles\\.(7|13|23)$",
+ "worktree": "stage-1926"
+}
