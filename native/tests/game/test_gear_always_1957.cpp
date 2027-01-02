@@ -19,7 +19,6 @@ namespace {
 
 using json = nlohmann::json;
 const std::vector<std::string> PIECES{ "goggles", "lab_coat", "gloves", "gas_mask" };
-constexpr uint32_t RED = 0xc0262c00u;
 
 // a beaker of water at 90 C on a bench that puts out no gear
 std::string hot_bench() {
@@ -64,7 +63,11 @@ struct Hand {
 		float gx = 0.0f, gy = 0.0f;
 		REQUIRE(ui.locate("gear:gloves", gx, gy));
 		for (const lab::DrawCommand &c : d.commands) {
-			if (c.type == lab::DrawCommand::Line && (c.color & 0xffffff00u) == RED && std::fabs(c.w - (gx - 17.0f)) < 1.0f && std::fabs(c.h - gy) < 1.0f) {
+			// (its last stretch lies over the pill: a card drawn after it over where it ends hides it, as the pill's own did)
+			if (c.type == lab::DrawCommand::Rect && (c.color & 0xffu) > 200 && c.w > 100.0f && c.x < way.x && way.x < c.x + c.w && c.y < way.y && way.y < c.y + c.h) {
+				way = Way{};
+			}
+			if (c.type == lab::DrawCommand::Line && (c.color & 0xffu) > 0 && std::fabs(c.w - (gx - 14.0f)) < 1.0f && std::fabs(c.h - gy) < 1.0f) {
 				way = Way{ std::max(way.strength, static_cast<int>(c.color & 0xffu)), c.w, c.h };
 			}
 		}

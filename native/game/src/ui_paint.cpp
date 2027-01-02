@@ -1699,14 +1699,17 @@ auto Ui::Impl::paint_gear_way() -> void {
 			continue;
 		}
 		const float s = w * w * (3.0f - 2.0f * w);
-		const uint32_t red = 0xc0262c00u | static_cast<uint32_t>(255.0f * s);
-		// slanted to the pill's foot, then up beside the piece's column to the piece itself: two stand in a column, and it names one
+		const uint32_t red = 0xc0262c00u | static_cast<uint32_t>(255.0f * s), on_dark = (BAD & 0xffffff00u) | static_cast<uint32_t>(255.0f * s);
+		// slanted to the pill's foot, then up beside the piece's column to the piece itself: two stand in a column, and it names one.
+		// Over the pill (drawn after it) in the pill's own red, which is seen on the dark
 		const Rect r = gear_rect(k);
-		const float tx = r.x - 7.0f, foot = SAFETY_PILL.y + SAFETY_PILL.h + 6.0f, ty = r.cy();
+		const float tx = r.x - 10.0f, tip = r.x - 4.0f, edge = SAFETY_PILL.y + SAFETY_PILL.h, foot = edge + 6.0f, ty = r.cy();
 		line(gear_way_x, gear_way_y, tx, foot, red, 2.0f);
-		line(tx, foot, tx, ty, red, 2.0f);
-		line(tx, ty, tx - 4.0f, ty + 6.0f, red, 2.0f);
-		line(tx, ty, tx + 4.0f, ty + 6.0f, red, 2.0f);
+		line(tx, foot, tx, edge, red, 2.0f);
+		line(tx, edge, tx, ty, on_dark, 2.0f);
+		line(tip - 5.0f, ty - 4.0f, tip, ty, on_dark, 2.0f);
+		line(tip - 5.0f, ty + 4.0f, tip, ty, on_dark, 2.0f);
+		line(tx, ty, tip, ty, on_dark, 2.0f);
 	}
 	room_paint = was;
 }
@@ -1764,7 +1767,6 @@ auto Ui::Impl::paint_gear(int k) -> void {
 }
 
 auto Ui::Impl::paint_safety() -> void {
-	paint_gear_way();
 	card(SAFETY_PILL, BACKGROUND, 14.0f, 8); // (Stage 779) a pill of their own, as the clock's
 	card(ROOM_PILL, BACKGROUND, 14.0f, 8); // (Stage 1570) and the room's, apart
 	const auto bar = [&](const Rect &r, double of, const std::string &label, double amber_under = lab::breath::law().warn_share, double red_under = lab::breath::law().danger_share) {
@@ -1789,6 +1791,7 @@ auto Ui::Impl::paint_safety() -> void {
 		text(ROOM_PILL.x, SAFETY_PILL.y + SAFETY_PILL.h + 16,
 			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
 	}
+	paint_gear_way(); // (Stage 1957: over the pill, whose card would hide where it ends)
 }
 
 // (Stage 1570) a click on a piece: worn, taken off; else worn. On every bench (Stage 1957)

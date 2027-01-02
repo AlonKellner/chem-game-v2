@@ -13,7 +13,7 @@ always be available. Hovering or clicking the danger warning should point toward
   looked at what was worn, since nothing could be. In gloves it is silent now.
 - **The warning points.** The pointer on the red line (Stage 1888), or a click on it for 4 s after, rings the gloves (the ring of Stage 1713) and draws a thin
   red line from the warning to the pill's foot, then up beside the gloves to the gloves themselves (the look of Stage 1799's pointer; the mask stands under
-  them in the same column, so a line that ended at the pill named neither). Which piece: the burn law's own guards of heat, no list. Eased
+  them in the same column, so a line that ended at the pill named neither). It is drawn over the pill, in the pill's own red there. Which piece: the burn law's own guards of heat, no list. Eased
   over 0.4 s each way. Nothing is put on by it. The line of words stays while the pointer is on it: before, it left with the vessel's hover.
 - **A press on the screen's own things, in a zoomed view.** The mouse outline's "settings" (Stage 1808) was looked for in the room's coordinates, so in a view
   fitted to the bench, as every puzzle opens, a click on it took the vessel behind it. It is looked for where it is drawn now, as the warning is.
