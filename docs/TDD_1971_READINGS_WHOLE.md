@@ -20,4 +20,6 @@ while the pointer is on them; before, they could go out as the bar came. A label
 reaction's sign is 0 at rest, 1 on the vessel and 0 again away; in a pour both vessels open their readings with the pointer away and close
 when it is done.
 
-**Fail-first.** (recorded by `make fail-first`)
+**Fail-first.** `make fail-first` on main at 82a43dbdc (run/stage-1971-fail-first/43d163a30, https://github.com/AlonKellner/chem-game-v2/actions/runs/53316986052): the narrow-tube case fails there (F97, F99: the tube's own hover bar put its readings out, and the open row was cut short); the other two cases (the reaction sign's share, a pour's two rows) pass on main and stay as guards of F100.
+
+**Stills.** True-size, from the built game (`data/plays/readings_beaker.json`, `readings_tube.json`; `inbox/evidence/stage1971/`): the 50 mL beaker of puzzle 60 and the test tube of puzzle 22, each at rest (title alone) and pointed at (the four readings open above the title). No puzzle has a narrow vessel standing below a labelled one, so F98's still is not made; its rule is the test's.

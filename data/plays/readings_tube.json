@@ -1,0 +1,54 @@
+{
+	"format": "chem-play/1",
+	"whole_room": true,
+	"note": "Stage 1971 (F97, F99): the narrow test tube, at rest and pointed at: its readings open whole, cut to nothing.",
+	"steps": [
+		{
+			"frames": 20
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "menu:puzzles",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:no_cold_bath",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "settled",
+			"shot": "tube-1-at-rest"
+		},
+		{
+			"to": "item:tube",
+			"frames": 25
+		},
+		{
+			"frames": 120,
+			"mark": "hover",
+			"shot": "tube-2-pointed-at"
+		},
+		{
+			"frames": 120,
+			"mark": "hover",
+			"shot": "tube-3-pointed-at-later"
+		}
+	]
+}

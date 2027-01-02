@@ -1,0 +1,54 @@
+{
+	"format": "chem-play/1",
+	"whole_room": true,
+	"note": "Stage 1971 (F97): the 50 mL beaker of copper sulfate, at rest and pointed at: its title and readings open whole.",
+	"steps": [
+		{
+			"frames": 20
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "menu:puzzles",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:make_solids",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "settled",
+			"shot": "beaker-1-at-rest"
+		},
+		{
+			"to": "item:blue",
+			"frames": 25
+		},
+		{
+			"frames": 120,
+			"mark": "hover",
+			"shot": "beaker-2-pointed-at"
+		},
+		{
+			"frames": 120,
+			"mark": "hover",
+			"shot": "beaker-3-pointed-at-later"
+		}
+	]
+}
