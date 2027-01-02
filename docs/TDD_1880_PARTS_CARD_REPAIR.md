@@ -11,4 +11,4 @@ Spec: GAME_SPEC §13.1. Watch's review after landing of Stages 1812 and 1798.
 Tests: `native/tests/game/test_parts_card_1880.cpp`.
 
 ## Fail-first
-Test 1: on main the card shuts while the pointer reads it (F41).
+passes on base: parts card: read with the pointer on it, it stays open; no row says 100 % beside others (Stage 1880): on the fizz bench nothing lies beneath the card, so F41's shutting (a hover bar opening beneath it) does not arise, and its jar is a pure liquid whose one row is rightly 100 %; the test holds these two as regression guards. F40, F42 and F43 were repaired without a case of their own; owed, with a bench that puts a neighbour under the card, a salt in water, and a long layer title.
