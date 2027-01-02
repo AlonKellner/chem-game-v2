@@ -9,6 +9,8 @@ Maybe as just a question mark icon in a ciruclar/square button, so it's compact.
 - **A solved puzzle's "next puzzle"** stood over that empty row when the card was pinned. The card now goes down by 34 px as that button
   fades in, and up again as it fades, so neither covers the other.
 - **A recorder's bar** (an author's) starts 64 px further left, clear of the button.
+- **The card "Preparing the optical pass"** (Stage 197) lay over the question mark, the air and half the bars while the passes compile, which
+  takes minutes at a cold start. It stands at the top row's left now, 600 px wide, over nothing.
 - Not changed: a section's summary card; an experiment with no help has no button.
 
 ## Tests

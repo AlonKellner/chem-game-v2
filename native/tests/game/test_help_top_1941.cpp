@@ -2,10 +2,12 @@
 // top menus, the clock and the health bars. Maybe as just a question mark icon in a ciruclar/square button, so it's compact"):
 // a puzzle's help is a small square with a question mark in the top row, its card under it. Played at a person's pace.
 #include "lab/a11y.hpp"
+#include "lab/typeset.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 #include "reference_hand.hpp"
 #include <doctest/doctest.h>
+#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <string>
@@ -150,4 +152,47 @@ TEST_CASE("help top: the card pinned as its puzzle is solved goes down under the
 	REQUIRE(next.w > 0.0f);
 	CHECK(last >= next.y + next.h);
 	CHECK(last > shut);
+}
+
+TEST_CASE("help top: while the passes compile, the card that says so covers no button of the top row, and the question mark opens its card by the hand (Stage 1941)") {
+	refbody::Hand h;
+	open_puzzle(h, "one_cup_short");
+	h.ui->set_preparing(3, 15);
+	h.pause(0.3);
+	lab::DrawCommand over{};
+	float words_end = 0.0f;
+	const lab::DrawList &d = h.ui->draw();
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		if (c.type != lab::DrawCommand::Text) {
+			continue;
+		}
+		const std::string said = d.text.c_str() + c.first;
+		if (said.rfind("Preparing the optical pass", 0) == 0) {
+			for (size_t g = 0; g < k; ++g) { // (its card: the last fill under its words)
+				const lab::DrawCommand &r = d.commands[g];
+				if (r.type == lab::DrawCommand::Rect && c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h) {
+					over = r;
+				}
+			}
+		}
+		if (said.rfind("Preparing the optical pass", 0) == 0 || said.rfind("the lab works meanwhile", 0) == 0) {
+			words_end = std::max(words_end, c.x + static_cast<float>(lab::typeset::width(said, c.h)));
+		}
+	}
+	REQUIRE(over.w > 0.0f);
+	CHECK(words_end <= over.x + over.w - 8.0f);
+	int top = 0;
+	for (const lab::a11y::Element &e : h.ui->elements()) {
+		if (e.w <= 0.0f || e.y >= 64.0f || e.w > 1000.0f) {
+			continue;
+		}
+		++top;
+		const bool apart = e.x + e.w <= over.x || over.x + over.w <= e.x || e.y + e.h <= over.y || over.y + over.h <= e.y;
+		CHECK_MESSAGE(apart, e.name << " lies under the card");
+	}
+	CHECK(top >= 3); // (the help, the gear, the clock)
+	h.press("booknote:help");
+	h.pause(0.6);
+	CHECK(card_of(*h.ui).w > 0.0f);
 }
