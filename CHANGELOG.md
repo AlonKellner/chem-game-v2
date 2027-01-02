@@ -10,22 +10,6 @@
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
   rectangle and judged once.
 
-## Unreleased (2027-01-02, Stage 1937; puzzle stages edit no line of each other's)
-
-- `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`. The puzzles' walk-throughs merge a puzzle at a time, and the tests' lists of the puzzles a row at a time. An entry a
-  stage moved in a table of `data/` stays moved when main is merged; it went back without a word. The puzzles' goals are
-  counted exactly, by name.
-
-- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
-  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
-  The gestures' scripts are never left out of a gate for time where the screen's source changed.
-
-## Unreleased (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
-
-- `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
-  cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
-  test opens every puzzle of the list as a player does, not 33 written by hand.
-
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -314,6 +298,63 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1970.0 (2027-01-02, Stage 1970; a tip signed later takes the older one's place in the queue)
+
+- `docs/TDD_1970_THE_NEWER_SIGNED_TIP.md`. Tools alone. A stage signed again while an older tip of it was queued landed the older one. The
+  newer now takes its place in the land queue.
+
+## 0.1969.4 (2027-01-02, Stage 1943; the first grains a stirring lifts cloud their liquid over some frames)
+
+- `docs/TDD_1943_FIRST_GRAINS_LIFTED.md`. SM1, `entropy` 6 and 9: the first step of a stirring lifts a thousandth of the crystals, and
+  10 mL of water was hazy with them in one frame. What is held up now follows from any step whose haze is seen.
+
+## 0.1969.3 (2027-01-02, Stage 1954; the open cards' rows are named where a press takes them)
+
+- `docs/TDD_1954_CARD_ROWS_NAMED.md`. `Ui::name_at` now names the parts card's and the second card's rows (`parts-card:<n>`, `slot-card:<n>`) over the
+  vessel they lie on, as `locate` has them; the gesture `parts_card` failed on main since Stage 1880 for want of it. The game's own press was the card's already.
+
+## 0.1969.2 (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
+
+- `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
+  cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
+  test opens every puzzle of the list as a player does, not 33 written by hand.
+
+## 0.1969.1 (2027-01-02, Stage 1937; puzzle stages edit no line of each other's)
+
+- `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`. The puzzles' walk-throughs merge a puzzle at a time, and the tests' lists of the puzzles a row at a time. An entry a
+  stage moved in a table of `data/` stays moved when main is merged; it went back without a word. The puzzles' goals are
+  counted exactly, by name.
+
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
+
+## 0.1969.0 (2027-01-02, Stage 1969; the run that an ask tells of counts)
+
+- `docs/TDD_1969_THE_PRINTED_COMMAND_COUNTS.md`. The command an ask prints for the tests its gate left out made a run that the next ask
+  refused, for it is sampled as the gate is. It counts where the test's file thins nothing; for the others the command asks every sample.
+
+## 0.1955.1 (2027-01-02, Stage 1953; GAME_SPEC §12.3)
+
+- The picture of one program no longer turns on where its vessels lie in memory: a body's shape tag is made of its vessel's
+  shape. `pass_limits` gave one of two digests by chance. A new test plays the sample plays in four processes and holds the
+  scene given to the optical pass equal in each (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md).
+
+## 0.1955.0 (2027-01-02, Stage 1955; a test alone)
+
+- The test of a colour read aloud while the copper dissolves went by how busy the machine was; it is played under two held
+  clocks instead (docs/TDD_1955_TWO_HELD_CLOCKS.md).
+
+## 0.1950.13 (2027-01-02, Stage 1934; a stirring clicked on, its vortex held to deepen from nothing and not a step at a time)
+
+- `docs/TDD_1934_VORTEX_EASED.md`. A test alone: Stage 1906's vortex follows the lab's by the screen's clock, and a stirring clicked
+  on by the hand now holds it to that. No code.
+
+## 0.1950.12 (2027-01-02, Stage 1946; a vessel set down while its powder still falls waits over its place until it has landed)
+
+- `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a tip's falling powder on the hand's
+  layer, apart from the glass it had left. The glass now hovers over its place, a third of a second, and comes down then.
 
 ## 0.1950.11 (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
 
