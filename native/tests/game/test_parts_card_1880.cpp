@@ -191,5 +191,6 @@ TEST_CASE("parts card, person-paced: the card open over its own vessel names its
 	CHECK_MESSAGE(!ui->compendium_page().empty(), "a press on the card's row opened no page (went to the vessel behind it?)");
 	float ax = 0.0f, ay = 0.0f;
 	REQUIRE(reach::locate(*ui, "item:beaker", ax, ay));
-	CHECK_MESSAGE(std::fabs(ax - bx) < 1.0f && std::fabs(ay - by) < 1.0f, "the vessel under the card was taken by the press");
+	const bool stayed = std::fabs(ax - bx) < 1.0f && std::fabs(ay - by) < 1.0f;
+	CHECK_MESSAGE(stayed, "the vessel under the card was taken by the press");
 }
