@@ -2805,7 +2805,8 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
             return None
         tool = os.path.join(where, "native", "build-core", "chem_tool")
         step = "check_pace.py --parts-figures"
-        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
+        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool,
+                          *(["--whole"] if cut_from else []), *sorted(ids)], where)  # (Stage 1910: another build's cut, so main's whole play beside it)
     lines = [l for l in (said or "").splitlines() if l.startswith("{")]
     L.git("checkout", "-q", "--force", "--", "bench", cwd=where, check=False)  # (the cut put back)
     if code != 0 or not lines:
