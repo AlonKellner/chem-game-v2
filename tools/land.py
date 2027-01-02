@@ -2528,7 +2528,8 @@ def queued_by_signoff(b, tip, items=None, log_of=None):
 # a check each: where a merge of main left one behind (the merge driver keeps ours and marks it, and only a train's merge
 # acts on the mark), the land writes and commits it before its tip is queued. 1152 and 1177 each lost a gate, and 1177 its
 # place on a train, to credits_drift alone. LAND_WRITES=0: as before
-WRITTEN_FROM_DATA = (("tools/credits.py", "data/CREDITS.md"), ("tools/simplifications.py", "GAME_SPEC.md"))
+WRITTEN_FROM_DATA = (("tools/credits.py", "data/CREDITS.md"), ("tools/simplifications.py", "GAME_SPEC.md"),
+                     ("tools/puzzle_places.py", "docs/roadmap/PUZZLE_PLACES.md"))  # (Stage 1919)
 
 
 def written_from_data(n, cwd=None, run=None):

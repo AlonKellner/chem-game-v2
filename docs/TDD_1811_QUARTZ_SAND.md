@@ -13,12 +13,11 @@ drew dark (light 0.272, L* 59), darker than a person's sandbox sand.
 
 ## The source
 - **Chosen: USGS Spectral Library 7 (splib07a) Record 9302, "Quartz GDS74 Sand Ottawa"**: "Pure commercial quartz sand",
-  Beckman spectrometer, absolute reflectance. Public domain. 0.315 at 380 nm, 0.437 at 550, 0.542 at 780: pale and faintly
+  Beckman spectrometer, absolute reflectance. Public domain. 0.315 at 380 nm, 0.442 at 550, 0.542 at 780: pale and faintly
   warm (D65 alone: L* 72.4, a* 1.1, b* 7.3). The game's substance is quartz, and so is this sand, which is also the
   sandbox sand everyone knows. The crushed crystal (HS32) is brighter but reads as a tropical beach, which is not what
   the bench's sand is.
-- The Beckman channels are about 2 nm apart in the visible (1.6 to 3.0 nm: 187 channels from 380 to 780 nm; Stage 1818
-  mends the 50 nm said here before). Each row is read straight between the two channels on either
+- The Beckman channels are about 2 to 3 nm apart in the visible. Each row is read straight between the two channels on either
   side (`tools/quartz_sand_table.py`, from the library's wavelength file), and no channel is deleted.
 - Rejected: the DWO delta beach sand (as dark as Grand Isle's) and a shell sand (aragonite and calcite: not quartz).
 - In full: `docs/DATA_SOURCES.md`, "Sand (`quartz`)"; the files in the sources cache `splib07a_2027-01-01/`.
