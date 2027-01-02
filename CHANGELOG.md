@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1929; six repairs to puzzles)
-
-- `docs/TDD_1929_REPAIRS.md`. "Blue, yellow, blue" wants yellow in the cup: an emptied cup had counted. "Fill the balloon, keep it full" wants the fizz's gas: hot air had won it.
-  "The bench is spoilt" no longer comes over four benches that could still be won.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -286,6 +281,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1938.4 (2027-01-02, Stage 1929; six repairs to puzzles)
+
+- `docs/TDD_1929_REPAIRS.md`. "Blue, yellow, blue" wants yellow in the cup: an emptied cup had counted. "Fill the balloon, keep it full" wants the fizz's gas: hot air had won it.
+  "The bench is spoilt" no longer comes over four benches that could still be won.
 
 ## 0.1938.3 (2027-01-02, Stage 1874; the caution bar)
 
