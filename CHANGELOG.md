@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1882; "start again" under an open panel)
+
+- `docs/TDD_1882_UNDER_A_PANEL.md`. A click on a panel that lies over a failed rectangle's "start again" is the panel's: it no longer begins the bench again.
+  A replay's words and the readout's message are cut at a character, never inside one.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

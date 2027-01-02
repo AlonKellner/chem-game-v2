@@ -225,7 +225,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
 	}
-	if (sort_again_shown() != nullptr) {
+	if (const Goal *again = sort_again_shown(); again != nullptr && !label_covered(Rect{ sort_again_rect(*again).cx(), sort_again_rect(*again).cy(), 1.0f, 1.0f })) { // (Stage 1882: not under a panel)
 		add("sorted:again"); // (Stage 1825) a failed sorting goal's button
 	}
 	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels

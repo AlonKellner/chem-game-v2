@@ -949,8 +949,11 @@ auto Ui::Impl::paint_readout() -> void {
 	}
 	if (!message.empty()) {
 		// wrapped at about 52 characters
-		for (size_t at = 0; at < message.size(); at += 52) {
-			text(READOUT.x + 16, READOUT.y + READOUT.h - 120 + static_cast<float>(at / 52) * 24, message.substr(at, 52), WARN, 16);
+		float below = 0.0f;
+		for (size_t at = 0; at < message.size(); below += 24.0f) {
+			const std::string line = typeset::start_of(std::string_view(message).substr(at), 52); // (Stage 1882: at a character, TX2)
+			text(READOUT.x + 16, READOUT.y + READOUT.h - 120 + below, line, WARN, 16);
+			at += std::max<size_t>(line.size(), 1);
 		}
 	}
 }

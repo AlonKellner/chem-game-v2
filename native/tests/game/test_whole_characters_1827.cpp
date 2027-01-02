@@ -215,6 +215,30 @@ TEST_CASE("whole characters: the clock's menu left open while a puzzle whose goa
 	CHECK(met >= 3);
 }
 
+TEST_CASE("whole characters: a replay's next step and what it differs by are cut at a character, wherever a degree sign falls at the cut (Stage 1882, TX2)") {
+	Sweep s;
+	s.bench = "a replay's bar";
+	std::string why;
+	s.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(s.ui != nullptr, why);
+	for (const size_t before : { 38, 39, 40, 88, 89, 90 }) {
+		const std::string words = std::string(before, 'a') + "\u00b0C, and on";
+		lab::Ui::ReplayBar b;
+		b.frames = 100;
+		b.title = "a play";
+		b.next = words;
+		s.ui->set_replay_bar(b);
+		s.frames(1, "the next step's words, " + std::to_string(before));
+		b.difference = words;
+		s.ui->set_replay_bar(b);
+		s.frames(1, "what it differs by, " + std::to_string(before));
+	}
+	CHECK(s.texts > 12);
+	for (const std::string &c : s.cut) {
+		CHECK_MESSAGE(false, "cut inside a character: " << c);
+	}
+}
+
 TEST_CASE("whole characters: no text of any puzzle's bench is cut inside a character: opened, hovered, asked, held, stored, its panels open, part 1 of 4 (Stage 1827, TX2)") { sweep("data/puzzles", 0, 4); }
 TEST_CASE("whole characters: no text of any puzzle's bench is cut inside a character: opened, hovered, asked, held, stored, its panels open, part 2 of 4 (Stage 1827, TX2)") { sweep("data/puzzles", 1, 4); }
 TEST_CASE("whole characters: no text of any puzzle's bench is cut inside a character: opened, hovered, asked, held, stored, its panels open, part 3 of 4 (Stage 1827, TX2)") { sweep("data/puzzles", 2, 4); }
