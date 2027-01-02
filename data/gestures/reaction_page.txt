@@ -1,0 +1,19 @@
+given {"do": "tip", "from": "jar", "to": "flask", "species": "malachite", "g": 1}
+wait 2
+move <booknote:clock>
+move <notebook>
+click
+move <notebook:tab:reactions>
+click
+move <notebook:reaction:0>
+click
+wait 1
+says what it takes
+move <page:back>
+click
+wait 1
+says reactions you have met
+move <met:0>
+click
+wait 1
+says what it takes
