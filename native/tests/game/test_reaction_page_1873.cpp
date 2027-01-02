@@ -27,6 +27,10 @@ std::string chalk(const std::string &more) {
 		"setup": [{"do": "tip", "from": "jar", "to": "flask", "species": "calcium_carbonate", "g": 6}]})";
 }
 
+bool has(const std::string &text, const std::string &part) {
+	return text.find(part) != std::string::npos;
+}
+
 struct Hand {
 	std::unique_ptr<lab::Ui> ui;
 	explicit Hand(const std::string &bench) {
@@ -46,24 +50,27 @@ struct Hand {
 		const auto it = std::find_if(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return e.name == name; });
 		return it == tree.end() ? nullptr : &*it;
 	}
-	// the notebook's log opened, its newest row pressed
+	// the notebook's log opened, the row of chalk in acid pressed (the newest, where none tells it)
 	void press_row() {
 		REQUIRE(ui->press("notebook"));
 		pause(1.0);
 		REQUIRE(ui->press("notebook:tab:reactions"));
 		pause(1.0);
 		REQUIRE(element("notebook:reaction:0") != nullptr);
-		row = element("notebook:reaction:0")->value + element("notebook:reaction:0")->label;
-		ui->press("notebook:reaction:0");
+		std::string pressed = "notebook:reaction:0";
+		for (const lab::a11y::Element &e : tree) {
+			if (e.name.starts_with("notebook:reaction:") && has(e.value, "CaCO3(s) + 2 HCl")) {
+				pressed = e.name;
+			}
+		}
+		row = element(pressed)->value;
+		MESSAGE(row);
+		REQUIRE(ui->press(pressed));
 		pause(1.5);
 	}
 	std::vector<lab::a11y::Element> tree;
 	std::string row;
 };
-
-bool has(const std::string &text, const std::string &part) {
-	return text.find(part) != std::string::npos;
-}
 
 } // namespace
 

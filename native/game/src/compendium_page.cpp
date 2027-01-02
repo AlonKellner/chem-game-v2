@@ -1,6 +1,8 @@
 // A substance's page and an element's page (Stage 1295, GAME_SPEC §13.28): lab/compendium_page.hpp.
 #include "lab/compendium_page.hpp"
 
+#include "lab/tables.hpp"
+
 #include "lab/calculator.hpp"
 #include "lab/compendium.hpp"
 #include "lab/name_cards.hpp"
@@ -299,7 +301,8 @@ bool reaction_page(const chem::SpeciesTable &table, std::span<const chem::Reacti
 		return false;
 	}
 	out.reaction = &*it;
-	out.why = it->texts() != nullptr ? std::string(it->texts()->note.explain) : std::string();
+	const chem::ReactionNote *note = reaction_note(*it);
+	out.why = note != nullptr ? std::string(note->explain) : std::string();
 	static const char *const PHASE[] = { "(s)", "(l)", "(g)", "(aq)" };
 	std::string left, right;
 	double heat = 0.0, ml = 0.0, gas_g = 0.0;
