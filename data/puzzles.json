@@ -855,6 +855,22 @@
 			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry in the quartz dish, one at a time (clear quartz hardly grows when it heats, so flame and cold water do not crack it). Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third in a pan, let it cool three minutes (hot glass cracks in the ice), stand the pan in the ice and stir the pan: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
 		},
 		{
+			"id": "clean_up_the_spill",
+			"title": "Clean up the spill",
+			"number": 42,
+			"summary": "The sand with no acid left in it, and the spilled acid as a dry salt you can hand in.",
+			"kind": "S",
+			"section": "a_little",
+			"bench": "puzzles/clean_up_the_spill.json",
+			"tutorial": null,
+			"hints": [
+				"The powder is magnesium carbonate: it fizzes with acid until no acid is left. But the acid is in the sand. What could carry it out of there, and where would you want to catch it?",
+				"60 mL of clean water is all there is. Wet sand keeps some of each rinse, and the acid in it. Would the same water take more out all at once, or a little at a time?",
+				"Put the sand on the paper over the flask and pour the water through it 20 mL at a time. Powder into the flask, stirring, until it stops fizzing and some lies there. Pour that through the other funnel into the dish, and boil it dry."
+			],
+			"explain": "First: all the water through the sand at once. The sand still holds acid, and no clean water is left. Then: wet sand keeps about 9 mL of whatever was poured last, so each small rinse thins what the one before it left. Solved: the sand on the paper over the flask, and three rinses of 20 mL, each run through before the next. Now the acid is in the flask. Add powder and stir until it stops fizzing and some stays lying there: the acid is used up, and the spare shows it. Filter off the spare through the clean paper into the dish, for boiled dry it would stay in the salt. Boil until no water is left: a white salt, magnesium sulfate. The dish is of quartz glass, so the dry heat does not crack it. A spill is not a disaster: rinse it out, use it up, and hand it in as a salt."
+		},
+		{
 			"id": "blue_yellow_blue",
 			"title": "Blue, yellow, blue",
 			"number": 43,

@@ -4,6 +4,10 @@
 
 - `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
 
+## Unreleased (2027-01-02, Stage 1903; puzzle 42, clean up the spill)
+
+- `docs/TDD_1903_CLEAN_UP_THE_SPILL.md`. The sand rinsed clean of the acid spilled on it, a little water at a time, and the acid made into a dry white salt.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -290,6 +294,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1884.0 (2027-01-02, Stage 1884; gates before wide checks)
+
+- `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`. Tools alone. While a branch's own gate waits for a runner, wide remote checks and commands
+  wait on this Mac, 15 minutes at most. Checks by file or by case go at once.
 
 ## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
 
