@@ -213,6 +213,8 @@ TEST_CASE("menus: the open tab, a setting that is on and the bench that is open 
 	CHECK(on("settings:threaded") == was);
 	h.click("menu:puzzles");
 	h.click("experiment:pour_apart");
+	h.glide("booknote:clock"); // (its button is in the clock's menu: the hand rests on the pill)
+	h.rest(30);
 	h.click("menu:experiments");
 	CHECK(on("experiment:pour_apart"));
 	CHECK_FALSE(on("experiment:one_cup_short"));
