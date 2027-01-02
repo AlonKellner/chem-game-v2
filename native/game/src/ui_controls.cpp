@@ -783,8 +783,8 @@ auto Ui::Impl::chip_names() const -> std::vector<std::string> {
 		return names;
 	}
 	const ItemView &a = view.items[static_cast<size_t>(a_at)], &b = view.items[static_cast<size_t>(b_at)];
-	if (b.kind == "water_tap") { // (Stage 1930) its sink, asked of by the menu alone: an amount poured away, or not
-		return { "pour", "cancel" };
+	if (b.kind == "water_tap") { // (Stage 1930; the user, 2027-01-02: "the same pouring bars as always for the vessel, not a new type of menu") its sink: the bars alone
+		return names;
 	}
 	// (Stage 256) nothing liquid in it, and the step asks for a pour: the hand tips it over the other, nothing comes
 	if (!(a.liquid_ml > 0.0) && lab::pours_into(a, b) && tutorial) {
@@ -843,15 +843,7 @@ auto Ui::Impl::chip_ring() const -> ChipRing {
 	// the element as a press takes it (item_at: its rectangle and what is drawn of it, with its margin and its 24 px), on
 	// the screen (the chips are drawn over the view, zoomed or not), so a press on it never meets them
 	const ItemView &b = view.items[static_cast<size_t>(b_at)];
-	Rect body = rect(b_at), seen = drawn(b_at);
-	if (const int a_at = pair_from(); b.kind == "water_tap" && a_at >= 0) { // (Stage 1930) about its sink and what the hand holds over it, neither under the header
-		float w = 0, h = 0;
-		size_of(view.items[static_cast<size_t>(a_at)], w, h);
-		body = tap_sink(body);
-		body.y -= h + 4.0f;
-		body.h += h + 4.0f;
-		seen = body;
-	}
+	const Rect body = rect(b_at), seen = drawn(b_at);
 	const Rect least = at_least(body);
 	const float m = is_part_kind(b.kind) ? 6.0f : 6.0f * px_scale();
 	const float l = std::min({ body.x - m, seen.x - m, least.x }), t = std::min({ body.y - m, seen.y - m, least.y });
@@ -1009,11 +1001,13 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	if (hover_to >= 0 && zone_has(sx, sy)) {
 		return; // (Stage 738, the user's look) anywhere in their zone, on the way to a chip too: held where they are
 	}
-	const int t = on_tables(sx, sy) ? -1 : item_at(x, y, drag, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
+	const int on = on_tables(sx, sy) ? -1 : item_at(x, y, drag, true); // (Stage 1712: resting on the tables' panel is on nothing under it)
+	const int tap = on < 0 && !on_tables(sx, sy) ? sink_under(x, y) : -1; // (Stage 1930) over a tap's sink: the pair of bars, as over a vessel it pours into
+	const int t = tap >= 0 ? tap : on;
 	chips_shut = t == chips_shut ? chips_shut : -1;
 	bool any = false;
 	if (t >= 0 && t != drag && t != chips_shut) {
-		any = offers_chips(drag, t);
+		any = tap >= 0 || offers_chips(drag, t);
 	}
 	// shown once the hand has rested on it (CHIPS_REST_S): passed over on the way to another, none (they stood over the
 	// next element, and its press was theirs)
@@ -1191,9 +1185,25 @@ auto Ui::Impl::sink_hold_frame() -> void {
 		return;
 	}
 	const int tap = std::exchange(sink_press, -1);
-	if (sink_under(px, py) == tap && begin_pour(tap)) {
+	if (sink_under(px, py) == tap && begin_sink_pour(tap)) {
 		putting_down = false;
 	}
+}
+
+// (Stage 1930) the one pour's hand and bars, its target a tap's sink; the faint pair, where it stands, kept in its place, as over a vessel
+auto Ui::Impl::begin_sink_pour(int tap) -> bool {
+	faint_aim_y = -1.0f;
+	faint_kept = faint_bars() && !press_by_keys();
+	const std::optional<Bar> on_bars = faint_bar();
+	const bool at_height = on_bars && pair_takes(screen_px, screen_py) && screen_py < on_bars->foot;
+	if (!begin_pour(tap)) {
+		faint_kept = false;
+		return false;
+	}
+	if (at_height) {
+		faint_aim_y = screen_py;
+	}
+	return true;
 }
 
 auto Ui::Impl::poured_at(int carried, int target) const -> Rect {
@@ -2479,7 +2489,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		tap_drawn(index, r); // (Stage 1398) held under a tap's nozzle
 		if (hand_held && to >= 0 && to < supply_base && to != index && !carried_by(to, index)) { // (Stage 1782: what goes with the hand is drawn from it, never it from that)
 			// (Stage 647) the panel asking, its foot over the other's mouth: what it is put in goes down into it from there
-			const float over = (view.items[static_cast<size_t>(to)].kind == "water_tap" ? tap_sink(rect(to)).y : seen(to).y) - 4.0f - r.h; // (Stage 1930: over the sink, not the tap)
+			const float over = seen(to).y - 4.0f - r.h;
 			const double u = std::clamp((clock - held_since) / HAND_S, 0.0, 1.0);
 			r.y += r.y > over ? (over - r.y) * static_cast<float>(u * u * (3.0 - 2.0 * u)) : 0.0f;
 		}

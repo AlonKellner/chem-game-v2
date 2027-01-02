@@ -3086,6 +3086,7 @@ struct Ui::Impl {
 	int sink_under(float x, float y) const;
 	std::string poured_name(int target, const std::string &otherwise) const;
 	void sink_hold_frame();
+	bool begin_sink_pour(int tap); // (Stage 1930)
 	Rect poured_at(int carried, int target) const; // the mouth a hand's pour comes down into: the target's, or over its sink
 	static constexpr double SINK_HOLD_S = 0.25; // (a click is shorter: it stands the vessel under the tap)
 	int sink_press = -1;
@@ -3363,6 +3364,8 @@ struct Ui::Impl {
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
 	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
 	double kb_plunge_ml = 0.0;
+	bool kb_pouring = false; // (Stage 1930) a pour into a sink the menu key holds, at kb_pour_x, kb_pour_y, till a key lets go
+	float kb_pour_x = 0.0f, kb_pour_y = 0.0f;
 	float kb_plunge_x = 0.0f, kb_plunge_y = 0.0f; // (the screen's point the keys hold it at)
 	void plunger_step(Ui &ui, const std::string &name, int dir);
 	double plunger_graduation(int index) const;
@@ -3519,6 +3522,7 @@ struct Ui::Impl {
 	void say_step();
 	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
 	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
+	bool kb_let_go_pour(Ui &ui); // (Stage 1930)
 	void kb_press(Ui &ui, bool menu);
 	bool kb_rect(const std::string &name, Rect &r) const; // where the focus is, on the screen
 	// (Stage 288) the point a square stands for: its middle, or, where nothing is drawn there and the hand is empty, the

@@ -3,8 +3,8 @@
 ## Unreleased (2027-01-02, Stage 1930; the sink after another pour, and by keys)
 
 - `docs/TDD_1930_SINK_AGAIN.md`. Let go over a beaker and pressed again over the sink, the glass comes back and pours into
-  the sink, not on into the beaker. By keys, or the right button, the menu over the sink asks how much to pour away. A
-  vessel straight from Storage is poured there, and a tap just put down takes a pour at once.
+  the sink, not on into the beaker. Over the sink a vessel shows the bars it shows over a beaker, and
+  the right button, a press on them or the menu key pours by them. A vessel straight from Storage is poured there, and a tap just put down takes a pour at once.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 

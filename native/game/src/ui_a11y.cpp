@@ -1513,7 +1513,20 @@ auto Ui::Impl::paint_focus() -> void {
 	list.commands.push_back(DrawCommand{ DrawCommand::Outline, GUIDE, 3.5f, 0, 0, r.x - 3, r.y - 3, r.w + 6, r.h + 6 }); // (the screen's: over the room)
 }
 
+auto Ui::Impl::kb_let_go_pour(Ui &ui) -> bool {
+	const bool held = std::exchange(kb_pouring, false) && pouring && down; // (a pointer moved meanwhile has let it go)
+	if (held) {
+		kb_pressing = true;
+		ui.pointer(kb_pour_x, kb_pour_y, false, 0);
+		kb_pressing = false;
+	}
+	return held;
+}
+
 auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
+	if (kb_let_go_pour(ui)) {
+		return; // (Stage 1930) the pour into a sink the keys held, let go
+	}
 	Rect r;
 	if (!kb_rect(kb_focus, r)) {
 		return;
@@ -1534,6 +1547,15 @@ auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
 	const bool empty = !hand_full();
 	kb_pressing = true;
 	ui.pointer(x, y, true, buttons);
+	if (menu_press && pouring && pour_over >= 0 && view.items[static_cast<size_t>(pour_over)].kind == "water_tap") {
+		// (Stage 1930) a press and its release are one key's: over a sink the pour stays held, its line the arrows', till Enter, the menu key or Escape
+		kb_pouring = true;
+		kb_pour_x = x;
+		kb_pour_y = y;
+		kb_pressing = false;
+		spoken += (spoken.empty() ? "" : ". ") + std::string("Held over the sink: up and down set what stays in it, Enter lets go");
+		return;
+	}
 	ui.pointer(x, y, false, buttons);
 	kb_pressing = false;
 	if (empty && hand_full() && starts(kb_focus, "square:")) {
@@ -1572,6 +1594,9 @@ auto Ui::Impl::kb_tip(Ui &ui, int step) -> bool {
 }
 
 auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name) -> void {
+	if (name != kb_focus) {
+		kb_let_go_pour(ui);
+	}
 	if (kb_plunging && name != kb_focus) {
 		kb_pressing = true;
 		ui.pointer(kb_plunge_x, kb_plunge_y, false); // (Stage 278) the plunger's handle let go where the keys held it: free
@@ -1751,6 +1776,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
 	if (!relabel_of.empty() && (key == Ui::KeyEnter || key == Ui::KeyText || key == Ui::KeyEscape)) {
 		return false; // (Stage 1170) typed into the label's field
+	}
+	if (key == Ui::KeyEscape && kb_let_go_pour(ui)) {
+		return true; // (Stage 1930)
 	}
 	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
 		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)

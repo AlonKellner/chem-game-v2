@@ -1,7 +1,7 @@
 {
 	"format": "chem-play/1",
 	"whole_room": true,
-	"note": "Stage 1844 (GAME_SPEC §13 water tap), the tap's own bench: a beaker held over the tap with the button is filled; carried over the sink and held there it pours, by its bar; back in the hand; then clicked there, which stands it under the tap.",
+	"note": "Stage 1844 (GAME_SPEC §13 water tap), the tap's own bench: a beaker held over the tap with the button is filled; carried over the sink its faint bars stand, as over a vessel (Stage 1930), and held there it pours, by them; back in the hand; then clicked there, which stands it under the tap.",
 	"steps": [
 		{
 			"frames": 20
@@ -80,7 +80,7 @@
 			"frames": 30
 		},
 		{
-			"frames": 30,
+			"frames": 90,
 			"shot": "sink-2-filled-over-the-sink"
 		},
 		{

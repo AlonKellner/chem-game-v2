@@ -226,7 +226,7 @@ TEST_CASE("sink: let go over a beaker and pressed again over the sink while the 
 	CHECK(h.most_jump < 60.0f);
 }
 
-TEST_CASE("sink: by keys, the menu key over the sink with a beaker in the hand asks for an amount, and that amount goes into it (Stage 1930, GAME_SPEC §13 Stage 278: a key's twin)") {
+TEST_CASE("sink: by keys, the menu key over the sink with a beaker in the hand holds the usual pour there, the arrows its line, Enter lets go; no panel (Stage 1930; the user, 2027-01-02)") {
 	Hand h(bench());
 	h.ui->focus("square:41,18");
 	h.frames(4);
@@ -237,23 +237,62 @@ TEST_CASE("sink: by keys, the menu key over the sink with a beaker in the hand a
 	h.frames(10);
 	const double was = h.of("beaker").liquid_ml;
 	h.ui->key(lab::Ui::KeyMenu);
-	h.frames(10);
-	float x = 0.0f, y = 0.0f;
-	REQUIRE(h.ui->locate("panel:pour", x, y));
-	CHECK_FALSE(h.ui->locate("panel:invert", x, y));
-	float hx = 0.0f, hy = 0.0f, tx = 0.0f, ty = 0.0f;
-	REQUIRE(h.ui->locate("held:beaker", hx, hy));
-	REQUIRE(h.ui->locate("item:water_tap", tx, ty));
-	CHECK(hy > ty + 40.0f); // (held over the sink, under what hangs of the tap)
-	h.ui->focus("panel:pour");
 	h.frames(4);
-	h.ui->key(lab::Ui::KeyEnter);
-	h.frames(600);
-	MESSAGE(was << " mL, " << h.of("beaker").liquid_ml << " left; " << gone_ml(h.ui->lab()) << " in the sink");
-	CHECK(h.of("beaker").liquid_ml == doctest::Approx(was - 50.0).epsilon(0.03));
-	CHECK(gone_ml(h.ui->lab()) == doctest::Approx(50.0).epsilon(0.05));
-	CHECK(floor_ml(h.ui->lab()) < 0.01);
+	float x = 0.0f, y = 0.0f;
 	CHECK_FALSE(h.ui->locate("panel:pour", x, y));
+	CHECK(h.ui->locate("bar:pour", x, y));
+	h.ui->key(lab::Ui::KeyUp); // (its first mark over nothing)
+	h.frames(700);
+	const double left = h.of("beaker").liquid_ml;
+	MESSAGE(was << " mL, " << left << " left at its line; " << gone_ml(h.ui->lab()) << " in the sink");
+	CHECK(left > 5.0);
+	CHECK(left < was - 5.0);
+	CHECK(gone_ml(h.ui->lab()) == doctest::Approx(was - left).epsilon(0.05));
+	h.ui->key(lab::Ui::KeyEnter);
+	h.frames(120);
+	CHECK_FALSE(h.ui->locate("bar:pour", x, y));
+	CHECK(h.of("beaker").in_hand);
+	CHECK(h.of("beaker").liquid_ml == doctest::Approx(left).epsilon(0.02));
+	CHECK(floor_ml(h.ui->lab()) < 0.01);
+}
+
+TEST_CASE("sink: the right button held over it pours by the same bars, and opens no panel (Stage 1930; the user, 2027-01-02)") {
+	Hand h(bench());
+	h.take_to_sink();
+	const double was = h.of("beaker").liquid_ml;
+	float x = 0.0f, y = 0.0f;
+	h.ui->pointer(h.x, h.y, true, lab::Ui::ModRight);
+	h.press(25);
+	CHECK(h.ui->locate("bar:pour", x, y));
+	CHECK_FALSE(h.ui->locate("panel:pour", x, y));
+	h.press(600);
+	h.release(120);
+	CHECK(h.of("beaker").liquid_ml < was - 20.0);
+	CHECK(h.of("beaker").in_hand);
+	CHECK(floor_ml(h.ui->lab()) < 0.01);
+	CHECK(h.most_jump < 60.0f);
+}
+
+TEST_CASE("sink: rested over it, the faint pair of bars stands as over a vessel, and a press on it pours to that height (Stage 1930; the user, 2027-01-02)") {
+	Hand h(bench());
+	h.take_to_sink();
+	h.release(60); // (at rest over it)
+	float l = 0.0f, top = 0.0f, r = 0.0f, foot = 0.0f, none = 0.0f;
+	REQUIRE(h.ui->locate("panel:pair:tl", l, top));
+	REQUIRE(h.ui->locate("panel:pair:br", r, foot));
+	REQUIRE(foot > top + 50.0f);
+	const float x = 0.5f * (l + r), y = 0.5f * (top + foot);
+	CHECK_FALSE(h.ui->locate("panel:cancel", none, none));
+	const double was = h.of("beaker").liquid_ml;
+	h.glide(x, y, false);
+	h.press(600); // (the middle of the bar: some stays)
+	const double left = h.of("beaker").liquid_ml;
+	h.release(120);
+	MESSAGE(was << " mL, " << left << " left");
+	CHECK(left < was - 5.0);
+	CHECK(left > 20.0);
+	CHECK(gone_ml(h.ui->lab()) == doctest::Approx(was - h.of("beaker").liquid_ml).epsilon(0.05));
+	CHECK(h.most_jump < 60.0f);
 }
 
 TEST_CASE("sink: a tap put down with the clock standing takes a pour at once (Stage 1930)") {

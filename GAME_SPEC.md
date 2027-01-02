@@ -7134,8 +7134,10 @@ cabinet, unlimited). Items:
   width, under what hangs, no vessel there) held a quarter of a second pours, by a pour's own hand and bar; a click puts
   the vessel down under the spout, as before.
   (Stage 1930) Pressed over the sink while the glass is still on its way back from a pour into another vessel, it comes
-  back and pours into the sink, never on into the one it left. **By keys** (§13.18), and by the right button: the menu
-  over the sink asks for an amount, as over a vessel, with one thing to do, pour. A vessel straight from Storage is
+  back and pours into the sink, never on into the one it left. The sink asks for
+  no amount in a panel: the vessel shows its usual bars there, faint while it is held over it, and the right button or a
+  press on them pours at the height pressed. **By keys** (§13.18) the menu key holds the same pour: the arrows move the
+  line of what stays, Enter lets go. A vessel straight from Storage is
   poured there too. A tap put down with the clock standing takes a pour at once. The drain takes liquid alone: what
   solid is poured away stays in the sink (`sink_g` reads it).
   (Stage 1398, the inbox's q1372: "follow the pour bar's gesture exactly") **Held under it**: `fill {tap, item, to_ml}`

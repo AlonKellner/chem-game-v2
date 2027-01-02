@@ -798,12 +798,19 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// the full menu; anywhere else its release puts it down
 		int target = item_at(x, y, drag, true);
 		// (Stage 1745) the faint pair stands: a press on the pair's rectangle is on the vessel it stands for (over a neighbour too); elsewhere exactly as before
-		if (hover_to >= 0 && pair_takes(screen_px, screen_py)) {
-			target = hover_to;
+		const int over_pair = hover_to >= 0 && pair_takes(screen_px, screen_py) ? hover_to : -1;
+		if (over_pair >= 0) {
+			target = over_pair;
 		}
+		const auto is_tap = [&](int k) { return view.items[static_cast<size_t>(k)].kind == "water_tap"; };
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
+		// (Stage 1930) over a tap's sink the right button (the menu key's twin), or a press on the faint pair, is the pour itself: no menu to ask in
+		if (const int tap = pouring ? -1 : over_pair >= 0 && is_tap(over_pair) ? over_pair : (mods & Ui::ModRight) != 0 && target < 0 ? sink_under(x, y) : -1; tap >= 0) {
+			begin_sink_pour(tap);
+			return;
+		}
 		// (Stage 1398) pressed over a water tap with a vessel in hand: held under its nozzle, filled to its bar's line
 		if (!pouring && tap_fill < 0 && !(mods & Ui::ModRight) && target >= 0 && target < supply_base && view.items[static_cast<size_t>(target)].kind == "water_tap" && begin_tap_fill(target)) {
 			return;
@@ -832,11 +839,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 		// (Stage 783) a spirit burner over a vessel has chips and pours nothing: the right button pins them, its plain drop heats
-		bool asks = (mods & Ui::ModRight) != 0 && offers_chips(drag, target);
-		if (const int tap = (mods & Ui::ModRight) != 0 && target < 0 ? sink_under(x, y) : -1; tap >= 0) {
-			target = tap; // (Stage 1930) the menu over a tap's sink: an amount poured away, the keys' way too
-			asks = true;
-		}
+		const bool asks = (mods & Ui::ModRight) != 0 && offers_chips(drag, target);
 		if (!own && (asks || pours_into(drag, target))) {
 			if (mods & Ui::ModRight) {
 				if (guided() && !guided_drop(drag, target, x, y)) {
