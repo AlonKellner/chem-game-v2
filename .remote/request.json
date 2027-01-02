@@ -1,0 +1,30 @@
+{
+ "branch": "stage-1889",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "LAB_ZOOM_PRINT=1 native/build-core/lab_tests -sf=\"*{item}.cpp\"",
+ "items": [
+  "test_other_half_1889",
+  "test_puzzle_fit_1725",
+  "test_labelwords_1815",
+  "test_puzzle_solutions",
+  "test_puzzle_labels",
+  "test_puzzle_mysteries",
+  "test_secret_walkthroughs",
+  "test_secret_log",
+  "test_goal_labels_seen",
+  "test_goal_strip",
+  "test_mystery_labels",
+  "test_puzzle_numbers"
+ ],
+ "kind": "cmd",
+ "made": 1798855258,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 6,
+ "version": 1,
+ "what": "LAB_ZOOM_PRINT=1 native/build-core/lab_tests -sf=\"*{item}.cpp\"",
+ "worktree": "stage-1889"
+}
