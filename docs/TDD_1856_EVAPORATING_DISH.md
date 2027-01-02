@@ -31,4 +31,18 @@ valve 0.15 and 0.20 crack at the third portion (346 and 375 °C), 0.10 strikes b
 
 The burner's heat is calibrated with its wire gauze (GAME_SPEC §13, the tripod), so these are on a gauze.
 
-After it: TO BE FILLED from the runs.
+With the film's law (the air as it came, and open, the same unless said):
+
+| Trial | Result |
+|---|---|
+| a player's pace, every valve | as before it, to the degree and the per cent: these dishes stand under 450 °C, where water wets |
+| 10 min at full flame, off for 0 s, then 5 mL | cracks 22 s after the pour, as it cools (before: 0.4 s) |
+| off for 30 s | cracks 8 s after (before: 0.5 s) |
+| off for 60 s | cracks at once (428 °C: it wets) |
+| off for 120, 180, 300 s | holds, as before |
+| the Judge's s1, s3 | crack 2.2 and 2.4 s after the pour (before: 0.4 s) |
+| the Judge's s2 | holds: no strain warned (before: cracks) |
+| a dry glass beaker and flask, 3 min at full flame, then 20 mL | crack at once, at their walls |
+
+So the film's law mends what was wrong (a shock through a film of steam) and does not make the dish safe: between some
+320 and 450 °C cold water wets it and cracks it.
