@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1989",
+ "kind": "check",
+ "made": 1798910517,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "lab_tests\\.(stream|sm1_rows|bubbles_swell_1989|bubbles|bubble_texture|nickel_specks|layers_boil|layers_boil_line|layers_boil_user|boilover|boil_over|steam_cloud|sound)\\.|^pass_limits$",
+ "version": 1,
+ "what": "check regex=lab_tests\\.(stream|sm1_rows|bubbles_swell_1989|bubbles|bubble_texture|nickel_specks|layers_boil|layers_boil_line|layers_boil_user|boilover|boil_over|steam_cloud|sound)\\.|^pass_limits$",
+ "worktree": "stage-1989-bubbles"
+}
