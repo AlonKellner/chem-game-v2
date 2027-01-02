@@ -289,6 +289,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1950.12 (2027-01-02, Stage 1946; a vessel set down while its powder still falls waits over its place until it has landed)
+
+- `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a tip's falling powder on the hand's
+  layer, apart from the glass it had left. The glass now hovers over its place, a third of a second, and comes down then.
+
 ## 0.1950.11 (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
 
 - `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
