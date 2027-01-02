@@ -200,3 +200,15 @@ TEST_CASE("heating_curve: the trace of water by the ice freezes, and its jar's f
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
+
+TEST_CASE("entropy: the first crystals a stirring lifts cloud their tube over some frames, not in one (Stage 1943)") {
+	// steps 6 and 9, by 8.8 and 4.6: the lab's first step lifts a thousandth of the crystals, too few for their bed to be seen going
+	// down, and a haze in 10 mL of water
+	for (const int step : { 6, 9 }) {
+		CAPTURE(step);
+		const sm1::Walked w = sm1::walked("data/benches/entropy.json", "data/tutorials/entropy.json", step, 0.0, step, 1.0e9, 0.1, false);
+		CHECK(w.report.shown > 0);
+		CHECK(w.failure.empty());
+		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+	}
+}

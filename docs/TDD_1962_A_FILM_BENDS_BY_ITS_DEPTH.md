@@ -14,9 +14,11 @@ keeps its pixels. It is applied as a falling drop's share is (`OpticsBody::bends
 (`liquid_n`). The first version gave it the film's, and half a damp heap tipped out dried too fast (`test_wet_powders.cpp`, Stage 1753).
 How clear a bed is under its liquid's level (Stage 490's `bed_code`) does go by the film's share: that is what turned at the ice jar's floor.
 
-**A test changed.** Stage 1738's law, that a liquid as drawn has an index between those of what it is made of, does not hold of a film. In a
-vessel that was empty, for the first 10 ms, its index may now be k 64ths of one within the law (one k at every wavelength). On a little
-water, and after those 10 ms, the law is as it was.
+**A test changed.** Stage 1738's law, that a liquid as drawn has an index between those of what it is made of, does not hold of a film as
+it stands. It is held at every moment all the same: the index is taken whole again by the share of the film's depth, the share written out
+in the test, and that lies within the law; a film that bends nothing has an index of 1; from ten wavelengths the law is as it was. The
+scene tells the depth (`OpticsScene::film_cm`): the level it draws is rounded to a 64th of a pixel, 13 um, more than a film is deep. The
+depth told is held to that level within its rounding.
 
 **Design, not measured.** The upper end, ten wavelengths, is chosen. A real film between the two shows interference colours: not modelled.
 

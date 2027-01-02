@@ -61,12 +61,12 @@ struct Reader {
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x4a65637332656863ull; // "chem2sceJ" (Stage 1759: its frame; Stage 1429: a balloon's shape, the bodies' outlines; Stage 578: its carries; Stage 441: the coats as drawn; Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
+inline constexpr uint64_t MAGIC = 0x4b65637332656863ull; // "chem2sceK" (Stage 1962: its films' depth; Stage 1759: its frame; Stage 1429: a balloon's shape, the bodies' outlines; Stage 578: its carries; Stage 441: the coats as drawn; Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 1088, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 1112, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -140,6 +140,7 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.shapes_exact);
 	put(out, s.lies);
 	put(out, s.heaped); // (Stage 431)
+	put(out, s.film_cm); // (Stage 1962)
 	put(out, static_cast<uint64_t>(s.held.size())); // (Stage 496)
 	for (const lab::OpticsScene::Held &held : s.held) {
 		put(out, held.id);
@@ -280,6 +281,7 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.shapes_exact);
 	r.get(s.lies);
 	r.get(s.heaped); // (Stage 431)
+	r.get(s.film_cm); // (Stage 1962)
 	{ // (Stage 496)
 		uint64_t n = 0;
 		r.get(n);

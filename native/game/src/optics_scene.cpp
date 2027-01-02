@@ -123,8 +123,8 @@ constexpr double COVER_SPAN = 0.49, COVER_STEPS = 1024.0;
 // falling drop's (OpticsBody::bends): none thinner than the longest wavelength seen, which no ray turns in, all of it from ten
 // of them; to a 64th, so a film drying slowly keeps its pixels between. Its surface's two sides met the glass in one frame else
 constexpr double FILM_NONE_CM = 0.78e-4, FILM_WHOLE_CM = 7.8e-4;
-double film_share(const glass::Vessel &made, double liquid_ml) {
-	const double deep = made.level(liquid_ml) - made.floor, u = std::clamp((deep - FILM_NONE_CM) / (FILM_WHOLE_CM - FILM_NONE_CM), 0.0, 1.0);
+double film_share(double deep) {
+	const double u = std::clamp((deep - FILM_NONE_CM) / (FILM_WHOLE_CM - FILM_NONE_CM), 0.0, 1.0);
 	return std::round(64.0 * u * u * (3.0 - 2.0 * u)) / 64.0;
 }
 double bed_code(double wet_cm, double dry_cm) {
@@ -1640,6 +1640,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	constexpr int FIELD_VECS = 16 * 48 * FIELD_BLOCKS; // (Stage 314: its mean and its harmonics)
 	std::vector<OpticsScene::Held> held_now; // (Stage 496) each body that holds something, its sets
 	std::vector<char> heaped(static_cast<size_t>(MAX_BODIES), 0); // (Stage 431) the bodies that drew a heap (FORM w, MORE z)
+	std::vector<double> film_cm(static_cast<size_t>(MAX_BODIES), 0.0); // (Stage 1962)
 	// a thing's set of spectra (Stage 22: the sets things share, by what they are made of), made where no thing made one
 	// of the same before: its key and its set (Stage 648: a flame's parts' too, each as a body of its own)
 	const auto thing_set = [&](const OpticsBody &body, bool screen) -> std::pair<std::string, int> {
@@ -2247,7 +2248,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			liquid_n = metal ? -1.0 : liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)]; // (Stage 457: its solutes' with it)
 			// (Stage 1962) and a film's, for what meets its surface: what lies between grains is no film, and wets them by its own (liquid_n)
 			const glass::Vessel *film_in = !metal && v.liquid_ml > 0.0 && !body.flipped && body.tubing == nullptr && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
-			filmed = film_in != nullptr ? film_share(*film_in, v.liquid_ml) : 1.0;
+			const double film_deep = film_in != nullptr ? film_in->level(v.liquid_ml) - film_in->floor : 0.0;
+			film_cm[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = film_deep;
+			filmed = film_in != nullptr ? film_share(film_deep) : 1.0;
 			if (filmed < 1.0) {
 				for (size_t i = 0; i < water_n.size(); ++i) {
 					liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * static_cast<float>(filmed);
@@ -5189,6 +5192,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	scene.lies = std::move(lies);
 	scene.heaped = std::move(heaped);
+	scene.film_cm = std::move(film_cm);
 	scene.held = std::move(held_now);
 	scene.groups = groups;
 	// the long-wave rows after the visible ones (Stage 46), and where they begin

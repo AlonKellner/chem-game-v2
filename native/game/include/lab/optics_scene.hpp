@@ -435,6 +435,9 @@ struct OpticsScene {
 	// (Stage 431) which bodies drew a heap (their FORM w and MORE z): a heap that has moved less than a 64th of a pixel since
 	// is drawn as the scene before drew it
 	std::vector<char> heaped;
+	// (Stage 1962) each body's liquid's depth over its vessel's floor (cm, upright, as its film's share was taken from it, not rounded
+	// as its level is); 0: none, or no such vessel. Told, never drawn: its index has the share in it
+	std::vector<double> film_cm;
 	// (Stage 496) each body that holds something: its id and its sets in `rows` (its own, then its bands'), in the order they
 	// were composed: its colours are drawn as they are here until they have moved visibly
 	struct Held {

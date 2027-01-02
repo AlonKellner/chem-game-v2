@@ -20,8 +20,14 @@ namespace L = lab::optics_layout;
 
 using Curve = std::vector<double>; // an index a nanometre from 380 to 780
 
+struct Drawn {
+	Curve n;
+	double deep_cm = 0.0; // (Stage 1962) its depth over the floor, as the scene tells it
+	double apart_cm = 0.0; // and how far past what the level's rounding and its solutes' room leave that is from the level drawn
+};
+
 // each vessel's liquid's index as the scene has it, a curve a vessel; `numbers`: whether every number of the scene is one
-std::vector<Curve> curves(const lab::OpticsScene &scene, bool &numbers) {
+std::vector<Drawn> curves(const lab::OpticsScene &scene, bool &numbers) {
 	const auto held = [&](const auto &of) {
 		for (const auto x : of) {
 			numbers = numbers && std::isfinite(static_cast<double>(x));
@@ -30,12 +36,19 @@ std::vector<Curve> curves(const lab::OpticsScene &scene, bool &numbers) {
 	held(scene.table);
 	held(scene.rows);
 	held(scene.shapes_exact);
-	std::vector<Curve> out;
+	std::vector<Drawn> out;
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 		const float *t = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
 		const size_t row = (static_cast<size_t>(t[L::SET * 4]) * L::ROWS_PER_SET + 3) * L::ROW;
-		if (t[L::FORM * 4] < 0.5f && scene.rows[row] != 1.0f) { // (a vessel's; 1: nothing that bends)
-			out.emplace_back(scene.rows.begin() + static_cast<std::ptrdiff_t>(row), scene.rows.begin() + static_cast<std::ptrdiff_t>(row) + L::ROW);
+		const double deep = scene.film_cm[static_cast<size_t>(b)];
+		if (t[L::FORM * 4] < 0.5f && (scene.rows[row] != 1.0f || deep > 0.0)) { // (a vessel's; 1, and no liquid: nothing that bends)
+			Drawn d{ Curve(scene.rows.begin() + static_cast<std::ptrdiff_t>(row), scene.rows.begin() + static_cast<std::ptrdiff_t>(row) + L::ROW), deep, 0.0 };
+			const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+			if (lie[14] > 0.5) { // (its level, to a 64th of a pixel; its solutes' room, under 15 % of it, is not in the depth told)
+				const double stands = lie[15] - lab::glass::find("beaker", 250.0)->floor, px_cm = static_cast<double>(t[L::FORM * 4 + 1]);
+				d.apart_cm = std::fabs(stands - deep) - px_cm / 64.0 - 0.15 * deep;
+			}
+			out.push_back(std::move(d));
 		}
 	}
 	return out;
@@ -64,20 +77,24 @@ struct Law {
 	}
 };
 
-// (Stage 1962, GAME_SPEC §12.3 "A thin film seen") in a vessel that was empty the liquid is a film at first, under ten wavelengths
-// deep: it bends by k 64ths of its refraction. Its index is then such a share, one and the same at every wavelength, of one within
-// the law, for as long as FILM_S: taken whole again here, by the share that brings it nearest to the law
-constexpr double FILM_S = 0.010;
-double film_over(const Law &law, const Curve &n, double s) {
-	double least = law.over(n, s);
-	for (int k = 1; k < 64; ++k) {
-		Curve whole = n;
-		for (double &x : whole) {
-			x = 1.0 + (x - 1.0) * 64.0 / k;
-		}
-		least = std::min(least, law.over(whole, s));
+// (Stage 1962, GAME_SPEC §12.3 "A thin film seen") A liquid bends light by its depth over the floor: by none of its refraction to
+// one wavelength (0.78 um), by all of it from ten, a smoothstep between, to a 64th. Written out here, not called
+double share_at(double deep_cm) {
+	const double u = std::min(std::max((deep_cm - 0.78e-4) / (7.8e-4 - 0.78e-4), 0.0), 1.0);
+	return std::round(64.0 * u * u * (3.0 - 2.0 * u)) / 64.0;
+}
+
+// What is drawn of a film is that share, one at every wavelength, of an index within the law: taken whole again by it, it is held to
+// the law. None of it: it bends nothing. All of it: the law as it is
+double film_over(const Law &law, const Curve &n, double s, double deep_cm) {
+	const double share = share_at(deep_cm);
+	Curve whole = n;
+	double off = 0.0;
+	for (double &x : whole) {
+		off = std::max(off, std::fabs(x - 1.0));
+		x = share > 0.0 ? 1.0 + (x - 1.0) / share : x;
 	}
-	return least;
+	return share > 0.0 ? law.over(whole, s) : off;
 }
 
 struct Play {
@@ -124,24 +141,28 @@ TEST_CASE("a liquid drawn as it is poured keeps, at every moment, an index betwe
 		}
 		REQUIRE(s > 1.0e-4); // (it does take more or less than its parts: else nothing is held here)
 		if (play.liquids.size() == 1) {
-			for (const Curve &n : curves(ui->optics(), numbers)) {
-				law.with(n);
+			for (const Drawn &d : curves(ui->optics(), numbers)) {
+				law.with(d.n);
 			}
 		}
 		REQUIRE_MESSAGE(ui->lab().command(play.command, why), why);
-		double worst = -1.0, worst_at = 0.0;
+		double worst = -1.0, worst_at = 0.0, apart = -1.0;
+		int films = 0;
 		for (int k = 1; k <= 400; ++k) { // (0.4 s by the millisecond: on the base the index was no number for some four)
 			ui->frame(0.001);
-			for (const Curve &n : curves(ui->optics(), numbers)) {
-				const bool film = play.holds == "{}" && k * 0.001 <= FILM_S && std::any_of(n.begin(), n.end(), [](double x) { return x != 1.0; });
-				if (const double over = film ? film_over(law, n, s) : law.over(n, s); over > worst) {
+			for (const Drawn &d : curves(ui->optics(), numbers)) {
+				apart = std::max(apart, d.apart_cm);
+				films += d.deep_cm > 0.0 && share_at(d.deep_cm) < 1.0 ? 1 : 0;
+				if (const double over = film_over(law, d.n, s, d.deep_cm); over > worst) {
 					worst = over;
 					worst_at = k * 0.001;
 				}
 			}
 		}
-		MESSAGE(play.called << ": it takes " << 100.0 * s << " % more or less than its parts; at its worst, at " << worst_at << " s, its index is " << worst << " past the law");
+		MESSAGE(play.called << ": it takes " << 100.0 * s << " % more or less than its parts; at its worst, at " << worst_at << " s, its index is " << worst << " past the law; " << films << " of its moments a film's");
 		CHECK(numbers);
+		CHECK(apart <= 0.0); // (Stage 1962: the depth told is the depth drawn)
+		CHECK((play.holds != "{}" || films > 0)); // (into an empty one it is a film first: else the share is not held here)
 		CHECK(worst <= 1.0e-4); // (the shares' rounding, to a ten-thousandth: add_solutes)
 	}
 }
