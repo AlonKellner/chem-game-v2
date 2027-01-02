@@ -88,7 +88,7 @@ inline Walked walked(const std::string &bench_file, const std::string &tutorial_
 		}
 	};
 	lab::play_as_person(*pupil, 600.0, why); // (stopped: false, by design)
-	REQUIRE_MESSAGE(walk != nullptr, "step " << step << " never stood at " << from_lab_s << " s of the lab's clock");
+	REQUIRE_MESSAGE(walk != nullptr, "step " << step << " never stood at " << from_lab_s << " s of the lab's clock; the play: " << why << ", at step " << pupil->tutorial().step + 1 << ", " << lab_s() << " s");
 	walk->finish();
 	out.report = walk->report();
 	for (const lab::SmoothFound &f : out.report.found) {

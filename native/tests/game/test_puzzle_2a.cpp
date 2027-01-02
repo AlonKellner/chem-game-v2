@@ -84,7 +84,7 @@ TEST_CASE("puzzle 2a: the bench puts out four pieces of gear, none worn, three m
 	}
 	CHECK(element(*ui, "item:spot_a")->label == "mark A");
 	CHECK(element(*ui, "item:spot_c")->label == "mark C");
-	CHECK(ui->lab().view().goals.size() == 5); // (Stage 1799: and "bars kept full", met while the bars are whole)
+	CHECK(ui->lab().view().goals.size() == 5); // (Stage 1799: and "nobody hurt", met while the bars are whole)
 	for (const lab::Goal &g : ui->lab().view().goals) {
 		CHECK(g.met == (g.id == "bars_full"));
 	}
