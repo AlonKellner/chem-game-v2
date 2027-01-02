@@ -1498,6 +1498,9 @@ auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::
 		}
 		const ItemView &v = view.items[static_cast<size_t>(from)];
 		const double whole = view.instruments ? v.read_ml.value_or(0.0) : v.liquid_ml;
+		if (lab_view.secret && lab_view.limits.hides(v.id, "volume")) { // (Stage 1981, F12: as the panel writes it, a share alone)
+			return text_of("%.0f%% of its liquid", 100.0 * share);
+		}
 		return whole > 0.0 ? text_of(view.instruments ? "about %.0f mL of about %.0f mL" : "%.1f mL of %.1f mL", whole * share, whole) : text_of("%.0f%% of its liquid", 100.0 * share);
 	}
 	if (starts(name, "plunger:")) {
