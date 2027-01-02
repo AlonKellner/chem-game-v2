@@ -593,11 +593,11 @@ auto Lab::Impl::goal_turn(const Goal &g) const -> bool {
 // stands nowhere (on_mark), so the last one is judged as it is let go, not as it is carried over
 auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge` false, after a load: read again, never judged by it)
 	GoalSort &s = g.sort;
-	const auto liquid = [&](const std::string &id) { return reading(Quantity{ id, "liquid_ml", "" }).value_or(0.0); };
+	const auto held = [&](const std::string &id) { return reading(Quantity{ id, "mass_g", "" }).value_or(0.0); }; // (Stage 1864: all it holds, by mass: a jar of powder too)
 	if (s.first.size() != s.of.size()) { // as the bench is opened
 		s.first.clear();
 		for (const std::string &id : s.of) {
-			s.first.push_back(liquid(id));
+			s.first.push_back(held(id));
 		}
 	}
 	s.standing.clear();
@@ -612,7 +612,7 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge`
 		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
 		if (i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand && middle_in(i.col, i.row, i.w, i.h, mark.col, mark.row, mark.w, mark.h)) {
 			s.standing.push_back(s.of[k]);
-			if (liquid(s.of[k]) < s.left * s.first[k]) {
+			if (held(s.of[k]) < s.left * s.first[k]) {
 				s.low.push_back(s.of[k]);
 			}
 		}
@@ -627,7 +627,7 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge`
 	if (g.lost) {
 		const size_t good = s.good(), few = s.few.size(), bad = s.in.size() - good - few;
 		std::string &says = g.lost_says;
-		says = good == 0 && few == 0 ? "None of these belongs here" : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
+		says = good == 0 && few == 0 ? (s.in.size() == 1 ? "This does not belong here" : "None of these belongs here") : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
 		const auto add = [&](const std::string &part) { says += (says.empty() ? "" : ", ") + part; };
 		if (bad > 0 && good > 0) {
 			add(std::to_string(bad) + (bad == 1 ? " does not" : " do not"));

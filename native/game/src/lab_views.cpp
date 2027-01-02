@@ -1191,6 +1191,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		signs_into(item, v);
 		const std::string rs1 = check_RS1(v); // (§18 RS1)
 		CHEM_ASSERT(rs1.empty(), rs1.c_str());
+		const std::string rs4 = check_RS4(v); // (§18 RS4)
+		CHEM_ASSERT(rs4.empty(), rs4.c_str());
 	}
 	return v;
 }

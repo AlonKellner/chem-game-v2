@@ -13,6 +13,8 @@
 #include "chem/optics.hpp"
 #include "lab/breath.hpp"
 #include "ui_impl.hpp"
+
+#include "lab/look_b.hpp"
 #include "ui_kinds.hpp"
 
 #include <algorithm>
@@ -221,6 +223,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	if (!puzzles.empty()) {
 		add("menu:puzzles"); // (Stage 1180)
+		add("menu:list"); // (Stage 1865)
 		add("menu:puzzles:order"); // (Stage 1435)
 	}
 	if (spoil_shown() != nullptr) {
@@ -633,7 +636,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	};
 	const auto painted_on = [&](const Rect &r) {
 		for (const DrawCommand &c : drawn.commands) {
-			if (c.type == DrawCommand::Rect && c.color == BUTTON_ON && std::abs(c.x - r.x) < 1 && std::abs(c.y - r.y) < 1 && std::abs(c.w - r.w) < 1 && std::abs(c.h - r.h) < 1) {
+			if (c.type == DrawCommand::Rect && (c.color == BUTTON_ON || c.color == look_b::HEADING) && std::abs(c.x - r.x) < 1 && std::abs(c.y - r.y) < 1 && std::abs(c.w - r.w) < 1 && std::abs(c.h - r.h) < 1) {
 				return true;
 			}
 		}
@@ -789,6 +792,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->label.empty() || strip_goal->label == strip_goal->name ? strip_goal->name : strip_goal->name + ": " + strip_goal->label; // (Stage 1722: the row's own words too) (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);
+			if (const std::string words = goal_row_words(*strip_goal), own = goal_words(*strip_goal); words.size() > own.size()) { // (Stage 1854) "met; so far 67 mL"
+				e.value += "; so far" + words.substr(own.size() + 1);
+			}
 			if (const int part = goal_part(*strip_goal); part >= 0) { // (Stage 1814) and the part furthest from met, as its under line says it
 				const GoalTerm &t = strip_goal->terms[static_cast<std::size_t>(part)];
 				e.value += "; furthest from met: " + part_name(t) + part_words(*strip_goal, t);
@@ -1069,6 +1075,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (of == ListLayer && starts(name, "experiment:")) { // (Stage 1435) a puzzle's row: solved, open or locked, and why
 			for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
 				const Experiment &x = catalogue[static_cast<size_t>(k)];
+				if (name.substr(11) == x.id) {
+					e.state |= k == shown_k ? a11y::On : 0u; // (Stage 1865: the bench that is open, told so and not by its colour)
+				}
 				if (x.puzzle && name.substr(11) == x.id) {
 					const std::string lock = puzzle_lock(k);
 					e.value = done.count(x.id) != 0 ? "solved" : lock.empty() ? "open" : lock;
