@@ -1190,6 +1190,16 @@ fizzes away, and the rust lies whole. Filter: 0.50 g.
 
 **Run:** both (`a24`; Flow's Stage 1309, 2026-12-25: the paper keeps 0.50 g of rust and no chalk).
 
+### 54a. Sharp and deep (T) (a mystery of the user's round 3: identify the acid)
+**Asked:** each cup in its rectangle: thin strong acid, thick strong acid, thin vinegar, thick vinegar. *Bench: four clear cups of 24.4 g, alike; crumbs of
+chalk, pinches of rust; eight test tubes. Nothing on the bench tells what a cup holds.* A rectangle is judged once, as its cup is put down; a cup with under
+half left is wrong there.
+**First:** a crumb of chalk in each. All four fizz: all are acid.
+**Then:** two questions, strong or weak and thin or thick, and each needs its own test.
+**Solved:** rust in 4 mL of each: it goes in the two strong acids and lies in the vinegars (50). The same 0.3 g of chalk in 4 mL of each: gone in the thick ones,
+left over in the thin ones (34, 52). Two answers name each cup.
+*Uses 50 and 52. How hard an acid bites says nothing of how much of it there is.*
+
 **Section summary:** acids differ in how hard they bite (rust tells), and in how much they hold (chalk counts it). A sample tells how much a
 cup will take. A strong acid turns a weak one's salt back into the weak acid.
 
@@ -1319,6 +1329,16 @@ That a salt can react is not new here. Chalk is a salt and ate acid in 4, and wa
 **Run:** both (Flow's Stage 1312, 2026-12-25: the chalk's green is 63 % blue).
 
 **Name** (round 3): it was "Blue, with no base". The new one points at a salt's two halves and which one wins.
+
+### 61a. The other half (T) (a mystery of the user's round 3: identify the salt)
+**Asked:** each cup in its rectangle: washing soda, sodium sulfate, table salt. *Bench: three clear cups of 20.8 g, alike, each a salt in water; the first dye;
+barium water; six test tubes. Nothing on the bench tells what a cup holds.* A rectangle is judged once, as its cup is put down; a cup with under half left is
+wrong there.
+**First:** the dye in a little of each. One turns blue: washing soda (61). The other two do not, and the dye has no more to say.
+**Then:** all three have sodium for their base half, so the acid half must speak. Which acid half makes a solid that dissolves in nothing (55a, 56)?
+**Solved:** barium water in a little of the other two. One turns white: sodium sulfate. The one that stays clear is table salt. Barium alone is not enough, for
+it turns washing soda white as well.
+*Uses 55a, 58 and 61. One question is seldom enough.*
 
 **Section summary:** a salt is half its acid and half its base, and once dissolved the halves part. What is poured into what can matter. A
 salt takes the side of its stronger parent.
@@ -1718,12 +1738,10 @@ chart.
 
 The user: puzzles of the forms "Identify the mysterious powder", "Isolate X from the mysterious liquid", "Replicate this mysterious gas",
 which ask for open testing, as real chemistry does. Each is a test (T) placed where its tools are known; the unknown wears a mystery tag
-("?"), and the answer is written on its label or handed in. Built: "Identify the powder", as 14a (Stage 1864). Proposed:
+("?"), and the answer is written on its label or handed in. Built: "Identify the powder", as 14a (Stage 1864); "Identify the salt", as 61a (Stage 1889); "Identify the acid", as 54a (Stage 1890). Proposed:
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
-| 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
 
 "Isolate from the liquid" after 23 is built as 23a (Stage 1900). It stood twice more, and both are dropped (the Judge, request 2318): the salt from a sea water with two
