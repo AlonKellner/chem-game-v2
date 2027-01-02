@@ -30,6 +30,13 @@ auto Lab::Impl::names_lining(const json &c, std::string &id) const -> bool {
 	return false;
 }
 
+// a warning the player reads as it comes: by the screen's notice line (Stage 1713's way), the notices' list being shut in play
+void Lab::Impl::tell_person(const Item &x, const std::string &words) {
+	person_said = words;
+	++person_said_n;
+	note(Notice::Warning, x.id, words);
+}
+
 // what `from` holds that goes with `solids` of its solids' share (1 or 0) and `liquid` of its liquid's, into `to`
 auto Lab::Impl::hand_over(CellId from, CellId to, const std::string &from_id, const std::string &to_id, bool solids, double liquid, std::string &why) -> bool {
 	const CellState &held = world().snapshot_cell(from);
@@ -96,7 +103,7 @@ bool Lab::Impl::cmd_line(const json &c, std::string &why) {
 	f.lining = paper;
 	if (cone->paper_herzberg_s > 0.0) { // (the user: warn, do not refuse)
 		++f.more_papers;
-		note(Notice::Warning, f.id, f.id + " has a paper in it already: a second one in it halves how fast it runs, and keeps as much again wet");
+		tell_person(f, f.id + " has a paper in it already: a second one in it halves how fast it runs, and keeps as much again wet");
 	} else {
 		f.glassware = "filter_funnel";
 	}

@@ -402,3 +402,30 @@ TEST_CASE("paper: sand on a funnel's paper is seen in its cone, and none of it d
 	CHECK(light(80.0f) == doctest::Approx(lower).epsilon(0.02));
 	CHECK(light(-14.0f) < 0.95 * cone);
 }
+
+TEST_CASE("paper: a funnel without a paper, and a second paper in one, are told on the screen as they happen, the notices' list shut (Stage 1858)") {
+	for (const bool second : { false, true }) {
+		CAPTURE(second);
+		Hand h;
+		std::string why;
+		h.ui = lab::Ui::open(bench("funnel"), why);
+		REQUIRE_MESSAGE(h.ui != nullptr, why);
+		h.rest(30);
+		lab::Lab &l = h.ui->lab();
+		if (second) {
+			must(l, R"({"do": "line", "item": "paper", "in": "funnel"})");
+			must(l, R"({"do": "take", "supply": "paper", "at": [6, 9]})");
+			h.rest(30);
+			must(l, R"({"do": "line", "item": "paper2", "in": "funnel"})");
+		} else {
+			pour_mix(l);
+		}
+		const std::string words = second ? "a paper in it already" : "no paper in funnel";
+		bool read = false;
+		for (int k = 0; k < 120 && !read; ++k) {
+			h.rest(1);
+			read = std::string(h.ui->message()).find(words) != std::string::npos;
+		}
+		CHECK_MESSAGE(read, "the notice line: " << h.ui->message());
+	}
+}

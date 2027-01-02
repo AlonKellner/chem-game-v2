@@ -132,7 +132,7 @@ auto Lab::Impl::set_outlets() -> void {
 				out.carried = 1.0;
 				out.solids = out.left > 0.0 ? 0.0 : rate;
 				if (!x.unlined_told) {
-					note(Notice::Warning, x.id, "there is no paper in " + x.id + ": the solid runs through it");
+					tell_person(x, "there is no paper in " + x.id + ": the solid runs through it");
 					x.unlined_told = true;
 				}
 			}
