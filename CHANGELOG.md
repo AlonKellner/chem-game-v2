@@ -4,6 +4,7 @@
 
 - `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`. Tools alone. A Godot that a tool or a session starts on this Mac no longer comes to the front, whichever way it is
   started; one that does is told in the error ledger by the run it was in. `make run` is as it was.
+  A branch's gate no longer stops for a test that main fails while main's own run is still under way.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
