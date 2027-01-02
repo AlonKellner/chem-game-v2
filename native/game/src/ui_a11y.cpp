@@ -56,6 +56,12 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (name == "hand:plate") {
+		return Role::Region; // (Stage 1808 A) the mouse outline: what the two buttons do
+	}
+	if (name == "hand:settings") {
+		return Role::Button;
+	}
 	if (name == "slot-card:card") {
 		return Role::Region; // (Stage 1773, the review) the second card: its title and layer, in words
 	}
@@ -226,6 +232,10 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		for (const GoalChip &c : goal_chips) {
 			add("goals:" + c.id);
 		}
+	}
+	if (hand_plate.w > 0.0f) { // (Stage 1808 A) the mouse outline, and its "settings"
+		add("hand:plate");
+		add("hand:settings");
 	}
 	if (slot_card.open && !slot_card.words.empty()) { // (Stage 1773, the review) the second card and a row for each of its compounds
 		add("slot-card:card");
@@ -740,7 +750,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 			for (const Goal &g : view.goals) { // (Stage 1825) a sorting goal's word on it, as its tick, its cross or its words say it
 				if (const GoalSort &s = g.sort; lost_shown() && s.judged && std::find(s.in.begin(), s.in.end(), v.id) != s.in.end()) {
-					e.value += (e.value.empty() ? "" : "; ") + std::string(s.belongs(v.id) ? "right" : "wrong");
+					e.value += (e.value.empty() ? "" : "; ") + std::string(s.fits(v.id) ? "right" : std::find(s.few.begin(), s.few.end(), v.id) != s.few.end() ? "wrong: too little left" : "wrong");
 				} else if (std::find(s.low.begin(), s.low.end(), v.id) != s.low.end() && !s.judged) {
 					e.value += (e.value.empty() ? "" : "; ") + std::string(SORT_LOW);
 				}
@@ -748,8 +758,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (v.kind == "mark") { // (Stage 1559) a mark: its letter, and what stands on it
 				e.label = "mark " + v.label;
 				e.value = "nothing stands on it";
+				const bool sorts = std::any_of(view.goals.begin(), view.goals.end(), [&](const Goal &g) { return g.sort.place == v.id; }); // (Stage 1837) a sorting goal's, by the middle
 				for (const ItemView &x : view.items) {
-					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && (v.w > 1 || v.h > 1 ? x.col >= v.col && x.row >= v.row && x.col + x.w <= v.col + v.w && x.row + x.h <= v.row + v.h : stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) /* (Stage 1799) a rectangle holds it whole */) {
+					if (x.kind != "mark" && x.place == "bench" && !x.in_hand && x.col >= 0 && (sorts ? middle_in(x.col, x.row, x.w, x.h, v.col, v.row, v.w, v.h) : v.w > 1 || v.h > 1 ? x.col >= v.col && x.row >= v.row && x.col + x.w <= v.col + v.w && x.row + x.h <= v.row + v.h : stands_on_square(x.col, x.row, x.w, x.h, v.col, v.row)) /* (Stage 1799) a rectangle holds it whole */) {
 						e.value = "on it: " + a11y::words_of(x.id);
 					}
 				}
@@ -772,6 +783,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (strip_goal->lost && !strip_goal->lost_says.empty() && !goal_lost_line().empty()) {
 				e.value += ". " + strip_goal->lost_says;
 			}
+		} else if (name == "hand:plate") {
+			e.label = "the mouse: left button, right button";
+		} else if (name == "hand:settings") {
+			e.label = "settings";
 		} else if (name == "slot-card:card") {
 			e.label = "the layer's card";
 			e.value = slot_card.words;

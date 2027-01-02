@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1834.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1847.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7114,6 +7114,11 @@ cabinet, unlimited). Items:
   is in front of its pillar. Its lever is level shut and turned up a quarter as it opens. A bench or a save from before,
   its tap's `at` its foot's (no `hangs`), is placed so its spout stays where it was (4 squares along): what stood under
   it stands under it still, and the bench is written back as it was; a tap placed since is written with `hangs`.
+  (Stage 1844, the user's: "holding over the sink should trigger a pour interaction where the held object is pouring")
+  **Poured into its sink**: a pour's target may be the tap, for its sink: what is poured falls the vessel's own height
+  into the sink and goes down its drain, counted there. With the vessel in the hand, a press over the sink (its rim's
+  width, under what hangs, no vessel there) held a quarter of a second pours, by a pour's own hand and bar; a click puts
+  the vessel down under the spout, as before.
   (Stage 1398, the inbox's q1372: "follow the pour bar's gesture exactly") **Held under it**: `fill {tap, item, to_ml}`
   fills `item`, an open vessel a hand holds under the spout, wherever it stands on the bench, as one standing there is
   filled; it is what the tap runs into until the fill ends or the handle is turned (a hand shutting it), then let go
@@ -9212,8 +9217,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   has it not met. A game older than this stage refuses a bench or a save that says `kept`, naming the key, as it does any key it has not learnt.
 - **A sorting goal** (Stage 1825, `docs/TDD_1825_SORTED.md`; the user, 2027-01-01). A game goal may give a `"sort"` in place of terms, slot and
   item: vessels are put in a rectangle of the bench (a mark with a `"size"`) by what they are. `"of"` are the vessels it counts, `"right"` those that
-  belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those that stand whole inside, out of the hand; one holding
-  under the share `"left"` of its first liquid is not counted, and "too little left" stands over it. Until as many stand there as belong it says how
+  belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those whose middle is inside, out of the hand (Stage
+  1837: not whole inside, as another goal's `on_mark` asks; of two rectangles that touch, a middle is in one), whatever they still hold: as many as belong are always
+  judged. One holding under the share `"left"` of its first liquid says "too little left" over it from the start, and is wrong as it is judged. Until as many stand there as belong it says how
   many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
   each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle. The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
@@ -9297,7 +9303,9 @@ does not judge the player: it says what is wanted, and whether what is there mee
   element tree tells the card, its words and its two buttons, and nothing under it. Puzzle 2
   declares its walkthrough's mistake, the acid onto the water. (Stage 1372) A spoil is a state that no further move can
   bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
-  met) and more chloride than the water's goal allows (1 mmol), however little acid it took.
+  met) and more chloride than the water's goal allows (1 mmol), however little acid it took. (Stage 1840) A spoil with no
+  `item` reads a substance's grams in every vessel there is, Storage's too, what is thrown away alone left out; `"item": "any"` is some one vessel of which all the terms hold; a term's
+  quantity may name its own `"item"`. Ten more puzzles declare the mistake that loses them; where a further move still wins, none is declared.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
 - **Handing in** is to a slot (§13 `submit`): one item to a slot. A drop onto a slot on the screen

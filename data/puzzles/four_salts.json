@@ -368,5 +368,103 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "sodium_lost",
+			"name": "sodium and potassium met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "potassium_lost",
+			"name": "potassium and sodium met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "chloride_lost",
+			"name": "chloride and nitrate met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "nitrate_lost",
+			"name": "nitrate and chloride met in one cup",
+			"hint": "Each bottle is just enough for two cups: which two halves does this cup's salt name?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "nitrate_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0021
+				},
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0001
+				}
+			]
+		}
 	]
 }

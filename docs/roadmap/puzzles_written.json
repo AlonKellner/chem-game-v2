@@ -97,7 +97,7 @@
   "1": {
    "id": "pour_apart",
    "text": "812535f6958c1409",
-   "bench": "8c01e9b88d2d6647",
+   "bench": "dc8512ca53a902bc",
    "says": "same"
   },
   "2": {
@@ -123,7 +123,7 @@
   "4": {
    "id": "no_room",
    "text": "94b7fe9b62ccea25",
-   "bench": "3e19b5c100dbea4c",
+   "bench": "afd178bc3927b88b",
    "says": "same"
   },
   "5": {
@@ -163,7 +163,7 @@
   "10": {
    "id": "wrong_kept",
    "text": "b65cc7266712feb9",
-   "bench": "7f42833f5f4e1a32",
+   "bench": "b52aa2f49caff581",
    "says": "same"
   },
   "11": {
@@ -181,13 +181,13 @@
   "13": {
    "id": "pink_washed",
    "text": "2bab93174b32f872",
-   "bench": "0a408c48d1254dcc",
+   "bench": "0c4f0b17fb47be6e",
    "says": "same"
   },
   "14": {
    "id": "pink_saved",
    "text": "61b388b31d8b47a4",
-   "bench": "50ce1822910b8be6",
+   "bench": "310d52f8326fc96a",
    "says": "same"
   },
   "15": {
@@ -283,7 +283,7 @@
   "27": {
    "id": "hold_salt",
    "text": "e264cab5f4161aa7",
-   "bench": "32347a6d34074d56",
+   "bench": "0f80d6220847aafe",
    "says": "same"
   },
   "27a": {
@@ -313,13 +313,13 @@
   "32": {
    "id": "chalk_with_acid",
    "text": "176a8d22e76d8784",
-   "bench": "3ddab87b1d86fc4e",
+   "bench": "c85fb716bf2b6cae",
    "says": "same"
   },
   "33": {
    "id": "spend_the_acid",
    "text": "a8e8c99b3bf63ce2",
-   "bench": "9cdce0412d5b684c",
+   "bench": "e1b3623f45f8db27",
    "says": "same"
   },
   "34": {
@@ -331,7 +331,7 @@
   "35": {
    "id": "balloon_full",
    "text": "7f9b84d2522ed874",
-   "bench": "cc27e4dbe4f14432",
+   "bench": "05d8b547816239c9",
    "says": "same"
   },
   "36": {
@@ -363,7 +363,7 @@
   "40": {
    "id": "salt_from_two",
    "text": "b03ddcaa04f04ac5",
-   "bench": "0b7737b4e3a1e1bc",
+   "bench": "80ab274c8ca9dfa7",
    "says": "same"
   },
   "41": {
@@ -425,7 +425,7 @@
   "51": {
    "id": "rust_clean",
    "text": "6e12def4016c7ab9",
-   "bench": "fac5675f8536344e",
+   "bench": "18983dbf9be1540d",
    "says": "same"
   },
   "52": {
@@ -469,7 +469,7 @@
   "58": {
    "id": "four_salts",
    "text": "4c56d479f92ef048",
-   "bench": "93efa78b3654464b",
+   "bench": "7a82ce5d2eea3640",
    "says": "differs",
    "differs": "no measuring glasses: the bars show the mL",
    "allowed": "the Judge, 2026-12-29, who tells the user"
@@ -503,7 +503,7 @@
   "62b": {
    "id": "only_red",
    "text": "d1fa374af714c878",
-   "bench": "d73aa5197a3c9447",
+   "bench": "3dd9d1c675b7b2a4",
    "says": "differs",
    "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
    "allowed": "the Judge, 2026-12-30"
@@ -519,7 +519,7 @@
   "63a": {
    "id": "who_goes_first",
    "text": "2b5b35c6e69b8106",
-   "bench": "28df642205fde904",
+   "bench": "af9e95bf4845bb00",
    "says": "differs",
    "differs": "asked: what acid leaves of the mixed powders, on the paper and named, for the red never dissolves; a flask under the funnel",
    "allowed": "the Judge, 2026-12-30 (the table: Asked reworded)"
@@ -545,7 +545,7 @@
   "66": {
    "id": "own_helper",
    "text": "5d16769125200503",
-   "bench": "2ad15234ac3a9219",
+   "bench": "c6ae17d137b69c39",
    "says": "differs",
    "differs": "a jug of water and a second funnel stand on the bench, which the text does not name",
    "allowed": "the Judge, 2026-12-29, who tells the user"
@@ -580,7 +580,7 @@
   "72": {
    "id": "ammonia_keeps_copper",
    "text": "12176b9515346536",
-   "bench": "796bde127ed7a698",
+   "bench": "e03a7a41fce56176",
    "says": "differs",
    "differs": "the hood is written; the lab has none yet: it waits on the fume hood",
    "owner": "Mishap",
@@ -601,7 +601,7 @@
   "75": {
    "id": "not_that_one",
    "text": "afa04e60d9c136d5",
-   "bench": "724f2fc97e164a42",
+   "bench": "66f54df1488055b1",
    "says": "same"
   },
   "76": {
