@@ -1291,8 +1291,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			if (j.contains("item")) {
 				const int at = j.at("item").is_string() ? impl->find(j.at("item").get<std::string>()) : -1;
-				if (j.at("item") != Impl::ANY_VESSEL && (at < 0 || impl->items[static_cast<size_t>(at)].kind != Kind::Vessel)) {
-					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel of the bench, or \"any\"";
+				if (j.at("item") != Impl::ANY_VESSEL && (at < 0 || (impl->items[static_cast<size_t>(at)].kind != Kind::Vessel && impl->items[static_cast<size_t>(at)].kind != Kind::WaterTap))) { // (Stage 1854: or a water tap, by what its sink and drain hold)
+					why = "the bench's spoil \"" + g.id + "\": its \"item\" is a vessel or a water tap of the bench, or \"any\"";
 					return nullptr;
 				}
 				g.item = j.at("item").get<std::string>();

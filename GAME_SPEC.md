@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1938.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1938.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7118,7 +7118,7 @@ cabinet, unlimited). Items:
   species there; a water tap's alone, a vessel reads nothing): a bench goal on the tap (`"item": "tap"`, a term
   `{"quantity": {"what": "sodium_ion", "measure": "drain_g"}, "compare": ..., "value": ...}`), a tutorial's check, a
   `wait_until` quantity. Dissolved salt is its ions (`sodium_ion`, `chloride_ion`): solid `sodium_chloride` is only what
-  lies undissolved. A tap run into a beaker with no layers (its water lands in its one cell, mixed) sends its brine down
+  lies undissolved. (Stage 1854) `spent_g` is the two together, what has been used. A bench's spoil may name a tap the same way ("more than 100 mL of water went down the sink"). A tap run into a beaker with no layers (its water lands in its one cell, mixed) sends its brine down
   thinned, stirred or not (63 % of the sodium of a dissolved 2 g with its own volume run through it: 1 - 1/e), and no
   solid; water poured gently on brine lies on it as a layer and runs over nearly fresh (GAME_SPEC §6: every pour lands as a layer).
   (Stage 1378) **Filled to a volume**: `fill {tap, to_ml, rate}` fills the open vessel under its spout to `to_ml` (no more
