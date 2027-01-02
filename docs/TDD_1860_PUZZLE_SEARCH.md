@@ -19,3 +19,6 @@ The experiments' list is searched as before.
 
 Test: `test_puzzle_search_1860.cpp` holds the rows found for each piece of equipment to the puzzles' own files, and takes the secrets out of
 every secret bench: its words stay the same.
+
+Found by the test: with the keys' focus on a tab or a row, the space between two words pressed it and was no letter, so nobody at the keys
+could search for two words. The focus now goes to the field with the first letter.

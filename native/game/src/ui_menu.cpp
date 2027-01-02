@@ -214,6 +214,9 @@ auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 		return true; // (Stage 200: the replays' list has no field)
 	}
 	if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
+		if (kb_shown) {
+			kb_focus = "experiments:search"; // (Stage 1860) the keys' focus goes where the letters do: on a tab or a row, the next space pressed it
+		}
 		if (menu_query.size() < 40) {
 			menu_query += static_cast<char>(codepoint);
 			menu_filter();
