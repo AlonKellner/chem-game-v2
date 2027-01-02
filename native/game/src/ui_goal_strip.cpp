@@ -836,8 +836,8 @@ auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 			if (drawer_shown(Drawer::Storage)) {
 				continue;
 			}
-			// its short form (the tab, as a label's that has no room) beside the Storage tab, pointing at it; the words stay in the row
-			out.push_back(GoalPlate{ &g, k, Rect{ tab.x + tab.w + 10.0f, tab.y + static_cast<float>(storage) * (h + 6.0f), 54.0f, h }, tab, GoalPlate::Storage });
+			// its short form (the tab, as a label's that has no room) beside the Storage tab, the column growing UP from it (Stage 1850, the inbox: #4 and #5 lay on the first cup's title), pointing at it; the words stay in the row
+			out.push_back(GoalPlate{ &g, k, Rect{ tab.x + tab.w + 10.0f, tab.y - static_cast<float>(storage) * (h + 6.0f), 54.0f, h }, tab, GoalPlate::Storage });
 			++storage;
 			continue;
 		}
@@ -864,8 +864,33 @@ auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 		if (any) { // a plate under the panel, its arrow up: side by side, #1 at the gear, #5 at the bars
 			out.push_back(GoalPlate{ &g, k, Rect{ base + 6.0f + static_cast<float>(person) * 272.0f, under + 13.0f, std::max(262.0f, plate_w(g)), h }, at, GoalPlate::Person });
 			++person;
-		} else if (goal_of_level(g)) { // checked at no one vessel: on the rectangle round the grid, standing on its foot
-			out.push_back(GoalPlate{ &g, k, Rect{ grid.x + grid.w / 2.0f - std::max(262.0f, plate_w(g)) / 2.0f, std::max(grid.y - h / 2.0f, 2.0f) + static_cast<float>(level) * (h + 6.0f), std::max(262.0f, plate_w(g)), h }, grid, GoalPlate::Grid });
+		} else if (goal_of_level(g)) { // checked at no one vessel: inside the rectangle round the grid, at its top edge, under the HUD row and clear of the checklist
+			const float w = std::max(262.0f, plate_w(g));
+			Rect r{ grid.x + grid.w / 2.0f - w / 2.0f, std::max(grid.y, under + 8.0f), w, h };
+			for (int pass = 0; pass < 24; ++pass) { // (Stage 1850, the inbox) pushed down from whatever it lies on: the checklist's rows and title, the plates set before it
+				const Rect *hit = nullptr;
+				std::vector<Rect> others;
+				for (std::size_t j = 0; j < goal_chips.size(); ++j) {
+					others.push_back(goal_chip_rect(j));
+				}
+				if (!strip_title().empty()) {
+					others.push_back(title_rect(title_grown()));
+				}
+				for (const GoalPlate &o : out) {
+					others.push_back(o.r);
+				}
+				for (const Rect &o : others) {
+					if (o.w > 0.0f && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) {
+						hit = &o;
+						break;
+					}
+				}
+				if (hit == nullptr) {
+					break;
+				}
+				r.y = hit->y + hit->h + 4.0f;
+			}
+			out.push_back(GoalPlate{ &g, k, r, grid, GoalPlate::Grid });
 			++level;
 		}
 	}
