@@ -233,6 +233,25 @@ the reaction that makes it. It is one now, for every solid (`SEEN_G`, GAME_SPEC 
 reading. One that makes none is told as before, and so is one that gives off a gas that harms (the Judge: nothing that hurts is told later): the gases of `data/breath.json`, the lungs' bar's own
 list, or the same gas dissolved. Of the lab's reactions that is the magnesium nitride's in water, which makes a hydroxide and ammonia; its test tips half a milligram in hot water. In one reading what goes on is told before what came of it ("the malachite is breaking down", then "CuO(s) appeared"). Main's lines on the demo's notices stand as they were. The sentence the demo's step had for that warning is taken out again.
 
+**How long the puzzles' solutions dry and boil down** (the Judge, 2027-01-02: accepted). Seconds of the lab's clock, each solution as it is written, main against this stage:
+
+| Puzzle, what is heated | Until | Main | Now | Now / main |
+|---|---|---|---|---|
+| `hold_salt`, 2 mL in the dish, first | its wait for the water ends | 33 | 66 | 2.0 |
+| `hold_salt`, the five after | the same | 24 to 25 | 40 to 42 | 1.6 to 1.7 |
+| `four_clear_cups`, its dish, three times | the same | 24 to 32 | 40 to 65 | 1.7 to 2.0 |
+| `four_clear_cups`, its two pans | the same | 106 | 155 | 1.46 |
+| `both_alone`, its flask, twice | the same | 431, 396 | 543, 511 | 1.26, 1.29 |
+| `base_leaves`, its cup | the same | 742 | 889 | 1.20 |
+| `salt_fire`, its cup | the same | 528 | 634 | 1.20 |
+| `clean_up_the_spill`, its dish | half dry; under 1 g | 565; 1045 | 625; 1135 | 1.11; 1.09 |
+| `salt_from_two`, its dish | under 1 g | 1175 | 1290 | 1.10 |
+| `everything_back`, its flask | under 1 g | 460 | 480 | 1.04 |
+
+The small dish is the one that doubles, and it is dry sooner all the same. Second by second: on main its floor is bare at 33 s with 0.58 g of its 2 g standing on its wall, which was cool, for
+no flame reached it; the wait for the water does not count what a wall holds. That water is not all gone at 90 s. Now the flame's gas warms the wall, no water is on it, and the whole dish is dry by 69 s.
+The flame gives it as much in both, 230 to 250 W while it boils. `clean_up_the_spill`'s solution waited 1000 s, when 1.4 g of water was left on main and 7.9 g now; it waits 1150 s, and what its test asks of the salt stands.
+
 **Lines of main's tests changed** (ruled by the Judge, 2027-01-02):
 
 | case | was | now | why |
