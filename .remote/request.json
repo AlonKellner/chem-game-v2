@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1901",
+ "kind": "check",
+ "lsf": "test_stand_behind_1901.cpp,test_sm1_rows.cpp,test_smooth_screen.cpp,test_bath_held.cpp,test_depth_true.cpp,test_held_target.cpp,test_in_hand.cpp,test_filter.cpp",
+ "made": 1798862384,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_stand_behind_1901.cpp,test_sm1_rows.cpp,test_smooth_screen.cpp,test_bath_held.cpp,test_depth_true.cpp,test_held_target.cpp,test_in_hand.cpp,test_filter.cpp",
+ "worktree": "stage-1901"
+}
