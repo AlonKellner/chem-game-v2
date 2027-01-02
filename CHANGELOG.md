@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.1 (2027-01-02, Stage 1861; the clipboard pastes into every text field)
+
+- `docs/TDD_1861_PASTE.md`. Ctrl+V or Cmd+V types the clipboard's text into the field being typed in: the searches, a vessel's label, the
+  notebook, the calculators, names, a part's editor. One line, to the field's length; a number whole or not at all. With no field open
+  nothing happens but a line that says so.
+
 ## 0.1938.0 (2027-01-02, Stage 1938; the reads after landing reach the daily audit)
 
 - `docs/TDD_1938_LANDED_READS_IN_THE_AUDIT.md`. Tools alone. The audit has each landed stage's read, its findings and their fate. A landing counts as a fix only

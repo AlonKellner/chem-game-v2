@@ -167,7 +167,7 @@ void Ui::Impl::launch() {
 
 bool Ui::Impl::batch_done() {
 	const std::lock_guard<std::mutex> lock(gate);
-	return batch_finished;
+	return batch_finished && !steps_held;
 }
 
 bool Ui::Impl::at_rest() const {
@@ -604,6 +604,10 @@ void Ui::set_threaded(bool on, double most_ms) {
 
 void Ui::set_unwaited(bool on) {
 	impl_->unwaited = on;
+}
+
+void Ui::hold_steps(bool on) {
+	impl_->steps_held = on;
 }
 
 int64_t Ui::frames_kept() const {
