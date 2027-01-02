@@ -371,9 +371,10 @@ auto Ui::Impl::note_flows() -> void {
 			f.drips = drips;
 		}
 		const bool in_view = shown && f.ticks >= 0 && seconds_of_ticks(view.ticks - f.ticks) / clock_speed() < TIP_S;
+		const double spun = f.spin.to + spin_left(f);
 		if (v.vortex != f.spin.to) { // (Stage 1906; seen for the first time, a liquid new in it, or a long wait run between two frames: as it is)
 			const bool goes_on = f.ml > 0.0 && in_view;
-			f.spin = Flowing::Spin{ clock, goes_on ? f.spin.to + spin_left(f) : v.vortex, v.vortex };
+			f.spin = Flowing::Spin{ clock, goes_on ? spun : v.vortex, v.vortex };
 		}
 		if (v.held_by_height != f.last.held_by_height) { // (Stage 1906)
 			const size_t n = static_cast<size_t>(ItemView::HELD_SAMPLES);
@@ -574,6 +575,9 @@ auto Ui::Impl::note_flows() -> void {
 			hold_up(as_drawn, f.held.from, clock - f.held.since, ARRIVE_S);
 			f.held.from = std::move(as_drawn);
 			f.held.since = clock;
+			if (!picked_up && f.last.liquid_ml > 0.0) { // (and its vortex with its level, however long the lab took to pour)
+				f.spin = Flowing::Spin{ clock, spun, v.vortex };
+			}
 		}
 		if (const glass::Vessel *of_it = at_once_seen && (v.slabs.size() == 1 || taken_up(v)) ? glass_of(v) : nullptr; of_it != nullptr) { // (Stage 1752)
 			ItemView as_drawn = f.last;

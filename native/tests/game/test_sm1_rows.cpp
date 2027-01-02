@@ -136,7 +136,7 @@ TEST_CASE("prepare: a stirred flask filled to its mark at once, and its stirring
 
 TEST_CASE("solution_heat: two beakers stirred up at ten times the clock: their vortices deepen smoothly (Stage 1906)") {
 	// main's walks since Stage 1738: 0.228, 0.370 and 2.270 s of the lab's clock, by 9.3, 58.5 and 12.8: each a step of the lab
-	const sm1::Walked w = sm1::walked("data/benches/solution_heat.json", "data/tutorials/solution_heat.json", 12, 0.0, 12, 1.0e9, 2.5);
+	const sm1::Walked w = sm1::walked("data/benches/solution_heat.json", "data/tutorials/solution_heat.json", 10, 0.0, 12, 2.5);
 	CHECK(w.report.shown > 0);
 	CHECK(w.report.unresolved == 0);
 	CHECK(w.failure.empty());
@@ -146,7 +146,7 @@ TEST_CASE("solution_heat: two beakers stirred up at ten times the clock: their v
 TEST_CASE("yield: the powder tipped out of the beaker goes as it lay, though a trace of salt dries out where it was (Stage 1906)") {
 	// main's walks since Stage 1746: 175.338 s, by 73.3 over 3 tiles: the heap of copper oxide on its way out of the beaker lost
 	// its lay for a small pile, and then all but went, as the last film's copper sulfate came out of it (under a ten-thousandth of a mL)
-	const sm1::Walked w = sm1::walked("data/benches/yield.json", "data/tutorials/yield.json", 15, 0.0, 15, 1.0e9, 0.6);
+	const sm1::Walked w = sm1::walked("data/benches/yield.json", "data/tutorials/yield.json", 14, 0.0, 15, 175.6);
 	CHECK(w.report.shown > 0);
 	CHECK(w.report.unresolved == 0);
 	CHECK(w.failure.empty());
