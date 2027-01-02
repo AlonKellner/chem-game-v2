@@ -119,6 +119,17 @@ TEST_CASE("side tabs: Supplies under each of its tabs, its search typed in, and 
 		CHECK_MESSAGE(on(*h.ui, tab), tab);
 		panel_at(tab);
 	}
+	const auto edged = [&](const std::string &field) { // (white on white, the field is seen by its edge alone)
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(h.seen(field, x, y), field);
+		const lab::DrawList &d = h.ui->draw();
+		bool edge = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			edge = edge || (c.type == lab::DrawCommand::Outline && c.h < 60.0f && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h && look_b_read::luminance(c.color) < 0.3);
+		}
+		CHECK_MESSAGE(edge, field);
+	};
+	edged("search:supplies");
 	h.press("search:supplies");
 	for (const char c : std::string("salt")) {
 		h.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
@@ -131,4 +142,5 @@ TEST_CASE("side tabs: Supplies under each of its tabs, its search typed in, and 
 	h.press("booknote:storage");
 	h.pause(0.8);
 	panel_at("search:storage");
+	edged("search:storage");
 }

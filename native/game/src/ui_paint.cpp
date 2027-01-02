@@ -589,7 +589,7 @@ auto Ui::Impl::paint() -> void {
 	if (cabinet_most_from() > 0) {
 		// its scroll bar (Stage 48): where its rows on the screen are among all of them
 		rect_fill(cabinet_track(), GRID);
-		rect_fill(cabinet_thumb(), cabinet_scrolling ? INK : DIM);
+		rect_fill(cabinet_thumb(), cabinet_scrolling ? look_b::LINK : look_b::SECTION); // (Stage 1878: as the list's)
 	}
 	// the trash (Stage 34): what was put away last stands in it, and may be taken up again
 	outline(TRASH, GRID, 1);
@@ -614,8 +614,8 @@ auto Ui::Impl::paint() -> void {
 	paint_search(2);
 	paint_slots();
 	if (storage_most_from() > 0) {
-		rect_fill(storage_track(), WALL_GRID);
-		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
+		rect_fill(storage_track(), look_b::LINE);
+		rect_fill(storage_thumb(), storage_scrolling ? look_b::LINK : look_b::SECTION);
 	}
 	look_b_from(panels_from); // (Stage 1878) the two panels' words and buttons, on their white cards
 	paint_room_overlays();

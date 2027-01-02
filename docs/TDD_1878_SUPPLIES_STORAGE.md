@@ -6,6 +6,8 @@ Storage, the trash and the scroll bars by `look_b_from` (Stage 1865).
 Their cards are painted under the optics, so the glass that stands in them is seen before white, as it was before the dark card: the pass
 reads the card off the draw list and nothing of it is changed.
 
+A search is a field by its edge, blue while it is typed in: filled white on white, the first still showed none.
+
 A goal's dot and its "now" line turn over frames as the goal is lost (SM1). Their two ends are look B's colours at the source, so every
 shade between them is too: a shade that had been turned at its ends alone would have jumped.
 
