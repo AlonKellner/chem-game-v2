@@ -56,6 +56,12 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
+	if (name == "hand:plate") {
+		return Role::Region; // (Stage 1808 A) the mouse outline: what the two buttons do
+	}
+	if (name == "hand:settings") {
+		return Role::Button;
+	}
 	if (name == "slot-card:card") {
 		return Role::Region; // (Stage 1773, the review) the second card: its title and layer, in words
 	}
@@ -232,6 +238,10 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	}
 	for (const GoalPlate &p : goal_plates()) {
 		add("goalplate:" + p.g->id); // (Stage 1850) a goal that hangs on no vessel: its plate, told as its row is
+	}
+	if (hand_plate.w > 0.0f) { // (Stage 1808 A) the mouse outline, and its "settings"
+		add("hand:plate");
+		add("hand:settings");
 	}
 	if (slot_card.open && !slot_card.words.empty()) { // (Stage 1773, the review) the second card and a row for each of its compounds
 		add("slot-card:card");
@@ -785,6 +795,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if (strip_goal->lost && !strip_goal->lost_says.empty() && !goal_lost_line().empty()) {
 				e.value += ". " + strip_goal->lost_says;
 			}
+		} else if (name == "hand:plate") {
+			e.label = "the mouse: left button, right button";
+		} else if (name == "hand:settings") {
+			e.label = "settings";
 		} else if (name == "slot-card:card") {
 			e.label = "the layer's card";
 			e.value = slot_card.words;
