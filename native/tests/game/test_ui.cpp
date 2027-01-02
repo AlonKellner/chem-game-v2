@@ -4132,7 +4132,9 @@ BedRun pour_run(const std::string &bench, const std::string &src, const std::str
 	std::string why;
 	Player p;
 	p.ui = lab::Ui::open(bench, why);
-	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	if (p.ui == nullptr) {
+		FAIL("the bench of " << src << " did not open: " << why);
+	}
 	const double dt = 1.0 / fps;
 	p.ui->whole_view();
 	p.ui->frame(dt);
