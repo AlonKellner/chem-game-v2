@@ -36,6 +36,8 @@ Not built, and struck from the walk-throughs (request 2294): 11 is another puzzl
 PZ1 plays the solution. Counts in main's tests, one puzzle and three goals more: `test_labelwords_1815.cpp` (80 to 81), `test_goal_labels_seen.cpp` (139 to 142); its
 bench named in `test_puzzle_labels.cpp`, `test_puzzle_fit_1725.cpp` (opens at 3.2x or closer) and `test_tip_slurry_1689.cpp`.
 
+passes on base: a laid-out puzzle opens at its floor zoom and its labels stand clear (Stage 1725): its list only gained this puzzle; on main, without the bench, the sweep has nothing of it to open and the older rows hold as they did.
+
 ## Not covered
 
 Nobody has played it by hand yet. Flow's stage of 2027-01-03 takes sand along in a whole pour: the solution is played again once it has landed.
