@@ -11,7 +11,7 @@ Rule (the inbox's, request 2194, for the user's 12-31 words): (1) a label names 
 | green | thin acid with the dye: yellow below pH 6, ... | thin acid with dye, blue in base |
 | one_dye_a_little_base, three_metals, too_much, two_dyes | dye: yellow below pH 6, green between, blue above 7.6 | dye: yellow in acid, blue in base (the Judge, request 2202: the dye's two colours are what the player needs) |
 | one_dye_a_little_base | caustic soda, by the drop | caustic soda |
-| two_dyes | second dye: red or yellow | second dye: red in acid, yellow in base (methyl orange, by the data) |
+| two_dyes | second dye: red or yellow | second dye: red in acid, else yellow (methyl orange: yellow in plain water too, Stage 1945 F16) |
 | chalk_off_rust | vinegar's salt (sodium acetate) | vinegar's salt |
 | chalk_with_acid | caustic soda, 5 mL | caustic soda |
 | cold_back | saltpetre water, a few grains at the bottom | saltpetre water with grains |

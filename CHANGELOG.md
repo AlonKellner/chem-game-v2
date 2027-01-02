@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1945; repair of F12..F20)
+
+- `docs/TDD_1945_SECRET_VOLUME_SAID.md`. A bench that keeps a vessel's volume no longer gives it away in the pour slider, the bars' spoken words or the tap's fill slider
+  (density in full_or_not, hold_salt). Two dyes' second-dye label says methyl orange is yellow in water too. A marked word on a label stays on one line; the spec's label place, two tests and a picture folder mended.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
