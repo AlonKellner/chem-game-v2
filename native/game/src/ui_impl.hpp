@@ -2454,7 +2454,7 @@ struct Ui::Impl {
 	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
 	double hold_tilt = -1.0; // (Stage 1754, Judge 2026-12-31: once a plan has run its length, the tilt below which nothing leaves, liquid or solid: the hand holds there, eased to it from the stop's tilt)
 	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
-	// (Judge, 2026-12-31) a vessel with any undissolved solid in it is poured as Stage 1673 poured, whole: its bell over 4 s of the screen at twice the lab's clock, two turns of the hand a frame, no command told its flow or line; the 1.5 s plan is for liquids alone. Decided at the press and kept to the let-go: a last grain gone does not change the plan
+	// (Stage 1849 A) Stage 1673's old pour, whole: 4 s of the screen at twice the lab's clock, no plan. Kept, until part B, for a heap with no liquid over it, a line under the bed's top, or all of it. Decided at the press
 	bool legacy_pour = false;
 	double lab_kept = 1.0; // (Stage 1754) the share of the last frame's asked ticks the lab ran: the plan counts the lab's own time, 1.5 s of it, the line always reached (the user, 2026-12-30: time and line strict, 1x at most; Judge 2026-12-31)
 	double plan_flow(double left_ml, double dt) {
