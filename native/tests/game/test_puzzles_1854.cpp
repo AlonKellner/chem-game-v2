@@ -203,7 +203,7 @@ TEST_CASE("puzzles: 9: the row of the water says how much has been used so far, 
 		FAIL("no row");
 		return 0.0f;
 	};
-	const auto say = [&](const json &c) { REQUIRE_MESSAGE(ui->command(c.dump(), why), c.dump() << ": " << why); };
+	const auto say = [&](const json &c) { REQUIRE_MESSAGE(ui->lab().command(c.dump(), why), c.dump() << ": " << why); };
 	frames(60);
 	CHECK(row() == 0);
 	const float w = wide();
