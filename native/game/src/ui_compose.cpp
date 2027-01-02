@@ -1924,7 +1924,9 @@ auto Ui::Impl::lands() -> void {
 			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
 			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
 			Landing &l = landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
-			if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
+			if (i == drag && !home_in.empty() && view.items[static_cast<size_t>(i)].place != "in") {
+				l.out_of = home_in; // (Stage 1803) not put into the one it was held over: on its way home
+			} else if (in >= 0 && i == drag && hand_held && to == in) { // (Stage 768: held over it, put into it, down to its floor)
 				const Rect into = drawn(in);
 				const double down_cm = static_cast<double>(into.y + into.h - (from_r.y + from_r.h)) / static_cast<double>(glass_px_per_cm());
 				l.hand_s = std::max(HAND_S, down_cm / INTO_CM_S);
@@ -2040,6 +2042,9 @@ auto Ui::Impl::lift_need() const -> float {
 	if (drag < 0 || drag >= supply_base) {
 		return 0.0f;
 	}
+	if (lifted) {
+		return rose; // (Stage 1803: clear already. The lab takes it out of its bath at that moment, and by its new place it would need less: it fell back into the bath)
+	}
 	const ItemView &v = view.items[static_cast<size_t>(drag)];
 	const Rect &r = lift_place;
 	if (const int in = v.place == "in" ? holder_of(drag) : -1; in >= 0 && in != drag) {
@@ -2050,7 +2055,7 @@ auto Ui::Impl::lift_need() const -> float {
 
 auto Ui::Impl::taken(const Rect &r) const -> Rect {
 	const float need = lift_need();
-	if (drag < 0 || !(need > 0.0f) || !(moved || carrying)) {
+	if (drag < 0 || !(need > 0.0f)) { // (Stage 1803: it rises from the press itself. Followed by the pointer until that had moved 4 px, it then went to its rise at once)
 		return r;
 	}
 	Rect up = lift_place;
@@ -2098,6 +2103,7 @@ auto Ui::Impl::hand_follow() -> void {
 		// (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its
 		// valve, under a tripod, came before its gauze at once; Stage 671: a supply taken from the cabinet (its copy, fresh), at its click,
 		// as before 588: its change of layer and the hand's ease came in its carry's first frames, torn)
+		rose = static_cast<float>(need);
 		lifted = true;
 		lifted_at = clock;
 	} else if (!lifted && (moved || carrying)) {
@@ -2119,7 +2125,7 @@ auto Ui::Impl::hand_follow() -> void {
 	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (stand_kind(v.kind) == nullptr) {
+		if (stand_kind(v.kind) == nullptr && v.kind != "burner") { // (Stage 1803: a burner too, as what stood over it is put down elsewhere)
 			continue;
 		}
 		if (i == drag || (v.place != "bench" && v.place != "under") || (carrying_group() && chosen(i))) {

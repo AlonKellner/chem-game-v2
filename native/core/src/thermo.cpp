@@ -3041,6 +3041,30 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 	return total;
 }
 
+double head_potential(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
+	const double head = head_of(meta);
+	if (head == 0.0) {
+		return 0.0;
+	}
+	// its pressure without its head: a sealed vessel's layer at its own, an open one at its room's (as entropy's)
+	const double ratio = is_pressed(meta) ? pressed_ratio(table, cell, *meta, temperature, false) : meta->room / P_STANDARD;
+	const double over = over_room(meta, ratio, false), of_gas = GAS_CONSTANT * temperature * log(1.0 + head / (ratio * P_STANDARD));
+	std::vector<size_t> there;
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		if (cell.amount[s] > 0) {
+			there.push_back(s);
+		}
+	}
+	const std::vector<double> mixing = mixing_partials(table, cell, there);
+	double total = 0.0;
+	for (const size_t s : there) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		const double n = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM;
+		total += n * (def.phase == Phase::Gas ? of_gas : potential_over(table, def, temperature, over + head, mixing[s]) - potential_over(table, def, temperature, over, mixing[s]));
+	}
+	return total;
+}
+
 namespace {
 
 // -sum of nu_i mu_i from its two parts, with the absent species' infinities

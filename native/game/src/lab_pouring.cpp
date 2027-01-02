@@ -52,7 +52,9 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		why = refuse("has_under_take_away_first", "\"{id}\" has \"{id2}\" on it or under it: take it away first", { { "id", x.id }, { "id2", items[static_cast<size_t>(x.holds >= 0 ? x.holds : x.drains_to)].id } });
 		return false;
 	}
-	if (has_standing(thing) || x.stands_in >= 0) { // (Stage 71) a bath with a tube in it, or a tube in a bath
+	// (Stage 71) a bath with a tube in it, or a tube in a bath; (Stage 1803) unless a HAND holds it, which holds what
+	// stands in it as well: a cup with a thermometer in it is poured from the hand as it is in a real lab (the Judge, 2179)
+	if ((has_standing(thing) && !x.in_hand) || x.stands_in >= 0) {
 		why = refuse("refused_3", "\"{id}\" {id2}", { { "id", x.id }, { "id2", (x.stands_in >= 0 ? "stands in \"" + items[static_cast<size_t>(x.stands_in)].id + "\": take it out first" : "has a vessel standing in it: take that out first") } });
 		return false;
 	}

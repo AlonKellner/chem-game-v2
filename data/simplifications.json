@@ -1981,8 +1981,8 @@
 			"id": "sand_inert",
 			"about": "model",
 			"touches": ["species:quartz"],
-			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures; (Stage 1753) it is drawn as a measured dune sand, tan as an iron(III) stain on its grains is (read from the spectrum's shape: the library gives no mineralogy), a stain the model does not hold",
-			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; real sand often carries an iron oxide coat (its yellow) and other minerals: here the coat is in its colour alone, so acid neither strips it nor takes up its iron"
+			"text": "(Stage 727) Sand is pure quartz, and inert: no reaction is listed for it, in water, acids or bases at a bench's temperatures; (Stage 1811) it is drawn as one measured sand, the USGS library's Ottawa quartz sand, a pure commercial one, pale and faintly warm",
+			"error": "Real quartz dissolves a little in water (some 6 mg/kg as silicic acid at 25 C, more hot) and slowly in hot strong bases; a beach's or a dune's sand often carries an iron oxide coat (its tan) and other minerals, and is darker: here there is neither, so it is not drawn and acid takes up no iron from it; how bright a real sand is depends on its source and its grain"
 		},
 		{
 			"id": "pink_salt_one_make",
@@ -2283,7 +2283,7 @@
 		},
 		{
 			"id": "pink_salt_one_grain",
-			"about": "model",
+			"about": "picture",
 			"touches": ["species:pink_rock_salt"],
 			"text": "(Stage 1805) Pink rock salt's colour row is worked out once, for the pink salt puzzles' grain (1 mm): hematite's absorption as the USGS library's 2 % mixture in quartz has it, scaled by Kubelka and Munk to the salt's share and by its grains' scattering as 1/D against the quartz's stated bound of 250 um. A heap of finer or coarser pink salt keeps that one row, and the specks' hematite absorbs as GDS27's grains did in quartz",
 			"error": "The factor of 4 for the grains is the least the quartz's bound gives: a quartz of 125 um would make it 8 and the salt's blue 0.62 where it is 0.70, a deeper pink; the salt's 1 um specks may absorb otherwise than GDS27's larger hematite grains. Crushed finer, real pink salt turns paler, which this row never does. The colour's direction (pink, blue and green taken) holds; its depth is uncertain by about that range"

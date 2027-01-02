@@ -589,6 +589,10 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 // of 5000 mol of water that is 1.43e9 J, a rounding unit of it 2.4e-7 J, which the checks of entropy would read as 8e-10
 // J/K made or lost. 0 for a cell whose pressure its energy holds too (sealed, a layer) and for one without thermodynamic data
 double heat_unread(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta = nullptr);
+// (Stage 1852, GAME_SPEC §6 "The head in a column") What a layer's head adds to its chemical potentials, over all it holds, J
+// at T: each condensed species' potential_over and each gas's R T ln((p + head) / p), the pressure the solve and the
+// affinities stand at. `entropy` is at the top's pressure, without it. Nought for a cell with no head
+double head_potential(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta);
 
 // The affinity of a change in the cell at temperature T, in J per mole of
 // extent: A = -sum of nu_i mu_i, with mu_i = h_i(T) - T s_i(T, a_i). Positive
