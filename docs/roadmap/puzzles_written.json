@@ -492,8 +492,11 @@
   "61a": {
    "id": "other_half",
    "text": "3f3ae9f8b6ee8981",
-   "bench": "913746772dc1bdef",
-   "says": "same"
+   "bench": "4573faa08b9cfac3",
+   "says": "differs",
+   "differs": "the bottle is labelled barium, not barium water: it holds barium chloride, barium water is another thing (its hydroxide), and the short word stands whole on the screen",
+   "owner": "Pack",
+   "until": "2027-01-04"
   },
   "62": {
    "id": "copper_from_dust",

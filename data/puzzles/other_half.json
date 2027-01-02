@@ -70,7 +70,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				5,
+				9,
 				23
 			],
 			"label": "a salt in water",
@@ -97,7 +97,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				11,
+				14,
 				23
 			],
 			"label": "a salt in water",
@@ -124,7 +124,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				17,
+				19,
 				23
 			],
 			"label": "a salt in water",
@@ -151,7 +151,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				21,
+				22,
 				23
 			],
 			"label": "tube"
@@ -164,7 +164,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				22,
+				23,
 				23
 			],
 			"label": "tube"
@@ -177,7 +177,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				23,
+				24,
 				23
 			],
 			"label": "tube"
@@ -190,7 +190,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				24,
+				25,
 				23
 			],
 			"label": "tube"
@@ -203,7 +203,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				25,
+				26,
 				23
 			],
 			"label": "tube"
@@ -216,7 +216,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				26,
+				27,
 				23
 			],
 			"label": "tube"
@@ -229,7 +229,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				28,
+				29,
 				23
 			],
 			"label": "dye, blue in base",
@@ -256,10 +256,10 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				33,
+				34,
 				23
 			],
-			"label": "barium water",
+			"label": "barium",
 			"contents": {
 				"water": {
 					"g": 15
@@ -271,7 +271,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "barium water"
+					"text": "barium"
 				}
 			]
 		},

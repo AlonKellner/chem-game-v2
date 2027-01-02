@@ -6,7 +6,7 @@
 
 Three clear cups of 20.8 g, each a salt in water, three rectangles, each judged once. A guess wins one time in six (the Judge's shape for 14a, request 2300).
 
-| | dye | barium water |
+| | dye | barium |
 |---|---|---|
 | washing soda | blue | white |
 | sodium sulfate | stays yellow | white |
@@ -16,10 +16,13 @@ Neither test alone names all three. All three salts share their base half, sodiu
 
 **Not chosen:** sal ammoniac beside table salt, parted by a drop of base. By its pK of 9.25, 2 % of its ammonium spent already passes the dye's blue (pH 7.6), so the two would turn blue together.
 
+**The labels.** Each rectangle's middle is a cup's, or well clear of every cup's, so that every label is whole with the whole bench in view (`test_labelwords_1815.cpp`). The bottle's label is "barium", where the walk-through
+has "barium water": that is the name of barium hydroxide's solution, the bottle holds barium chloride, and the longer label was cut.
+
 ## Tests
 
 `test_other_half_1889.cpp`: the table above; one of six ways solves it; a cup under half is told and wrong; the three cups say the same when pointed at, whatever they hold. PZ1 plays the
-solution. Counts of main's tests go up by this puzzle: `test_labelwords_1815.cpp` 80 to 81, `test_goal_labels_seen.cpp` 139 to 142 goals; its name joins the lists of `test_puzzle_labels.cpp`,
+solution. Counts of main's tests go up by this puzzle and become floors (the Judge, 2027-01-02: stages that add puzzles stop each other no more): `test_labelwords_1815.cpp` 80 to at least 81, `test_goal_labels_seen.cpp` 139 to at least 142 goals; its name joins the lists of `test_puzzle_labels.cpp`,
 `test_puzzle_mysteries.cpp` and `test_secret_walkthroughs.cpp`.
 
 ## Not covered
