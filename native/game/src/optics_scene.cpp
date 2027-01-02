@@ -4342,10 +4342,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const bool flat = !(t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f) && apart_at(layer); // (Stage 1616: its own layer's too, off its plane)
 		return group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] && (there != layer || flat);
 	};
-	// (Stage 1818) a wide body, by its own shape: its width on the screen by its scale
-	const auto is_wide = [&](int b) {
+	// (Stage 1818) which of a span's two ranges a body's crossings and changes are in: 1, a wide vessel's (its width on the
+	// screen by its scale); 0, a narrow one's; 2, both: what is no vessel (a print or a dew on a tube's glass), which no ray's crossing
+	// is kept under, so that its change is held against every row the ray crossed
+	const auto side_of = [&](int b) {
 		const float *of = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4];
-		return static_cast<double>(of[RECT * 4 + 2]) * static_cast<double>(of[FORM * 4 + 1]) >= WIDE_CM;
+		return of[FORM * 4] > 0.5f ? 2 : static_cast<double>(of[RECT * 4 + 2]) * static_cast<double>(of[FORM * 4 + 1]) >= WIDE_CM ? 1 : 0;
 	};
 	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
 	bool groups = false; // (Stage 114) whether any complex has more than one body
@@ -5052,9 +5054,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// reflections' too, the rows they crossed in bodies (Stage 109 took every row: a beaker's every pixel was
 					// traced again at each step of a thermometer's column standing in it)
 					// (Stage 1818: a wide body's rows and a narrow one's, apart)
-					const size_t side = is_wide(o) ? 0 : 1;
-					low[side] = std::min(low[side], zone_lo[static_cast<size_t>(o)]);
-					high[side] = std::max(high[side], zone_hi[static_cast<size_t>(o)]);
+					for (size_t side = 0; side < 2; ++side) {
+						if (const int in = side_of(o); in == 2 || (in == 1) == (side == 0)) {
+							low[side] = std::min(low[side], zone_lo[static_cast<size_t>(o)]);
+							high[side] = std::max(high[side], zone_hi[static_cast<size_t>(o)]);
+						}
+					}
 				}
 			}
 			lie[28] = shape_tag[static_cast<size_t>(b)];
@@ -5085,7 +5090,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			lie[30] = content_tag[static_cast<size_t>(b)];
 			lie[31] = content_was[static_cast<size_t>(b)];
 			lie[32] = packed_rows(zone_lo[static_cast<size_t>(b)], zone_hi[static_cast<size_t>(b)]);
-			lie[33] = is_wide(b) ? 1.0 : 0.0;
+			lie[33] = side_of(b);
 			lie[34] = lower ? tag(now) : 0.0;
 			// (Stage 518) as the scene before signed it, where its bodies are these: one that has come into reach or left it
 			// since is in what moved (above), and a beam that met neither goes on from the signature it had

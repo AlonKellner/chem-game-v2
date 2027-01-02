@@ -2266,7 +2266,8 @@ Path path_of(vec2 p, float size) {
 		vec2 rows = span_unpack(changed.x);
 		if (changed.y > 0.5) {
 			q.zone = rows_union(q.zone, rows);
-		} else {
+		}
+		if (changed.y < 0.5 || changed.y > 1.5) { // (2: no vessel's, a print's or a dew's: in both)
 			q.zone_b = rows_union(q.zone_b, rows);
 		}
 	}
@@ -4790,16 +4791,17 @@ float torus_meet(int at, vec3 o, vec3 u, float after, float before) {
 // (Traced.span), so that a change of what lies in a body is known to pass a ray by.
 OPTICS_THREAD vec2 trace_level = vec2(0.0, 0.0);
 // (Stage 1818, GAME_SPEC §12.3 the Stage 248 clause) A span is two ranges of rows, of a ray's crossings of bodies that
-// something lies in: x to y, those of wide bodies (a bath, a beaker: span_wide, by the body's own shape); z to w, those of
+// something lies in: x to y, those of wide bodies (a bath, a beaker: span_side, by the body's own shape); z to w, those of
 // narrow ones (a tube). A change of what lies in a body is met only by rays that cross that body on the rows that changed: a
 // wide body's (a pixel's zone) is held against x to y, a narrow one's (zone_b) against z to w. A ray seen through a bath
 // crosses it from its surface to its floor, and in one range with a tube's its rows took in every tube's change (TDD 1756).
 // A crossing of a body not known (-1) is in both. span_body: the body trace_body traces (a group's members are the bodies
 // after its root).
 OPTICS_THREAD int span_body = -1;
-// whether a body is a wide one (optics_compose: WIDE_CM across, its vec 8's y)
-bool span_wide(int body) {
-	return shape_vec(body * SHAPE_BLOCK + 8).y > 0.5;
+// which range a body's crossings are in (optics_compose, its vec 8's y): 1, a wide one's (WIDE_CM across); 0, a narrow
+// one's; 2, both: what is no vessel
+float span_side(int body) {
+	return body < 0 ? 2.0 : shape_vec(body * SHAPE_BLOCK + 8).y;
 }
 vec4 span_none() {
 	return vec4(1.0e30, -1.0e30, 1.0e30, -1.0e30);
@@ -4809,8 +4811,9 @@ vec4 span_union(vec4 a, vec4 b) {
 }
 // a crossing at `row` in body `body` (-1: not known, taken as one behind)
 vec4 span_row(vec4 s, float row, int body) {
-	bool wide = body < 0 || span_wide(body);
-	bool narrow = body < 0 || !wide;
+	float side = span_side(body);
+	bool wide = side > 0.5;
+	bool narrow = side < 0.5 || side > 1.5;
 	return vec4(wide ? min(s.x, row) : s.x, wide ? max(s.y, row) : s.y, narrow ? min(s.z, row) : s.z, narrow ? max(s.w, row) : s.w);
 }
 // a crossing at `row` in a complex: in the member whose surface it met, and in each the chord that ends there lay in
