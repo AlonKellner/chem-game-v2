@@ -283,8 +283,10 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const auto title = titles.find(i);
 		const float y = title != titles.end() ? title->second.y + title->second.h : std::max(e.y - L::ABOVE - L::HOT_H, 72.0f);
 		const Rect at{ std::clamp(e.cx() - w / 2.0f, 8.0f, 1880.0f - w), y, w, L::HOT_H };
-		floating_card(at, share);
-		bold(at.x + L::TITLE_PAD, at.y + 16.0f, HOT_WORDS, weak(BAD, share), L::HOT_SIZE);
+		constexpr uint32_t PAPER = 0xffffffffu, RED = 0xc0262cffu; // (a label's ground and its "dangerous": red on the dark card was hard to read)
+		card(at, weak(PAPER, share), CARD_RADIUS);
+		rounded_outline(at, weak(RED, share), CARD_RADIUS, 1.0f);
+		bold(at.x + L::TITLE_PAD, at.y + 16.0f, HOT_WORDS, weak(RED, share), L::HOT_SIZE);
 		tags.hot.push_back(Tags::Zone{ view.items[k].id, at.x, at.y, at.w, at.h });
 	}
 	paint_parts_card();
