@@ -188,7 +188,7 @@ TEST_CASE("vacuum: a flask brought to the boil at 60 times the clock: its bubble
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
 
-TEST_CASE("nernst: a salt bridge runs out from one beaker to the other as it is laid, and back as it is taken off (Stage 1933)") {
+TEST_CASE("nernst: a salt bridge laid across another, before the blue, runs out from one beaker to the other, and back as it is taken off (Stage 1933)") {
 	// main's walks, nernst step 11, 20.9 s into the play: the whole bridge there in one frame, by 24.2 over 20 tiles
 	// (as there: before a blue beaker with its rod, and across another bridge, which goes to a layer nearer the eye: 31.1 over 9)
 	const sm1::Walked w = sm1::walked("data/benches/nernst.json", "native/tests/data/bridge_laid_1933.json", 2, 0.0, 3, 1.0e9);
