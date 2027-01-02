@@ -1,0 +1,18 @@
+{
+ "branch": "stage-1914",
+ "kind": "check",
+ "lsf": "test_goal_labels_seen.cpp,test_labelwords_1815.cpp,test_puzzle_solutions.cpp",
+ "made": 1798881468,
+ "os_split": {
+  "linux": null
+ },
+ "reuse": {
+  "branch": "stage-1914",
+  "gate": "3ba37a4067bd9a7b9a19f7de2455a5c0a2490560",
+  "main": "",
+  "run": 53273705752
+ },
+ "version": 1,
+ "what": "check lsf=test_goal_labels_seen.cpp,test_labelwords_1815.cpp,test_puzzle_solutions.cpp",
+ "worktree": "stage-1914"
+}
