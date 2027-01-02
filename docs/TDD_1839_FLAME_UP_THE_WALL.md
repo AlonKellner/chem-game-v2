@@ -18,6 +18,18 @@ The crack law is touched in one place, which this note said at first it would no
 was read as if its profile had settled at once. It comes in over the slab's own time now (`t2 / pi2 a`, 1.7 s for 3.2 mm),
 the time the law already let a sudden contact fade by.
 
+A wall the flame's gas covers does not touch the room's air: it loses no heat to it by convection there, and radiates as it did
+(`outside_of`'s `covered`: what the gas has left of its heat along the ring, so it goes to nothing as a flame dies or has given
+all). Before, a washed wall paid its whole loss to a 20 C room through gas at some 1800 C.
+
+## Open (2027-01-02)
+- `magnesium_oxide`: the crucible holds 633 to 657 C where main's went on to 725, and the magnesium no longer flares (it oxidises
+  slowly: 10584 s for 2757). Ignition in air is reported from 507 C (ribbon) to 650 C (commercial metal), by a search's summary
+  of a 1952 AIME paper (onemine.org, "Ignition Temperatures of Magnesium and Magnesium Alloys"): NOT READ yet. If so, the lab's
+  magnesium lights too late, and main's hotter crucible hid it. No measured temperature of a crucible over a Bunsen was found.
+- Settings that no longer fitted before the cover was in (run 53216011801): puzzles 80, 62b, 59, 20; the quota lesson's crop;
+  `layers_boil_user`. Read again with it in.
+
 ## Limits, set before the numbers
 - no crack at flame-off, at any valve, for every tube and beaker of the palette with water in it;
 - dry and hot, then cold water, ordinary glass still cracks (TDD 714's own cases pass unedited);
