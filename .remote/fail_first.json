@@ -1,0 +1,44 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_hover_outline.cpp",
+   "name": "hover outline: on a busy bench whose steps run on a thread and unwaited, frames being kept short, a vessel's outline still eases in and out with every frame (SM1) (Stage 1749)",
+   "key": "756542d991868aed03b0913fd4e2c730377ef2164553b396ad6dd1e11223e7b5"
+  },
+  {
+   "file": "native/tests/game/test_paste.cpp",
+   "name": "paste: each kind of field takes the clipboard's text, as one line of its own characters (Stage 1861)",
+   "key": "83f2d74cf253bc46d37a0d3e3e3404fc57a33239093322c070a7df299c46b6d6"
+  },
+  {
+   "file": "native/tests/game/test_paste.cpp",
+   "name": "paste: at a person's pace the hand goes to a field, pastes, types on and leaves it: what was pasted stands in every frame (Stage 1861)",
+   "key": "c196baf99d6c82bff297e3e367799b689a7aa8cdb3123765e536fd0343e2fa2c"
+  },
+  {
+   "file": "native/tests/game/test_paste.cpp",
+   "name": "paste: a vessel's own label takes it, to the label's length (Stage 1861)",
+   "key": "b5db37f9f54dcdec73685d71e7846ba2c600c39d39065d04c7210879b4ca1936"
+  },
+  {
+   "file": "native/tests/game/test_paste.cpp",
+   "name": "paste: a number goes in whole or not at all (Stage 1861)",
+   "key": "fb8499efd3c80917196d852ba45ff29570135534f968ef469eac6ab57d33d24f"
+  },
+  {
+   "file": "native/tests/game/test_paste.cpp",
+   "name": "paste: with no field to type in nothing is done: its letters are no keys (Stage 1861)",
+   "key": "8e99f4dfed64c8fced8ae01624ee8ed1d47e05483d5930dd8cdf26b7191a91ba"
+  },
+  {
+   "file": "native/tests/game/test_paste.cpp",
+   "name": "paste: a journal keeps it as typing, so a replay types it again (Stage 1861)",
+   "key": "227803b9da30c06714e2fef6587e0c6735b4e135f5665d2afbaf09bae9ae4bde"
+  },
+  {
+   "file": "native/tests/game/test_tables_front.cpp",
+   "name": "tables front: on a busy bench whose step outlasts a frame, its steps on a thread and unwaited, a card that changes its side slides there all the same, no frame's jump (SM1) (Stage 1714)",
+   "key": "97af3f90534aaffd95ba77d11a8af4d838efa8a2b261869abc1c65db97d20148"
+  }
+ ]
+}
