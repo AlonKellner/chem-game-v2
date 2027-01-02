@@ -1,9 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1959; puzzle 64a, lighter, and white)
-
-- `docs/TDD_1959_WHITE_FROM_BLUE.md`. A puzzle of weighing: white powder out of blue crystals, with most of the crystals left blue. The dry crystals hold water, always the same share.
-
 ## Unreleased (2027-01-02, Stage 1918; the top of the screen in look B)
 
 - `docs/TDD_1918_LOOK_B_TOP.md`. The clock and its menu, the bars of the air and the person, a puzzle's help, "fit", "whole" and the spoilt
@@ -311,6 +307,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1974.5 (2027-01-02, Stage 1959; puzzle 64a, lighter, and white)
+
+- `docs/TDD_1959_WHITE_FROM_BLUE.md`. A puzzle of weighing: white powder out of blue crystals, with most of the crystals left blue. The dry crystals hold water, always the same share.
 
 ## 0.1974.4 (2027-01-02, Stage 1941; the puzzle's help is a question mark in the top row)
 
