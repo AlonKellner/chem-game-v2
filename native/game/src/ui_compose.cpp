@@ -2494,9 +2494,9 @@ auto Ui::Impl::compose() -> void {
 			instruments::plot_display(figure, shows, part_look::DISPLAY_PX);
 			std::vector<uint8_t> widened;
 			widened.reserve(shows.rgb.size() * part_look::DISPLAY_FINE);
-			for (size_t from = 0; from + 2 < shows.rgb.size(); from += 3) {
+			for (size_t first_byte = 0; first_byte + 2 < shows.rgb.size(); first_byte += 3) {
 				for (int n = 0; n < part_look::DISPLAY_FINE; ++n) {
-					widened.insert(widened.end(), { shows.rgb[from], shows.rgb[from + 1], shows.rgb[from + 2] });
+					widened.insert(widened.end(), { shows.rgb[first_byte], shows.rgb[first_byte + 1], shows.rgb[first_byte + 2] });
 				}
 			}
 			shows.rgb = std::move(widened);
