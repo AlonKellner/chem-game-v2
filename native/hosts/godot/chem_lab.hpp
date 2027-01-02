@@ -246,6 +246,7 @@ private:
 	bool holds_quit_ = false; // the tree's close is ours to accept, while the node is in it
 	void ask_next_leftover();
 	void answered(const godot::String &answer);
+	void set_aside(const godot::String &path); // (Stage 1942) a journal not kept: among the last games'
 	void list_journals();
 	// (Stage 200) a replay watched: the screen shown is its own meanwhile (ui_), the lab's kept in main_ui_
 	cg_replay *replay_ = nullptr;

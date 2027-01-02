@@ -250,7 +250,8 @@ TEST_CASE("sorting goal at a person's pace: two cups carried in, \"2 of 3\"; the
 	click();
 	frames(40);
 	CHECK(goal(ui->lab(), "salt").lost);
-	CHECK(words().find("2 of these belong here, 1 does") != std::string::npos);
+	CHECK(words().find("cups of salt water: 2 of these belong here, 1") != std::string::npos); // (its next line: "does not.")
+	CHECK(words().find("does not. Start the puzzle again.") != std::string::npos);
 	auto seen = told(*ui);
 	CHECK(seen["item:cup_1"].find("right") != std::string::npos);
 	CHECK(seen["item:cup_3"].find("right") != std::string::npos);
