@@ -25,3 +25,4 @@ the vessel down there, and nothing could be poured into a sink, by a hand or by 
 `test_sink_pour.cpp`: salt and water poured by command, what the beaker lost is the sink's and the drain's, none on the
 floor, a save taken as it pours goes on to the same digest; an amount by a script; upside down refused; at a person's
 pace, held it pours and nothing moves over 60 px in a frame (Stage 1398's bound); a click stands it under the tap.
+Without the stage's code three of the four cases fail (by hand, after the land); the fourth holds what stood before it.

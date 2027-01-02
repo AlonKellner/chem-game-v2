@@ -278,9 +278,6 @@
 				},
 				{
 					"click": "valve:burner@0.4"
-				},
-				{
-					"click": "speed:600"
 				}
 			]
 		},
@@ -317,6 +314,9 @@
 				},
 				{
 					"click": "valve:burner@0"
+				},
+				{
+					"click": "speed:600"
 				}
 			]
 		},

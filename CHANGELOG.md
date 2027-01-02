@@ -282,6 +282,8 @@
 - `docs/TDD_1839_FLAME_UP_THE_WALL.md`. A flame's heat goes into the wall it climbs as well as the floor, cooling as it gives. A
   test tube of water no longer cracks when its flame goes off, and empty glass is warned of and stands until something cold meets
   it. A tube heats about twice as fast; a beaker takes 4 to 17 % longer, a flask 9 to 23 %.
+  A wall in the flame's gas loses no heat to the room's air there. Hot porcelain radiates less, as its glaze does (a stand-in).
+  The chlorate lesson's first flame is a tenth, and "Copper, there and back" burns its dust for half an hour.
 
 ## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
 

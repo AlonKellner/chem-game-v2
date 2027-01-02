@@ -155,6 +155,7 @@ TEST_CASE("puzzles: 59, saltpetre from two salts: the rinsing water boiled down,
 	wait_s(*l, 600);
 	stir(*l, false);
 	must(*l, { { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
+	pour_all(*l, "cup", "funnel"); // (Stage 1839: it boils a little slower, and its grains lie in liquid yet: poured, then tipped)
 	tip(*l, "cup", "funnel");
 	wait_s(*l, 300);
 	MESSAGE(grams_in(*l, "funnel", "potassium_nitrate") << " g on the paper");

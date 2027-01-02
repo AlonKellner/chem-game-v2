@@ -129,7 +129,7 @@ TEST_CASE("puzzles: 62b, only the red: the paper keeps both, dry or with water (
 TEST_CASE("puzzles: 62b, only the red: burnt dry first, most of the red turns black too, and too little is left (Stage 1760)") {
 	auto l = bench("only_red");
 	heat(*l, "dust", 1);
-	wait_s(*l, 900);
+	wait_s(*l, 1800); // (Stage 1839: 900; its floor some 590 C, not 660)
 	off(*l);
 	wait_s(*l, 900);
 	CHECK(grams_in(*l, "dust", "copper") < 0.5);

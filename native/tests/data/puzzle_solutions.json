@@ -8070,6 +8070,18 @@
 				"seconds": 300
 			},
 			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
 				"do": "valve",
 				"burner": "burner",
 				"to": 0
