@@ -74,7 +74,7 @@
 		{"id": "weigh_off", "since": 50, "at": "combustion", "does": "take a thing off a balance", "marks": ["click item", "click square", "do place"]},
 		{"id": "tare", "since": 50, "at": "antacid", "does": "set a balance to zero", "marks": ["click tare", "do tare"]},
 		{"id": "record", "since": 54, "at": "combustion", "does": "write a reading into the notebook from the details", "marks": ["click record", "do record"]},
-		{"id": "take_paper", "since": 1858, "at": "nothing_takes", "does": "take the filter paper out of its funnel with the right button, and set it on the bench", "marks": ["click right", "do unline"]},
+		{"id": "take_paper", "since": 1858, "at": "nothing_takes", "does": "take the filter paper out of its funnel with the right button, and set it on the bench", "marks": ["right item", "do unline"]},
 		{"id": "take_paper_button", "since": 1858, "at": "free_lab", "does": "take a funnel's filter paper out by its button", "marks": ["click paper", "do unline"]},
 		{"id": "set_paper", "since": 1858, "at": "nothing_takes", "does": "carry a filter paper onto a funnel and set it in it", "marks": ["click item", "do line"]},
 		{"id": "stir", "since": 27, "at": "rate", "does": "switch a vessel's stirrer on", "marks": ["click stir", "do stir"]},
