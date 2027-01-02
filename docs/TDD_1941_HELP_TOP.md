@@ -17,3 +17,5 @@ Maybe as just a question mark icon in a ciruclar/square button, so it's compact.
 pinned; the card's way down under "next puzzle" a little each frame.
 Readers changed in main's tests: `test_help_fold.cpp` finds the card by its width (was: its left edge the tab's); `test_look_b_bars_1918.cpp`
 reads the card and the button as two places; a comment in `test_puzzle_next_1670.cpp`.
+
+passes on base: help fold: the card turned back midway goes from where it had got to, a frame's share at a time (SM1; Stage 1382): only its reader of the card changed, from its left edge to its width, which is 540 on main too; what it asks of the card is main's.
