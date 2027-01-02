@@ -774,31 +774,22 @@ void behind_water_tap(Ui::Impl &, const KindBody &b) {
 			thing(who, part, OpticsBody::Slab, at, corner, of, nullptr, in_hand);
 			bodies.back().depth = 0.9f * behind;
 		};
-		const auto wall_of = [&](const char *part, float x0, float y0, float x1, float y1) {
-			bar(who, part, x0, y0, x1, y1, wall, "sink_resin", in_hand);
-			bodies.back().depth = 0.9f * behind;
-		};
-		// (its lower half in by half the lean: its square corners are behind the round foot, its edges behind the walls)
-		const Rect low{ in.x + 0.5f * lean, in.y + 0.5f * in.h - 1.0f, in.w - lean, 0.5f * in.h + 1.0f - collar };
-		slab("sink back", Rect{ in.x, in.y, in.w, 0.5f * in.h }, 0.0f, "sink_inside");
-		slab("sink back low", low, 0.0f, "sink_inside");
-		slab("sink floor left", Rect{ low.x, foot - collar - 1.0f, x - 0.5f * bore + 1.0f - low.x, collar + 1.0f }, 0.0f, "sink_inside");
-		slab("sink floor right", Rect{ x + 0.5f * bore - 1.0f, foot - collar - 1.0f, low.x + low.w - (x + 0.5f * bore - 1.0f), collar + 1.0f }, 0.0f, "sink_inside");
+		// (each round edge of its foot: a round shape of resin, over it the inside's; its far wall over the rest of both)
+		const float turn = foot - round, left = in.x + lean + round, right = in.x + in.w - lean - round, outer = round + wall;
+		slab("sink left foot", Rect{ left - outer, turn - outer, 2.0f * outer, 2.0f * outer }, outer, "sink_resin");
+		slab("sink right foot", Rect{ right - outer, turn - outer, 2.0f * outer, 2.0f * outer }, outer, "sink_resin");
+		slab("sink left round", Rect{ left - round, turn - round, 2.0f * round, 2.0f * round }, round, "sink_inside");
+		slab("sink right round", Rect{ right - round, turn - round, 2.0f * round, 2.0f * round }, round, "sink_inside");
+		slab("sink back", Rect{ in.x, in.y, in.w, in.h - round }, 0.0f, "sink_inside");
+		slab("sink back low", Rect{ left, turn - 1.0f, right - left, round + 1.0f - collar }, 0.0f, "sink_inside");
+		slab("sink floor left", Rect{ left, foot - collar - 1.0f, x - 0.5f * bore + 1.0f - left, collar + 1.0f }, 0.0f, "sink_inside");
+		slab("sink floor right", Rect{ x + 0.5f * bore - 1.0f, foot - collar - 1.0f, right - (x + 0.5f * bore - 1.0f), collar + 1.0f }, 0.0f, "sink_inside");
 		slab("sink outlet", Rect{ x - 0.5f * bore, foot - collar, bore, collar }, 0.0f, "powder_dark");
-		slab("sink", Rect{ in.x + lean + round, foot, in.w - 2.0f * (lean + round), wall }, 0.0f, "sink_resin");
+		slab("sink", Rect{ left, foot, right - left, wall }, 0.0f, "sink_resin");
 		for (const float side : { -1.0f, 1.0f }) {
-			const bool left = side < 0.0f;
-			const float rim = (left ? in.x : in.x + in.w) + 0.5f * side * wall, arc = round + 0.5f * wall, turn_x = (left ? in.x + lean + round : in.x + in.w - lean - round);
-			float px = turn_x + side * arc, py = foot - round;
-			wall_of(left ? "sink left" : "sink right", rim, in.y + 0.5f * wall, px, py);
-			constexpr const char *ROUND[2][4] = { { "sink left foot 1", "sink left foot 2", "sink left foot 3", "sink left foot 4" }, { "sink right foot 1", "sink right foot 2", "sink right foot 3", "sink right foot 4" } };
-			for (int k = 1; k <= 4; ++k) {
-				const double at_turn = 0.25 * k * 1.5707963267948966;
-				const float nx = turn_x + side * arc * static_cast<float>(chem::portable::cos(at_turn)), ny = foot - round + arc * static_cast<float>(chem::portable::sin(at_turn));
-				wall_of(ROUND[left ? 0 : 1][k - 1], px, py, nx, ny);
-				px = nx;
-				py = ny;
-			}
+			const float top = (side < 0.0f ? in.x : in.x + in.w) + 0.5f * side * wall;
+			bar(who, side < 0.0f ? "sink left" : "sink right", top, in.y + 0.5f * wall, (side < 0.0f ? left : right) + side * (round + 0.5f * wall), turn, wall, "sink_resin", in_hand);
+			bodies.back().depth = 0.9f * behind;
 		}
 		slab("sink left lip", Rect{ in.x - lip, in.y, lip, wall }, 0.3f * wall, "sink_resin");
 		slab("sink right lip", Rect{ in.x + in.w, in.y, lip, wall }, 0.3f * wall, "sink_resin");

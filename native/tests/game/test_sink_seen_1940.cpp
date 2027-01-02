@@ -19,18 +19,17 @@ namespace L = lab::optics_layout;
 
 const float *rect_of(const lab::OpticsScene &scene, int b) { return &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4]; }
 
-// its inside as its parts are drawn: its lower half's sides, its rim, its floor (x, y, w, h)
+// its inside as its parts are drawn: across its rim, from its rim down to its floor (x, y, w, h)
 struct Inside {
 	float v[4];
 	float operator[](int k) const { return v[k]; }
 };
 Inside inside_of(const lab::OpticsScene &scene) {
-	const int top = lab::optics_part(scene, "tap/sink back"), low = lab::optics_part(scene, "tap/sink back low"), outlet = lab::optics_part(scene, "tap/sink outlet");
+	const int top = lab::optics_part(scene, "tap/sink back"), outlet = lab::optics_part(scene, "tap/sink outlet");
 	REQUIRE(top >= 0);
-	REQUIRE(low >= 0);
 	REQUIRE(outlet >= 0);
-	const float *t = rect_of(scene, top), *l = rect_of(scene, low), *o = rect_of(scene, outlet);
-	return Inside{ { l[0], t[1], l[2], o[1] + o[3] - t[1] } };
+	const float *t = rect_of(scene, top), *o = rect_of(scene, outlet);
+	return Inside{ { t[0], t[1], t[2], o[1] + o[3] - t[1] } };
 }
 
 // (a look: SINK_SHOTS=dir writes the sink and what is round it as the truth draws them, a PPM)
@@ -105,7 +104,7 @@ TEST_CASE("sink seen: its basin is 203 mm wide and 147 mm deep at the glass's sc
 	CHECK(foot == doctest::Approx(glass[1] + glass[3]).epsilon(0.005)); // (what stands in it stands on its floor)
 	CHECK(rim[0] < glass[0]);
 	CHECK(rim[0] + rim[2] > glass[0] + glass[2]);
-	for (const char *part : { "pillar", "sink", "sink back", "sink back low", "sink floor left", "sink floor right", "sink left foot 4", "sink right foot 4", "sink left", "sink right", "sink outlet", "sink left lip", "sink right lip" }) {
+	for (const char *part : { "pillar", "sink", "sink back", "sink back low", "sink floor left", "sink floor right", "sink left foot", "sink right foot", "sink left round", "sink right round", "sink left", "sink right", "sink outlet", "sink left lip", "sink right lip" }) {
 		CHECK_MESSAGE(lab::optics_part(scene, std::string("tap/") + part) < cup, part);
 	}
 	shot(scene, "sink_cup");
@@ -151,7 +150,7 @@ TEST_CASE("sink seen: salt poured into it lies there as a heap, and the water in
 	const Inside in = inside_of(ui->optics());
 	CHECK(w[1] + w[3] == doctest::Approx(in[1] + in[3]).epsilon(0.005));
 	CHECK(w[2] < in[2]); // (between its walls: narrower where it is shallow, the sink being round at its foot, by no more than that round at each side)
-	CHECK(w[2] > in[2] * (1.0f - (0.64f + 2.0f * 1.8f) / 19.66f) - 1.0f);
+	CHECK(w[2] > in[2] * (1.0f - 2.0f * (0.64f + 1.8f) / 20.3f) - 1.0f);
 	CHECK(w[0] + 0.5f * w[2] == doctest::Approx(in[0] + 0.5f * in[2]).epsilon(0.005));
 	shot(ui->optics(), "sink_water");
 }

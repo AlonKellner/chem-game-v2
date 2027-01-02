@@ -786,6 +786,13 @@ void view_tap(const Lab::Impl &m, const Item &x, ItemView &v) {
 	v.sink_contents = contents_of(m, x.sink); // (Stage 1682)
 	if (x.sink.index >= 0) {
 		v.sink_holds = m.cell_layer(x.sink); // (Stage 1940)
+		const CellState &state = m.world().snapshot_cell(x.sink);
+		for (SubstanceView &row : v.sink_holds.contents) { // (a layer does not tell its solids' grains: without them a heap is clear)
+			if (const SpeciesId id = m.table().find(row.species); row.phase == 's' && id.index >= 0) {
+				row.particles = state.particles[static_cast<size_t>(id.index)];
+				row.size_um = chem::particle_diameter(m.table(), state, id) * 1e6;
+			}
+		}
 	}
 	v.drain_contents = contents_of(m, x.drain);
 }
