@@ -2838,6 +2838,10 @@
             "vessel": {
               "description": "the vessel over it",
               "type": "string"
+            },
+            "onto": {
+              "description": "(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3623,6 +3627,10 @@
             "item": {
               "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
               "type": "string"
+            },
+            "led": {
+              "description": "(Stage 1883) a lesson leads as it is lifted: a hot wall's word is not said, the hand burns all the same",
+              "type": "boolean"
             }
           },
           "required": [
@@ -5295,7 +5303,7 @@
           "type": "string"
         },
         "place": {
-          "description": "where the item is (Stage 468: held, in a centrifuge)",
+          "description": "where the item is (Stage 468: held, in a centrifuge; Stage 1913: trash, thrown out)",
           "type": "string",
           "enum": [
             "cabinet",
@@ -5304,7 +5312,8 @@
             "under",
             "outbox",
             "in",
-            "held"
+            "held",
+            "trash"
           ]
         },
         "stands_in": {

@@ -12,11 +12,6 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "42": {
-   "reason": "it waits on calcium chloride (Stage 1200, Chem) and on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "49": {
    "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
@@ -77,7 +72,7 @@
   "1": {
    "id": "pour_apart",
    "text": "812535f6958c1409",
-   "bench": "dc8512ca53a902bc",
+   "bench": "8e3424ac7045a85f",
    "says": "same"
   },
   "2": {
@@ -91,7 +86,7 @@
   "2a": {
    "id": "carry_safely",
    "text": "9eef71d654c7cddc",
-   "bench": "38eb334b8bf2e72e",
+   "bench": "4642a94a3d4dd156",
    "says": "same"
   },
   "3": {
@@ -103,7 +98,7 @@
   "4": {
    "id": "no_room",
    "text": "94b7fe9b62ccea25",
-   "bench": "afd178bc3927b88b",
+   "bench": "484186dd2250d4fc",
    "says": "same"
   },
   "5": {
@@ -272,7 +267,7 @@
   },
   "27": {
    "id": "hold_salt",
-   "text": "e264cab5f4161aa7",
+   "text": "c47dba112d2d8a15",
    "bench": "0f80d6220847aafe",
    "says": "same"
   },
@@ -309,7 +304,7 @@
   "33": {
    "id": "spend_the_acid",
    "text": "a8e8c99b3bf63ce2",
-   "bench": "e1b3623f45f8db27",
+   "bench": "9cdce0412d5b684c",
    "says": "same"
   },
   "34": {
@@ -320,8 +315,8 @@
   },
   "35": {
    "id": "balloon_full",
-   "text": "7f9b84d2522ed874",
-   "bench": "05d8b547816239c9",
+   "text": "b18fe826ff370c43",
+   "bench": "7c07adbe677260cd",
    "says": "same"
   },
   "36": {
@@ -364,10 +359,16 @@
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
   },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
+  },
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "c0c97e7848585248",
+   "bench": "678e726b31d18b09",
    "says": "same"
   },
   "44": {

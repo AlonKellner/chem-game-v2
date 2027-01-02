@@ -4201,6 +4201,113 @@
 				"seconds": 10
 			}
 		],
+		"clean_up_the_spill": [
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "spill",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "spill",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "pour",
+				"from": "water",
+				"to": "funnel",
+				"ml": 20
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "detach",
+				"item": "funnel"
+			},
+			{
+				"do": "tip",
+				"from": "powder",
+				"to": "flask",
+				"species": "magnesium_carbonate",
+				"all": true
+			},
+			{
+				"do": "stir",
+				"vessel": "flask",
+				"on": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "attach",
+				"item": "funnel_2",
+				"to": "dish"
+			},
+			{
+				"do": "pour",
+				"from": "flask",
+				"to": "funnel_2",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 200
+			},
+			{
+				"do": "detach",
+				"item": "funnel_2"
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "dish"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.2
+			},
+			{
+				"do": "wait",
+				"seconds": 1000
+			}
+		],
 		"blue_yellow_blue": [
 			{
 				"do": "pour",

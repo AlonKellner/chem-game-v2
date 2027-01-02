@@ -205,6 +205,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 - (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
   `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
   `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
+- (Stage 1919) **The puzzles' places** (`docs/roadmap/PUZZLE_PLACES.md`, written from `data/puzzles.json` by
+  `tools/puzzle_places.py --write`) the same way; `test_puzzle_numbers.cpp` holds the result.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
@@ -263,10 +265,13 @@ repository.
 that the stage changes or takes out (`tools/changed_tests.py`, no model), and it lands once the Judge has ruled on each: `make inbox-rule ID= PLACE= RULING=allowed WORDS=`,
 `no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`; (Stage 1788)
 `reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
+(Stage 1871) A place that the program calls a skip, a test put aside or a way out is the user's own words alone, even where the word only stands in a new tool's own text: word a text without it.
+(Stage 1915) A ruling is asked from the worktree that has the branch checked out.
+(Stage 1924) A place ruled on already, letter for letter, takes that ruling where the branch holds the commit that was ruled on ("carried from request N"); a refusal is carried as a refusal. The user's own permission, a record and a ruling taken back (`review_rulings.WITHDRAWN`) are not carried, and the daily audit reads three carried ones again. The drawing code's two budgets (`tools/shader_budget.json`, `tools/pass_budget.json`) the Judge may raise (`reasonable`) where the drawing was measured no slower, both figures in WHY. A return that leaves only a lambda is no way out, and a new case put in under a changed line is not compared with it.
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
-the trial is judged by on 2027-01-09. `make claim REPAIR=F12 TOPIC=` claims a repair, whose landing closes the finding; `python3 -I tools/review_landed.py refute F12 'why'` is Watch's or the Judge's.
+the trial is judged by on 2027-01-09. `make claim REPAIR=F12 TOPIC=` claims a repair, whose landing closes the finding; `python3 -I tools/review_landed.py refute F12 'why'` is Watch's or the Judge's, and so are `mended F12 STAGE`, `own F12 NAME` and `again STAGE` (Stage 1871: one left unread, read once more).
 
 What follows of who needs a review before landing is how it was until then; the rest holds where one is made.
 
@@ -829,6 +834,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   (`CI_SANITIZER_EVERY_S`): a run on main takes as many shards at once as end it within four hours of the last run
   that finished, by that run's own shards' mean length (`sanitizer_due`, `sanitizer_share`), three at least; every
   one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
+- **Main's own checks are spaced until 2027-01-03 11:00Z** (Stage 1885, `docs/TDD_1885_MAIN_SPACED.md`, `tools/main_spacing.py`): none is dropped, a tip not run is covered
+  by the next run. Main's full run begins 2 h after the last at the soonest, its walks 8 h, its verification 2 h as before; a land that touches `native/core/` or a shader has the full
+  run and the verification at once. So a red of main's is told up to 2 h later than before and a walk's up to 8 h, and the alarm names every stage landed between the last run that
+  passed and the one that failed. A run left out says `cancelled`. From 11:00Z to 21:00Z one of each on the newest main; then all is as it was.
 - **Remote runs give way to the trains** (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`): a run of more than one
   job is held on this Mac while a train is at the runners and remote runs have six jobs already (`REMOTE_MOST`), and
   pushed in its turn, after 15 minutes at most (Stage 755; 3 hours before), at most 16 jobs a minute. The keeper that pushes it outlives the session. `remote.py wait` says
@@ -836,6 +845,9 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   goes past, for a fix of main's red alone. A newer run of the same command on the branch cancels the older
   (`REMOTE_KEEP=1` keeps both, to compare two trees). `python3 -I tools/ci.py waits 2026-12-21T09:00Z [UNTIL]`: how
   long whose jobs waited.
+- **A gate that waits goes before wide checks and commands** (Stage 1884, `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`): while any branch's own gate waits for
+  a runner with no job of its on one, a wide check (`AREA=`, `RE=`, no filter by file or case) and every `make remote CMD=` wait on this Mac, 15 minutes at
+  most. A check by file (`LSF=`) or by case (`TC=`, `LTC=`) is pushed at once, so ask that way where the files are known.
 
 | Command | What runs remotely |
 |---|---|
@@ -897,7 +909,7 @@ which the train does (main's verification runs it as ever).
 | (Stage 893) every six hours where main moved, from `platforms.yml` (before: `verify-main.yml`'s daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | (Stage 995) daily at 05:52 UTC where main moved | `samples.yml` | `every sample` (in main's verification) | the entries of the test files that sample their comparisons (`sparse()`), every sample held (`LAB_SPARSE=1`), what main's lands reached since they last passed so; some 100 runner-minutes for all; no land waits for it. (Stage 1068) Then `free play`: every experiment with a bench and a tutorial played in free mode, its answer held (`tools/free_play.py`) |
-| (Stage 545, the user) daily at 02:37 UTC where main moved | `smooth.yml` | `smooth` (in main's verification) | what changes at once on the bench (SM1): every experiment with a bench walked (`chem_tool smooth`, some 5 runner-hours, 4 shards at once; Stage 695: one with no tutorial watched left to itself, and those not walked named with why) and held to `bench/smooth/` (`tools/smooth_record.py`); red stands until the next walk; by hand `make smooth-check`, `make smooth-record` (APPROVED=1 for a row new or worse, only after the user approved; Stage 696: a record names the commit it was walked on, `walked_on`, and `make land` says when a branch's changed record was walked before the branch last merged main; Stage 776: queued all the same, main's walk holds it; LAND_SMOOTH_STALE=0 refuses it) |
+| (Stage 545, the user) daily at 02:37 UTC where main moved | `smooth.yml` | `smooth` (in main's verification) | what changes at once on the bench (SM1): every experiment with a bench walked (`chem_tool smooth`, some 5 runner-hours, 4 shards at once; Stage 695: one with no tutorial watched left to itself, and those not walked named with why) and held to `bench/smooth/` (`tools/smooth_record.py`); red stands until the next walk; by hand `make smooth-check`, `make smooth-record` (APPROVED=1 for a row new or worse, only after the user approved; Stage 696: a record names the commit it was walked on, `walked_on`, and `make land` says when a branch's changed record was walked before the branch last merged main; Stage 776: queued all the same, main's walk holds it; LAND_SMOOTH_STALE=0 refuses it) (Stage 1896, `docs/TDD_1896_A_WALK_JUDGED_WHOLE.md`) Its shards only walk: `judged` holds them together to the record, `new-since-the-last-walks` is red only by what main's earlier walks had not |
 | (Stage 657, the inbox's q97) after `smooth.yml` failed on main | `smooth-blame.yml` | none (it judges no commit) | each row the red walk found new or worse attributed to the land that made it: the walks before read back to where it was not (their artifacts), then each experiment's lands bisected, built and walked at each probe, judged against the failing commit's record (`tools/smooth_blame.py`, 4 jobs at once; runner time only on a red day). `blame.json` (30 days) is read by `tools/alarms.py`: each owner's rows put to the Inbox as an alarm (Stage 628) while main's newest walk is red. A push to `smooth-blame/<ids>` (or `smooth-blame/all`) attributes main's newest failed walk's rows of those experiments |
 | (Stage 713) by hand, on main, the user approving (`sealed-test` environment) | `sealed-test.yml` | none (never a gate) | the engine's evaluation: the sealed test set scored, its total alone printed (`docs/EVALUATION.md` §7) |
 | (Stage 893) every six hours where main moved, from `platforms.yml` (before: `verify-main.yml`'s daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |

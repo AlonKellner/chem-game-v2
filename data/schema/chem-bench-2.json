@@ -2665,6 +2665,10 @@
             "vessel": {
               "description": "the vessel over it",
               "type": "string"
+            },
+            "onto": {
+              "description": "(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3450,6 +3454,10 @@
             "item": {
               "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
               "type": "string"
+            },
+            "led": {
+              "description": "(Stage 1883) a lesson leads as it is lifted: a hot wall's word is not said, the hand burns all the same",
+              "type": "boolean"
             }
           },
           "required": [

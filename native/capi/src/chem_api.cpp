@@ -1170,7 +1170,7 @@ void cg_ui_view(cg_ui *ui, float view[3]) {
 }
 
 void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint) {
-	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_FRAME_LOG_SAVE) {
+	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_REPORT) {
 		return;
 	}
 	try {
@@ -1559,6 +1559,17 @@ void cg_ui_minimised(cg_ui *ui, int32_t on) {
 	}
 }
 
+void cg_ui_paste(cg_ui *ui, const char *utf8) {
+	if (ui == nullptr || utf8 == nullptr) {
+		return;
+	}
+	try {
+		ui->ui->paste(utf8); // (Stage 1861)
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn) {
 	if (ui != nullptr) {
 		ui->ui->window(minimised != 0, drawn != 0); // (Stage 1193)
@@ -1739,6 +1750,26 @@ const char *cg_ui_take_export(cg_ui *ui) {
 	}
 	ui->text = ui->ui->take_export();
 	return ui->text.c_str();
+}
+
+const char *cg_ui_take_report(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	try {
+		ui->text = ui->ui->take_report(); // (Stage 1870)
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		ui->ui->report_written("", e.what());
+		ui->text.clear();
+	}
+	return ui->text.c_str();
+}
+
+void cg_ui_report_written(cg_ui *ui, const char *folder, const char *why) {
+	if (ui != nullptr && folder != nullptr && why != nullptr) {
+		ui->ui->report_written(folder, why);
+	}
 }
 
 // (Stage 186, GAME_SPEC §13.9) the lab journal

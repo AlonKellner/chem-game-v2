@@ -768,6 +768,16 @@ int pace(int argc, char **argv) {
 	}
 #endif
 	const double work_began = lab::work_done(); // (Stage 525: the play's own, its opening apart)
+	// (Stage 1910) the lab's clock and steps where each part begins, and where the play ends: how long a part was played
+	std::vector<std::pair<int64_t, int64_t>> marks;
+	const auto mark = [&] { marks.emplace_back(ui->lab().ticks(), static_cast<int64_t>(ui->lab().step())); };
+	const auto played = [&](nlohmann::json &row, size_t k) {
+		if (k + 1 < marks.size()) {
+			row["lab_s"] = lab::seconds_of_ticks(marks[k + 1].first - marks[k].first);
+			row["lab_steps"] = marks[k + 1].second - marks[k].second;
+		}
+	};
+	mark();
 	std::string ended = "complete";
 	bool stopped = false; // (Stage 299) a part ended in a step's wait
 	int passed = -1; // (Stage 299) CHEM_PACE_DIGESTS: each step's digest as it passes, on stderr (against verify's record)
@@ -775,6 +785,7 @@ int pace(int argc, char **argv) {
 		const int step = ui->tutorial()->view().step;
 		while (split && cut < bounds.size() && (mids[cut].first < 0 ? step > bounds[cut] : step > mids[cut].first)) {
 			++cut; // (Stage 975) past a point's step
+			mark();
 		}
 		if (std::getenv("CHEM_PACE_DIGESTS") != nullptr && step != passed && step > 0) {
 			std::fprintf(stderr, "{\"i\": %d, \"step\": %lld, \"digest\": \"%s\"}\n", step - 1, static_cast<long long>(ui->lab().step()), ui->lab().digest().c_str());
@@ -819,6 +830,7 @@ int pace(int argc, char **argv) {
 			}
 			if (split && cut < bounds.size() && mids[cut].first == step && ui->lab().ticks() >= mids[cut].second) {
 				++cut; // (Stage 975) a point in this wait: the next part's samples from here, as --part K + 1 counts them
+				mark();
 				next = ui->lab().ticks() + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
 			}
 			if (ui->paused()) {
@@ -858,6 +870,7 @@ int pace(int argc, char **argv) {
 		ended = "the tutorial " + std::string(ui->tutorial()->view().state == lab::TutorialView::Failed ? "failed: " + ui->tutorial()->view().failure : "did not end");
 	}
 	const double work = lab::work_done() - work_began;
+	mark();
 	if (!corpus_file.empty()) { // (Stage 149)
 		corpus.close();
 		std::fprintf(stderr, "pace: %s: %" PRId64 " settlings in %zu keys, %" PRId64 " lines kept in %s\n", id.c_str(), corpus.seen, corpus.keys.size(), corpus.kept, corpus_file.c_str());
@@ -894,6 +907,7 @@ int pace(int argc, char **argv) {
 			row["parts_of"] = bounds.size() + 1;
 			row["points"] = points_digest;
 			row["split"] = true;
+			played(row, k);
 			std::printf("%s\n", row.dump().c_str());
 		}
 		return code;
@@ -909,6 +923,7 @@ int pace(int argc, char **argv) {
 			out["missed_end"] = ui->lab().ticks(); // (Stage 1300) the moment it stopped at
 		}
 		out["points"] = points_digest; // (the points it was played from: the record's parts are held to the same)
+		played(out, 0);
 	}
 	if (!converge_rows.empty()) {
 		out["converge"] = converge_rows; // (Stage 173)

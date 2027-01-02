@@ -122,7 +122,7 @@
 			"id": "carry_safely",
 			"title": "Carry it safely",
 			"number": "2a",
-			"summary": "Put each beaker in its rectangle, with your gear on: no bar may fall on the way.",
+			"summary": "Put each beaker in its rectangle, with your gear on: nobody may be hurt on the way.",
 			"kind": "I",
 			"section": "safety",
 			"bench": "puzzles/carry_safely.json",
@@ -130,9 +130,9 @@
 			"hints": [
 				"First, put on your gloves, coat and goggles: the goal lists them, and each icon it asks is ringed until it is on. Then pick up a beaker, carry it into the dashed rectangle it belongs in, and put it down whole inside. The rectangles are named A, B and C, and the goals and the beakers' labels say which goes where.",
 				"One of the beakers is hot, and the rule of this bench is that nothing reaches you. Each part of you has its guard among the four small gear icons at the top of the screen, left of the clock, each beside its bar: goggles for the eyes, the lab coat for the body, gloves for the hands, the gas mask for the lungs. The hot beaker reaches the hands. The acid here is corrosive (pH 2 or below): this bench asks for gloves, the coat and goggles on you for the whole carry, put on before you lift it. The mask is for foul air, and there is none here. Gear put on after you lift it does not count for that carry, but carrying it again with the gear on does.",
-				"The last goal, \"bars kept full\", reads all four of your bars at the lowest each has been since the bench opened: once any bar has fallen, the goal \"bars kept full\" is lost, and a lost goal does not come back when the bar heals (open the puzzle again to try again). So put on goggles, the coat and gloves first, then carry the hot water to C, the acid to B and the empty one to A, and watch the four bars."
+				"The last goal, \"nobody hurt\", reads the bars of your eyes, hands, body and lungs at the lowest each has been since the bench opened: once anything has reached one of them, the goal \"nobody hurt\" is lost, and a lost goal does not come back when the bar heals (open the puzzle again to try again). Caution, the bar under the air, is not part of it: it falls while you hold something dangerous without the gear it asks, and it comes back. So put on goggles, the coat and gloves first, then carry the hot water to C, the acid to B and the empty one to A, and watch those four bars."
 			],
-			"explain": "First: put on your gloves, coat and goggles (the first goal; each icon it asks is ringed until it is on). Then: pick up each beaker and put it down whole inside its rectangle. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: the gear on, each beaker in its rectangle, and no bar lowered: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. A goal reads each bar at its lowest since the bench opened, so a bar that fell loses the goal \"bars kept full\" for good, even healed. The gear is what guards the bars: put it on before you carry what can hurt you. The acid's goal also reads which pieces you wore while you carried it, and if any piece was missing, the notice when you put it down names those worn and those not worn."
+			"explain": "First: put on your gloves, coat and goggles (the first goal; each icon it asks is ringed until it is on). Then: pick up each beaker and put it down whole inside its rectangle. Then: the bars. Four bars stand for you, eyes, body, hands and lungs, and they fall when something hurts you. Solved: the gear on, each beaker in its rectangle, and nobody hurt: none of the heat reaches your hands, nothing reaches your eyes, your body or your lungs. A goal reads each bar at its lowest since the bench opened, so once anything has reached you the goal \"nobody hurt\" is lost for good, even healed. Caution is a bar apart: it falls while you hold something dangerous without the gear it asks, it comes back, and no goal here reads it. The gear is what guards the bars: put it on before you carry what can hurt you. The acid's goal also reads which pieces you wore while you carried it, and if any piece was missing, the notice when you put it down names those worn and those not worn."
 		},
 		{
 			"id": "pour_apart",
@@ -529,10 +529,10 @@
 			"tutorial": null,
 			"hints": [
 				"Boil one cup over the burner and see what stays. Then think about whether that cup can still be put in its rectangle.",
-				"A cup boiled away no longer counts. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
+				"A cup boiled away counts as wrong: too little is left of it. But the salt is spread all through the water, so you need not boil the whole cup to see it.",
 				"Pour a few drops of each cup into the quartz dish, one cup at a time, and boil it dry: a new white crust means salt water. Then put each cup in its rectangle."
 			],
-			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone and no longer counts. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then put each cup in its rectangle. A little of a cup tells about all of it."
+			"explain": "First: boil a whole cup. A white crust shows it was salt water, but the cup is gone, and in its rectangle it counts as wrong. Then: a few drops are just the same mixture as the whole cup. Solved: put about 2 mL of each cup in the quartz dish and boil it dry, one at a time. Clear quartz hardly grows when it heats, so the flame and then cold water do not crack it, as they would a glass cup. Salt water leaves a crust, water leaves nothing. An old crust stays in the dish, so look for more of it. Then put each cup in its rectangle. A little of a cup tells about all of it."
 		},
 		{
 			"id": "full_or_not",
@@ -564,7 +564,7 @@
 				"You have got each of them back before, by different roads. Which one leaves its water in the cold, and which one only when the water goes?",
 				"Heat until all of it is dissolved, at about 65 °C. Stand the cup in the ice bath, tip in the pinch of saltpetre, stir the cup, and filter. Boil what came through until about 7 mL of water are left, and filter it at once, while it is hot."
 			],
-			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
+			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 5 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
 			"id": "up_to_the_mark",
@@ -730,17 +730,17 @@
 			"id": "balloon_full",
 			"title": "Fill the balloon, keep it full",
 			"number": 35,
-			"summary": "A balloon still full when everything is back at room temperature.",
+			"summary": "A balloon still full when everything is back at room temperature, and not of air alone.",
 			"kind": "R",
 			"section": "base",
 			"bench": "puzzles/balloon_full.json",
 			"tutorial": null,
 			"hints": [
 				"Put the balloon on the empty flask and warm it. Watch the balloon, then let the flask cool.",
-				"Hot air shrinks again. You need something that is still a gas at room temperature. What did the chalk do every time acid ate it?",
+				"Hot air shrinks again, and a balloon taken off while it is hot holds only air. You need another gas, one that is made here. What did the chalk do every time acid ate it?",
 				"Pour the acid into the flask, put the balloon on first, and only then tip in the chalk. The gas is made the moment the chalk lands."
 			],
-			"explain": "First: warm the air in the flask. The balloon swells, but at 90 °C it holds only 68 mL, and cooled it hangs empty. Then: acid on chalk fizzes. Where does the fizz go? Solved: acid in the flask, balloon on, then the chalk. It swells to about 235 mL at 20 °C and stays up. The balloon must be on before the chalk goes in: chalk first leaves it empty. The fizz is a new substance, a gas, carbon dioxide."
+			"explain": "First: warm the air in the flask. The balloon swells, but at 90 °C it holds only 68 mL, and cooled it hangs empty. Taken off the hot flask it stays up, but it holds only air that was in the flask. Then: acid on chalk fizzes. Where does the fizz go? Solved: acid in the flask, balloon on, then the chalk. It swells to about 235 mL at 20 °C and stays up. The balloon must be on before the chalk goes in: chalk first leaves it empty. The fizz is a new substance, a gas, carbon dioxide."
 		},
 		{
 			"id": "lighter",
@@ -837,6 +837,22 @@
 				"Chalk finds the acid. Add some of it to the tubes where the crumb lay still: the one that stays still is soda. Boil drops of the last three dry in the quartz dish, one cup at a time: no crust is water. Boil a little of each crusting cup down to a third in a glass pan, let it cool three minutes, then stand the pan in the ice bath and stir the pan: crystals mean saltpetre."
 			],
 			"explain": "First: a crumb in a little of each. Only the acid fizzes. Then: a cup you have named is a tool. Solved: to the tubes where the crumb lay still, add some of that acid. Where the chalk still lies still, the acid was used up: caustic soda. Boil a few drops of each of the last three dry in the quartz dish, one at a time (clear quartz hardly grows when it heats, so flame and cold water do not crack it). Nothing is water; salt water and saltpetre water both leave a crust. The cold alone brings nothing back from either: neither is full. Boil a little of each down to a third in a pan, let it cool three minutes (hot glass cracks in the ice), stand the pan in the ice and stir the pan: crystals grow only from the saltpetre, which water holds far less of cold. Pour each cup into its jug. Test a little, and let each answer help with the next."
+		},
+		{
+			"id": "clean_up_the_spill",
+			"title": "Clean up the spill",
+			"number": 42,
+			"summary": "The sand with no acid left in it, and the spilled acid as a dry salt you can hand in.",
+			"kind": "S",
+			"section": "a_little",
+			"bench": "puzzles/clean_up_the_spill.json",
+			"tutorial": null,
+			"hints": [
+				"The powder is magnesium carbonate: it fizzes with acid until no acid is left. But the acid is in the sand. What could carry it out of there, and where would you want to catch it?",
+				"60 mL of clean water is all there is. Wet sand keeps some of each rinse, and the acid in it. Would the same water take more out all at once, or a little at a time?",
+				"Put the sand on the paper over the flask and pour the water through it 20 mL at a time. Powder into the flask, stirring, until it stops fizzing and some lies there. Pour that through the other funnel into the dish, and boil it dry."
+			],
+			"explain": "First: all the water through the sand at once. The sand still holds acid, and no clean water is left. Then: wet sand keeps about 9 mL of whatever was poured last, so each small rinse thins what the one before it left. Solved: the sand on the paper over the flask, and three rinses of 20 mL, each run through before the next. Now the acid is in the flask. Add powder and stir until it stops fizzing and some stays lying there: the acid is used up, and the spare shows it. Filter off the spare through the clean paper into the dish, for boiled dry it would stay in the salt. Boil until no water is left: a white salt, magnesium sulfate. The dish is of quartz glass, so the dry heat does not crack it. A spill is not a disaster: rinse it out, use it up, and hand it in as a salt."
 		},
 		{
 			"id": "blue_yellow_blue",
