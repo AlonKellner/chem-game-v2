@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1910; a re-cut pace part is held to what main plays)
+
+- `docs/TDD_1910_A_PART_AS_ITS_BUILD_PLAYS_IT.md`. Tools alone. Where a build resumes another build's point and goes on otherwise than in its own
+  whole play (2 % in lab seconds or steps), the part's figures are its whole play's, said in the output and in the record. The 25 % limit stays.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
