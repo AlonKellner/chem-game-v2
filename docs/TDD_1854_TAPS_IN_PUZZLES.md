@@ -12,7 +12,7 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
 | Rinse, and rinse again (`small_jug`) | a jug of 75 mL, a waste beaker | the tap over its sink; a second goal, at most 100 mL of water down the sink, and a mistake card when it is passed |
 
 - **The limit of 100 mL.** Left running over the dish the tap rinses the sand by itself: under 1 % of the salt after 116 mL or more. Five rinses by hand use 67 mL, six 80.
-- **Its row** says what has gone so far: "no more than 100 mL of water used: 67 mL" (`goal_row_words`, for a limit on the water a tap has sent down its drain); it keeps its width as
+- **Its row** says what has gone so far: "no more than 100 mL of water used: 67 mL" (`goal_row_words`, for a limit on the measure `spent_g`: what stands in the sink and what has gone down its drain. The drain alone let the tap wide open win for a moment, its water still in the sink); it keeps its width as
   the figure grows.
 - **The card** ("more than 100 mL of water was used") asks what the two cards of Stage 1848 on this bench asked, which spoke of the jug and the waste beaker. They are gone with them; `test_mistakehints_1848.cpp`
   plays the tap left running, and two rinses, in their place.
@@ -29,3 +29,4 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
   unchanged. No check in it changes.
 - `test_puzzle_fit_1725.cpp`: a tap's box is what hangs, its pillar down to the bench and its sink (6 x 11 squares), not the 4 x 2 that hang: nothing stood on a puzzle's bench with a tap before. Counted
   as 4 x 2 it made the least rectangle one that no tap fits in. The limit (1.2) is unchanged.
+- "Too much salt" opens at 3.3x, not 4x: its floor in that file follows. The tap stands 11 rows high, and the view takes it in. `test_goal_strip.cpp` reads the new row with its "0 mL".

@@ -369,17 +369,17 @@ auto Ui::Impl::goal_words(const Goal &g) const -> std::string {
 	return own;
 }
 
-// (Stage 1854, GAME_SPEC §13.5) its row's words: a limit on the water a tap has sent down its drain says what has gone so far, "no more than
+// (Stage 1854, GAME_SPEC §13.5) its row's words: a limit on the water used at a tap says what has gone so far, "no more than
 // 100 mL of water used: 67 mL" (a limit has no percent until it is broken). `widest`: as wide as it can become, so the row keeps its width
 auto Ui::Impl::goal_row_words(const Goal &g, bool widest) const -> std::string {
 	const std::string own = goal_words(g);
-	if (g.terms.size() != 1 || g.terms[0].quantity.what != "water" || g.terms[0].quantity.measure != "drain_g" || g.terms[0].comparison.op != Comparison::AtMost) {
+	if (g.terms.size() != 1 || g.terms[0].quantity.what != "water" || g.terms[0].quantity.measure != "spent_g" || g.terms[0].comparison.op != Comparison::AtMost) {
 		return own;
 	}
 	if (widest) {
 		return own + ": 8888 mL";
 	}
-	const std::optional<double> gone = measure(view, Quantity{ g.item, "water", "drain_g" }); // (1 g of water is 1 mL, to the whole mL shown)
+	const std::optional<double> gone = measure(view, Quantity{ g.item, "water", "spent_g" }); // (1 g of water is 1 mL, to the whole mL shown)
 	return gone ? own + text_of(": %.0f mL", *gone) : own;
 }
 
