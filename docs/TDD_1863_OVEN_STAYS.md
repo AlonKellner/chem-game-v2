@@ -9,7 +9,8 @@ taken out. Not the closer view of Stage 1669: that made the oven larger on the s
 
 **Now.**
 - `heat` takes `"onto": true`, as `weigh` does: the vessel goes to the oven, its foot on the oven's and centred on it. The
-  screen gives it for a vessel put onto an oven or a spirit burner (Stage 557's rule: an instrument stays on its own squares).
+  screen gives it for a vessel put onto an oven (Stage 557's rule: an instrument stays on its own squares). Not for a spirit burner: the flask
+  went to it, and `combustion` 10 could not put the burner back on the square it had stood on (found by the gate).
 - Where the vessel cannot go there (joined, drained into, no room) the burner goes under it as before (over 0.15 s, Stage 1803, which landed
   meanwhile: with it alone the oven slides across the bench to the dish and back, no longer at once).
 - Taken out, the vessel leaves the oven where it stood; it cannot be set down on the oven's own squares. An oven taken from

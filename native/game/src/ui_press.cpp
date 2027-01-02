@@ -200,7 +200,7 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id }, { "onto", true } });
 		} else if (t.kind == "burner" && t.spirit && v.kind == "vessel") {
 			// (Stage 124) a vessel onto a spirit burner: over it, on a gauze on a tripod
-			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id }, { "onto", true } });
+			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } }); // (the burner goes to it, as one is carried: combustion puts it back on its square)
 		} else if (t.kind == "burner" && !t.lamp.empty()) {
 			message = "\"" + t.id + "\" is a lamp: it takes nothing";
 		} else if (t.kind == "burner" && v.kind == "vessel" && v.liquid_ml > 0.0) {
