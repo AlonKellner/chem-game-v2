@@ -490,6 +490,14 @@ godot::String ChemLab::get_journals_folder() const {
 	return journals_folder_;
 }
 
+void ChemLab::set_reports_folder(const godot::String &folder) {
+	reports_folder_ = folder;
+}
+
+godot::String ChemLab::get_reports_folder() const {
+	return reports_folder_;
+}
+
 void ChemLab::set_settings_path(const godot::String &path) {
 	settings_path_ = path;
 }
@@ -1028,6 +1036,7 @@ void ChemLab::_process(double delta) {
 			keep_progress();
 			keep_pictures();
 			keep_export();
+			keep_report(); // (Stage 1870)
 			log_failure(); // (Stage 822)
 			keep_exports();
 			keep_authored(); // (Stage 220)
@@ -1238,6 +1247,10 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 			cg_ui_key(ui_, CG_KEY_VIEW, 0); // the whole room again (Stage 42)
 		} else if ((key->is_ctrl_pressed() || key->is_meta_pressed()) && code == godot::KEY_Z) {
 			cg_ui_key(ui_, CG_KEY_UNDO, 0); // (Stage 34: what was last put in the trash comes back)
+		} else if (code == godot::KEY_F5) {
+			if (!key->is_echo()) {
+				cg_ui_key(ui_, CG_KEY_REPORT, 0); // (Stage 1870: the situation, for a report)
+			}
 		} else if (code == godot::KEY_F3 || code == godot::KEY_F4) {
 			cg_ui_key(ui_, code == godot::KEY_F3 ? CG_KEY_FRAME_LOG : CG_KEY_FRAME_LOG_SAVE, 0); // (Stage 1653: the frame-time overlay, its file)
 		} else if (code == godot::KEY_TAB) {
@@ -1464,6 +1477,66 @@ godot::String ChemLab::exported() const {
 static godot::String time_stamp() {
 	const int64_t ms = static_cast<int64_t>(godot::Time::get_singleton()->get_unix_time_from_system() * 1000.0) % 1000;
 	return godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_") + "." + godot::String::num_int64(ms).pad_zeros(3);
+}
+
+// (Stage 1870, GAME_SPEC §13.9 "A report") the situation as the player asked for it, in <reports>/<date>_<time>/: lab.json (the lab and
+// the screen's work, opened again as a resume point is), screen.png (the last frame drawn), journal.jsonl (what was done so far, as far
+// as a journal is written), about.txt. The last REPORTS_KEPT folders stay; of an older one the files written here go, nothing else
+void ChemLab::keep_report() {
+	const char *asked = cg_ui_take_report(ui_);
+	if (asked == nullptr || asked[0] == '\0') {
+		return;
+	}
+	static const char *const FILES[] = { "lab.json", "screen.png", "journal.jsonl", "about.txt" };
+	constexpr int64_t REPORTS_KEPT = 10;
+	const godot::String state = godot::String::utf8(asked); // (borrowed until the next call)
+	const godot::String folder = reports_folder_.path_join(time_stamp());
+	godot::DirAccess::make_dir_recursive_absolute(folder);
+	const auto write = [&](const char *name, const godot::String &text) {
+		const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(folder.path_join(name), godot::FileAccess::WRITE);
+		return file.is_valid() && file->store_string(text);
+	};
+	if (!write(FILES[0], state)) {
+		cg_ui_report_written(ui_, "", ("no file could be written in " + godot::ProjectSettings::get_singleton()->globalize_path(reports_folder_)).utf8().get_data());
+		return;
+	}
+	godot::String lacks;
+	godot::Ref<godot::Image> picture;
+	if (godot::DisplayServer::get_singleton()->get_name() != "headless" && get_viewport() != nullptr) {
+		picture = get_viewport()->get_texture()->get_image();
+	}
+	if (picture.is_null() || picture->save_png(folder.path_join(FILES[1])) != godot::OK) {
+		lacks += "no picture could be taken\n";
+	}
+	keep_journal(); // (up to this frame)
+	if (journal_.is_valid()) {
+		journal_->flush();
+	}
+	if (journal_path_.is_empty() || godot::DirAccess::copy_absolute(journal_path_, folder.path_join(FILES[2])) != godot::OK) {
+		lacks += "no journal is written by this game\n";
+	}
+	write(FILES[3], godot::String::utf8(cg_build_name()) + "\nbench: " + bench_path_ + "\n" + godot::OS::get_singleton()->get_name() + "\n" + lacks);
+	godot::PackedStringArray all;
+	for (const godot::String &name : godot::DirAccess::get_directories_at(reports_folder_)) {
+		if (godot::FileAccess::file_exists(reports_folder_.path_join(name).path_join(FILES[3]))) { // (else it is not one of these: neither counted nor touched)
+			all.push_back(name);
+		}
+	}
+	all.sort(); // (their names are their times)
+	for (int64_t k = 0; k + REPORTS_KEPT < all.size(); ++k) {
+		const godot::String old = reports_folder_.path_join(all[k]);
+		for (const char *name : FILES) {
+			if (godot::FileAccess::file_exists(old.path_join(name))) {
+				godot::DirAccess::remove_absolute(old.path_join(name));
+			}
+		}
+		if (godot::DirAccess::get_files_at(old).is_empty() && godot::DirAccess::get_directories_at(old).is_empty()) {
+			godot::DirAccess::remove_absolute(old);
+		}
+	}
+	const godot::String where = godot::ProjectSettings::get_singleton()->globalize_path(folder);
+	cg_ui_report_written(ui_, where.utf8().get_data(), "");
+	godot::UtilityFunctions::print("ChemLab: the situation saved to ", where);
 }
 
 // (Stage 1653, docs/TDD_1653_FRAME_LOG.md) the frame log's file: <cache>/chem-game-v2/frame_log/<stamp>.json (the platform's
@@ -1772,6 +1845,7 @@ void ChemLab::frame(double seconds) {
 		cg_ui_frame(ui_, seconds);
 		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 		keep_export();
+		keep_report(); // (Stage 1870)
 		log_failure(); // (Stage 822)
 		keep_exports();
 		keep_authored(); // (Stage 220)
@@ -2300,6 +2374,9 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_journals_folder", "folder"), &ChemLab::set_journals_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_reports_folder", "folder"), &ChemLab::set_reports_folder);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_reports_folder"), &ChemLab::get_reports_folder);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "reports_folder"), "set_reports_folder", "get_reports_folder");
 	godot::ClassDB::bind_method(godot::D_METHOD("set_authored_folder", "folder"), &ChemLab::set_authored_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_authored_folder"), &ChemLab::get_authored_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "authored_folder"), "set_authored_folder", "get_authored_folder");
