@@ -11,6 +11,14 @@
 - `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
   rest away" and "Every form of a metal". Nothing else moves.
 
+## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
+
+- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
+  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
+  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
+- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
+- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 - `docs/TDD_1916_SOONER_OR_LATER.md`. A mystery puzzle: three yellow waters alike, with zinc, magnesium and aluminium in them, told apart by the colour the

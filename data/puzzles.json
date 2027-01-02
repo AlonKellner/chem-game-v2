@@ -268,11 +268,11 @@
 			"bench": "puzzles/small_jug.json",
 			"tutorial": null,
 			"hints": [
-				"Pour some water into the sand's dish and pour it off again. Look at the dish: is it dry?",
+				"Fill the sand's dish at the tap and pour it off into the sink. Look at the dish: is it dry?",
 				"The sand always keeps a little of whatever you poured on it, and the salt in that. Which is better, a lot of water once, or a little many times?",
-				"Pour 15 mL of water into the dish and pour it off into the waste beaker. Do this five times, until the jug is empty. If the water is spent, start again (reset)."
+				"Stand the dish under the tap and fill it to just under its brim, about 15 mL, then pour it off into the sink. Do this five times. If more than 100 mL of water has gone down the sink, start again (reset)."
 			],
-			"explain": "First: all the water at once. It runs over the brim, and 4 % of the salt stays. Then: the wet sand keeps its last 7 mL, and they will not pour; but they can be swapped for cleaner water. Solved: 15 mL in, pour off, five times. Each rinse leaves a third of the salt: 32 %, 11 %, 4 %, 1.3 %, 0.4 %. Many small rinses do what one big one cannot."
+			"explain": "First: the tap left running over the dish. The water runs over the brim, more than 100 mL is gone, and salt is still there. Then: the wet sand keeps its last 7 mL, and they will not pour; but they can be swapped for cleaner water. Solved: fill the dish, pour it off, five times. Each rinse leaves about a third of the salt: 36 %, 13 %, 5 %, 1.7 %, 0.6 %. Many small rinses do what one big one cannot."
 		},
 		{
 			"id": "nothing_takes",
@@ -310,17 +310,17 @@
 			"id": "too_much_salt",
 			"title": "Too much salt",
 			"number": 11,
-			"summary": "Dissolve all of the salt.",
+			"summary": "Wash 45 g of the salt down the sink, dissolved.",
 			"kind": "I",
 			"section": "full",
 			"bench": "puzzles/too_much_salt.json",
 			"tutorial": null,
 			"hints": [
-				"Tip all of the salt into one cup of water and stir. Watch how much goes, and whether it ever finishes.",
+				"Stand the beaker under the tap, fill it and stir. Watch how much of the salt goes, and whether it ever finishes.",
 				"The water took the salt well at first and then stopped, and the salt has not changed. What has changed is the water.",
-				"Pour the second cup of water into the salt's cup and stir. The rest goes."
+				"Fill the beaker at the tap, stir until no more goes, and pour the salt water into the sink: the solid salt stays behind. Do it again with fresh water, four or five times in all."
 			],
-			"explain": "First: all the salt into one cup, and stir. Most goes, then it stops, and nearly 3 g lie there however long you stir. Then: a moment ago the water was good at this, and the salt is the same. The water has had enough: 100 g of water takes only about 36 g of salt. Solved: pour the second cup of water into the first and stir. The rest goes. A liquid gets full."
+			"explain": "First: fill the beaker once, and stir. Some 16 g go, then it stops, and the rest lies there however long you stir. Then: a moment ago the water was good at this, and the salt is the same. The water has had enough: 100 g of water takes only about 36 g of salt. Solved: pour the full water into the sink, fill the beaker again and stir, until the salt has gone. Each time more goes, for there is more room for water. A liquid gets full."
 		},
 		{
 			"id": "two_small_cups",
@@ -1395,22 +1395,6 @@
 			"explain": "First: plenty of soda in each cup. One white goes away again, as zinc's did with far too much, and the other two stay, both in blue water. Then: what differs is when each white comes. Solved: add the soda about 1 mL at a time and stop at the first white. Aluminium's comes near pH 4.6, while the dye is still yellow; zinc's near pH 7, where the dye is green; magnesium's only above pH 9, when it is blue. If you go too far, acid makes the cup clear and yellow again. A dye can say when something happens, and when can tell you what."
 		},
 		{
-			"id": "not_that_one",
-			"title": "Not that one",
-			"number": 75,
-			"summary": "The magnesium, clean.",
-			"kind": "R",
-			"section": "bases",
-			"bench": "puzzles/not_that_one.json",
-			"tutorial": null,
-			"hints": [
-				"Try one portion in the acid, as you did with the grey dust, and see which metal is left.",
-				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
-				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
-			],
-			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.32 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
-		},
-		{
 			"id": "base_leaves",
 			"title": "The base that leaves",
 			"number": 71,
@@ -1473,6 +1457,22 @@
 				"Dissolve the black in half of the acid, hot, and filter. Stir in all the iron for a quarter of an hour. Then add the rest of the acid, keep it near 85 °C for twenty minutes, and filter."
 			],
 			"explain": "First: pour half of the acid on the black powder, keep it near 85 °C until the black has gone, and filter. Then: stir in all of the iron dust for a quarter of an hour. Red copper comes down, with spare grey iron among it. Solved: add the rest of the acid and keep it near 85 °C for twenty minutes. The iron fizzes away and the copper stays. Filter and hand in: about 0.46 g, clean. Choose a helper that can be got rid of afterwards, and get rid of it."
+		},
+		{
+			"id": "not_that_one",
+			"title": "Not that one",
+			"number": 75,
+			"summary": "The magnesium, clean.",
+			"kind": "R",
+			"section": "bases",
+			"bench": "puzzles/not_that_one.json",
+			"tutorial": null,
+			"hints": [
+				"Try one portion in the acid, as you did with the grey dust, and see which metal is left.",
+				"Acid took the wrong one, so change the liquid. A white solid you met before dissolves in a strong base. Might its metal go too?",
+				"Put the second portion in the caustic soda, heat it to about 80 °C for a quarter of an hour, and filter."
+			],
+			"explain": "First: acid takes the magnesium and leaves the aluminium, so the wrong one is kept. Then: aluminium's white solid dissolves in strong base, and the metal does too. Solved: put the fresh portion into the caustic soda and keep it hot, near 80 °C, for about fifteen minutes. The aluminium fizzes away and the magnesium stays. Filter: 0.32 g of magnesium, with only a trace of aluminium. A base eats metals too, and not the same ones."
 		},
 		{
 			"id": "three_metals",

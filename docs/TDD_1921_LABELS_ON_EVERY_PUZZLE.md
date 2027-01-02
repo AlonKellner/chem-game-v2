@@ -32,3 +32,7 @@ plates of most benches are (`crowded` in test_labelwords_1815.cpp, which reads n
 
 - a vessel that holds anything says so in a label of its own, with no list of exceptions; a goal's label no longer counts for it;
 - what a vessel is given to say is written whole. The layout is one plane scaled to the window, so this holds at 1280 wide too.
+
+passes on base: puzzle labels: at the opening view what a vessel is given to say is written whole (Stage 1921): a guard: main's benches, which lack the labels this stage adds, keep it; nothing checked it, and the new labels are held to it from now on.
+
+passes on base: puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292): it reads every bench of the catalogue now and not a list; main's benches, those the list left out too, keep the rule.
