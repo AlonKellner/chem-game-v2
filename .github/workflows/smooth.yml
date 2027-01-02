@@ -22,11 +22,18 @@ permissions:
 jobs:
   decide:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15  # (Stage 1885: one that asked to be cancelled and was not walks after five minutes)
+    permissions:
+      contents: read
+      actions: write
     outputs:
       go: ${{ steps.d.outputs.go }}
     steps:
       - uses: actions/checkout@v4
+      # (Stage 1885) until 2027-01-03 11:00Z eight hours from one set to the next: this run goes on, or cancels itself
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/main_spacing.py gate smooth "${{ github.event_name }}" "${{ github.sha }}"
       - id: d
         env:
           GH_TOKEN: ${{ github.token }}
