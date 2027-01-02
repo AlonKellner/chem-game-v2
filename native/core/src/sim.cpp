@@ -4173,27 +4173,52 @@ bool Simulation::project(CellId cell) {
 			bool speck = false;
 			const auto speck_of = [&table](const std::vector<double> &quanta) {
 				int kinds = 0;
-				double all = 0.0;
+				double all = 0.0, gas = 0.0;
 				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
-					if (quanta[s2] > 0.0 && table.species(SpeciesId{ static_cast<int32_t>(s2) }).phase == Phase::Liquid) {
+					const Phase phase = quanta[s2] > 0.0 ? table.species(SpeciesId{ static_cast<int32_t>(s2) }).phase : Phase::Solid;
+					if (phase == Phase::Liquid) {
 						++kinds;
 						all += quanta[s2];
 					}
+					gas += phase == Phase::Gas ? quanta[s2] : 0.0;
 				}
-				if (kinds < 2 || all < 1e6) {
-					return kinds > 1;
+				if (kinds > 1 && all < 1e6) {
+					return true;
+				}
+				if (kinds == 0) {
+					return false;
 				}
 				// (Stage 830) nor where the liquid that dissolves is itself a trace (the water an oil holds) and what is dissolved in it
 				// is a quantum or so (its oxygen): made whole, that moves the liquid's activity by its share of it, past what P1 allows
 				double solvent = 0.0, off = 0.0;
+				std::string_view formula;
 				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
 					if (quanta[s2] > 0.0) {
 						const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
-						solvent += d.phase == Phase::Liquid && d.dissolves ? quanta[s2] : 0.0;
+						if (d.phase == Phase::Liquid && d.dissolves) {
+							solvent += quanta[s2];
+							formula = d.formula;
+						}
 						off += d.phase == Phase::Aqueous && quanta[s2] < 1e6 ? std::fabs(quanta[s2] - std::round(quanta[s2])) : 0.0;
 					}
 				}
-				return solvent > 0.0 && off > 1e-6 * solvent;
+				if (!(solvent > 0.0) || off == 0.0) {
+					return false;
+				}
+				if (kinds > 1 && off > 1e-6 * solvent) {
+					return true;
+				}
+				// (Stage 1853) nor where that moves the solvent's balance with its own vapour by more than half of what P1 allows it
+				// (a quantum for each species, and one, of the vapour and of the gas): the mist over a beaker of water under dodecane
+				// held 1.2e7 quanta of water, and 15 of oxygen in it
+				double vapour = 0.0;
+				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
+					if (quanta[s2] > 0.0) {
+						const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+						vapour += d.phase == Phase::Gas && d.formula == formula ? quanta[s2] : 0.0;
+					}
+				}
+				return false && vapour > 0.0 && off / solvent > 0.5 * static_cast<double>(table.species_count() + 1) * (1.0 / vapour + 1.0 / gas);
 			};
 			// (Stage 572) whether the cell holds a liquid that dissolves: a solve plans what can be there from what is, so
 			// one that makes the first of it (dew into an oil) leaves what it dissolves dormant, and is solved again

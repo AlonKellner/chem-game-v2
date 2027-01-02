@@ -1,0 +1,20 @@
+{
+ "branch": "stage-1853",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "native/build-core/lab_tests -tc=\"oil {item}\" > $OUT/{item}.txt 2>&1; grep -E \"STOP|test cases\" $OUT/{item}.txt | cut -c1-300; true",
+ "items": [
+  "3",
+  "4"
+ ],
+ "kind": "cmd",
+ "made": 1798858289,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 1,
+ "version": 1,
+ "what": "native/build-core/lab_tests -tc=\"oil {item}\" > $OUT/{item}.txt 2>&1; grep -E \"STOP|test cases\" $OUT/{item}.txt | cut -c1",
+ "worktree": "stage-1853"
+}
