@@ -8,6 +8,8 @@
 // (ui_ptable.cpp).
 #include "lab/compendium.hpp"
 
+#include <cstdint>
+#include <map>
 #include <span>
 #include <string>
 #include <utility>
@@ -62,6 +64,29 @@ std::vector<Slot> slots(const compendium::Memory &memory, const chemdata::Source
 // ("Cu, atomic number 29, standard atomic weight 63.546; new; press for its page"; a hidden one "not found yet: ...")
 std::string label_of(const Slot &s);
 std::string said(const Slot &s);
+// ---- (Stage 1944, §13.33 "The families' colours", "Its structure") what the table's shape tells
+enum class Family { None, Alkali, AlkalineEarth, Transition, Boron, Pnictogen, Chalcogen, Halogen, Noble, Inner }; // (None: hydrogen; Boron: groups 13 and 14, with no approved name; Inner: the two rows below)
+inline constexpr int FAMILIES = 10;
+Family family_of(Place p); // by its place alone, so a hidden slot's tells nothing its "?" does not
+// the tints, in one place: RGBA, by Family (None: the card's white). Their rule is §13.33's own, held by test_periodic_structure_1944.cpp
+inline constexpr uint32_t TINTS[FAMILIES] = { 0xffffffffu, 0xfecac1ffu, 0xfff4aeffu, 0xc4e7f7ffu, 0xb8c3dcffu, 0xe3ffdbffu, 0xfee584ffu, 0xc9fafaffu, 0xd3cdf6ffu, 0xffbb9cffu };
+constexpr uint32_t tint_of(Family f) { return TINTS[static_cast<int>(f)]; }
+// a group's name (IUPAC's Red Book 2005, IR-3.5): approved ("halogens"), else after its first element where that one is found
+// ("carbon group"), else "group 13"
+std::string group_name(int column, std::span<const Slot> slots);
+// what a column's or a period's number tells while it is pointed at: a title, and lines made of what is found alone. `charges`:
+// the charge of an element's ion in water by its symbol, each the game has ("Na" {1}, "Fe" {2, 3})
+struct Told {
+	std::string title;
+	std::vector<std::string> lines;
+};
+using Charges = std::map<std::string, std::vector<int>, std::less<>>;
+Told column_told(int column, std::span<const Slot> slots, const Charges &charges);
+Told period_told(int period, std::span<const Slot> slots); // 1 to 7
+// the trend: how full a found element's tile stands by its atomic weight, on a scale that never moves (never the heaviest found)
+inline constexpr double WEIGHT_FULL = 300.0;
+double weight_share(const ElementFacts &e);
+
 // PT1 (§18): a hidden slot shows nothing of its element: SHOWN each slot's atomic number with words shown of it (drawn,
 // or told by the tree); none of a hidden slot's words is its element's symbol, name or weight (any element the file has
 // of that number). "" where it holds, else what fails (starting "PT1")

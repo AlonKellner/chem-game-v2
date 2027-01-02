@@ -4,7 +4,9 @@
 #include "lab/compendium_page.hpp"
 #include "lab/name_cards.hpp"
 
+#include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <string_view>
 
 namespace lab::ptable {
@@ -107,6 +109,146 @@ std::string said(const Slot &s) {
 		return "not found yet: its slot opens when you meet the element and look at it";
 	}
 	return s.element->symbol + ", atomic number " + std::to_string(s.element->z) + ", standard atomic weight " + s.element->mass + (s.fresh ? "; new" : "") + "; press for its page";
+}
+
+Family family_of(Place p) {
+	if (p.column < 1 || p == Place{ 1, 0 }) {
+		return Family::None;
+	}
+	if (p.row >= 7) {
+		return Family::Inner;
+	}
+	switch (p.column) {
+		case 1: return Family::Alkali;
+		case 2: return Family::AlkalineEarth;
+		case 13:
+		case 14: return Family::Boron;
+		case 15: return Family::Pnictogen;
+		case 16: return Family::Chalcogen;
+		case 17: return Family::Halogen;
+		case 18: return Family::Noble;
+		default: return Family::Transition;
+	}
+}
+
+namespace {
+
+const char *approved(int column) {
+	switch (column) {
+		case 1: return "alkali metals";
+		case 2: return "alkaline earth metals";
+		case 15: return "pnictogens";
+		case 16: return "chalcogens";
+		case 17: return "halogens";
+		case 18: return "noble gases";
+		default: return nullptr;
+	}
+}
+
+// the slots of a place's column (not the two rows below) or period (with its row below), by atomic number
+std::vector<const Slot *> those(std::span<const Slot> slots, int column, int row) {
+	std::vector<const Slot *> out;
+	for (const Slot &s : slots) {
+		const Place p = place_of(s.z);
+		if (column > 0 ? p.column == column && p.row < 7 : p.row == row || (row >= 5 && p.row == row + 2)) {
+			out.push_back(&s);
+		}
+	}
+	return out;
+}
+
+std::string listed(const std::vector<std::string> &names) {
+	std::string out;
+	for (size_t k = 0; k < names.size(); ++k) {
+		out += (k == 0 ? "" : k + 1 == names.size() ? " and " : ", ") + names[k];
+	}
+	return out;
+}
+
+std::string charge_word(int q) {
+	return std::to_string(std::abs(q)) + (q > 0 ? "+" : "-");
+}
+
+std::string found_line(const std::vector<const Slot *> &all) {
+	std::vector<std::string> names;
+	for (const Slot *s : all) {
+		if (s->open && s->element != nullptr) {
+			names.push_back(s->element->name);
+		}
+	}
+	const size_t hidden = all.size() - names.size();
+	return (names.empty() ? std::string("You have found none of them yet.") : "You have found " + listed(names) + ".") + (hidden > 0 ? " Still hidden: " + std::to_string(hidden) + "." : "");
+}
+
+} // namespace
+
+std::string group_name(int column, std::span<const Slot> slots) {
+	if (const char *name = approved(column); name != nullptr) {
+		return name;
+	}
+	const std::vector<const Slot *> all = those(slots, column, -1);
+	if (!all.empty() && all.front()->open && all.front()->element != nullptr) {
+		return all.front()->element->name + " group";
+	}
+	return "group " + std::to_string(column);
+}
+
+Told column_told(int column, std::span<const Slot> slots, const Charges &charges) {
+	Told out;
+	const std::string name = group_name(column, slots), number = "group " + std::to_string(column);
+	out.title = name == number ? "Group " + std::to_string(column) : "Group " + std::to_string(column) + ": " + name;
+	const std::vector<const Slot *> all = those(slots, column, -1);
+	out.lines.push_back(found_line(all));
+	// the ions of those found, where the game has them: one charge for all, or each its own (hydrogen is no member of its column's family)
+	std::vector<std::string> ions, told;
+	std::vector<int> shared;
+	bool same = true;
+	for (const Slot *s : all) {
+		if (!s->open || s->element == nullptr || s->z == 1) {
+			continue;
+		}
+		const auto q = charges.find(s->element->symbol);
+		if (q == charges.end() || q->second.empty()) {
+			continue;
+		}
+		same = same && q->second.size() == 1 && (shared.empty() || shared == q->second);
+		shared = q->second;
+		std::vector<std::string> words;
+		for (const int c : q->second) {
+			words.push_back(charge_word(c));
+		}
+		ions.push_back(s->element->name);
+		told.push_back(s->element->name + " " + listed(words));
+	}
+	if (ions.size() > 1 && same) {
+		out.lines.push_back("In water " + listed(ions) + (ions.size() == 2 ? " are both" : " are all") + " ions of charge " + charge_word(shared.front()) + ".");
+	} else if (!ions.empty()) {
+		out.lines.push_back("Their ions in water: " + listed(told) + ".");
+	}
+	if (column == 1) {
+		const Slot *first = all.front();
+		out.lines.push_back((first->open && first->element != nullptr ? "The first, " + first->element->name + "," : std::string("The first place")) + " is over them, but is no alkali metal.");
+	}
+	if (column >= 3 && column <= 12) {
+		out.lines.push_back(column == 12 ? "Among the transition elements, groups 3 to 12; but group 12 is not always counted." : "Among the transition elements, groups 3 to 12.");
+	}
+	return out;
+}
+
+Told period_told(int period, std::span<const Slot> slots) {
+	Told out;
+	if (period < 1 || period > 7) {
+		return out;
+	}
+	const std::vector<const Slot *> all = those(slots, 0, period - 1);
+	out.title = "Period " + std::to_string(period);
+	out.lines.push_back(std::to_string(all.size()) + " elements, atomic numbers " + std::to_string(all.front()->z) + " to " + std::to_string(all.back()->z) + (period >= 6 ? ", fifteen of them in the rows below." : "."));
+	out.lines.push_back(found_line(all));
+	return out;
+}
+
+double weight_share(const ElementFacts &e) {
+	return std::clamp(std::atof(e.mass.c_str()) / WEIGHT_FULL, 0.0, 1.0);
 }
 
 std::string check_PT1(std::span<const Slot> slots, std::span<const std::pair<int, std::string>> shown) {
