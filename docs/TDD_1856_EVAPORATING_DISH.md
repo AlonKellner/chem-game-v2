@@ -77,3 +77,8 @@ The same play with the quartz dish and with this one (`make pass-cost`, this Mac
 median of 120 frames): the close view, salt boiled dry, 79.3, 79.3 and 77.9 ms with quartz, 22.7, 23.0 and 23.0 ms with
 porcelain. Every other moment is 3.9 to 5.7 ms with either. So the white is not dearer. The quartz dish's
 close view was as slow before this stage (77.1, 79.3, 76.2 ms on its base): told to Speed.
+
+## 7. Records
+
+The dish stands on the free lab's bench (`data/benches/lab.json`), which the demo is played on: `bench/verify/demo.jsonl` is made
+again, its 51 digests new, none of its 3174 readings moved and no step's count changed. No other record starts from that bench.
