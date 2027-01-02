@@ -167,12 +167,12 @@ void Ui::Impl::launch() {
 
 bool Ui::Impl::batch_done() {
 	const std::lock_guard<std::mutex> lock(gate);
-	return batch_finished;
+	return batch_finished && !steps_held;
 }
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || glows_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving() || bars_easing() || cards_sliding() || focus_moving()); // (Stage 1749: an outline on its way) (Stage 1714: a card on its way to its other side) (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -606,6 +606,10 @@ void Ui::set_unwaited(bool on) {
 	impl_->unwaited = on;
 }
 
+void Ui::hold_steps(bool on) {
+	impl_->steps_held = on;
+}
+
 int64_t Ui::frames_kept() const {
 	return impl_->kept_frames;
 }
@@ -688,6 +692,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->threaded = std::strcmp(asked, "1") == 0;
 	}
 	impl->refresh();
+	impl->tell_hand(); // (Stage 1803) a game saved with the hand full opens with this screen's hand empty, before its first picture
 	if (!resumed) {
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->opening_view(); // (Stage 290) what is placed, in view from the first frame
@@ -878,7 +883,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
-		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y)) { // (Stage 1825)
+		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y) && !m.label_covered(Rect{ x, y, 1.0f, 1.0f })) { // (Stage 1825; Stage 1882: where a panel lies over it, the press is the panel's)
 			m.spoil_release = true; // (the release that follows is this press's, not the fresh bench's)
 			m.reset_bench();
 			m.down = down;
@@ -919,6 +924,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
 		}
 		if (!m.panel && m.tap_fill < 0) { // (Stage 1398: nor held under a tap)
+			if (std::exchange(m.home_after, false) && m.hand_held && m.drag >= 0 && !m.pouring) {
+				m.put_back(); // (Stage 1803) the chips shut with nothing chosen: where it was
+			}
 			m.hand_held = false; // (Stage 647: the panel closed)
 		}
 		const bool pressed = down && !m.down, released = !down && m.down;
@@ -1651,6 +1659,19 @@ std::string Ui::take_export() {
 	return out;
 }
 
+std::string Ui::take_report() {
+	if (!impl_->report_asked) {
+		return {};
+	}
+	impl_->report_asked = false;
+	return resume_point();
+}
+
+void Ui::report_written(std::string_view folder, std::string_view why) {
+	impl_->frame_log_said = why.empty() ? "situation saved: " + std::string(folder) : "situation not saved: " + std::string(why); // (the corner the frame log's file is said in)
+	impl_->frame_log_said_s = 8.0;
+}
+
 std::vector<exports::File> Ui::exports() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->make_exports();
@@ -1726,6 +1747,7 @@ void Ui::Impl::draw_lab() {
 	m.paint_spoilt(); // (Stage 1209)
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
+	m.forget_glows(); // (Stage 1846)
 	m.paint_preview(); // (Stage 1691) a page's preview, over them
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
@@ -2522,6 +2544,10 @@ void Ui::key(Key key, uint32_t codepoint) {
 		}
 		return;
 	}
+	if (key == KeyReport) { // (Stage 1870) the lab is read, nothing of it changed: recorded nowhere
+		impl_->report_asked = true;
+		return;
+	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (impl_->side_by) { // (Stage 250) side by side takes every key, recording none: Escape back to the comparison
 		if (key == KeyEscape) {
@@ -3170,6 +3196,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "safety:room") { // (Stage 1220) the room's bar; (Stage 1570) in its own pill
 		return !m.author.on && centre(Impl::safety_bar(true));
 	}
+	if (what == "safety:caution") { // (Stage 1874) under the air
+		return !m.author.on && centre(Impl::caution_rect());
+	}
 	for (int k = 0; k < 4; ++k) { // (Stage 1570) the person's four bars, and the gear beside each
 		if (what == std::string("safety:") + Impl::GEAR[k].part) {
 			return !m.author.on && centre(Impl::person_bar(k));
@@ -3233,6 +3262,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		covers(bar->box());
 		return centre(bar->box());
+	}
+	if (what == "puzzle:name") { // (Stage 1859)
+		return m.goal_strip_told() && !m.strip_title().empty() && centre(m.title_rect(m.title_grown()));
 	}
 	if (what == "puzzle:next_solved") { // (Stage 1670: before the card's own "puzzle:" names)
 		return m.next_told() && centre(m.next_rect());
@@ -3302,9 +3334,17 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);
 	}
+	if (what.substr(0, 10) == "goalplate:") { // (Stage 1850) a goal's plate that hangs on no vessel
+		Rect r;
+		return m.goal_plate_of(std::string(what), r) != nullptr && centre(r);
+	}
 	if (what == "sorted:again") { // (Stage 1825)
 		const Goal *again = m.sort_again_shown();
-		return again != nullptr && centre(m.sort_again_rect(*again));
+		if (again == nullptr) {
+			return false;
+		}
+		const Rect r = m.sort_again_rect(*again);
+		return !m.label_covered(Rect{ r.cx(), r.cy(), 1.0f, 1.0f }) && centre(r); // (Stage 1882) not where a panel lies over it
 	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
@@ -3537,6 +3577,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "notices") {
 		return centre(Impl::notices_button());
+	}
+	if (what == "situation") { // (Stage 1870)
+		return centre(Impl::situation_button());
 	}
 	if (what == "debug") {
 		return m.lab_view.debug_allowed() && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)

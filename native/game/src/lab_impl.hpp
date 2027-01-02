@@ -96,6 +96,12 @@ inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table,
 	return d;
 }
 
+// (Stage 1939) a drain's rate as the world took it. In a step under way (after a command's transfers) it is refused: the
+// drain keeps, that one step, the rate it had, and one just joined is shut. Any other refusal is a fault
+inline void drain_set(chem::Refusal why) {
+	CHEM_ASSERT(why == chem::Refusal::None || why == chem::Refusal::MidStep, chem::refusal_text(why));
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 inline uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };
@@ -709,7 +715,8 @@ struct Item : Air {
 	std::vector<Stratum::Solid> came_down; // (Stage 513) what came to lie in the step, of a cloud of several sizes: each its own
 	mutable double bed_field = chem::STANDARD_GRAVITY, gelled = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
-	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
+	// (Stage 1906: and of how much liquid: one filled at once, no step run since, has another)
+	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0, share_cm3 = -1.0;
 	// (Stage 1464, GAME_SPEC §6 A stir near the brim) what the room to its brim allows its stir, worked out with
 	// `swirl_most`: whether a vortex could come near its lip, the margin it keeps under it (its liquid's capillary length,
 	// cm), how deep its free vortex hangs a centimetre it lifts its rim, and the share of the stir's power its liquid
@@ -724,6 +731,11 @@ struct Item : Air {
 	Place place = Place::Cabinet;
 	bool clamped = false; // (Stage 1199, GAME_SPEC §13.10) clamped to the bench: never lifted or moved (a puzzle's fixed vessel)
 	bool in_hand = false; // (Stage 1559, GAME_SPEC §13.24) in the person's hand: lifted, not yet set down (the screen says so: lift, set_down)
+	// (Stage 1803, GAME_SPEC §13.24) where the hand took it FROM, so that letting go over nothing valid puts it back as
+	// it was: the vessel it stood in, the burner that was under it (each an index; -1: none), and the square it was on.
+	// The hand is a place of its own, so while it is held none of these reaches it (the user, 2026-12-29: cut off from
+	// the burner and from all it was rigged to), and nothing here is a second home for the thing: it is only the way back.
+	int was_in = -1, was_under = -1, was_col = -1, was_row = -1;
 	// (Stage 1708, GAME_SPEC §13.24) the item's LAST HAZARDOUS HOLD: `hazard_hold` once it has had one (a hold of a vessel
 	// that was hot or corrosive), `hold_open` while that hold goes on, `unguarded` the pieces the hazard asked and the person
 	// did not wear at some step of it. A later hold of the item once harmless (an emptied beaker) never replaces it.
@@ -1239,6 +1251,7 @@ struct Lab::Impl {
 	// (named *_bar: `hands` is already the hand's count of amounts, Stage 340)
 	double eyes_bar = 1.0, body_bar = 1.0, hands_bar = 1.0;
 	int eyes_said = 0, body_said = 0, hands_said = 0;
+	double caution_bar = 1.0; // (Stage 1874) how carefully dangerous things are held: no injury (src/lab_safety.cpp)
 	std::set<std::string> worn; // goggles, lab_coat, gloves, gas_mask
 	std::set<std::string> gear; // what this bench offers to wear
 	void breathe(double seconds);
@@ -1247,8 +1260,11 @@ struct Lab::Impl {
 	double breathed_air(double &harm, double *lungs_share = nullptr) const;
 	double grip_wall(const Item &i, const shock::Material *&m) const; // (Stage 1708) the hottest gripped ring, -273.15 with none
 	double item_burn(const Item &i) const; // (Stage 1708) one item's burn on a bare hand a second (held_burn's, gloves aside)
-	std::set<std::string> hold_asks(const Item &i) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
-	void track_hold(Item &i, bool lifting); // (Stage 1708) the item's hazardous hold, a step of it
+	bool carry_burns_bare(const Item &i) const; // (Stage 1888) bare hands, and a short carry would take a hundredth of their bar
+	bool burns_to_hold(const Item &i) const; // (Stage 1883) its gripped wall past the one-minute burn threshold, gear or none
+	double held_caution() const; // (Stage 1874) what is held without the gear it asks takes from the caution bar, a share a second
+	std::set<std::string> hold_asks(const Item &i, bool *corrosive = nullptr) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
+	void track_hold(Item &i, bool lifting, bool led = false); // (Stage 1883: led, a lesson told the lift) (Stage 1708) the item's hazardous hold, a step of it
 	double held_burn() const; // (Stage 1551) what the hands are holding takes from their bar, a share a second
 	bool unsafe() const {
 		double harm = 0.0;
@@ -2072,6 +2088,7 @@ struct Lab::Impl {
 	CellId lowest_cell(const Item &v) const;
 	// a drain from a vessel's column (its own cell or a layer) into a cell, if there is one
 	EdgeId drain_from(const Item &v, CellId into) const;
+	void leak_only_onto(const Item &x, CellId onto); // (Stage 1902) a cracked vessel's drains to where it stood before, closed (lab_strain.cpp)
 	// a drain moved to start from another cell, its rate kept
 	EdgeId redrain(EdgeId edge, CellId from);
 	// What lies under a layered vessel follows its lowest layer, at a step boundary: a burner heats it (Stage 47);
@@ -2745,6 +2762,9 @@ struct Lab::Impl {
 	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
 	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
 	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
+	bool take_into_hand(int at, std::string &why); // (Stage 1803) the place it was in lets go of it, and it remembers it
+	auto off_burner(int at, const Item &was) -> void; // (Stage 1803) the burner recorded under it lets go of it: it is somewhere else (WAS: where it stood)
+	auto out_of_hand(int at) -> void; // (Stage 1803) let go over nothing valid: back where it was, as it was
 	bool cmd_hold(const json &c, std::string &why);
 	Kind poured_kind(const json &c, const char *key) const;
 	bool cmd_unpour(const json &c, std::string &why);

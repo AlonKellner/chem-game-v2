@@ -51,8 +51,9 @@ LARGE = 300                 # lines of a change passed with no finding that is a
 RUN_MOST_S = 45 * 60
 ASK_MOST = 5000             # (Stage 1726) characters of the audit's request: 12-29's, of 33000, was cut off before its second decision
 # dollars a million tokens (input, a cache write for 5 minutes, for an hour, a cache read, output), list prices of 2026-12-10;
-# they give back the costs of the runs in runs.jsonl
-PRICES = {"claude-opus": (4, 5, 8, .2, 20), "claude-fable": (8, 10, 16, .2, 40), "claude-sonnet": (2, 2.5, 4, .1, 10), "claude-haiku": (.1, .125, .2, .01, .5)}
+# they give back the costs of the runs in runs.jsonl. A family's are its newest models'; Opus 5's own (Stage 1866, the price page of
+# 2027-01-02: 5.5 and 5.6 stand at 4 and 20)
+PRICES = {"claude-opus": (4, 5, 8, .2, 20), "claude-opus-5": (5, 6.25, 10, .5, 25), "claude-fable": (8, 10, 16, .2, 40), "claude-sonnet": (2, 2.5, 4, .1, 10), "claude-haiku": (.1, .125, .2, .01, .5)}
 OUTCOMES = ("confirmed", "refuted", "petty", "cannot_tell")
 DECISIONS = ("implement", "shadow", "reject", "wait")
 USERS = "required.json"
@@ -141,7 +142,7 @@ def answers(since):
                 m, at = e.get("message"), str(e.get("timestamp") or "")
                 if e.get("type") != "assistant" or not isinstance(m, dict) or not isinstance(m.get("usage"), dict) or at < floor:
                     continue
-                price = PRICES.get(family(m.get("model")))
+                price = meter.price(m.get("model"), PRICES)
                 key = (m.get("id"), e.get("requestId"))
                 if not price or key in seen:
                     continue
@@ -254,7 +255,8 @@ def landings(since):
         if m and int(m[1]) not in seen:
             seen.add(int(m[1]))
             kind = landing_kind.kind(subject, files.split())
-            out.append({"n": int(m[1]), "sha": sha, "at": int(at), "subject": m[2][:240], "kind": kind})
+            out.append({"n": int(m[1]), "sha": sha, "at": int(at), "subject": m[2][:240], "kind": kind, "words": kind == "game" and bool(own := landing_kind.words_files(files.split())) and landing_kind.words_alone(G.git("diff", "-U0", "--no-renames", f"{sha}^1", sha, "--", *own)),
+                        "kind_before": landing_kind.kind(subject, files.split(), landing_kind.FIX_BEFORE)})
     return out
 
 
@@ -285,8 +287,8 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
     spent = [a for a in (answers(since) if spent is None else spent) if a[0] >= since]
     lands = [x for x in (landings(since) if lands is None else lands) if x["at"] >= since]
     bad = broke(asks, since)
-    by, wrote, w = collections.defaultdict(collections.Counter), {}, meter.weights(G.folder())
-    took = lambda r: meter.pct({r.get("model"): r.get("cost_usd") or 0}, w)  # (Stage 1726: a review's dollars by its own model's weight)
+    by, wrote, w = collections.defaultdict(collections.Counter), {}, meter.weights(G.folder(), now)
+    took = lambda r: meter.pct({r.get("model"): r.get("cost_usd") or 0}, w, r["at"])  # (Stage 1726: a review's dollars by its own model's weight)
     for x in lands:
         fam, session = written_by(x["n"], asks)
         wrote[x["n"]] = fam
@@ -295,10 +297,10 @@ def card(now=None, hours=CARD_H, rows=None, asks=None, spent=None, lands=None, d
         if session and x["kind"] != "tooling":  # (a session that landed tools alone made no game's cost)
             by[fam].setdefault("sessions", set()).add(session)
     of = {s: f for f, c in by.items() for s in c.get("sessions", ())}
-    for _, s, m, c in spent:  # a session that landed: its spend in full, by the model that answered
+    for at, s, m, c in spent:  # a session that landed: its spend in full, by the model that answered
         if s in of:
             by[family(m)]["author_usd"] += c
-            by[family(m)]["pct"] += meter.pct({m: c}, w)
+            by[family(m)]["pct"] += meter.pct({m: c}, w, at)
     mine = [r for r in rows if r["at"] >= since]
     for r in mine:
         fam = wrote.get(number(r["branch"])) or written_by(number(r["branch"]), asks)[0]
@@ -547,6 +549,38 @@ def ask_model(system, text, schema, cwd, most, resume=None, before=0.0):
     return got["structured_output"], got.get("session_id"), usd
 
 
+def read_after(x):
+    """(Stage 1938) What the review after landing found in the stage X, each finding with its fate, for the auditor to compare its own with."""
+    import review_landed as L
+    if not any(x["sha"] in r["shas"] and "failed" not in r for r in lines(L.at(L.READS))):
+        return "none yet."
+    found = [f for f in L.ledger().values() if f.get("stage") == x["n"]]
+    return f"{len(found)} findings.\n" + json.dumps([{**{k: f.get(k) for k in ("id", "severity", "category", "file", "line", "text", "owner")}, "fate": fate_of(f)} for f in found], indent=1, ensure_ascii=False)
+
+
+def fate_of(f):
+    return "mended" if "mended_at" in f else "refuted" if "refuted" in f else "open"
+
+
+def landed_reads():
+    """(Stage 1938) landed_reads.tsv: a line a stage read after it landed: what its read cost and found, by severity, and what became of it."""
+    import review_landed as L
+    routing, found, out = G.rules("routing.json"), list(L.ledger().values()), []
+    for r in lines(L.at(L.READS)):
+        for n, sha in zip(r["stages"], r["shas"]):
+            try:
+                base = G.git("rev-parse", f"{sha}^1")
+                files = G.read_of(base, sha, routing)
+                size = sum(int(a) + int(b) for a, b in (row.split("\t")[:2] for row in (G.git("diff", "--numstat", "--no-renames", base, sha, "--", *files).splitlines() if files else [])) if a != "-")
+            except G.Unknown:
+                size = ""
+            mine = [f for f in found if f.get("stage") == n]
+            out.append("\t".join(map(str, (time.strftime("%m-%d %H:%M", time.gmtime(r["at"])), n, r["owner"], r.get("model", ""), size, f"{(r.get('cost_usd') or 0) / len(r['stages']):.2f}",
+                                           "failed" if "failed" in r else "read", *(sum(f["severity"] == s for f in mine) for s in ("blocker", "major", "minor")),
+                                           *(sum(fate_of(f) == s for f in mine) for s in ("open", "mended", "refuted"))))))
+    return "\n".join(["\t".join(("at", "stage", "owner", "model", "lines read", "its share of the $", "how", "blockers", "majors", "minors", "open", "mended", "refuted")), *out]) + "\n" if out else ""
+
+
 def looked_at(x, why, system, rows, ask_one):
     """One landed stage: judged by its change alone, then beside its reviews and what main did with it since."""
     tree = os.path.join(G.folder(), f"tree-audit-{x['sha'][:9]}-{os.getpid()}")
@@ -574,7 +608,8 @@ def looked_at(x, why, system, rows, ask_one):
                 reviews.append({"sha": r["sha"][:9], "route": r["route"], "model": r["model"], "verdict": r["verdict"], "cost_usd": r.get("cost_usd"),
                                 "going_on": bool(r.get("since")), "findings": rec.get("findings", [])})
         later = G.git("log", G.MAIN, "--first-parent", f"--grep=Stage {x['n']}\\b", "--extended-regexp", "--format=%h %s", f"{x['sha']}..{G.MAIN}")
-        text = (f"TASK: COMPARE. Its reviews, first to last ({len(reviews)}; none: a trusted model wrote it):\n" + json.dumps(reviews, indent=1, ensure_ascii=False)
+        text = (f"TASK: COMPARE. Its reviews before it landed, first to last ({len(reviews)}; none is bought since 2026-12-31):\n" + json.dumps(reviews, indent=1, ensure_ascii=False)
+                + "\n\nThe read after it landed: " + read_after(x)
                 + f"\n\nWhy it was sampled: {why}.\nMain's later landings that name it:\n{later[:4000] or 'none'}")
         said, _, usd = ask_one(system, text, COMPARE, tree, SAMPLE_USD * 0.4, resume=session, before=usd)
         cost += usd
@@ -681,10 +716,12 @@ def in_short(words, path, said):
 
 RECORDS = {
     "ideas.md": "the Inbox's suggestions and your earlier decisions on them", "scorecard.jsonl": "each audit's scorecard, the newest last",
-    "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (model, then session; kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was",
+    "landings.tsv": "every landing of 14 days: when, stage, kind (game, fix, tooling), who wrote it (model, then session; kept since 2026-12-26 only), hours from the first ask to the land, times asked, reviews, their dollars, what it was, and whether it changed words alone, no thing, number or goal (Stage 1938)",
     "spending.tsv": "dollars at list price by day, session and model, over 72 h (the Inbox, resting sessions and tools' sessions too)",
     "shadow.jsonl": "the shadow (Stage 1642): unreviewed Opus stages read by Opus after they landed, its findings",
     "runs.jsonl": "every review run: route, model, effort, cost, lines read, verdict", "reviews/": "the reviews themselves, a file a commit; final/: Fable's reads of science stages' final versions (Stage 1734)",
+    "landed.jsonl": "every read after landing (no review is bought before one since 2026-12-31): whose stages, the model, the dollars, its summary", "landed_findings.jsonl": "what those reads found, and then what became of each (ref: the finding's id)",
+    "landed_reads.tsv": "the same by stage: owner, lines read, its share of the dollars, findings by severity and by fate",
     "notes.jsonl": "notes on reviews by hand", "outcomes.jsonl": "what you said of each block", "audits.jsonl": "your earlier audits whole",
     "efficiency.log": "the hourly monitor: usage, landings, alarms", "efficiency.json": "its state, the usage history in it", "METRIC.md": "the target, as written on 2026-12-23",
     "sessions_plan.py": "how many sessions are kept working, and why", "review_gate_design.md": "the review gate as designed", "trend.tsv": "the efficiency: landings by kind, the usage and landings per 1 % of it, by UTC day and over a rolling 24 h; the week's landings as they were expected; a day's waits, times asked and dollars",
@@ -701,7 +738,7 @@ def desk(tree, c, rows, asks, spent, now, standing=(), trend=None):
     shutil.copytree(reviews, os.path.join(d, "reviews"), ignore=only)
     if os.path.isdir(os.path.join(reviews, "final")):
         shutil.copytree(os.path.join(reviews, "final"), os.path.join(d, "reviews", "final"), ignore=only)
-    for name, at in {**{n: os.path.join(reviews, n) for n in ("scorecard.jsonl", "runs.jsonl", "notes.jsonl", "outcomes.jsonl", "audits.jsonl", "shadow.jsonl")},
+    for name, at in {**{n: os.path.join(reviews, n) for n in ("scorecard.jsonl", "runs.jsonl", "notes.jsonl", "outcomes.jsonl", "audits.jsonl", "shadow.jsonl", "landed.jsonl", "landed_findings.jsonl")},
                      **{n: os.path.join(root, n) for n in ("efficiency.log", "efficiency.json", "METRIC.md", "sessions_plan.py", "review_gate_design.md", "verdicts.jsonl")},
                      "ideas.md": ideas_path(), "train.log": os.path.join(os.path.dirname(root), "land", "train.log")}.items():
         if os.path.exists(at):
@@ -715,14 +752,14 @@ def desk(tree, c, rows, asks, spent, now, standing=(), trend=None):
             first, again = T.asked(x["n"], asks)
             got = [r for r in rows if number(r["branch"]) == x["n"]]
             f.write("\t".join(map(str, (utc(x["at"]), x["n"], x["kind"], written_by(x["n"], asks)[0], title(written_by(x["n"], asks)[1] or "") or "not known", round((x["at"] - first) / 3600, 1) if first else "", again,
-                                        len(got), round(sum(r.get("cost_usd") or 0 for r in got), 2), x["subject"]))) + "\n")
+                                        len(got), round(sum(r.get("cost_usd") or 0 for r in got), 2), x["subject"], "words alone" if x["words"] else ""))) + "\n")
     names = {s: title(s) for s in {s for _, s, _, _ in spent}}
     sums = collections.Counter()
     for at, session, model, usd in spent:
         sums[utc(at, "%m-%d"), names[session], model] += usd
     with open(os.path.join(d, "spending.tsv"), "w", encoding="utf-8") as f:
         f.writelines(f"{day}\t{who}\t{model}\t{usd:.2f}\n" for (day, who, model), usd in sorted(sums.items()))
-    for name, text in (trend or {}).items():
+    for name, text in {**(trend or {}), "landed_reads.tsv": landed_reads()}.items():
         if text:
             with open(os.path.join(d, name), "w", encoding="utf-8") as f:
                 f.write(R.clean(text, own))
@@ -736,7 +773,7 @@ def desk(tree, c, rows, asks, spent, now, standing=(), trend=None):
         f.write("\nNot kept by anything yet:\n" + "".join(f"- {m}\n" for m in R.MISSING))
 
 
-def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", standing=(), may=tuple(AREAS), since=None, trend=None):
+def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", standing=(), may=tuple(AREAS), since=None, trend=None, carried=None):
     fresh = [b for b in done if "outcome" not in b and not b.get("repeat_of")]
     again = collections.Counter(b["branch"] for b in done if b.get("repeat_of"))
     rules = "".join(f"\n<{n}>\n{G.git('show', f'{G.MAIN}:{G.DIR}/{n}')}\n</{n}>" for n in ("routing.json", USERS))
@@ -753,7 +790,21 @@ def decide_message(c, done, looked, ideas, note="", most=DECIDE_USD, shadow="", 
             + "; ".join(f"{g} ({', '.join(AREAS[g])}): {'never' if (since or {}).get(g) is None else f'{since[g]:g}'}" for g in AREAS)
             + (". Your deep look may be at any." if len(may) == len(AREAS) else f". None may wait more than {DEEP_DAYS} days: today's deep look is at one of: {', '.join(may)}.")
             + "\n\nEarlier decisions to build; say of each that has landed whether its gain came:\n<decisions>\n" + json.dumps(list(standing), indent=1, ensure_ascii=False) + "\n</decisions>"
+            + (f"\n\n{carried[0]} rulings of the Judge were carried by the tool since the last audit to a branch that holds the commit ruled on. {len(carried[1])} of them, drawn by the seed: read each in its branch "
+               "and say in your summary whether the reason given still holds there; name one that does not by its branch, file and line:\n<carried>\n" + json.dumps(carried[1], indent=1, ensure_ascii=False) + "\n</carried>"
+               if carried and carried[1] else "")
             + "\n\nYour note from the last audit: " + (note or "none, this is the first."))
+
+
+CARRIED_A_DAY = 3  # (Stage 1924; the user, 2027-01-02, question 7: "the daily audit reads three of them again each day")
+
+
+def carried_today(since, seed):
+    """(Stage 1924) How many rulings were carried since SINCE, and CARRIED_A_DAY of them drawn by SEED, for the auditor to read again."""
+    import review_rulings
+    got = review_rulings.carried_since(since)
+    drawn = random.Random(f"carried {seed}").sample(got, min(CARRIED_A_DAY, len(got)))
+    return len(got), [{"branch": branch, "carried_from": p["carried"], **{k: p.get(k) for k in ("file", "line", "was", "now", "ruling", "ruled_why")}} for branch, p in drawn]
 
 
 def mended_later(lands):
@@ -829,7 +880,7 @@ def audit(if_due=False, ask_one=ask_model, put=None, now=None, spent=None):
         G.git("worktree", "add", "-q", "--detach", tree, G.MAIN)
         desk(tree, c, rows, asks, spent, now, standing, trend)
         left = max(DECIDE_USD, most - usd)
-        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow, standing, may, since, trend), DAY, tree, left)
+        said, _, cost = ask_one(system, decide_message(c, done, looked, ideas, last.get("note", ""), left, shadow, standing, may, since, trend, carried_today(before[-1]["at"] if before else now - 86400, seed)), DAY, tree, left)
     except G.Unknown as e:
         keep("audits.jsonl", {**row, "cost_usd": round(usd + getattr(e, "usd", 0), 4), "asked": None, "failed": str(e)})
         print(f"!! review-audit: {e}: nothing decided", file=sys.stderr)

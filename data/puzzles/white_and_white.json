@@ -1,0 +1,229 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 23a (Stage 1900; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3): the sand out of a cloudy liquid nobody names. 25 g of water already full of saltpetre (76 mmol), with 8 g of saltpetre, 1 g of chalk and 2 g of sand at its foot; 12 g of water with 30 mmol of acid (the chalk needs 20); an empty cup; a burner; a funnel with paper over a flask; no clean water. What the cup holds is told by nothing (a secret bench). The white is two solids: heat makes room for the one, acid takes the other, and each alone leaves the other on the paper with the sand.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"spoils": [
+		{
+			"id": "boiled_away",
+			"name": "the water has boiled away",
+			"hint": "There is too little water left anywhere to hold what has to go, and no more of it on the bench. How warm must the cup be, and for how long?",
+			"for_s": 5,
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 6
+				}
+			]
+		},
+		{
+			"id": "acid_gone",
+			"name": "the acid has boiled off",
+			"hint": "The acid has gone into the air, and something in the cup still waits for it. Which of the two needed the fire, the acid or the cup?",
+			"for_s": 5,
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.35
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.2
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "cloudy",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				13,
+				22
+			],
+			"label": "cloudy water",
+			"contents": {
+				"water": {
+					"g": 25
+				},
+				"potassium_ion": {
+					"mol": 0.076
+				},
+				"nitrate_ion": {
+					"mol": 0.076
+				},
+				"potassium_nitrate": {
+					"g": 8,
+					"particles": 1000000
+				},
+				"calcium_carbonate": {
+					"g": 1,
+					"particles": 1000000
+				},
+				"quartz": {
+					"g": 2,
+					"particles": 2000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "cloudy water"
+				}
+			]
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				19,
+				23
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 12
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.03
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			]
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				23,
+				22
+			],
+			"label": "cup",
+			"labels": [
+				{
+					"type": "given",
+					"text": "cup"
+				}
+			]
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				29,
+				15
+			],
+			"label": "funnel",
+			"labels": [
+				{
+					"type": "given",
+					"text": "funnel"
+				}
+			]
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				29,
+				22
+			],
+			"label": "flask",
+			"labels": [
+				{
+					"type": "given",
+					"text": "flask"
+				}
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				34,
+				26
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "sand",
+			"name": "the sand, alone on the paper",
+			"label": "1.5 g sand, nothing else",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 1.5
+				},
+				{
+					"quantity": {
+						"what": "potassium_nitrate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.03
+				}
+			]
+		}
+	]
+}

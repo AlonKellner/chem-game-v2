@@ -897,15 +897,33 @@ def patterns_gone(tip):
 
 
 def changed_tests_of(tip):
-    """(Stage 1786) What the stage at TIP changes of what main tests: [{file, line, was, now, hunk, basis, why}], by a program alone."""
+    """(Stage 1786) What the stage at TIP changes of what main tests: [{file, line, was, now, hunk, basis, why}], by a program alone.
+    (Stage 1924) Less what main itself has changed so since the two parted, letter for letter: TIP may carry a landed stage's commits without its
+    merge (1873 was asked of five lines that had landed with 1867 six minutes before)."""
+    base = git("merge-base", MAIN, tip).strip()
+    now = changes_between(base, tip)
+    if not now or base == git("rev-parse", MAIN).strip():
+        return now
+    landed = {p["hunk"] for p in changes_between(base, MAIN)}
+    return [p for p in now if p["hunk"] not in landed]
+
+
+def changes_between(base, tip):
+    """What the lines from BASE to TIP change of what main tests."""
     import changed_tests
     import review_rulings
     listed = places_rules()
     if listed is None:
         return []
-    diff = git("diff", "-U0", "--full-index", "--no-renames", "--no-color", "--no-ext-diff", git("merge-base", MAIN, tip), tip)
+    diff = git("diff", "-U0", "--full-index", "--no-renames", "--no-color", "--no-ext-diff", base, tip)
     out, seen, short = [], {}, lambda lines: lines[:changed_tests.SHOWN] + ([f"(and {len(lines) - changed_tests.SHOWN} more lines)"] if len(lines) > changed_tests.SHOWN else [])
-    for p in changed_tests.places(diff, listed, lambda file, line: bool(JUDGING.search(line))):
+
+    def tests_from(file):  # (Stage 1871) where the build's own list turns to the tests; the whole of it where that cannot be told
+        try:
+            return next((n for n, line in enumerate(git("show", f"{tip}:{file}").splitlines(), 1) if re.match(r"if\s*\(\s*CHEM_BUILD_TESTS\b", line)), 0)
+        except Unknown:
+            return 0
+    for p in changed_tests.places(diff, listed, lambda file, line: bool(JUDGING.search(line)), tests_from):
         text = review_rulings.key(p["file"], p["was"], p["now"])  # (of the whole text, however much is kept)
         # (Stage 1788) one ruling is of one place: the case git says it stands in, and which of several alike there, are in its key
         at = (p["file"], p.pop("in"), text)
@@ -922,6 +940,21 @@ def had_of(p, now, places):
     return next((q for q in places if q["hunk"] == p["hunk"]), None) or next((q for q in places if old(q)), None)
 
 
+def lost(places, tip):
+    """(Stage 1871) The PLACES ruled to lose nothing since a check taken out stands elsewhere in its file, where at TIP one of those stands no more."""
+    import review_rulings
+    out = []
+    for p in places:
+        if p.get("leans") and p["ruling"] in ("no_less", "stricter"):
+            try:
+                there = {review_rulings.code(line) for line in git("show", f"{tip}:{p['file']}").splitlines()}
+            except Unknown:
+                there = set()
+            if [line for line in p["leans"] if line not in there]:
+                out.append(p)
+    return out
+
+
 def not_ruled(branch, tip, asking=False):
     """(Stage 1786) Why the stage of BRANCH at TIP may not land for what it changes of main's tests; "" where the Judge has ruled on each place
     as it stands. ASKING: only what a ruling could not mend."""
@@ -933,9 +966,10 @@ def not_ruled(branch, tip, asking=False):
         places = review_rulings.load(branch)
     except ValueError as e:
         raise Unknown(str(e))
-    said = {"new": [], "pending": [], "refused": []}
+    said, gone = {"new": [], "pending": [], "refused": []}, {p["n"] for p in lost(places, tip)}
     for p in now:
-        ruling = (had_of(p, now, places) or {"ruling": "new"})["ruling"]
+        q = had_of(p, now, places)
+        ruling = q["ruling"] if q and q["n"] not in gone else "new"
         if ruling in said:
             said[ruling].append(f"{p['file']}:{p['line']}")
     some = lambda at: ", ".join(at[:4]) + (f" and {len(at) - 4} more" if len(at) > 4 else "")
@@ -947,15 +981,38 @@ def not_ruled(branch, tip, asking=False):
     return "; ".join(out)
 
 
-def ask_changed(branch, tip):
-    """(Stage 1786) At the ask: every changed place of main's tests not asked of yet, put to the Judge in one request: its id, or None."""
+def ask_changed(branch, tip, carried=None):
+    """(Stage 1786) At the ask: every changed place of main's tests not asked of yet, put to the Judge in one request: its id, or None.
+    (Stage 1924) One ruled on already, letter for letter, on another branch takes that ruling: a line of each put into CARRIED, a list."""
     import inbox
     import review_rulings
     if not live():
         return None
+    if why := inbox.unnumbered(git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1)), "judge"):  # (Stage 1915: before a place is kept as pending)
+        raise Unknown(why)
     now = changed_tests_of(tip)
     places = review_rulings.load(branch) if now else []
+    if gone := {p["n"] for p in lost(places, tip)}:
+        places = review_rulings.lapse(branch, gone)
     new = [p for p in now if not had_of(p, now, places)]
+
+    def there_of(file):
+        try:
+            return {review_rulings.code(line) for line in git("show", f"{tip}:{file}").splitlines()}
+        except Unknown:
+            return set()
+
+    def holds(request):
+        """Whether TIP holds the commit that REQUEST asked of."""
+        try:
+            return under(full(inbox.load(request)["head"]), full(tip))
+        except (Unknown, OSError, ValueError, KeyError, TypeError):
+            return False  # (what cannot be told is asked of again)
+    if ruled := review_rulings.ruled_before(branch, new, there_of, holds):
+        said, had = review_rulings.carry(branch, ruled), {p["hunk"] for p in ruled}
+        new = [p for p in new if p["hunk"] not in had]
+        if carried is not None:
+            carried += said
     return review_rulings.pend(branch, new, lambda put: inbox.ask(
         f"RULING asked: {branch} changes {len(put)} place{'' if len(put) == 1 else 's'} of what main tests, listed by a program that does not say which way. "
         "It does not land before each is ruled on.\n" + "\n".join(map(review_rulings.told, put)), question=RULE_EACH, kind="judge", cwd=REPO)) if new else None

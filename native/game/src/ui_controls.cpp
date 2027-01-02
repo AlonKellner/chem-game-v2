@@ -1249,7 +1249,12 @@ auto Ui::Impl::tell_hand() -> void {
 	}
 	// what is carried, picked up by a click or dragged with the button held: the item in hand, and with it every item of a
 	// selection carried by it (§13.1)
-	const bool carried = (carrying || moved) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
+	// (Stage 1803) and while the PANEL is asking about what the hand just let go of over a vessel, the hand still holds
+	// it (Stage 647): told it was set down, the lab puts it back on its own square -- the one it was lifted from, since
+	// the screen moves it only when it is let go on the bench -- and the picture flashes it there for a frame before the
+	// chips' answer stands it in or pours it. That flash is an SM1 row of its own (charles 6, the syringe let down into
+	// its bath). The chips answered or shut, the hand lets go as before.
+	const bool carried = (carrying || moved || (hand_held && panel)) && !marquee && drag >= 0 && drag < static_cast<int>(view.items.size());
 	if (carried && !hand_carry_on) {
 		hand_refused.clear(); // (a new carry: what was refused in the last may be asked once again)
 	}
@@ -1260,9 +1265,23 @@ auto Ui::Impl::tell_hand() -> void {
 		const bool in = carried && (i == drag || (carrying_group_of(drag) && chosen(i)));
 		// (a part, a mark or a clamped thing is no thing a hand lifts: never asked; and a hand command the lab refused is not
 		// asked again until a new carry begins, so a refusal is one journal line, not one a frame)
-		if (v.in_hand != in && (!in || (v.place == "bench" && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
+		// (Stage 1803) a vessel STANDING IN another is a thing the hand lifts too: the lab takes it out of the bath, the
+		// rack or the clamp's vessel and holds it as any other (the user, 2026-12-31). Anything else the lab refuses, and
+		// the refusal is remembered for this carry.
+		// It is told when the hand is CLEAR OF THE MOUTH of what it stood in -- `lifted`, the screen's own "clear of
+		// where it stood, it is the hand's" (Stage 557), which for a thing standing in a vessel is the rise over its
+		// mouth (Stage 646). Told at the press instead, the lab had it out of the bath while the picture still showed it
+		// in: the flask never rose out, and the bath's level fell 2.94 cm in one frame of the 2.94 it falls in all
+		// (smooth_screen, Stage 646). Stage 646's own rise does the gliding, as it was built to; the hand takes it at
+		// the end of that rise, and from then on it pours and rigs like any other thing in a hand.
+		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel" && lifted);
+		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
-			if (lab->command(json{ { "do", in ? "lift" : "set_down" }, { "item", v.id } }.dump(), why)) {
+			json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
+			if (in && running() && !puzzle_shown()) { // (strict or free; a puzzle's own steps are no lesson)
+				hand_says["led"] = true; // (Stage 1883) the lesson's own lift is not told off
+			}
+			if (lab->command(hand_says.dump(), why)) {
 				told = true;
 			} else {
 				hand_refused.insert(v.id);
@@ -1272,6 +1291,7 @@ auto Ui::Impl::tell_hand() -> void {
 	hand_carry_on = carried;
 	if (told) {
 		refresh();
+		follow(); // (Stage 1803) a place is given up at the let-go, so a step that waits for it is read here, as after any command
 	}
 }
 
@@ -1380,6 +1400,19 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (v.place != "bench") {
 		return rect(index).has(x, y);
+	}
+	// (Stage 1803) what is raised over its squares, on a tripod or a pan, is on its own place where it is seen there again:
+	// by the square under the pointer a beaker clicked up and down went two squares up, and off its burner
+	if (lift_of(index) > STAND) {
+		// (and let go over what bears it, a balance's body, it is back on it; not over its burner: a cup held to a flame is a gesture
+		// of its own, a flame test or "it is not lit", Stage 1374)
+		for (const ItemView &stand : view.items) {
+			if (stand.under == index && stand.kind != "burner" && rect(static_cast<int>(&stand - view.items.data())).has(x, y)) {
+				return true;
+			}
+		}
+		const Rect own = rect(index);
+		return BENCH.has(x, y) && std::fabs(x - grab_x - own.x) < 0.5f * square() && std::fabs(y - grab_y - own.y) < 0.5f * square();
 	}
 	// (Stage 557) back where it was taken, it is seen as it was there: at an instrument's middle, by the same shift
 	const int col = std::clamp(static_cast<int>((x - anchor_shift - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
@@ -2091,7 +2124,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_since = 0.0;
 		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
 		pour_flow_now = 0.0;
-		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
+		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Stage 1849 A: kept for a pour of all of it, a dry heap, a line under the bed: a held aim above the bed moves to the plan, below) (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
@@ -2204,6 +2237,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
+			legacy_pour = v != nullptr && v->solid_ml > 0.0 && (v->liquid_ml <= 0.0 || bar_ml < v->bed_ml()); // (Stage 1849 A: a line over the bed, and liquid over it: the plan's, 1x; a line in the bed, or a dry heap: the old pour until the solids' stage B)
 			plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
 			pour_flow_now = 0.0; // (the last plan's flow is not this one's: the aim's first turn told the old 218 mL/s for a frame)
 			pour_ml = held;
@@ -2422,7 +2456,10 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			r = Rect{ hand_x() - grab_x * sx, hand_y() - grab_y * sy, w, h }; // (Stage 647: the hand's point)
 			// (Stage 547) from its box to that size over HAND_S, held at the same share of it all the way
 			const double u = std::clamp((clock - taken_at) / HAND_S, 0.0, 1.0);
-			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), k = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), of_box = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			// (Stage 1907, SM1) a supply's copy, a vessel's: its box is a picture and not glass in the scene (Stage 61), so it came
+			// into the scene at once at the picture's size: it grows from next to nothing, over its picture
+			const float k = v.kind == "vessel" && !fresh_copy.empty() && v.id == fresh_copy ? std::min(of_box, 0.02f) : of_box;
 			const float size = k + (1.0f - k) * e;
 			return Rect{ hand_x() - (hand_x() - r.x) * size, hand_y() - (hand_y() - r.y) * size, w * size, h * size };
 		}
@@ -2501,7 +2538,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 
 auto Ui::Impl::put_back() -> void {
 	lands(); // (Stage 547: from where it is held, over another vessel's mouth while it pours)
-	hand_held = false; // (Stage 647)
+	hand_held = home_after = false; // (Stage 647; Stage 1803)
 	stop_pouring();
 	carrying = false;
 	putting_down = false;

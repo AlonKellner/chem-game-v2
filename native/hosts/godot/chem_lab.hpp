@@ -54,6 +54,8 @@ public:
 	// and the file this run writes
 	void set_journals_folder(const godot::String &folder);
 	godot::String get_journals_folder() const;
+	void set_reports_folder(const godot::String &folder); // (Stage 1870)
+	godot::String get_reports_folder() const;
 	// (Stage 1731) where the author's own benches, and the supplies' pictures captured since, are read and kept; "" none
 	void set_authored_folder(const godot::String &folder);
 	godot::String get_authored_folder() const;
@@ -201,6 +203,7 @@ private:
 	void side_optics_frame(); // (Stage 255) the side-by-side screens' passes, on the render thread
 	void close_side_passes(); // (Stage 255) on the render thread, once they are no longer shown
 	void keep_export(); // the debug panel's export, written to user://saves/
+	void keep_report(); // (Stage 1870) the situation the player asked for: state, picture and journal in a folder of its own
 	void log_failure(); // (Stage 822) what stopped the lab, in Godot's log once (cg_ui_failure)
 	std::string failure_logged_;
 	godot::String exported_;
@@ -223,6 +226,7 @@ private:
 	godot::String exports_folder_;
 	// (Stage 186) the lab journal: what the screen wrote since the last frame, appended to the run's file
 	godot::String journals_folder_;
+	godot::String reports_folder_ = "user://reports"; // (Stage 1870)
 	godot::String journal_path_;
 	godot::Ref<godot::FileAccess> journal_;
 	void keep_journal(bool last = false);
@@ -242,6 +246,7 @@ private:
 	bool holds_quit_ = false; // the tree's close is ours to accept, while the node is in it
 	void ask_next_leftover();
 	void answered(const godot::String &answer);
+	void set_aside(const godot::String &path); // (Stage 1942) a journal not kept: among the last games'
 	void list_journals();
 	// (Stage 200) a replay watched: the screen shown is its own meanwhile (ui_), the lab's kept in main_ui_
 	cg_replay *replay_ = nullptr;

@@ -50,7 +50,7 @@ const Display *display(const std::string &what) {
 
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "free_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
-			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || // (Stage 1550) the person's bars
+			what == "lungs" || what == "eyes" || what == "body" || what == "hands" || what == "caution" || // (Stage 1550, 1874) the person's bars
 			what == "square_x" || what == "square_y" || // (Stage 1550) where a vessel stands
 			what == "on_mark" || what == "in_hand" || what == "worn_throughout" || what == "worn" || // (Stage 1559) a vessel stands on a mark; a thing in the hand
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
@@ -241,6 +241,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "hands") {
 		return view.hands;
 	}
+	if (q.what == "caution") { // (Stage 1874)
+		return view.caution;
+	}
 	// (Stage 1550) where a vessel STANDS, so a goal can ask for it at a marked place. Nothing is read unless it stands
 	// on the bench: not in the cabinet, the outbox or the trash, not on another's mouth, and not standing in one.
 	// (Stage 1559) nor in the hand: the screen tells the lab of a carry (`lift`, `set_down`), so a vessel carried reads
@@ -355,6 +358,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	}
 	if (q.measure == "sink_g" || q.measure == "drain_g") { // (Stage 1682) a water tap's sink or drain: what it holds of the species, g
 		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, q.measure == "sink_g" ? "sink" : "drain", q.what)) : std::nullopt;
+	}
+	if (q.measure == "spent_g") { // (Stage 1854) all that has gone down it, what still stands in its sink with it: what a player has used
+		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, "sink", q.what) + grams_in(*v, "drain", q.what)) : std::nullopt;
 	}
 	const KindDef *k = kind_def(v->kind); // (Stage 182) what a kind written as its components reads, and is set to
 	if (k != nullptr && k->measure != nullptr) {
@@ -762,8 +768,8 @@ bool stands_on_square(int col, int row, int w, int h, int c, int r) {
 	return c >= col && c < col + w && r == row + h - 1;
 }
 
-static bool bar_of_person(const std::string &what) { // (Stage 1722) the person's four bars, each 0 to 1
-	return what == "lungs" || what == "eyes" || what == "body" || what == "hands";
+static bool bar_of_person(const std::string &what) { // (Stage 1722) the person's bars, each 0 to 1
+	return what == "lungs" || what == "eyes" || what == "body" || what == "hands" || what == "caution";
 }
 
 std::string unit(const Quantity &q) {
@@ -944,7 +950,7 @@ std::string label(const LabView &view, const Quantity &q) {
 	} else if (q.what == "met") {
 		what = "met";
 	} else {
-		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "solid_share" ? " of the solids" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : q.measure == "sink_g" ? " in its sink" : q.measure == "drain_g" ? " down its drain" : ""); // (Stage 1682)
+		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "solid_share" ? " of the solids" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : q.measure == "sink_g" ? " in its sink" : q.measure == "drain_g" ? " down its drain" : q.measure == "spent_g" ? " used" : ""); // (Stage 1682)
 	}
 	const std::string u = unit(q);
 	return q.item + ": " + what + (u.empty() ? "" : " (" + u + ")");
@@ -1157,8 +1163,8 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "no quantity or species \"" + q.what + "\"";
 		return false;
 	}
-	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "solid_share" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g") {
-		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"solid_share\", \"rests_ml\", or at a water tap \"sink_g\" or \"drain_g\"";
+	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "solid_share" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g" && q.measure != "spent_g") {
+		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"solid_share\", \"rests_ml\", or at a water tap \"sink_g\", \"drain_g\" or \"spent_g\"";
 		return false;
 	}
 	return true;
@@ -1410,8 +1416,12 @@ bool holds(const Cond &c, const CondContext &x) {
 			return false;
 		}
 	}
-	if ((c.place && v.place != *c.place) || (c.on && (v.place != "on" || id_at(x.view, v.on) != *c.on)) || (c.under && (v.place != "under" || id_at(x.view, v.under) != *c.under)) ||
-		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.held_by && id_at(x.view, v.held_by) != *c.held_by) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
+	// (Stage 1803) lifted out of a vessel and not put down yet: for a step it is where it was. Judged at the lift, "out of its ice" was
+	// met with the vessel still in the hand, the tutorial went on, and putting it down was refused as not the next step's
+	const bool lifted = !v.lifted_from.empty();
+	const std::string &stands_in = lifted ? v.lifted_from : v.stands_in;
+	if ((c.place && (lifted ? std::string("in") : v.place) != *c.place) || (c.on && (v.place != "on" || id_at(x.view, v.on) != *c.on)) || (c.under && (v.place != "under" || id_at(x.view, v.under) != *c.under)) ||
+		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.held_by && id_at(x.view, v.held_by) != *c.held_by) || (c.stands_in && stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
 	}
 	if (c.probe_in_flame) { // (Stage 1027)
