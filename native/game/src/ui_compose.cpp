@@ -281,6 +281,50 @@ auto Ui::Impl::held_left(const Flowing &f) const -> double {
 	return 1.0 - smooth_share(std::clamp((clock - f.held.since) / ARRIVE_S, 0.0, 1.0));
 }
 
+// (Stage 1857) where the liquid in its stem is: from its tip up to the first, and from the second up to the stem's top
+auto Ui::Impl::stem_at(const Flowing::Stem &s) const -> std::array<double, 2> {
+	const double u = smooth_share(std::clamp(eased_s(s.at) / (s.fills ? STEM_FILLS_S : STEM_EMPTIES_S), 0.0, 1.0));
+	return s.fills ? std::array<double, 2>{ s.from, 1.0 - (1.0 - s.from) * u } : std::array<double, 2>{ s.from + (s.to - s.from) * u, 1.0 };
+}
+
+// (Stage 1857, GAME_SPEC §12.3 The air between; the user, 2026-12-27: "an empty tube below them, and then the drops start from
+// thin air") An outlet whose liquid stands over a stem (a filter funnel's paper, a separating funnel's tap): what it lets go
+// is seen down the stem to the tip. Its flow's law has the stem's column hang full under it (§13, A filter funnel), so full it
+// is drawn while it lets liquid go; stopped, it falls out to the plug a bore so wide holds up (Jurin's height), while a drop
+// hangs there, or to nothing
+auto Ui::Impl::note_stem(const ItemView &v, Flowing &f, bool seen_before) -> void {
+	const double tall = stem_cm(glass_of(v));
+	if (!(tall > 0.0)) {
+		return;
+	}
+	Flowing::Stem &s = f.stem;
+	const bool runs = v.drains_ml_s > 0.0 || v.drips_ml_s > 0.0;
+	if (runs && v.leaving.liquid_ml > 0.0) {
+		s.of = v.leaving;
+	} else if (runs && v.liquid_ml > 0.0) { // (a vessel of one liquid names no layer that leaves: all of its liquid, none of its solids)
+		s.of = LayerView{};
+		s.of.liquid_ml = v.liquid_ml;
+		std::copy_if(v.contents.begin(), v.contents.end(), std::back_inserter(s.of.contents), [](const SubstanceView &c) { return !c.wall && (c.phase == 'l' || c.phase == 'a'); });
+	}
+	const double plug = v.hangs_ml > 0.0 ? std::min(4.0 * v.capillary_cm * v.capillary_cm * std::max(v.wall_cos, 0.0) / (glass_of(v)->tip_bore * tall), 1.0) : 0.0;
+	if (!seen_before) { // (a screen opened, a lab loaded: as it is)
+		s.fills = runs;
+		s.from = s.to = runs ? 0.0 : plug;
+		s.at = Flowing::Eased{};
+		return;
+	}
+	if (eased_s(s.at) < (s.fills ? STEM_FILLS_S : STEM_EMPTIES_S)) {
+		return;
+	}
+	const double stands = s.fills ? 1.0 : s.to;
+	if (runs != s.fills || (!runs && std::fabs(plug - s.to) * tall > 0.01)) {
+		s.fills = runs;
+		s.from = stands;
+		s.to = plug;
+		s.at = eased_now();
+	}
+}
+
 auto Ui::Impl::note_flows() -> void {
 	exchanging = false;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
@@ -320,6 +364,7 @@ auto Ui::Impl::note_flows() -> void {
 			}
 			f.drips = drips;
 		}
+		note_stem(v, f, shown && f.ticks >= 0);
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
@@ -1645,6 +1690,7 @@ bool Ui::Impl::arriving() const {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
 			return f.second.streaks() || f.second.cloud_theta > 0.0 || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || eased_u(f.second.span.at) < 1.0 || // (Stage 764; Stage 1752)
+				eased_s(f.second.stem.at) < (f.second.stem.fills ? STEM_FILLS_S : STEM_EMPTIES_S) || // (Stage 1857)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
 			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
 		});
@@ -3415,7 +3461,7 @@ auto Ui::Impl::compose() -> void {
 	// (a body keeps the place of its item and of its path: neither list grows past what is kept for it here)
 	// (Stage 264: and what ran over its brim: its rivulet (Stage 265: one body) and beads, what hangs over its brim, its
 	// foot's drops and streams)
-	constexpr int COAT_BODIES = 1 + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST;
+	constexpr int COAT_BODIES = 1 + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST + 2; // (Stage 1857: and its stem's two)
 	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES));
 	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8);
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none);
@@ -3929,6 +3975,50 @@ auto Ui::Impl::compose() -> void {
 		}
 		return nullptr;
 	};
+	// (Stage 1857) what is in an outlet's stem (note_stem): a column of what left last, as wide as the stem's bore, standing in
+	// its glass: from its tip up, and from its cone or its tap down; one where they meet
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const double tall = v.kind == "vessel" && vessel_body[static_cast<size_t>(i)] >= 0 && !hidden(i) ? stem_cm(glass_of(v)) : 0.0;
+		const auto f = tall > 0.0 ? flowing.find(v.id) : flowing.end();
+		if (f == flowing.end() || !(f->second.stem.of.liquid_ml > 0.0)) {
+			continue;
+		}
+		const std::array<double, 2> at = stem_at(f->second.stem);
+		const double whole = tall + STEM_INTO_CM; // (from within the liquid over it: its rounded top, and a cone's point, show no gap)
+		const Rect r = seen(i);
+		float angle = 0, pivot_x = 0, pivot_y = 0;
+		const bool tipped = turned(i, r, angle, pivot_x, pivot_y);
+		const auto place = [&](double up_cm) { // (on its axis, as it is turned)
+			const float x = r.cx(), y = r.y + r.h - static_cast<float>(up_cm * ppc);
+			if (!tipped) {
+				return tubing::Point{ bench_cm_x(x), bench_cm_z(y) };
+			}
+			const float dx = x - pivot_x, dy = y - pivot_y, c = static_cast<float>(chem::portable::cos(angle)), sn = static_cast<float>(chem::portable::sin(angle));
+			return tubing::Point{ bench_cm_x(pivot_x + dx * c - dy * sn), bench_cm_z(pivot_y + dx * sn + dy * c) };
+		};
+		const tubing::Point points[2] = { place(whole), place(0.0) };
+		const chem::Path path = tubing::plane_path(points, 0.0);
+		if (!path.good()) {
+			continue;
+		}
+		trace::Stream form;
+		form.a0 = form.b0 = 0.5 * glass_of(v)->tip_bore;
+		form.head = 1.0e6; // (no thinner on its way down: it fills its bore)
+		form.leaves = 0.0;
+		form.least = 0.55 / ppc;
+		const auto column = [&](const char *part, double from_cm, double to_cm) {
+			if (run_of(v, v.id + part, path, form, from_cm, to_cm, bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(i)])].layer, false, &f->second.stem.of)) {
+				bodies.back().within = vessel_body[static_cast<size_t>(i)];
+			}
+		};
+		if (at[1] <= at[0]) {
+			column("~stem", 0.0, whole);
+		} else {
+			column("~stem", 0.0, (1.0 - at[1]) * whole);
+			column("~plug", (1.0 - at[0]) * whole, whole);
+		}
+	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView *tipped = tipped_out(i);
 		const ItemView &v = tipped != nullptr ? *tipped : view.items[static_cast<size_t>(i)];
@@ -4048,7 +4138,9 @@ auto Ui::Impl::compose() -> void {
 		const auto made_of = [](const ItemView::Aloft &a) -> const LayerView * { return a.made.liquid_ml > 0.0 && !a.made.contents.empty() ? &a.made : nullptr; };
 		// (Stage 1743, SM1) what a tip drips, by volume: from nothing as it begins to
 		const auto drips_from = flowing.find(v.id);
-		const double swelled = drips_from != flowing.end() ? smooth_share(eased_u(drips_from->second.drip)) : 1.0;
+		// (Stage 1857) and from a stem as what comes down it reaches the tip: its last fifth of the way
+		const double arrived = drips_from != flowing.end() && at_tip && !v.inverted && drips_from->second.stem.fills && stem_cm(made) > 0.0 ? smooth_share(std::clamp((eased_s(drips_from->second.stem.at) / STEM_FILLS_S - 0.8) / 0.2, 0.0, 1.0)) : 1.0;
+		const double swelled = arrived * (drips_from != flowing.end() ? smooth_share(eased_u(drips_from->second.drip)) : 1.0);
 		// --- what stands out over a lip toward its next drop, and the drop that hangs at a tip
 		if (v.hangs_ml > 0.0 && v.drop_ml > 0.0 && v.liquid_ml > 0.0 && (at_lip || at_tip)) {
 			if (at_lip) {
@@ -4194,7 +4286,7 @@ auto Ui::Impl::compose() -> void {
 			// where one layer gives way to the next does not jump to the surface while what poured before it is still
 			// falling below it
 			const auto in_air_s = [&](size_t j) { return j == first ? front_s(v.aloft[j]) : v.aloft[j].began_s + its_ahead; };
-			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
+			const double front = (lip ? 1.0 : arrived) * drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0); // (Stage 1857: no further than its stem has brought it)
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip ? pours_now(v) : v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
 			const double foot = stream::foot(run), foot_cm_s = std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::foot_fallen(run)));
