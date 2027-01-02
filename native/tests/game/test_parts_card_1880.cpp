@@ -58,7 +58,7 @@ std::string salted_bench(double water_g, const std::string &salt, double salt_mo
 	nlohmann::json b = nlohmann::json::parse(pupil::read("data/benches/fizz.json"));
 	for (nlohmann::json &it : b.at("items")) {
 		if (it.at("id") == "jar") {
-			it["volume_ml"] = 500;
+			it["volume_ml"] = 250;
 			it["glassware"] = "beaker";
 			it["contents"] = nlohmann::json::object({ { "water", { { "g", water_g } } }, { salt, { { "mol", salt_mol } } } });
 		}
@@ -95,7 +95,7 @@ bool travel_to(lab::Ui &ui, const std::string &what) {
 
 TEST_CASE("parts card, person-paced: a 99.8 % water with a salt in it is not 100 %, and its list counts the salt once, as the title does (Stage 1880)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(300.0, "sodium_chloride_aq", 0.0085), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(200.0, "sodium_chloride_aq", 0.0085), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->pointer(5.0f, 5.0f, false);
 	frames(*ui, 30);
@@ -111,7 +111,7 @@ TEST_CASE("parts card, person-paced: a 99.8 % water with a salt in it is not 100
 
 TEST_CASE("parts card, person-paced: a title lying under the open notebook opens no card (Stage 1880)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(300.0, "sodium_chloride_aq", 0.0085), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(200.0, "sodium_chloride_aq", 0.0085), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->pointer(5.0f, 5.0f, false);
 	frames(*ui, 30);
