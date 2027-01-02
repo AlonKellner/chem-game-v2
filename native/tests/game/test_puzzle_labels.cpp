@@ -1,6 +1,7 @@
 // The puzzles' benches wear typed labels (GAME_SPEC §13.10, Stage 1245; the user's q1181, the playtest of 2026-12-24): a
 // label says what a vessel holds or only names it, and never what is wanted; what is wanted is the goal's own label.
 #include "lab/ui.hpp"
+#include "puzzle_opened.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -8,7 +9,6 @@
 #include <algorithm>
 #include <fstream>
 #include <map>
-#include <optional>
 #include <sstream>
 #include <string>
 #include <tuple>
@@ -24,24 +24,10 @@ std::string read(const std::string &relative) {
 	return out.str();
 }
 
-// (Stage 1921) a bench opened from the puzzles' list, as a player does, TEXT in its file's place: opened by itself it is an experiment,
-// and writes no plain name under its glass (Stage 1790)
-auto opened(const std::string &text, const std::string &bench) {
-	std::string why;
-	auto ui = lab::Ui::open(read("data/benches/fizz.json"), why);
-	REQUIRE_MESSAGE(ui != nullptr, bench << ": " << why);
-	REQUIRE_MESSAGE(ui->puzzles(read("data/puzzles.json"), why, [&](const std::string &q) -> std::optional<std::string> { return q == "puzzles/" + bench + ".json" ? text : read("data/" + q); }), why);
-	REQUIRE_MESSAGE(ui->choose(bench, why), bench << ": " << why);
-	for (int k = 0; k < 120; ++k) {
-		ui->frame(1.0 / 60.0);
-	}
-	return ui;
-}
-
 // (Stage 1508) a bench's labels from its text; VESSELS: the vessels that hold anything, liquid or solid (an empty one, or
 // one of gas alone, is told by its own name: Puzzle's rule, beside Stage 1247's "an empty cup is not said to hold anything")
 std::map<std::string, std::string> labels_from(const std::string &text, const std::string &bench, std::vector<std::string> *vessels = nullptr) {
-	const auto ui = opened(text, bench);
+	const auto ui = opened_puzzle(text, bench);
 	ui->draw();
 	if (vessels != nullptr) {
 		for (const lab::ItemView &v : ui->lab().view().items) {
@@ -105,12 +91,24 @@ TEST_CASE("puzzle labels: puzzle 2's cups say what they hold, and none says what
 std::vector<std::string> unlabelled(const std::map<std::string, std::string> &l, const std::vector<std::string> &vessels) {
 	std::vector<std::string> out;
 	for (const std::string &v : vessels) {
-		const std::string mine = "label:" + v + ":";
-		bool says = false; // (Stage 1921) a goal's label says what is wanted, not what is there
-		for (auto own = l.lower_bound(mine); own != l.end() && own->first.rfind(mine, 0) == 0; ++own) {
-			says = says || own->first.rfind(mine + "goal", 0) != 0;
+		const auto own = l.lower_bound("label:" + v + ":");
+		if (own == l.end() || own->first.rfind("label:" + v + ":", 0) != 0) {
+			out.push_back(v);
 		}
-		if (!says) {
+	}
+	return out;
+}
+
+// (Stage 1921) the vessels of VESSELS whose every label is a goal's, which says what is wanted and not what is there
+std::vector<std::string> goal_alone(const std::map<std::string, std::string> &l, const std::vector<std::string> &vessels) {
+	std::vector<std::string> out;
+	for (const std::string &v : vessels) {
+		size_t all = 0, goals = 0;
+		for (const auto &label : l) {
+			all += label.first.rfind("label:" + v + ":", 0) == 0;
+			goals += label.first.rfind("label:" + v + ":goal", 0) == 0;
+		}
+		if (all > 0 && goals == all) {
 			out.push_back(v);
 		}
 	}
@@ -128,6 +126,9 @@ TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that
 		for (const std::string &v : unlabelled(l, vessels)) {
 			FAIL_CHECK(bench << ": " << v << " holds something and wears no label");
 		}
+		for (const std::string &v : goal_alone(l, vessels)) {
+			FAIL_CHECK(bench << ": " << v << " holds something and wears a goal's label alone");
+		}
 	}
 	// it fires: cloud's cloudy water, its labels taken off, is named
 	nlohmann::json cloud = nlohmann::json::parse(read("data/puzzles/cloud.json"));
@@ -141,6 +142,12 @@ TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that
 	const auto l = labels_from(cloud.dump(), "cloud", &vessels);
 	CHECK(std::find(vessels.begin(), vessels.end(), "cloudy") != vessels.end());
 	CHECK(unlabelled(l, vessels) == std::vector<std::string>{ "cloudy" });
+	// (Stage 1921) and with a goal asked of it, whose label is then the only one it wears
+	cloud.at("goals").at(0)["item"] = "cloudy";
+	vessels.clear();
+	const auto asked = labels_from(cloud.dump(), "cloud", &vessels);
+	CHECK(unlabelled(asked, vessels).empty());
+	CHECK(goal_alone(asked, vessels) == std::vector<std::string>{ "cloudy" });
 }
 
 // (Stage 1921) Stage 1815's rule of the cut reads a vessel's name alone; this one reads what its `labels` say. (The layout is one
@@ -162,7 +169,7 @@ TEST_CASE("puzzle labels: at the opening view what a vessel is given to say is w
 		if (wanted.empty()) {
 			continue;
 		}
-		const auto ui = opened(read("data/puzzles/" + bench + ".json"), bench);
+		const auto ui = opened_puzzle(read("data/puzzles/" + bench + ".json"), bench);
 		const lab::DrawList &d = ui->draw();
 		std::vector<std::string> lines;
 		for (const lab::DrawCommand &c : d.commands) {
