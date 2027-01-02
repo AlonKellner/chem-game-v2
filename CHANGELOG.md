@@ -1,9 +1,9 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1877; a tap in the three rinsing puzzles)
+## Unreleased (2027-01-02, Stage 1877; a tap in two rinsing puzzles)
 
-- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes", "No helper on the shelf" and "Wait before you pour" have a tap and its sink in
-  place of their water.
+- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes" and "No helper on the shelf" have a tap and its sink in place of their water.
+  "Wait before you pour" keeps its jug: with endless water, quick rinses win it without the wait.
 
 ## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
 

@@ -81,7 +81,7 @@ std::vector<J> put_in(const char *cup, const char *partner, const char *liquid) 
 }
 constexpr double ACID = 69.0; // all of it but what its cup's wall keeps
 std::vector<J> rinsed() { // (the salt's cup, empty by then, filled again at the tap)
-	return watered("salty", 20) + std::vector<J>{ pour("salty", "funnel", 20), wait(120) };
+	return watered("salty", 21) + std::vector<J>{ pour("salty", "funnel", 20), wait(120) };
 }
 
 } // namespace

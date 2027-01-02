@@ -1,4 +1,4 @@
-# Stage 1877: a tap in the three rinsing puzzles
+# Stage 1877: a tap in two rinsing puzzles, and one that keeps its jug
 
 **Why:** the user, 2026-12-27: "In any puzzle where there's a large amount of water available and having infinite water won't change the puzzle, I want a tap instead." Third and last group of
 the table of all 80 (request 2301); Stages 1854 and 1868 are the first two.
@@ -7,15 +7,28 @@ the table of all 80 (request 2301); Stages 1854 and 1868 are the first two.
 |---|---|---|
 | What nothing takes (`nothing_takes`) | 150 g in a beaker | the salt's cup is filled at the tap; a rinse comes in a cup that has been emptied |
 | No helper on the shelf (`own_helper`) | a jug of 150 g | the rinse comes from the tap in the spare cup |
-| Wait before you pour (`wait_pour`) | a jug of 45 g | the pile's cup is filled at the tap |
+| Wait before you pour (`wait_pour`) | a jug of 45 g | the jug stays: see the trial |
 
-Data only: no goal, amount or hint changes (one word of an explanation, "from the jug", is "from the tap"); the other things close the gap the water left.
+Data only: no goal, amount, hint or explanation changes; the other things close the gap the water left.
 
 ## The trial the Judge asked for (request 2301)
 
-TRIAL
+"For Wait before you pour first the trial you name (several quick rinses must not win), and if they win it keeps its jug." They win, so it keeps its jug.
+
+The pile's cup filled to 100 mL at a tap, stirred, and poured into the sink at once, over and over (bec43495c, https://github.com/AlonKellner/chem-game-v2/actions/runs/53230404624). Its goal allows
+under 0.3 g of salt and all of the chalk; about 1.08 g of chalk of 1.1 g stays throughout.
+
+| stirred each time | stood before the pour | solid salt left after rinse 1 | 2 | 3 | 4 | won |
+|---|---|---|---|---|---|---|
+| no | no | 8.90 g | 8.80 | 8.70 | 8.61 | no, in 8 |
+| 5 s | no | 5.28 g | 2.67 | 1.08 | 0.27 | yes |
+| 5 s | 5 s | 4.63 g | 1.87 | 0.47 | 0.02 | yes |
+
+The tap left running over the pile does not win in ten minutes (2.4 g of salt left), and takes the chalk with it. So endless water does change this puzzle: waiting, its point, is not needed.
+The trial's code was for the bench with a tap and is not kept.
 
 ## Tests
 
-- The solutions, `test_puzzle_nothing_takes_1801.cpp`, `test_puzzles_1336.cpp` and `test_puzzles.cpp` (puzzle 6) take their water at the tap; no check changes.
+- The solutions, `test_puzzle_nothing_takes_1801.cpp` and `test_puzzles_1336.cpp` take their water at the tap; no check changes.
 - "What nothing takes", Stage 1824's way of putting the salt's pile into the beaker of water is the tap's water onto the pile now: that beaker is gone.
+- Found by these tests, and mended first in Stage 1894: a tap used again right after a powder was tipped let out its whole main.

@@ -292,17 +292,10 @@
 		],
 		"wait_pour": [
 			{
-				"do": "place",
-				"item": "pile",
-				"at": [
-					31,
-					22
-				]
-			},
-			{
-				"do": "fill",
-				"tap": "tap",
-				"to_ml": 45
+				"do": "pour",
+				"from": "jug",
+				"to": "pile",
+				"all": true
 			},
 			{
 				"do": "stir",
