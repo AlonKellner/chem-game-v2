@@ -1,13 +1,24 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "Stage 1933's test on data/benches/nernst.json: a salt bridge laid between two blue beakers, and taken off again.",
+	"note": "Stage 1933's test on data/benches/nernst.json: a salt bridge laid before a blue beaker with its rod, across another that stands, and taken off again.",
 	"title": "A bridge laid and taken off",
 	"bench": "../../../data/benches/nernst.json",
 	"steps": [
 		{
-			"title": "A second",
-			"text": "The bench as it stands.",
+			"title": "As nernst stands at its step 11",
+			"text": "The copper rod into the 0.1 mol/kg copper, and a salt bridge between the zinc sulfate and the 0.0001 mol/kg copper.",
 			"checks": [
+				{
+					"text": "a bridge",
+					"when": {
+						"quantity": {
+							"item": "c4",
+							"what": "tubes"
+						},
+						"compare": "above",
+						"value": 0.5
+					}
+				},
 				{
 					"text": "a second later",
 					"wait": true,
@@ -15,11 +26,28 @@
 						"step_s": 1
 					}
 				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:copper",
+						"item:c1"
+					]
+				},
+				{
+					"drag": [
+						"item:zinc_beaker",
+						"item:c4"
+					]
+				},
+				{
+					"click": "panel:bridge"
+				}
 			]
 		},
 		{
-			"title": "Lay it",
-			"text": "Lay a salt bridge between the 1 mol/kg copper sulfate and the 0.1 mol/kg copper.",
+			"title": "Lay it across",
+			"text": "Lay a salt bridge between the 0.1 and the 0.001 mol/kg copper.",
 			"checks": [
 				{
 					"text": "a bridge",
@@ -43,8 +71,8 @@
 			"play": [
 				{
 					"drag": [
-						"item:strong",
-						"item:c1"
+						"item:c1",
+						"item:c3"
 					]
 				},
 				{

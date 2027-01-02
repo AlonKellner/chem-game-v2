@@ -28,6 +28,13 @@ The rows `vacuum` step 4 and `nernst` steps 7 and 11 of main's SM1 walks (GAME_S
 
 Nothing of the lab's state, its readings or its records changes; what is drawn alone.
 
+## Tests
+
+- `test_sm1_rows.cpp`: vacuum's boiling at 60 times the clock, and a bridge laid on nernst's bench as its step 11 does: before a blue beaker with its rod, across
+  another bridge that stands.
+
+passes on base: tubing ui: a laid tubing is in the scene in its sections: it is the older test, which lets 0.4 s more pass before it looks, as the tubing now runs out in 0.3 s; nothing that it checks is changed.
+
 ## Left out
 
 - `nernst` step 11, 7.3 s into its play: a meter's lead taken off its jack is gone in one frame (131.6 over 15 tiles). Leads are Artifact's row in the error
