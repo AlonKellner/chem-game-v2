@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1991; puzzle 54b, the stubborn cup)
+
+- `docs/TDD_1991_THE_STUBBORN_CUP.md`. A new puzzle after "Sharp and deep": vinegar half spent by caustic soda keeps its pH against a strong acid and then
+  a strong base. It is the first puzzle of a buffer. The places after it move up by one.
+
 ## Unreleased (2027-01-02, Stage 1961; puzzle 48a, one for the dye)
 
 - `docs/TDD_1961_ONE_FOR_THE_DYE.md`. A new puzzle after "Green": a dye finds a number in one half of an acid, and a burette puts the same number

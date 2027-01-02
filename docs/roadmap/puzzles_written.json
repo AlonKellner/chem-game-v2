@@ -218,6 +218,12 @@
    "bench": "4625f02cba4aed1d",
    "says": "same"
   },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
+   "says": "same"
+  },
   "24": {
    "id": "cold_back",
    "text": "ac01767b36f300a7",
@@ -265,6 +271,14 @@
    "text": "13dd88353e7ee45a",
    "bench": "54439f3725b6cdda",
    "says": "same"
+  },
+  "31": {
+   "id": "salt_from_beach",
+   "text": "cd3fc8c99cbc4ea2",
+   "bench": "8a5a5dbda25e79f6",
+   "says": "differs",
+   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
+   "allowed": "the Judge, 2027-01-02, request 2295"
   },
   "32": {
    "id": "chalk_with_acid",
@@ -335,6 +349,12 @@
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
+  },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
   },
   "43": {
    "id": "blue_yellow_blue",
@@ -414,6 +434,12 @@
    "id": "sharp_and_deep",
    "text": "7b14905c9d4a0489",
    "bench": "59c1d69ab9697ee5",
+   "says": "same"
+  },
+  "54b": {
+   "id": "stubborn_cup",
+   "text": "e319372ddf808aaf",
+   "bench": "2381ce3b72b43c35",
    "says": "same"
   },
   "55": {
@@ -608,26 +634,6 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
-   "says": "same"
-  },
-  "42": {
-   "id": "clean_up_the_spill",
-   "text": "8493bc693c8be42f",
-   "bench": "aad8937bc73d26d7",
-   "says": "same"
-  },
-  "31": {
-   "id": "salt_from_beach",
-   "text": "cd3fc8c99cbc4ea2",
-   "bench": "8a5a5dbda25e79f6",
-   "says": "differs",
-   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
-   "allowed": "the Judge, 2027-01-02, request 2295"
-  },
-  "23a": {
-   "id": "white_and_white",
-   "text": "6fa4817a24998197",
-   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }

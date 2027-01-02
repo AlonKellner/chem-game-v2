@@ -83,7 +83,7 @@
 		{
 			"id": "strong_weak",
 			"title": "Strong acids and weak ones",
-			"summary": "A strong acid shows all it has at once and bites hard; a weak one holds most back, and lets it out as it is used.",
+			"summary": "A strong acid shows all it has at once and bites hard; a weak one holds most back, and lets it out as it is used. Beside its own salt it holds its pH against both.",
 			"explain": "A strong acid such as hydrochloric gives up all its hydrogen ions as soon as it is in water. A weak acid such as vinegar's acetic acid gives up fewer than one in a hundred at this strength, and holds the rest. So a thin strong acid can be far sourer than a thick weak one, yet have much less to give: as a weak acid's hydrogen ions are used, more are let go. For the same reason a strong acid poured onto a weak acid's salt hands its hydrogen ions over, and makes the weak acid again."
 		},
 		{
@@ -1121,6 +1121,22 @@
 				"About 4 mL of each cup into two tubes. A pinch of rust in the one: it goes in the strong acids only. About 0.3 g of chalk in the other, the same for all: a thick acid takes all of it, a thin one leaves some. If every tube takes it all, give each the same again."
 			],
 			"explain": "First: a crumb of chalk in each. All four fizz, so all are acid. Then: strong or weak is one question, thin or thick is another, and each needs its own test. Solved: pour about 4 mL of each cup into two tubes. In the one, a pinch of rust: the two strong acids take it, thin or thick, and vinegar lets it lie. In the other, 0.3 g of chalk, the same for all: the thick ones take all of it, the thin ones run out first and leave some. Two answers for each cup name it. How hard an acid bites says nothing of how much of it there is."
+		},
+		{
+			"id": "stubborn_cup",
+			"title": "The stubborn cup",
+			"number": "54b",
+			"summary": "One small cup, given a strong acid and then a strong base, at pH 4 to 5.2 after each.",
+			"kind": "R",
+			"section": "strong_weak",
+			"bench": "puzzles/stubborn_cup.json",
+			"tutorial": null,
+			"hints": [
+				"There is one dose of each, so think first what it finds in the cup. Who is there to take up a strong base? And who to take up a strong acid?",
+				"Vinegar itself takes up the base. What is left of vinegar once caustic soda has spent it takes up the acid. The cup needs both, and as much of the one as of the other.",
+				"Half of the vinegar into the flask with a little dye: how many mL of caustic soda spend it all? The other half goes into the small cup, clear, with half as many mL. Then all of the strong acid, and after it all of the strong base."
+			],
+			"explain": "First: vinegar alone. The strong acid finds nobody to take it up, and the cup turns too sour. Then: vinegar with all the soda it can take. Now the acid is taken up, and there is no vinegar left for the strong base. Solved: find with the dye how much soda spends one half of the vinegar, some 20 mL. Give the other half only half as much, 10 mL. Half of it is vinegar still, and half is vinegar's salt. The strong acid is taken up by the salt, the strong base by the vinegar, and the pH hardly moves. A weak acid beside its own salt is stubborn both ways."
 		},
 		{
 			"id": "clean_chalk",

@@ -1230,6 +1230,16 @@ cup will take. A strong acid turns a weak one's salt back into the weak acid.
 
 ## Two clear waters make a solid
 
+### 54b. The stubborn cup (R) (the content ideas of 2027-01-02, idea 13)
+**Asked:** the small cup with all the strong acid in it, still at pH 4 to 5.2; then with all the strong base in it too, still at pH 4 to 5.2; no dye in it. *Bench: 50 mL of vinegar; caustic soda; a dye, yellow in acid and blue in base; a 25 mL
+pipette, a flask, a burette; a small cup; one dose of strong acid and one, twice as large, of strong base. No pH is told.*
+**First:** vinegar alone. The strong acid makes it too sour.
+**Then:** vinegar with all the soda it can take. It stands the acid, and the strong base makes it far too alkaline: no vinegar is left to take the base up.
+**Solved:** 25 mL of vinegar into the flask with a little dye; some 20 mL of soda turn it blue. Half as much, 10 mL, into the other 25 mL in the small cup, with no dye. All the strong acid, and it holds; all the strong base, and it holds.
+*A weak acid beside its own salt takes up strong acid and strong base alike.*
+
+**Run** (Stage 1991): with 25 mL of vinegar, 8 to 11.5 mL of soda meet both goals; 7.5 or less fails at the acid, 12 or more at the base.
+
 ### 55. Clean chalk out of dirty chalk (R)
 **Asked:** at least 0.9 g of chalk with no sand in it. *Bench: 1.1 g of chalk with 1 g of sand mixed in; 50 mL of thin acid; washing soda
 dissolved in water; a burner; the cold bath; a funnel, a flask, an empty beaker.*

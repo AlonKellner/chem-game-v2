@@ -1,0 +1,354 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 54b (Stage 1991; the content ideas of 2027-01-02, idea 13): vinegar half spent by caustic soda keeps its pH against a strong acid and then a strong base. 50 mL of vinegar, 20 mmol; the 25 mL pipette takes half of it, which 20 mL of the soda spends. The doses: 2 mmol of hydrochloric acid, then 4 mmol of potassium hydroxide, in 20 g of water each, so the small cup (brim near 80 g) spills past some 32 mL of vinegar. The acid is judged before any of the strong base is in. Passed at pH 4.0 to 5.2 after each dose: with 25 mL of vinegar, 8 to 11.5 mL of the soda. No pH meter (a secret bench).",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": [
+			{
+				"hides": [
+					"contents",
+					"ph",
+					"pressure",
+					"conductivity",
+					"mass"
+				]
+			}
+		],
+		"instruments": {
+			"ph": false
+		}
+	},
+	"goals": [
+		{
+			"id": "acid",
+			"name": "the cup with all the strong acid in it, still at pH 4 to 5.2, and no dye",
+			"label": "strong acid in, still pH 4 to 5.2",
+			"slot": 1,
+			"item": "cup",
+			"kept": true,
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0018
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 4.0
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 5.2
+				},
+				{
+					"quantity": {
+						"what": "bromothymol_blue_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-09
+				},
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-09
+				}
+			]
+		},
+		{
+			"id": "base",
+			"name": "then the same cup with all the strong base in it too, still at pH 4 to 5.2, and no dye",
+			"label": "then strong base in, still pH 4 to 5.2",
+			"slot": 2,
+			"item": "cup",
+			"after": "acid",
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0018
+				},
+				{
+					"quantity": {
+						"what": "potassium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0036
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_least",
+					"value": 4.0
+				},
+				{
+					"quantity": {
+						"what": "ph"
+					},
+					"compare": "at_most",
+					"value": 5.2
+				},
+				{
+					"quantity": {
+						"what": "bromothymol_blue_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-09
+				},
+				{
+					"quantity": {
+						"what": "bromothymol_blue_dianion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-09
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "vinegar",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				14,
+				22
+			],
+			"label": "vinegar",
+			"contents": {
+				"water": {
+					"g": 49
+				},
+				"acetic_acid_aq": {
+					"mol": 0.02
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "vinegar"
+				}
+			]
+		},
+		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 25,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				18,
+				16
+			],
+			"label": "pipette",
+			"labels": [
+				{
+					"type": "given",
+					"text": "pipette"
+				}
+			]
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				21,
+				22
+			],
+			"label": "flask",
+			"labels": [
+				{
+					"type": "given",
+					"text": "flask"
+				}
+			]
+		},
+		{
+			"id": "burette",
+			"kind": "vessel",
+			"glassware": "burette",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [
+				25,
+				16
+			],
+			"label": "burette",
+			"labels": [
+				{
+					"type": "given",
+					"text": "burette"
+				}
+			]
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				28,
+				22
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 100
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.05
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "caustic soda"
+				}
+			]
+		},
+		{
+			"id": "dye",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				32,
+				23
+			],
+			"label": "dye, blue in base",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-05
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "dye, blue in base"
+				}
+			]
+		},
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				36,
+				23
+			],
+			"label": "cup",
+			"labels": [
+				{
+					"type": "given",
+					"text": "cup"
+				}
+			]
+		},
+		{
+			"id": "dose_acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				40,
+				23
+			],
+			"label": "strong acid",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.002
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "strong acid"
+				}
+			]
+		},
+		{
+			"id": "dose_base",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				44,
+				23
+			],
+			"label": "strong base",
+			"contents": {
+				"water": {
+					"g": 20
+				},
+				"potassium_hydroxide_aq": {
+					"mol": 0.004
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "strong base"
+				}
+			]
+		}
+	]
+}
