@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 54a (Stage 1890; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3: identify the acid, strong or weak, and how much): four clear cups alike, 24.4 g each: hydrochloric acid and vinegar, each thin (4.5 mmol, some 0.19 mol/kg) and thick (22 mmol, some 0.94 mol/kg). Rust goes in the strong acid, thin or thick, and lies in the vinegar; 0.1 g of chalk goes in 4 mL of a thick one and is left over in a thin one. Two questions, four answers. What the cups hold is told by nothing (a secret bench, no pH meter). A rectangle for each, judged once, as its cup is put down.",
+	"note": "Puzzle 54a (Stage 1890; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3: identify the acid, strong or weak, and how much): four clear cups alike, 24.4 g each: hydrochloric acid and vinegar, each thin (24 mmol, 1.0 mol/kg) and thick (73 mmol, 3.3 to 3.7 mol/kg). Rust goes in the strong acid, thin or thick, and lies in the vinegar; 0.3 g of chalk goes in 4 mL of a thick one and is left over in a thin one (more than 0.2 g and under 0.6 g tells them apart), and 4 mL of the thin strong acid takes 0.1 g of rust, more than a hand's pinch. Two questions, four answers. What the cups hold is told by nothing (a secret bench, no pH meter). A rectangle for each, judged once, as its cup is put down.",
 	"grid": [
 		56,
 		30
@@ -97,10 +97,10 @@
 			],
 			"contents": {
 				"water": {
-					"g": 23.079
+					"g": 20.016
 				},
 				"acetic_acid_aq": {
-					"mol": 0.022
+					"mol": 0.073
 				}
 			}
 		},
@@ -124,10 +124,10 @@
 			],
 			"contents": {
 				"water": {
-					"g": 24.236
+					"g": 23.525
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.0045
+					"mol": 0.024
 				}
 			}
 		},
@@ -151,10 +151,10 @@
 			],
 			"contents": {
 				"water": {
-					"g": 23.598
+					"g": 21.738
 				},
 				"hydrochloric_acid_aq": {
-					"mol": 0.022
+					"mol": 0.073
 				}
 			}
 		},
@@ -178,10 +178,10 @@
 			],
 			"contents": {
 				"water": {
-					"g": 24.13
+					"g": 22.959
 				},
 				"acetic_acid_aq": {
-					"mol": 0.0045
+					"mol": 0.024
 				}
 			}
 		},
@@ -309,7 +309,7 @@
 			],
 			"contents": {
 				"calcium_carbonate": {
-					"g": 1,
+					"g": 4,
 					"particles": 1000000
 				}
 			}
@@ -334,7 +334,7 @@
 			],
 			"contents": {
 				"iron_iii_hydroxide": {
-					"g": 0.5,
+					"g": 1,
 					"particles": 100000
 				}
 			}

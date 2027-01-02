@@ -1010,9 +1010,9 @@
 			"hints": [
 				"There are two things to find out about each cup: how hard it bites, and how much of it there is. You need the cups themselves later, so use a little.",
 				"One solid on the bench tells how hard an acid bites. The other tells how much acid there is, if you give every cup the same amount of it.",
-				"About 4 mL of each cup into two tubes. A pinch of rust in the one: it goes in the strong acids only. 0.1 g of chalk in the other: a thick acid takes all of it, a thin one leaves some."
+				"About 4 mL of each cup into two tubes. A pinch of rust in the one: it goes in the strong acids only. About 0.3 g of chalk in the other, the same for all: a thick acid takes all of it, a thin one leaves some. If every tube takes it all, give each the same again."
 			],
-			"explain": "First: a crumb of chalk in each. All four fizz, so all are acid. Then: strong or weak is one question, thin or thick is another, and each needs its own test. Solved: pour about 4 mL of each cup into two tubes. In the one, a pinch of rust: the two strong acids take it, thin or thick, and vinegar lets it lie. In the other, 0.1 g of chalk, the same for all: the thick ones take all of it, the thin ones run out first and leave some. Two answers for each cup name it. How hard an acid bites says nothing of how much of it there is."
+			"explain": "First: a crumb of chalk in each. All four fizz, so all are acid. Then: strong or weak is one question, thin or thick is another, and each needs its own test. Solved: pour about 4 mL of each cup into two tubes. In the one, a pinch of rust: the two strong acids take it, thin or thick, and vinegar lets it lie. In the other, 0.3 g of chalk, the same for all: the thick ones take all of it, the thin ones run out first and leave some. Two answers for each cup name it. How hard an acid bites says nothing of how much of it there is."
 		},
 		{
 			"id": "clean_chalk",

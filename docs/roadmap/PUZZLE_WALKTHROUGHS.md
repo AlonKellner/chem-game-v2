@@ -1172,7 +1172,7 @@ chalk, pinches of rust; eight test tubes. Nothing on the bench tells what a cup 
 half left is wrong there.
 **First:** a crumb of chalk in each. All four fizz: all are acid.
 **Then:** two questions, strong or weak and thin or thick, and each needs its own test.
-**Solved:** rust in 4 mL of each: it goes in the two strong acids and lies in the vinegars (50). The same 0.1 g of chalk in 4 mL of each: gone in the thick ones,
+**Solved:** rust in 4 mL of each: it goes in the two strong acids and lies in the vinegars (50). The same 0.3 g of chalk in 4 mL of each: gone in the thick ones,
 left over in the thin ones (34, 52). Two answers name each cup.
 *Uses 50 and 52. How hard an acid bites says nothing of how much of it there is.*
 

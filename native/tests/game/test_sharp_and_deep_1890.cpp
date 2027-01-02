@@ -57,14 +57,14 @@ void put(lab::Lab &l, const std::string &cup, const std::string &place) {
 }
 } // namespace
 
-TEST_CASE("sharp and deep: rust goes in the two strong acids alone, 0.1 g of chalk in the two thick ones alone, and the two answers name every cup (Stage 1890)") {
+TEST_CASE("sharp and deep: rust goes in the two strong acids alone, 0.3 g of chalk in the two thick ones alone, and the two answers name every cup (Stage 1890)") {
 	auto l = bench();
 	for (int n = 1; n <= 4; ++n) {
 		const std::string cup = "cup_" + std::to_string(n), a = "t" + std::to_string(n), b = "t" + std::to_string(n + 4);
 		pour(*l, cup, a, 4);
-		must(*l, { { "do", "tip" }, { "from", "rust" }, { "to", a }, { "species", "iron_iii_hydroxide" }, { "g", 0.01 } });
+		must(*l, { { "do", "tip" }, { "from", "rust" }, { "to", a }, { "species", "iron_iii_hydroxide" }, { "g", 0.05 } });
 		pour(*l, cup, b, 4);
-		must(*l, { { "do", "tip" }, { "from", "chalk" }, { "to", b }, { "species", "calcium_carbonate" }, { "g", 0.1 } });
+		must(*l, { { "do", "tip" }, { "from", "chalk" }, { "to", b }, { "species", "calcium_carbonate" }, { "g", 0.3 } });
 	}
 	for (int k = 1; k <= 6; ++k) {
 		wait(*l, 150);
@@ -80,13 +80,13 @@ TEST_CASE("sharp and deep: rust goes in the two strong acids alone, 0.1 g of cha
 		CHECK(rust(strong) < 0.001);
 	}
 	for (const int weak : { 1, 4 }) {
-		CHECK(rust(weak) > 0.008);
+		CHECK(rust(weak) > 0.045);
 	}
 	for (const int thick : { 1, 3 }) {
 		CHECK(chalk(thick) < 0.002);
 	}
 	for (const int thin : { 2, 4 }) {
-		CHECK(chalk(thin) > 0.04);
+		CHECK(chalk(thin) > 0.08);
 	}
 	put(*l, "cup_2", "place_thin_strong");
 	CHECK(goal(*l, "thin_strong").met);
@@ -97,6 +97,26 @@ TEST_CASE("sharp and deep: rust goes in the two strong acids alone, 0.1 g of cha
 	CHECK(l->view().solved);
 	for (const lab::Goal &s : l->view().spoils) {
 		CHECK_FALSE(s.met);
+	}
+}
+
+// a hand does not weigh its pinch (docs/TDD_1890: a press of a second drops 0.05 to 0.1 g of rust): the answers are the same for more of each
+TEST_CASE("sharp and deep: a hand's large pinch tells the same: 0.1 g of rust is gone from the thin strong acid, and 0.5 g of chalk from a thick one (Stage 1890)") {
+	auto l = bench();
+	for (int n = 1; n <= 4; ++n) {
+		const std::string cup = "cup_" + std::to_string(n), a = "t" + std::to_string(n), b = "t" + std::to_string(n + 4);
+		pour(*l, cup, a, 4);
+		must(*l, { { "do", "tip" }, { "from", "rust" }, { "to", a }, { "species", "iron_iii_hydroxide" }, { "g", 0.1 } });
+		pour(*l, cup, b, 4);
+		must(*l, { { "do", "tip" }, { "from", "chalk" }, { "to", b }, { "species", "calcium_carbonate" }, { "g", 0.5 } });
+	}
+	wait(*l, 300);
+	for (const int n : { 1, 2, 3, 4 }) {
+		CAPTURE(n);
+		const double rust = lab::grams(item(*l, "t" + std::to_string(n)), "iron_iii_hydroxide"), chalk = lab::grams(item(*l, "t" + std::to_string(n + 4)), "calcium_carbonate");
+		const bool strong = n == 2 || n == 3, thick = n == 1 || n == 3;
+		CHECK((strong ? rust < 0.001 : rust > 0.09));
+		CHECK((thick ? chalk < 0.002 : chalk > 0.2));
 	}
 }
 

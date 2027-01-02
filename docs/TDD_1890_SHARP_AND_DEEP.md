@@ -6,12 +6,16 @@
 
 Four clear cups of 24.4 g, four rectangles, each judged once. A guess wins one time in 24.
 
-| | rust (10 mg in 4 mL) | chalk (0.1 g in 4 mL) |
+| | rust (a pinch in 4 mL) | chalk (0.3 g in 4 mL) |
 |---|---|---|
 | strong acid, thin | goes | some left |
 | strong acid, thick | goes | goes |
 | vinegar, thin | lies | some left |
 | vinegar, thick | lies | goes |
+
+**A hand's pinch.** The acids were first 0.19 and 0.94 mol/kg, tested with 10 mg of rust. Tipped by hand (2027-01-02, `play.py --hand`), a press of about a second drops 0.05 to 0.1 g, and the bar cannot set less: all the
+rust is under a pixel of it. 4 mL of that thin strong acid takes 26 mg, so it left rust and looked weak (24.6 mg of 50 left), and the leftovers of the right test were specks. At 1.0 and 3.3 to 3.7 mol/kg, 0.1 g of rust goes
+in the thin strong acid, and more than 0.2 g and under 0.6 g of chalk tells thin from thick. A hand's pinch of chalk was 0.2 to 0.3 g, so a small one can go whole in a thin acid: hint 3 says to give each the same again. The thick strong acid stands about a pixel lower than the others at the same weight, as it is denser.
 
 The two questions are crossed, so each test halves the four. 50 asked the first alone; 52 showed that they differ.
 
@@ -23,4 +27,4 @@ solution. The counts in `test_labelwords_1815.cpp` and `test_goal_labels_seen.cp
 
 ## Not covered
 
-Nobody has played it by hand yet.
+Played by hand from start to end once (2027-01-02, `play.py --hand`, by text, by one who knew the answers): samples of 0.7 to 5 g, pinches of 0.07 to 0.09 g of rust and 0.2 to 0.3 g of chalk, every cup more than half full after, all four placed. A secret cup's pour bar names no amount, so a player aims by the level seen; a press held at the bar's foot empties the cup, and the bench says it is spoilt. Nobody who did not know the answers has played it.
