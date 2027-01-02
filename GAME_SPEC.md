@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1929.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1929.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8763,7 +8763,7 @@ gestures, and a run with a tutorial is the same lab as one without.
 
 - **A step** has a part (the demo's stage), a title, what to do, why (the chemistry), its checks,
   and the gestures it asks for, named as the screen's `locate` names things.
-- **A check** is a condition on the lab's view with a text: an item's place, what it is on or
+- **A check** is a condition on the lab's view with a text: an item's place ((Stage 1913) the trash among them), what it is on or
   under, what drains into what, handed in, stirred, burst; its valve, temperature, liquid volume;
   a species' mass, or its share of the solids and liquids; what alone it holds; the screen's speed;
   the world's totals unchanged.
@@ -8813,7 +8813,7 @@ gestures, and a run with a tutorial is the same lab as one without.
   experiment (§13.7), and is not in the lab's save or digest (the tutorial is not).
 - **One step at a time** (strict). While a tutorial runs, the screen takes only the current step's
   gestures: a drag of the item it names, let go where it goes (onto the item it names, into a
-  free square for a square, into the outbox or the cabinet); a click on the button, valve or
+  free square for a square, into the outbox, the cabinet or (Stage 1913) the trash); a click on the button, valve or
   slider it names. Anything else is refused, with what the step asks for, and changes nothing.
   While the step waits on the lab, no gesture is taken. The clock's buttons and reset are always
   the player's. Once the run is complete or has failed, the screen is the player's again.
