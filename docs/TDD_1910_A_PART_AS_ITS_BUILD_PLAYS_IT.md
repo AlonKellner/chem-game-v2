@@ -13,3 +13,7 @@ Probable cause, **not proven**: 1839 saves one link from each wall ring to its f
 | 3 | Main's side: `--parts-figures --whole`, asked by `train.py` wherever the cut is another build's. This build's side: `--make-parts --recut`. Printed, and written in each part's `work_why`. A whole play that does not end: refused. | `--self-test`: recorded with main's said; own whole dearer, refused; no whole play, refused |
 
 It holds both ways: the whole play's figures are taken also where they make the asker's ratio worse. The 25 % stays. The whole play runs beside the parts, one process more.
+
+## On the case that asked for it
+Main's code with this tool, playing alum cut at 1839's points (`--parts-figures ... --whole alum`): parts 0 to 2 as resumed; "part 3 is the whole play's
+(resumed 1085 s in 5320 steps, whole 1769 s in 4581 steps)". Its figure for the record: 1981 steps of its 31 samples, where the resumed part had 1223 of 20.
