@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1929.0 (2027-01-02, Stage 1929; six repairs to puzzles)
+
+- `docs/TDD_1929_REPAIRS.md`. "Blue, yellow, blue" wants yellow in the cup: an emptied cup had counted. "Fill the balloon, keep it full" wants the fizz's gas: hot air had won it.
+  "The bench is spoilt" no longer comes over four benches that could still be won.
+
 ## 0.1927.4 (2027-01-02, Stage 1874; the caution bar)
 
 - `docs/TDD_1874_THE_CAUTION_BAR.md`. A bar under the air's for how dangerous things are held: acid or a hot beaker in the hand
