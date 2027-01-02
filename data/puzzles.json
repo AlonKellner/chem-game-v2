@@ -23,8 +23,8 @@
 		{
 			"id": "wait",
 			"title": "Wait, or stop it on the paper",
-			"summary": "What sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want. Sand goes into nothing.",
-			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt. Sand is quartz, a single giant network of silicon and oxygen: neither water nor the bench's acid can take it apart."
+			"summary": "What sinks can be waited for. What is too fine to wait for, or will not sink, is stopped on paper. What dissolves goes through the paper, so choose the liquid that takes what you do not want. Sand goes into nothing. What is dissolved shares itself between water and oil.",
+			"explain": "A solid that has not dissolved is still there as grains, and grains heavier than the water sink. How fast they sink depends strongly on their size: a coarse grain drops in moments, while a grain a few thousandths of a millimetre across can hang for hours, because the water drags on it and the jostling of the molecules keeps it up. Paper is a mat of fibres with fine gaps: it holds back grains, but dissolved things are spread through the liquid as single ions or molecules and pass straight through. So the liquid decides what stays behind. Water pulls apart salt but not iodine; oil takes iodine but not salt. Sand is quartz, a single giant network of silicon and oxygen: neither water nor the bench's acid can take it apart. Where both are there at once, the iodine goes to each in a fixed share, most of it to the oil."
 		},
 		{
 			"id": "full",
@@ -293,6 +293,22 @@
 				"Tip the second jar into the oil and stir until the iodine is gone, then pour the oil through the funnel, and tip the salt left in the cup onto the paper."
 			],
 			"explain": "First: water and paper. The salt dissolves and goes through, and the dark iodine stays: the wrong one was kept. Then: what dissolves goes through the paper, so the liquid must take the iodine and leave the salt. Solved: put the funnel over the flask. Tip the second jar into the oil and stir: the oil turns purple, and the salt lies white under it. Pour it through the funnel and tip any salt left in the cup onto the paper. All the salt is there, dry of water and free of iodine. Choose the liquid that takes away what you do not want."
+		},
+		{
+			"id": "some_for_each",
+			"title": "Some for each",
+			"number": "10a",
+			"summary": "42 mL of water with less than 2 % of its iodine, and the iodine in the oil jar.",
+			"kind": "R",
+			"section": "wait",
+			"bench": "puzzles/some_for_each.json",
+			"tutorial": null,
+			"hints": [
+				"Oil takes iodine; you have seen it. Here the iodine is already in the water. What must the oil and the water do before the oil can take it, and how will you part them again?",
+				"Shake all the oil with the water, run the water out from under it, and look at its colour. The oil took most of the iodine. Would the same oil take any more, and would a fresh one?",
+				"Half of the oil into the funnel with the water, stopper in, shake, wait for the line. Stopper out, run the water out at the tap and shut it at the line. Oil into the oil jar, the water back into the funnel with the other half, and again."
+			],
+			"explain": "First: all the oil at once, shaken, and the water run out from under it. It is paler, but the goal says 4 % of its iodine is still there, and shaking the same oil with it again takes no more. Then: the iodine is not taken, it is shared. Each time the two meet, most of it goes into the oil and a part stays in the water, always the same share. Oil that has its share already takes nothing; oil with none in it starts the sharing anew. Solved: shake the water with half of the oil, part them at the tap of the funnel, and shake it with the other half. What is left is a small share of a small share, less than 1 %. The purple oil goes into its jar. Between two liquids that do not mix, a dissolved thing takes sides, but never all of it."
 		},
 		{
 			"id": "too_much_salt",
