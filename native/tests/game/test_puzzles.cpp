@@ -546,7 +546,8 @@ nlohmann::json stir_off(const char *vessel) {
 TEST_CASE("puzzles: 6, wait before you pour: stirred, then waited for and poured gently, the chalk is kept clean; poured at once it goes over (Stage 1253)") {
 	const auto play = [](double wait) {
 		auto l = bench_of("data/puzzles/wait_pour.json");
-		must(*l, pour("jug", "pile"));
+		must(*l, nlohmann::json{ { "do", "place" }, { "item", "pile" }, { "at", { 31, 22 } } }); // (Stage 1877: at the tap)
+		must(*l, nlohmann::json{ { "do", "fill" }, { "tap", "tap" }, { "to_ml", 45 } });
 		must(*l, stir("pile"));
 		must(*l, wait_s(300));
 		must(*l, stir_off("pile"));
@@ -639,9 +640,11 @@ void pour_by_hand(lab::Lab &l, const char *from, const char *over, double second
 // (Stage 1779, the user, 2026-12-31) the salt was gone in seconds, stirred or not: now it needs the stirring, and over a minute of it
 TEST_CASE("puzzles: 6, the salt takes over a minute of stirring, and left alone it still lies there after ten (Stage 1779)") {
 	auto stirred = bench_of("data/puzzles/wait_pour.json");
-	must(*stirred, pour("jug", "pile"));
+	must(*stirred, nlohmann::json{ { "do", "place" }, { "item", "pile" }, { "at", { 31, 22 } } }); // (Stage 1877: at the tap)
+	must(*stirred, nlohmann::json{ { "do", "fill" }, { "tap", "tap" }, { "to_ml", 45 } });
 	auto alone = bench_of("data/puzzles/wait_pour.json");
-	must(*alone, pour("jug", "pile"));
+	must(*alone, nlohmann::json{ { "do", "place" }, { "item", "pile" }, { "at", { 31, 22 } } }); // (Stage 1877: at the tap)
+	must(*alone, nlohmann::json{ { "do", "fill" }, { "tap", "tap" }, { "to_ml", 45 } });
 	must(*stirred, stir("pile"));
 	must(*stirred, wait_s(60));
 	const double after_a_minute = grams_in(*stirred, "pile", "sodium_chloride");
