@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1938.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1947.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6561,7 +6561,8 @@ capped is smothered as its cap comes (Stage 1473, `docs/TDD_1473_A_CAP_COMES.md`
 0.3 s as a screw cap is (§13), grown from nothing over its wick, and the flame goes out over `FLAME_S` as any flame put
 out; before, the cap stood whole and the flame was gone in one frame (combustion_ideal's row 5). The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
 Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
-since it was last drawn, it goes from there: none of the lab's time before is its fade's.
+since it was last drawn, it goes from there: none of the lab's time before is its fade's. (Stage 1931) Its air, the collar's or
+the valve's, goes as its level does, and so does the gas of every make of burner: sooty to blue over those 0.25 s.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
@@ -11434,8 +11435,12 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   there over the heat capacity of all the vessel holds). Beside them, the grams it uses up a second (§18 RS4). Empty is a
   number with no meaning there (a temperature where a heat is not known). Nought is no change, or one that ten minutes of
   would not show: under the last digit of the finest balance that carries the vessel (a millilitre as a gram) or of the
-  thermometer. They are no total: pouring, a burner and the room's cooling are no reaction. What it does to the pH needs
-  the liquid's buffering and is not told yet.
+  thermometer. They are no total: pouring, a burner and the room's cooling are no reaction.
+- **What it does to the pH** (Stage 1928; `lab/buffering.hpp`), units a second: the equilibria among the dissolved species
+  conserve some sums of them (§8, Components); what a sign adds to those sums is shared out again among the species, each at
+  its ideal slope, and the pH moves with the H+. So a buffer resists, and a sign that is itself one of those equilibria moves
+  none: neutralisation shows nought, for what moved the pH was the pour. Empty where the vessel has no pH to read; nought
+  under what ten minutes of would show on the pH meter.
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
 - **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
@@ -11559,6 +11564,10 @@ limits and by how much of it is in the air.
   The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
   each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
   (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
+- **A hot thing says so** (Stage 1883, `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`): lifted where the bench puts out no gloves, a wall past the
+  one-minute burn threshold is told at the lift ("is hot and burns your bare hands"), once; no temperature, no record.
+- **And before the lift** (Stage 1888, `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`): while the pointer rests on a thing with bare hands, a red line under
+  its title says "hot: it burns bare hands" where the burn law would take 1 % or more of the hands' bar in a carry of 3 s.
 - **The caution bar** (Stage 1874, `docs/TDD_1874_THE_CAUTION_BAR.md`; `LabView::caution`, state, the quantity `caution`; `safety:caution`
   on screen, under the air): no injury. One rule: what the hand holds asks a piece of gear (`hold_asks`), it is not worn,
   and caution falls, whole in `caution.empty_s` (30 s, a declared choice) for a corrosive, a hot wall by its burn and no
