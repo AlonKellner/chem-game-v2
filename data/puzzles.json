@@ -65,8 +65,8 @@
 		{
 			"id": "base",
 			"title": "A base undoes acid",
-			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water.",
-			"explain": "An acid puts hydrogen ions into water, and a base such as caustic soda puts in hydroxide ions. When they meet, the two join to make water, and what is left of the others stays dissolved as a salt; from hydrochloric acid and caustic soda that is table salt. The joining gives out heat, about 57 kJ for each mole of water made, so the liquid warms. It is used up one for one, which means a small amount of strong soda can undo a large amount of thinner acid."
+			"summary": "Caustic soda undoes an acid: where they meet they grow warm, and what is left is salt water. A gas has weight, and it can hold a solid in the water until it leaves.",
+			"explain": "An acid puts hydrogen ions into water, and a base such as caustic soda puts in hydroxide ions. When they meet, the two join to make water, and what is left of the others stays dissolved as a salt; from hydrochloric acid and caustic soda that is table salt. The joining gives out heat, about 57 kJ for each mole of water made, so the liquid warms. It is used up one for one, which means a small amount of strong soda can undo a large amount of thinner acid. Carbon dioxide in water is a weak acid: chalk dissolves in it as calcium and bicarbonate ions, and comes back as a solid when boiling drives the gas out."
 		},
 		{
 			"id": "a_little",
@@ -817,6 +817,22 @@
 				"Tip the chalk into the acid, in the acid's own cup, stir, and wait until the fizz has taken at least 2 g."
 			],
 			"explain": "First: pour from cup to cup. The balance reads the same: nothing has left. Then: what could leave without being poured? The fizz was a substance, so it must weigh something. Solved: tip the chalk into the acid in its own cup and stir. While it fizzes the weight falls, and it ends about 2.2 g lighter than the acid and chalk were, with about 1 g of chalk left. A gas has weight. What leaves as gas takes its weight with it."
+		},
+		{
+			"id": "what_bubbles_held",
+			"title": "What the bubbles held",
+			"number": "36a",
+			"summary": "80 mL of water with no more than 1 mg of calcium in it.",
+			"kind": "R",
+			"section": "base",
+			"bench": "puzzles/what_bubbles_held.json",
+			"tutorial": null,
+			"hints": [
+				"The water is clear: what is in it is dissolved, and paper stops only what is not. There is nothing here to add. What is left that you could change?",
+				"Chalk and acid gave a gas, and the chalk went into the water. This water holds the same gas. What happens to the chalk if the gas goes?",
+				"Boil the cup for three or four minutes, until it has gone cloudy, but leave more than 80 mL in it. Take it off the fire and pour it through the paper into the flask."
+			],
+			"explain": "First: through the paper as it is. It comes out as clear as it went in, with its calcium. Waiting does a little: some bubbles leave, and in an hour it is faintly cloudy, but it stops there, for the air has some of that gas too. Then: chalk does not dissolve in water, but it does in water that holds carbon dioxide, and that is what this water is. It is the gas that holds the chalk. Solved: boil it. The gas leaves, the water turns white, and the chalk can be stopped on paper. About 30 mg of chalk stays behind, and the water has lost nineteen parts in twenty of its calcium. The white crust in a kettle is the same chalk. A thing can be dissolved only because of something else, and it falls when that leaves."
 		},
 		{
 			"id": "acid_or_water",

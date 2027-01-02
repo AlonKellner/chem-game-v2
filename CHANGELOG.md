@@ -10,6 +10,11 @@
 - `docs/TDD_1960_SOME_FOR_EACH.md`. A new puzzle after "The wrong one kept": iodine shares itself between water and oil, so one shake never takes all
   of it. It brings the separating funnel. The places after it move up by one.
 
+## Unreleased (2027-01-02, Stage 1965; puzzle 36a, what the bubbles held)
+
+- `docs/TDD_1965_WHAT_BUBBLES_HELD.md`. A new puzzle after "Lighter, with nothing poured away": clear hard water gives its chalk when it is boiled,
+  as the gas that kept it dissolved leaves. The places after it move up by one.
+
 ## Unreleased (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
 
 - `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little

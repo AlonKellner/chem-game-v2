@@ -1,0 +1,129 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 36a (Stage 1965; the content ideas of 2027-01-02, idea 17): clear hard water gives a solid when it is boiled. 100 g of water with 0.3 mmol of calcium as its bicarbonate and 2 mmol of carbon dioxide, which keeps it dissolved. Boiled for some 3 minutes the gas is gone, 29 mg of chalk has come and 0.014 mmol of calcium is left; open to the room for a day, 0.057. Passed at 0.025 mmol (1 mg) in 80 g of water, with no more than 2 mg of chalk in it.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"goals": [
+		{
+			"id": "soft",
+			"name": "80 mL of water with almost no calcium in it",
+			"label": "80 mL water, 1 mg calcium at most",
+			"slot": 1,
+			"item": "flask",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 80
+				},
+				{
+					"quantity": {
+						"what": "calcium_ion",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 2.5e-05
+				},
+				{
+					"quantity": {
+						"what": "calcium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.002
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "cup",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "hard water",
+			"contents": {
+				"water": {
+					"g": 100
+				},
+				"calcium_ion": {
+					"mol": 0.0003
+				},
+				"bicarbonate_ion": {
+					"mol": 0.0006
+				},
+				"carbon_dioxide_aq": {
+					"mol": 0.002
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "hard water"
+				}
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				25,
+				26
+			]
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				32,
+				15
+			],
+			"label": "funnel with paper",
+			"labels": [
+				{
+					"type": "given",
+					"text": "funnel with paper"
+				}
+			]
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				32,
+				22
+			],
+			"label": "flask",
+			"labels": [
+				{
+					"type": "given",
+					"text": "flask"
+				}
+			]
+		}
+	]
+}
