@@ -2187,6 +2187,76 @@
 				]
 			}
 		},
+		"salt_from_beach": [
+			{
+				"do": "pour",
+				"from": "pool",
+				"to": "waste",
+				"ml": 20.5
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "pool",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "pool",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel"
+			},
+			{
+				"do": "pour",
+				"from": "flask",
+				"to": "dish",
+				"all": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "dish"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			},
+			{
+				"do": "wait_until",
+				"item": "dish",
+				"species": "water",
+				"below_g": 0.02,
+				"timeout": 3000
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			}
+		],
 		"both_alone": {
 			"ways": {
 				"the ice bath": [

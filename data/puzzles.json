@@ -551,6 +551,22 @@
 			"explain": "First: dissolve it and boil it dry. Both come back, mixed. Then: the saltpetre left its water in the cold, and the salt only when the water went, so take them one at a time. Solved: heat until all of it is dissolved, by about 65 °C. Stand the cup in the ice bath, put in the pinch of saltpetre and stir the cup: about 14 g of saltpetre come out, with no salt. Filter. Boil what came through until only about 7 mL of water are left: hot water still has room for the saltpetre, but not for the salt, which falls out as it boils. Filter it hot: about 7 g of salt, with no saltpetre. The saltpetre leaves in the cold, the salt in the heat."
 		},
 		{
+			"id": "salt_from_beach",
+			"title": "Salt from the beach",
+			"number": 31,
+			"summary": "Sort out the beach water: 3 g of clean, dry salt, the oil in its can, and the sand on the paper.",
+			"kind": "S",
+			"section": "back",
+			"bench": "puzzles/salt_from_beach.json",
+			"tutorial": null,
+			"hints": [
+				"Three things are in this water: one floats, one sinks, and one hides. Which is which? You have taken each kind out of a cup before.",
+				"Oil on hot water boils away first, and what has gone into the air is lost. The paper stops sand but lets water through, and the salt goes with the water.",
+				"Pour the oil into its can and stop at the line. Pour the water through the paper, then the sand after it. Boil what came through dry in the quartz dish."
+			],
+			"explain": "First: everything into the dish and boil it. Clean salt does stay, but the oil has gone into the air, and the sand still lies in its beaker, wet with salt water. Solved: pour the oil off the top and stop at the line. Pour the water through the paper and send the sand after it: the sand stays on the paper, and the salt goes through with the water. Boil that dry in the quartz dish: about 4.5 g of white salt. What is missing is in the water the sand still holds. On day one this bucket was a mess; now it is four steps."
+		},
+		{
 			"id": "up_to_the_mark",
 			"title": "Up to the mark",
 			"number": 17,
