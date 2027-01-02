@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1866; the meter fits each side of 2027-01-04 apart)
+
+- `docs/TDD_1866_THE_METER_SPLIT.md`. Tools only: what 1 % of the week costs is fitted before and after 2027-01-04 apart; until then's readings
+  are enough, the old weights count twice and it says so. Opus 5 has its own list price.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
