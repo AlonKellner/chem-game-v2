@@ -41,6 +41,15 @@ void frames(lab::Ui &ui, float x, float y, int n) {
 		ui.draw();
 	}
 }
+// the pointer goes from (x0, y0) to (x1, y1) in `n` frames, a step a frame, as a hand does
+void walk(lab::Ui &ui, float x0, float y0, float x1, float y1, int n) {
+	for (int k = 1; k <= n; ++k) {
+		const float t = static_cast<float>(k) / static_cast<float>(n);
+		ui.pointer(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, false);
+		ui.frame(1.0 / 60.0);
+		ui.draw();
+	}
+}
 // how many text commands of the last drawn list say exactly `what`
 int count(lab::Ui &ui, const std::string &what) {
 	const lab::DrawList &d = ui.draw();
@@ -55,18 +64,20 @@ float strongest_sign(lab::Ui &ui) {
 }
 } // namespace
 
-TEST_CASE("readings: a narrow tube with a long title, pointed at, opens every reading, its own hover bar not putting them out (Stage 1971, F97 F99)") {
+TEST_CASE("readings, person-paced: a narrow tube with a long title, pointed at, opens every reading, its own hover bar not putting them out (Stage 1971, F97 F99)") {
 	auto ui = open(TUBE_BENCH);
 	frames(*ui, 5.0f, 5.0f, 60);
 	CHECK_MESSAGE(count(*ui, "\xC2\xB0""C") == 0, "at rest a reading stands");
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("item:tube", x, y));
-	frames(*ui, x, y, 120);
+	walk(*ui, 5.0f, 5.0f, x, y, 45);
+	frames(*ui, x, y, 75);
 	const int units = count(*ui, "mL") + count(*ui, "\xC2\xB0""C");
 	CHECK_MESSAGE(count(*ui, "mL") >= 1, "the volume did not open on the tube");
 	CHECK_MESSAGE(count(*ui, "\xC2\xB0""C") >= 1, "the temperature did not open on the tube (cut to its width, or put out by its own bar)");
 	CHECK(units >= 2);
-	frames(*ui, 5.0f, 5.0f, 120);
+	walk(*ui, x, y, 5.0f, 5.0f, 45);
+	frames(*ui, 5.0f, 5.0f, 75);
 	CHECK_MESSAGE(count(*ui, "\xC2\xB0""C") == 0, "the pointer away: the readings stayed");
 }
 

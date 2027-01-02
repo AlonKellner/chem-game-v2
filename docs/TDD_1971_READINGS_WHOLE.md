@@ -23,3 +23,7 @@ when it is done.
 **Fail-first.** `make fail-first` on main at 82a43dbdc (run/stage-1971-fail-first/43d163a30, https://github.com/AlonKellner/chem-game-v2/actions/runs/53316986052): the narrow-tube case fails there (F97, F99: the tube's own hover bar put its readings out, and the open row was cut short); the other two cases (the reaction sign's share, a pour's two rows) pass on main and stay as guards of F100.
 
 **Stills.** True-size, from the built game (`data/plays/readings_beaker.json`, `readings_tube.json`; `inbox/evidence/stage1971/`): the 50 mL beaker of puzzle 60 and the test tube of puzzle 22, each at rest (title alone) and pointed at (the four readings open above the title). No puzzle has a narrow vessel standing below a labelled one, so F98's still is not made; its rule is the test's.
+
+passes on base: readings: a reaction's sign is hidden at rest, open on the vessel pointed at, and closed again when the pointer goes (Stage 1971, F100): a guard, not a finder: Stage 1838's sign share already behaves so on main; F100 was a review finding that its test was missing, and this is that test.
+
+passes on base: readings: held over another, both vessels wear their readings with the pointer away, and none after (Stage 1971, F100): a guard, not a finder: the pour's two rows were already shown on main; F100 named the missing test.
