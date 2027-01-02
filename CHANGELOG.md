@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1960; puzzle 10a, some for each)
-
-- `docs/TDD_1960_SOME_FOR_EACH.md`. A new puzzle after "The wrong one kept": iodine shares itself between water and oil, so one shake never takes all
-  of it. It brings the separating funnel. The places after it move up by one.
-
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
@@ -298,6 +293,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1974.2 (2027-01-02, Stage 1960; puzzle 10a, some for each)
+
+- `docs/TDD_1960_SOME_FOR_EACH.md`. A new puzzle after "The wrong one kept": iodine shares itself between water and oil, so one shake never takes all
+  of it. It brings the separating funnel. The places after it move up by one.
 
 ## 0.1974.1 (2027-01-02, Stage 1963; no run of a tool takes the focus)
 
