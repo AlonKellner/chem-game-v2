@@ -15,3 +15,8 @@ The details' panel stays dark: its successor is the information card's redesign,
 
 Test: `test_side_tabs_1875.cpp`, its third case: Supplies under each of its tabs, and Storage, by a hand at a person's pace, every word
 against what it stands on.
+
+A changed line of main's tests: `test_stock.cpp` asks that "none left" in Supplies is drawn in the quiet text's colour. That colour is look B's
+on the white panel (`look_b::INK_QUIET`, was the dark look's grey); how many are seen, and when, is asked as before.
+
+The packs' panel told the player to press "author a new bench", a button that is the tab "new bench" since Stage 1865: it names the tab now.
