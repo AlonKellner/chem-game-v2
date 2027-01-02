@@ -294,6 +294,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1974.2 (2027-01-02, Stage 1966; puzzle 45a, pale together)
+
+- `docs/TDD_1966_PALE_TOGETHER.md`. A puzzle of time: the same dye fading warm and cold, to be pale at the same moment. The cold one is slower, and is begun first.
+
 ## 0.1974.1 (2027-01-02, Stage 1963; no run of a tool takes the focus)
 
 - `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`. Tools alone. A Godot that a tool or a session starts on this Mac no longer comes to the front, whichever way it is

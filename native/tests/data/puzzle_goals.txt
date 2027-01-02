@@ -49,6 +49,7 @@ one_dye_a_little_base acid water
 only_red copper
 other_half soda sulfate salt
 own_helper copper
+pale_together room_pale ice_pale
 pinch_of_each salt nitre chalk
 pink_saved pink_saved
 pink_washed pink_kept

@@ -4804,6 +4804,37 @@
 				"seconds": 10
 			}
 		],
+		"pale_together": [
+			{
+				"do": "stand",
+				"item": "cold",
+				"in": "bath"
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
+				"do": "pour",
+				"from": "b1",
+				"to": "cold",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 230
+			},
+			{
+				"do": "pour",
+				"from": "b2",
+				"to": "warm",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 70
+			}
+		],
 		"ten_times": [
 			{
 				"do": "pour",
