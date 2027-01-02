@@ -223,6 +223,11 @@ def trains_wanting(api):
     return trains_waiting(api) + trains_building(api)
 
 
+def gates_waiting(api):
+    """(Stage 1884) How many branches' own gates (stage.yml) wait for a runner with no job of theirs on one: GitHub calls such a run queued. One question."""
+    return len(api("actions/workflows/stage.yml/runs?status=queued&per_page=30").get("workflow_runs", []))
+
+
 def trains_first(api, n, waiting=None, sleep=time.sleep, clock=time.time, most=None, say=None):
     """(Stage 1013) A run off land/* about to start its N shards waits here while a train's job waits for a runner,
     HOLD_MOST_S at most: GitHub gives a free runner to whoever asked first, and knows no priority. This holds the one

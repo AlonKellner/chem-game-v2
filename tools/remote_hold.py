@@ -10,6 +10,9 @@ A held run is a file (~/Library/Caches/chem-game-v2/remote/held/SHA.json) and it
 (refs/held/SHA): neither needs the session that asked. One process on the machine, the keeper, pushes them; it goes on when
 the session ends and when the Mac wakes, and any `make` starts it again where it is gone (alive()).
 
+(Stage 1884, docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md) And while a branch's own gate waits for a runner: a wide check and a command (one job too) wait here,
+GATES_MOST_S at most. A check by file or by case is pushed as before: a stage's ask wants it as much as its gate.
+
   remote_hold.py list            # what is held, and for what
   remote_hold.py keep            # the keeper (started by remote.py)
   remote_hold.py --self-test
@@ -134,6 +137,29 @@ def looked(api, noted):
 TRAINS_MOST_S = 600.0  # (Stage 1379) held for a train's shards, at most
 
 
+GATES_MOST_S = 900.0  # (Stage 1884) held for a branch's gate that waits, at most: then in turn, whatever waits
+
+
+def gives_way(request, jobs):
+    """(Stage 1884) Whether REQUEST, of JOBS jobs, is one that a branch's gate goes before: a wide check, or a command."""
+    return jobs > 1 or request["kind"] != "check"
+
+
+def behind_gates(waiting, now, gates):
+    """(Stage 1884) (those of WAITING that may be looked at now, those that wait for a branch's gate, why): from the first one asked less than
+    GATES_MOST_S ago on, where GATES of them wait for a runner. Asked before `turn`, which is as it was."""
+    k = next((i for i, e in enumerate(waiting) if gates and now - e["made"] < GATES_MOST_S), len(waiting))
+    return waiting[:k], waiting[k:], f"{gates} of the branches' gates wait for a runner ({GATES_MOST_S / 60:.0f} min at most, Stage 1884)"
+
+
+def gates_now(api):
+    """(Stage 1884) How many of the branches' gates wait for a runner; 0 where GitHub does not say (nothing waits for a guess)."""
+    try:
+        return commit_gate.gates_waiting(api)
+    except (ci.Offline, RuntimeError, OSError, ValueError, KeyError):
+        return 0
+
+
 def turn(waiting, trains, jobs, now, most=REMOTE_MOST, wanted=0):
     """(how many of WAITING, in their order, go now; why the next does not). (Stage 1379) WANTED: a train's jobs wait for
     runners, or will as its build ends (commit_gate.trains_wanting): one asked less than TRAINS_MOST_S ago waits."""
@@ -196,6 +222,7 @@ def step(api, push_, now, unref_, say=print, noted=None):
     except (ci.Offline, RuntimeError, OSError, ValueError, KeyError) as x:
         trains, jobs, wanted = ["GitHub not answering"], REMOTE_MOST, 0
         say(f"remote_hold: GitHub not asked ({str(x)[:120]})")
+    waiting, behind, gates_why = behind_gates(waiting, now, gates_now(api))
     go, why = turn(waiting, trains, jobs, now, remote_most(), wanted)
     for e in waiting[:go]:
         if (read(e["sha"]) or {}).get("state") != "held":
@@ -209,6 +236,8 @@ def step(api, push_, now, unref_, say=print, noted=None):
         say(f"remote_hold: {e['ref']} " + (f"lost ({failed})" if failed else f"pushed after {(now - e['made']) / 60:.0f} min"))
     for k, e in enumerate(waiting[go:]):
         write({**e, "why": why, "ahead": k})
+    for k, e in enumerate(behind):
+        write({**e, "why": gates_why, "ahead": len(waiting) - go + k})
     return KEEP_POLL_S if go == 0 else 2 * KEEP_POLL_S  # (a run just pushed is planned before it is counted)
 
 
@@ -327,6 +356,10 @@ def self_test():
     assert turn([a, b], t, 9, 300, most=26)[0] == 2, "(Stage 729) on forty runners, 26 beside a train"
     assert turn([a, b], t, 0, 300, wanted=1) == (0, "a train's jobs wait for a runner, or will as its build ends (10 min at most, Stage 1379)")
     assert turn([a, b], t, 0, 100 + TRAINS_MOST_S, wanted=1)[0] == 1, "(Stage 1379) ten minutes at most, each by its own time"
+    assert behind_gates([a, b], 300, 2) == ([], [a, b], "2 of the branches' gates wait for a runner (15 min at most, Stage 1884)"), "a gate waits"
+    assert behind_gates([a, b], 150 + GATES_MOST_S, 2)[:2] == ([a], [b]), "fifteen minutes at most, each by its own time"
+    assert behind_gates([a, b], 300, 0)[:2] == ([a, b], []), "no gate waits: as before"
+    assert [gives_way(r, n) for r, n in (({"kind": "check", "lsf": "a.cpp"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "cmd"}, 1))] == [False, True, True]
     # how many jobs
     for request, want in [({"kind": "check", "tc": "x*"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "check", "entries_count": 2}, 1),
                           ({"kind": "cmd"}, 1), ({"kind": "cmd", "items": ["a", "b"]}, 2), ({"kind": "cmd", "items": "@experiments"}, 8),
@@ -338,6 +371,8 @@ def self_test():
     def api(path, trains=("land/train",)):
         if "preland" in path:
             return {"workflow_runs": [{"id": 9, "head_branch": x} for x in (*trains, "land/stage-3")] if "queued" in path else []}
+        if "stage.yml" in path:
+            return {"workflow_runs": []}
         if "remote.yml" in path:
             return {"workflow_runs": [{"id": 1, "head_branch": "run/x/1"}, {"id": 2, "head_branch": "run/y/2"}]}
         return {"jobs": [{"name": n, "status": s} for n, s in jobs[int(path.split("/")[2])]]}
@@ -366,6 +401,16 @@ def self_test():
             write({**a, "state": "held", "why": "?"})
             go(free, a["made"] + 3 * HOLD_MOST_S, "no network")
             assert read("a")["state"] == "dropped" and "lost" in read("a")["why"], "a run that cannot be pushed is said lost"
+            # (Stage 1884) a gate's job waits, no train about: held; the gate served, pushed
+            stage_runs = [{"id": 3}]
+            gate = lambda p: {"workflow_runs": stage_runs} if "stage.yml/runs?status=queued" in p else free(p)
+            write({**b, "sha": "g", "state": "held", "why": "?"})
+            pushed.clear()
+            assert go(gate, b["made"] + 60) == KEEP_POLL_S and not pushed and "gates wait" in read("g")["why"]
+            stage_runs.clear()
+            go(gate, b["made"] + 120)
+            assert pushed == ["g"]
+            os.unlink(path_of("g"))
             lines = []
             banner("stage-1", lines.append)
             assert len(lines) == 2 and "lost" in lines[0] and "started" in lines[1], lines
