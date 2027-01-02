@@ -63,7 +63,7 @@ void must(lab::Ui &ui, const std::string &command) {
 	REQUIRE_MESSAGE(ui.lab().command(command, why), why);
 }
 
-double solid_in_sink_ml(const lab::Ui &ui) {
+double solid_in_sink_ml(lab::Ui &ui) {
 	for (const lab::ItemView &v : ui.lab().view().items) {
 		if (v.id == "tap") {
 			return v.sink_holds.solid_ml;
