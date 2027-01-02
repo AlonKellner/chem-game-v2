@@ -172,7 +172,7 @@ bool Ui::Impl::batch_done() {
 
 bool Ui::Impl::at_rest() const {
 	return !(down || drag >= 0 || carrying || putting_down || pouring || tap_fill >= 0 || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving() ||
-		room_level != room_set || names_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
+		room_level != room_set || names_moving() || glows_moving() || signs_moving() || goal_strip_moving() || next_moving() || held_back_moving() || gear_hint_moving() || preview_moving() || // (Stage 1222: the lights following the dimmer; Stage 1254: a name rested on, or a card fading, counts its time each frame; Stage 1367: a sign fading)
 		(comp_from != comp_to && a11y_clock - comp_since < 0.5) || a11y_clock - comp_swap_since < FOCUS_FADE_S || lists_moving() || // (Stage 1277: the compendium's rows scrolling; Stage 1173: the log's and the chart's lists easing)
 		pred_moving() || bars_easing() || cards_sliding() || focus_moving()); // (Stage 1749: an outline on its way) (Stage 1714: a card on its way to its other side) (Stage 1685: a bar's slots or its target's crossing easing; Stage 1404: the calculator's job running, its answer easing in)
 }
@@ -879,7 +879,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
-		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y)) { // (Stage 1825)
+		if (const Goal *again = down && !m.down && m.drag < 0 ? m.sort_again_shown() : nullptr; again != nullptr && m.sort_again_rect(*again).has(x, y) && !m.label_covered(Rect{ x, y, 1.0f, 1.0f })) { // (Stage 1825; Stage 1882: where a panel lies over it, the press is the panel's)
 			m.spoil_release = true; // (the release that follows is this press's, not the fresh bench's)
 			m.reset_bench();
 			m.down = down;
@@ -1655,6 +1655,19 @@ std::string Ui::take_export() {
 	return out;
 }
 
+std::string Ui::take_report() {
+	if (!impl_->report_asked) {
+		return {};
+	}
+	impl_->report_asked = false;
+	return resume_point();
+}
+
+void Ui::report_written(std::string_view folder, std::string_view why) {
+	impl_->frame_log_said = why.empty() ? "situation saved: " + std::string(folder) : "situation not saved: " + std::string(why); // (the corner the frame log's file is said in)
+	impl_->frame_log_said_s = 8.0;
+}
+
 std::vector<exports::File> Ui::exports() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->make_exports();
@@ -1730,6 +1743,7 @@ void Ui::Impl::draw_lab() {
 	m.paint_spoilt(); // (Stage 1209)
 	m.paint_shown_text(); // (Stage 1240)
 	m.paint_name_cards(); // (Stage 1254) the names' cards, over the panels
+	m.forget_glows(); // (Stage 1846)
 	m.paint_preview(); // (Stage 1691) a page's preview, over them
 	m.paint_minimised(); // (Stage 1124)
 	m.paint_preparing(); // (Stage 197)
@@ -2050,6 +2064,10 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 			return false;
 		}
 		x.sha256 = level_sha256(x.bench, x.tutorial); // (Stage 236, §13.12)
+		if (!x.section.empty()) { // (Stage 1860) a puzzle is found by what stands on its bench, but for what it keeps secret
+			const LabView &bench_view = trial_lab->view();
+			x.holds = lab::search::bench_words(json::parse(x.bench), bench_view.limits, table_of(bench_view.table));
+		}
 		if (e.contains("from")) {
 			x.from_id = e["from"].value("id", "");
 			x.from_sha256 = e["from"].value("sha256", "");
@@ -2092,6 +2110,14 @@ bool Ui::puzzles(std::string_view catalogue_json, std::string &why, const std::f
 		if (x.kind.empty() || std::none_of(sections.begin(), sections.end(), [&](const SectionView &o) { return o.id == x.section; })) {
 			why = "puzzles: puzzle " + x.id + " has a \"kind\" and a \"section\" the catalogue has";
 			return false;
+		}
+	}
+	for (Impl::Experiment &x : out) { // (Stage 1860) and by its section's title
+		for (const SectionView &s : sections) {
+			if (s.id == x.section) {
+				const std::vector<std::string> title = lab::search::words(s.title);
+				x.words.insert(x.words.end(), title.begin(), title.end());
+			}
 		}
 	}
 	int place = 0;
@@ -2512,6 +2538,10 @@ void Ui::key(Key key, uint32_t codepoint) {
 			std::string path, why;
 			write_frame_log(path, why);
 		}
+		return;
+	}
+	if (key == KeyReport) { // (Stage 1870) the lab is read, nothing of it changed: recorded nowhere
+		impl_->report_asked = true;
 		return;
 	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
@@ -3226,6 +3256,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(bar->box());
 		return centre(bar->box());
 	}
+	if (what == "puzzle:name") { // (Stage 1859)
+		return m.goal_strip_told() && !m.strip_title().empty() && centre(m.title_rect(m.title_grown()));
+	}
 	if (what == "puzzle:next_solved") { // (Stage 1670: before the card's own "puzzle:" names)
 		return m.next_told() && centre(m.next_rect());
 	}
@@ -3239,7 +3272,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
-		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
+		return m.menu && centre(Impl::author_new_button());
 	}
 	if (after("menu:author:", rest)) {
 		for (int j = 0; m.menu && !m.menu_replays && j < static_cast<int>(m.menu_shown.size()); ++j) {
@@ -3296,7 +3329,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "sorted:again") { // (Stage 1825)
 		const Goal *again = m.sort_again_shown();
-		return again != nullptr && centre(m.sort_again_rect(*again));
+		if (again == nullptr) {
+			return false;
+		}
+		const Rect r = m.sort_again_rect(*again);
+		return !m.label_covered(Rect{ r.cx(), r.cy(), 1.0f, 1.0f }) && centre(r); // (Stage 1882) not where a panel lies over it
 	}
 	if (what == "spoilt:again" || what == "spoilt:on") { // (Stage 1209)
 		return m.spoil_shown() != nullptr && centre(Impl::spoil_button(what == "spoilt:again"));
@@ -3315,7 +3352,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return m.menu && m.menu_puzzles && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::order_button());
 	}
 	if (what == "menu:puzzles") { // (Stage 1180) the list's puzzles, or back to the experiments
-		return m.menu && !m.puzzles.empty() && !m.menu_replays && !m.menu_settings && !m.menu_packs && !m.menu_models && centre(Impl::puzzles_button());
+		return m.menu && !m.puzzles.empty() && centre(Impl::puzzles_button());
+	}
+	if (what == "menu:list") { // (Stage 1865) the experiments' tab
+		return m.menu && !m.catalogue.empty() && centre(Impl::list_button());
 	}
 	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;
@@ -3526,6 +3566,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "notices") {
 		return centre(Impl::notices_button());
+	}
+	if (what == "situation") { // (Stage 1870)
+		return centre(Impl::situation_button());
 	}
 	if (what == "debug") {
 		return m.lab_view.debug_allowed() && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)

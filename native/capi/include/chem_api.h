@@ -315,7 +315,7 @@ enum {
 	                     fallback; 1 a run in the regular face (SemiBold), 2 a run in the bold (Bold), each glyph placed on
 	                     a quarter pixel at every size, so a run is as wide as its advances (cg_text_width). (Stage 779)
 	                     width: 1 plain, 2 bold (the bold face), 3 turned a quarter (reading upward, about its start), 4 bold
-	                     and turned */
+	                     and turned; (Stage 1846) 10 n + k, k from 0: only the k-th of the text's n equal upright strips */
 	CG_DRAW_IMAGE = 6 /* (Stage 61) images[first] stretched over x, y, w, h: a picture the screen paints */
 };
 
@@ -638,7 +638,8 @@ CG_API const char *cg_ui_pack_journal(cg_ui *ui, const char *name);
  * CG_KEY_TEXT ' ' (it presses the focus where no field is typed into). */
 enum { CG_KEY_TEXT = 0, CG_KEY_BACKSPACE = 1, CG_KEY_ENTER = 2, CG_KEY_ESCAPE = 3, CG_KEY_UNDO = 4, CG_KEY_VIEW = 5, CG_KEY_TAB = 6, CG_KEY_BACKTAB = 7, CG_KEY_UP = 8,
 	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12,
-	CG_KEY_FRAME_LOG = 13, CG_KEY_FRAME_LOG_SAVE = 14 };
+	CG_KEY_FRAME_LOG = 13, CG_KEY_FRAME_LOG_SAVE = 14,
+	CG_KEY_REPORT = 15 /* (Stage 1870) F5: cg_ui_take_report */ };
 /* (Stage 1653, lab/frame_log.hpp; docs/TDD_1653_FRAME_LOG.md) The game's own frame times. cg_ui_frame_note: a frame as the
  * host measured it (ms, the window's size in pixels, the display's scale, the machine's load average, this process's CPU seconds used since it began: negative unknown),
  * once a frame. CG_KEY_FRAME_LOG (F3) shows or hides the corner (off as opened; its file written as it goes off),
@@ -725,6 +726,12 @@ CG_API const char *cg_ui_failure(cg_ui *ui);
  * "" when it was not since the last call. Borrowed until the next call on this
  * ui. */
 CG_API const char *cg_ui_take_export(cg_ui *ui);
+/* (Stage 1870, GAME_SPEC §13.9 "A report") Once the player asks for it (CG_KEY_REPORT, or the clock's menu): the lab and the
+ * screen's work as cg_ui_resume_point gives them, for the host to write into a folder of its own with a picture and the
+ * journal so far ("" else; borrowed until the next call on this ui). cg_ui_report_written: the folder, or why not ("" : it
+ * was), said on the screen. */
+CG_API const char *cg_ui_take_report(cg_ui *ui);
+CG_API void cg_ui_report_written(cg_ui *ui, const char *folder, const char *why);
 /* (Stage 186, GAME_SPEC §13.9) The lab journal ("chem-journal/1", JSON lines):
  * from cg_ui_record on, everything done to the screen's lab and every lab that
  * replaces it, with a checkpoint every five minutes of its clock. `host` names
