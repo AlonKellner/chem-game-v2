@@ -282,6 +282,13 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1927.1 (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
+
+- `docs/TDD_1924_RULED_BEFORE.md`. Tools alone, by the user's word of 2027-01-02. A changed line of main's tests that the Judge has ruled on takes that ruling
+  on every branch that holds the commit ruled on, a refusal as a refusal; two rulings taken back are not carried; the daily audit reads three again. The Judge may
+  raise the drawing code's two budgets where the drawing was measured no slower. Four false refusals less: a lambda's own return, an argument added to a
+  function's head, a new case put in under a changed line, and a line that main has changed so itself by now.
+
 ## 0.1927.0 (2027-01-02, Stage 1927; no stage gate starts while a train's job waits for a runner)
 
 - `docs/TDD_1927_TRAINS_FIRST.md`. Tools alone. The conductor holds a gate 90 min at most while a train's jobs wait, a session's ask 45 (10 before),
