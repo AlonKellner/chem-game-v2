@@ -546,13 +546,14 @@ constexpr Rect NOTEBOOK{ DETAILS_X - 540, 64, 530, 1010 }; // the notebook (Stag
 namespace reflayout {
 constexpr float BODY_TOP = 100.0f; // the design body's top, from the notebook's (the reference page's strip above it)
 constexpr float PT_PITCH_X = 27.0f, PT_PITCH_Y = 43.0f, PT_W = 25.0f, PT_H = 40.0f, PT_F_GAP = 12.0f, PT_FOOT_ROOM = 24.0f; // the table's tiles; the foot line's room under the last row
-constexpr float PT_Y_OFF = 196.0f; // the first row's top, from the notebook's
+constexpr float PT_Y_OFF = 304.0f; // the first row's top, from the notebook's (Stage 1944: its columns' heads over it)
+constexpr float PT_HEAD_H = 138.0f, PT_HEAD_NUMBER = 20.0f, PT_CARD_H = 104.0f, PT_CARD_GAP = 8.0f; // (Stage 1944) a head with its name upright over its number; the card under the last row
 constexpr int PT_LAST_ROW = ptable::BLOCKS[std::size(ptable::BLOCKS) - 1].row + 2; // (the f-block's second row)
 constexpr float COMP_ROW = 44.0f;
 constexpr float LIST_TOP = 280.0f, LIST_FOOT = 38.0f; // the list's window: its top from the notebook's, and the foot under it (dh - LIST_TOP - LIST_FOOT)
 constexpr float LIST_MIN_ROWS = 3.0f;
 constexpr float PAGE_TOP = 142.0f, PAGE_FOOT = 36.0f, PAGE_MIN_VIEW = 160.0f; // the page's view
-constexpr float table_body() { return PT_Y_OFF + static_cast<float>(PT_LAST_ROW) * PT_PITCH_Y + PT_F_GAP + PT_H + PT_FOOT_ROOM - BODY_TOP; }
+constexpr float table_body() { return PT_Y_OFF + static_cast<float>(PT_LAST_ROW) * PT_PITCH_Y + PT_F_GAP + PT_H + PT_CARD_GAP + PT_CARD_H + PT_FOOT_ROOM - BODY_TOP; }
 constexpr float list_body() { return LIST_TOP + LIST_MIN_ROWS * COMP_ROW + LIST_FOOT - BODY_TOP; }
 constexpr float page_body() { return PAGE_TOP + PAGE_MIN_VIEW + PAGE_FOOT - BODY_TOP; }
 constexpr float most(float a, float b) { return a > b ? a : b; }
@@ -1686,6 +1687,24 @@ struct Ui::Impl {
 	int pt_at_screen(float x, float y) const; // (Stage 1649) the slot at a point of the screen, in whichever host shows the table there; 0 none
 	float pt_share(const ptable::Slot &s) const; // its element's share shown (0 its "?"; to 1 as it fades open)
 	float pt_dot(const ptable::Slot &s) const; // its "new" dot's share
+	// ---- (Stage 1944, §13.33) the table's structure: its columns' and periods' heads, lit and told in the card while pointed at,
+	// and its trend. A head is 1 to 18 (a group) or 19 to 25 (periods 1 to 7)
+	static constexpr int PT_HEADS = 25;
+	std::array<float, PT_HEADS + 1> pt_lit{}; // each head's share lit, eased (SM1)
+	bool pt_trend = false; // the tiles filled by their weights, not their families' colours
+	float pt_trend_share = 0.0f; // eased toward it
+	static Rect pt_head_rect(int head);
+	static Rect pt_trend_rect(bool weight); // the two buttons atop the table
+	static std::string pt_head_name(int head); // "ptable:group:4", "ptable:period:2"
+	static int pt_head_of(std::string_view name); // 0 none
+	int pt_head_at(float x, float y) const; // at a point of the screen, in whichever host shows the table
+	ptable::Told pt_head_told(int head, std::span<const ptable::Slot> slots) const;
+	ptable::Charges pt_charges() const;
+	bool pt_moving() const;
+	int pt_pointed = 0;
+	double pt_frame_at = 0.0; // the clock at the last frame
+	void paint_pt_heads(std::span<const ptable::Slot> all, float most_lit);
+	void paint_pt_card(std::span<const ptable::Slot> all);
 	void pt_frame(); // each frame: a slot rested on (REST_S) is seen, its dot fading out
 	void pt_open(int z); // its element's page (an open slot's): seen
 	bool pt_press(float x, float y);

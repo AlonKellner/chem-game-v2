@@ -123,7 +123,10 @@ a11y::Role role_of(std::string_view name) {
 	if (name == "ptable:compounds") {
 		return Role::Button; // (Stage 1649) a host without the strip: the table's way back to the list
 	}
-	if (name == "ptable:lanthanides" || name == "ptable:actinides") {
+	if (starts(name, "ptable:show:")) {
+		return Role::Button; // (Stage 1944) the table by its families or by a trend
+	}
+	if (name == "ptable:lanthanides" || name == "ptable:actinides" || starts(name, "ptable:group:") || starts(name, "ptable:period:")) { // (Stage 1944: a column's or a period's head)
 		return Role::Region; // (Stage 1411, §13.33) group 3's place in periods 6 and 7: words to read
 	}
 	if (starts(name, "page:calc:") && !starts(name, "page:calc:note:")) {
@@ -507,6 +510,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		const size_t colon = name.find(':', 10);
 		const std::string table(name.substr(10, colon == std::string_view::npos ? std::string_view::npos : colon - 10));
 		return role_of(name) == a11y::Role::Row ? table + " rows" : name.find(":cite:") != std::string_view::npos ? table + " sources" : "reference";
+	}
+	if (starts(name, "ptable:show:") || starts(name, "ptable:group:") || starts(name, "ptable:period:")) {
+		return "periodic table structure"; // (Stage 1944) its heads and its two buttons, a stop of their own
 	}
 	if (starts(name, "ptable:")) {
 		return "periodic table"; // (Stage 1411, §13.33) its slots: one stop of Tab, the arrows slot to slot
@@ -986,6 +992,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = "compounds"; // (Stage 1649) the table's button back to the list
 		} else if (starts(name, "ptable:")) { // (Stage 1411, §13.33) a slot: its element where it is open; a hidden one, nothing of it (PT1)
 			pt_said(name, e.label, e.value);
+			e.state |= name == (pt_trend ? "ptable:show:weight" : "ptable:show:families") ? a11y::On : 0u; // (Stage 1944)
 		}
 		if (starts(name, "mixtures:")) { // (Stage 1730) a named mixture's row, in words
 			mixtures_said(name, e.label, e.value);

@@ -165,6 +165,11 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		for (const ptable::Block &b : ptable::BLOCKS) {
 			add(std::string("ptable:") + b.name);
 		}
+		for (int h = 1; h <= PT_HEADS; ++h) {
+			add(pt_head_name(h)); // (Stage 1944)
+		}
+		add("ptable:show:families");
+		add("ptable:show:weight");
 		if (tab_live() && !doors_dropped()) {
 			add("ptable:compounds"); // (Stage 1649) a host without the strip: the table's way back to the list
 		}
