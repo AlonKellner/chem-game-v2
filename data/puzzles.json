@@ -995,6 +995,22 @@
 			"explain": "First: one drop of the acid in a full cup of water: pH 3.5, and a drop is the least a pour gives. Then: four steps of pH are ten thousand times, and no cup holds that much water. A cup can hold a hundred times. Solved: 1 mL of acid in 99 mL of water: pH 2. 1 mL of that in 99 mL of water: pH 4. Thin it in steps: each step multiplies."
 		},
 		{
+			"id": "not_yet_now",
+			"title": "Not yet, not yet, now",
+			"number": "47a",
+			"summary": "Two clear liquids in one cup: clear for ten minutes, and then blue.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/not_yet_now.json",
+			"tutorial": null,
+			"hints": [
+				"Pour the two clear liquids together in a spare pair, and watch. Then a spare pair again, with a little of \"keeps it clear\" in the cup first. What did the little do?",
+				"It does not stop the blue, it eats it as it is made, until it is used up. Measure: 1 mL of it, and the clock. How long would 2 mL last?",
+				"1 mL keeps it clear for about a minute and a half. For ten minutes measure some 7 mL into the cup, pour the other liquid in, and wait. Over 8 mL is more than the blue can use up."
+			],
+			"explain": "First: the two liquids together are blue in a second, and with all of the third they stay clear for ever. Then: the blue is being made all the time, slowly. The third liquid eats it as it comes, and only when that is used up is the blue seen. So its amount is a clock: 1 mL is a minute and a half, 2 mL are three minutes. Solved: about 7 mL of it measured into the cup, then the other liquid, and a wait: clear for over ten minutes, and blue at once. Nothing seen is not nothing happening: twice as much to use up, twice the wait."
+		},
+		{
 			"id": "green",
 			"title": "Green",
 			"number": 48,
@@ -1073,6 +1089,22 @@
 				"Stir all of the vinegar's salt into the strong acid, then stir in the powder, and filter."
 			],
 			"explain": "First: the strong acid takes the rust with the chalk, and table salt in it does not help. Then: you need vinegar, and there is none. But vinegar's salt is half vinegar. Solved: stir 5 g of it into the strong acid, and it smells of vinegar. Add the powder: the chalk fizzes away and the rust lies whole. Filter: 0.50 g. A strong acid pushes a weak one out of its salt, and is used up doing it."
+		},
+		{
+			"id": "sharp_and_deep",
+			"title": "Sharp and deep",
+			"number": "54a",
+			"summary": "Four acids: put each cup in the rectangle it belongs to. Each is judged once.",
+			"kind": "T",
+			"section": "strong_weak",
+			"bench": "puzzles/sharp_and_deep.json",
+			"tutorial": null,
+			"hints": [
+				"There are two things to find out about each cup: how hard it bites, and how much of it there is. You need the cups themselves later, so use a little.",
+				"One solid on the bench tells how hard an acid bites. The other tells how much acid there is, if you give every cup the same amount of it.",
+				"About 4 mL of each cup into two tubes. A pinch of rust in the one: it goes in the strong acids only. About 0.3 g of chalk in the other, the same for all: a thick acid takes all of it, a thin one leaves some. If every tube takes it all, give each the same again."
+			],
+			"explain": "First: a crumb of chalk in each. All four fizz, so all are acid. Then: strong or weak is one question, thin or thick is another, and each needs its own test. Solved: pour about 4 mL of each cup into two tubes. In the one, a pinch of rust: the two strong acids take it, thin or thick, and vinegar lets it lie. In the other, 0.3 g of chalk, the same for all: the thick ones take all of it, the thin ones run out first and leave some. Two answers for each cup name it. How hard an acid bites says nothing of how much of it there is."
 		},
 		{
 			"id": "clean_chalk",
@@ -1201,6 +1233,22 @@
 				"Tip all of the washing soda into the cup, stir, and wait for the fizz to end."
 			],
 			"explain": "First: chalk takes away some of the acid. The vinegar climbs from pH 2.4 to 6.6, turns greenish and stops, with chalk left lying. Table salt and saltpetre leave it yellow. Then: washing soda is a salt whose acid half is only a weak gas, so its base half wins. Solved: tip it in. It fizzes, and when the fizz ends the cup is blue, at about pH 9.2. A salt takes the side of its stronger parent: washing soda is a salt and a base."
+		},
+		{
+			"id": "other_half",
+			"title": "The other half",
+			"number": "61a",
+			"summary": "Three salts in water: put each cup in the rectangle it belongs to. Each is judged once.",
+			"kind": "T",
+			"section": "halves",
+			"bench": "puzzles/other_half.json",
+			"tutorial": null,
+			"hints": [
+				"They look the same. What could a little of each do that the others do not? You need the cups themselves later, so use a little.",
+				"All three have the same base half. Which acid half is so weak that the base wins? And which one makes a white solid with barium?",
+				"Dye in a tube of each: the one that turns blue is washing soda. Barium in fresh tubes of the other two: the one that turns white is sodium sulfate."
+			],
+			"explain": "First: look. Three clear cups, and nothing to tell them by. Then: all three salts have sodium for their base half, so it is the other half that has to speak. Solved: pour a little of each into a tube and add dye. One turns blue: washing soda, whose acid half is only a weak gas. The other two had strong acids for parents, and the dye cannot part them. Barium can: in one it makes barium white, so that one is sodium sulfate, and in table salt the water stays clear. Barium alone would not do either, for it turns washing soda white too. Put each cup in its rectangle. One question is seldom enough."
 		},
 		{
 			"id": "copper_from_dust",

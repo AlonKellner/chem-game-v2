@@ -1685,8 +1685,8 @@
 					"jar_3"
 				],
 				"by": [
-					-7,
-					-8
+					-5,
+					-6
 				]
 			},
 			{
@@ -1699,8 +1699,8 @@
 					"jar_1"
 				],
 				"by": [
-					12,
-					-8
+					10,
+					-6
 				]
 			},
 			{
@@ -1713,8 +1713,8 @@
 					"jar_2"
 				],
 				"by": [
-					16,
-					-8
+					13,
+					-6
 				]
 			},
 			{
@@ -4937,6 +4937,30 @@
 				"seconds": 30
 			}
 		],
+		"not_yet_now": [
+			{
+				"do": "pour",
+				"from": "eater",
+				"to": "glass",
+				"ml": 6.8
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "a1",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "b1",
+				"to": "a1",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 950
+			}
+		],
 		"green": [
 			{
 				"do": "pour",
@@ -5311,6 +5335,172 @@
 			{
 				"do": "wait",
 				"seconds": 300
+			}
+		],
+		"sharp_and_deep": [
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t1",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t1",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t5",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t5",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t2",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t2",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t6",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t6",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t3",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t3",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t7",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t7",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "t4",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t4",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "t8",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t8",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "wait",
+				"seconds": 900
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					22,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					-2,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					2,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_4"
+				],
+				"by": [
+					6,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
 			}
 		],
 		"clean_chalk": [
@@ -5956,6 +6146,114 @@
 			{
 				"do": "wait",
 				"seconds": 600
+			}
+		],
+		"other_half": [
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t1",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t2",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t3",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t1",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t2",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t3",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t4",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t5",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "barium",
+				"to": "t4",
+				"ml": 2
+			},
+			{
+				"do": "pour",
+				"from": "barium",
+				"to": "t5",
+				"ml": 2
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					10,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					-5,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					10,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
 			}
 		],
 		"copper_from_dust": [
@@ -7855,8 +8153,8 @@
 					"cup_3"
 				],
 				"by": [
-					-9,
-					-8
+					-5,
+					-6
 				]
 			},
 			{
@@ -7869,8 +8167,8 @@
 					"cup_1"
 				],
 				"by": [
-					12,
-					-8
+					10,
+					-6
 				]
 			},
 			{
@@ -7883,8 +8181,8 @@
 					"cup_2"
 				],
 				"by": [
-					15,
-					-8
+					13,
+					-6
 				]
 			},
 			{

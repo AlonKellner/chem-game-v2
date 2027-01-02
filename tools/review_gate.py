@@ -923,7 +923,13 @@ def changes_between(base, tip):
             return next((n for n, line in enumerate(git("show", f"{tip}:{file}").splitlines(), 1) if re.match(r"if\s*\(\s*CHEM_BUILD_TESTS\b", line)), 0)
         except Unknown:
             return 0
-    for p in changed_tests.places(diff, listed, lambda file, line: bool(JUDGING.search(line)), tests_from):
+
+    def text_of(file):  # (Stage 1973) the file as the stage has it; "" where it cannot be read
+        try:
+            return git("show", f"{tip}:{file}")
+        except Unknown:
+            return ""
+    for p in changed_tests.places(diff, listed, lambda file, line: bool(JUDGING.search(line)), tests_from, text_of):
         text = review_rulings.key(p["file"], p["was"], p["now"])  # (of the whole text, however much is kept)
         # (Stage 1788) one ruling is of one place: the case git says it stands in, and which of several alike there, are in its key
         at = (p["file"], p.pop("in"), text)
