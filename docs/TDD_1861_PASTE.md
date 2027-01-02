@@ -28,5 +28,6 @@ press then says it holds no text.
 frames kept short, and had them only where the machine's step outlasts a frame. `Ui::hold_steps` has a batch count as running, so the case is
 reached on any machine; every check stands. The same line in `test_tables_front.cpp`'s case of that kind. No host calls it.
 
-Tests: `test_paste.cpp` (a case a kind of field, numbers, no field, the journal); `capi/smoke.c` (a timer's preset); the Godot host's
+Tests: `test_paste.cpp` (a case a kind of field, numbers, no field, the journal, and one at a person's pace: what was pasted is drawn in every frame);
+`capi/smoke.c` (a sign pasted after the typed one and taken off again); the Godot host's
 (`test_host_smoke.gd`): Ctrl+V types no "v".

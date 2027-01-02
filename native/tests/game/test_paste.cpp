@@ -3,6 +3,7 @@
 #include "lab/a11y.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "reference_hand.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -111,6 +112,61 @@ TEST_CASE("paste: each kind of field takes the clipboard's text, as one line of 
 	press(p, "settings:name");
 	paste(p, "Ada L\u2019s\n");
 	CHECK(shows(p, "Ada L's"));
+}
+
+TEST_CASE("paste: at a person's pace the hand goes to a field, pastes, types on and leaves it: what was pasted stands in every frame (Stage 1861)") {
+	refbody::Hand hand;
+	const auto value = [&](const std::string &field) {
+		for (const lab::a11y::Element &e : hand.ui->elements()) {
+			if (e.name == field) {
+				return e.value;
+			}
+		}
+		return std::string("(no field)");
+	};
+	// for SECONDS, a frame at a time: the field holds TEXT, and so it is drawn
+	const auto stands = [&](const std::string &field, const std::string &text, double seconds) {
+		for (int k = 0; k < static_cast<int>(seconds * 60.0); ++k) {
+			hand.frame();
+			const lab::DrawList &list = hand.ui->draw();
+			bool drawn = false;
+			for (const lab::DrawCommand &c : list.commands) {
+				drawn = drawn || (c.type == lab::DrawCommand::Text && std::string(list.text.c_str() + c.first).rfind(text, 0) == 0);
+			}
+			REQUIRE_MESSAGE(drawn, field << ", frame " << k << ": \"" << text << "\" is not drawn; it holds \"" << value(field) << "\"");
+		}
+	};
+	float bx = 0.0f, by = 0.0f;
+	REQUIRE(hand.seen("booknote:supplies", bx, by)); // (the card stands out while the hand rests on its tab)
+	hand.glide(bx, by, 0.4);
+	hand.pause(0.5);
+	hand.press("search:supplies");
+	hand.ui->paste("copper");
+	stands("search:supplies", "copper", 0.5);
+	hand.type(" s"); // (he types on where the pasted text ends)
+	stands("search:supplies", "copper s", 0.5);
+	hand.ui->key(lab::Ui::KeyBackspace);
+	hand.pause(0.1);
+	hand.ui->paste("sulfate\n");
+	stands("search:supplies", "copper sulfate", 0.5);
+	hand.ui->key(lab::Ui::KeyEscape);
+	hand.pause(0.5);
+	// the notebook's: a field left by the next one's press keeps what was pasted
+	hand.press("notebook");
+	hand.press("notebook:write:label");
+	hand.ui->paste("mass of salt");
+	stands("notebook:write:label", "mass of salt", 0.5);
+	hand.press("notebook:write:value");
+	hand.ui->paste("12.5 g");
+	stands("notebook:write:value", "12.5", 0.5);
+	stands("notebook:write:label", "mass of salt", 0.5);
+	// the hand gone off both, a second paste with no field changes neither
+	hand.press("notebook:close");
+	hand.ui->paste("7");
+	hand.pause(0.3);
+	hand.press("notebook");
+	stands("notebook:write:label", "mass of salt", 0.3);
+	stands("notebook:write:value", "12.5", 0.3);
 }
 
 TEST_CASE("paste: a vessel's own label takes it, to the label's length (Stage 1861)") {
