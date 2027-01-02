@@ -294,6 +294,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1973.1 (2027-01-02, Stage 1972; a little too much acid is said too)
+
+- `docs/TDD_1972_A_LITTLE_TOO_MUCH_ACID.md`. In "The white that vanishes" and "Past the white" the card that says the white is lost comes as soon as it is, and not
+  several millilitres of acid later (finding F90).
+
 ## 0.1973.0 (2027-01-02, Stage 1973; the list of changed tests tells a line that names a skip from one that puts it in)
 
 - `docs/TDD_1973_NAMES_IT_OR_PUTS_IT_IN.md`. Tools alone. A sentence of a docstring, or an entry put into a map beside one that names a known wrong, is no
