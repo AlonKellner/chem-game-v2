@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.12 (2027-01-02, Stage 1907; a supply's copy grows into the hand)
+
+- `docs/TDD_1907_SUPPLY_GROWS.md`. A vessel taken from Supplies grows from its tile into the hand over 0.15 s from nothing, and
+  not from its picture's size, at which it came into the scene at once (SM1, demo by up to 36.3).
+
 ## 0.1919.11 (2027-01-02, Stage 1853; a thin oil on boiling water no longer stops the lab)
 
 - `docs/TDD_1853_THIN_OIL.md`. 3 g of dodecane on a cup of water over a flame stopped the lab within minutes, by two faults in what lies over
