@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1969; the run that an ask tells of counts)
+
+- `docs/TDD_1969_THE_PRINTED_COMMAND_COUNTS.md`. The command an ask prints for the tests its gate left out made a run that the next ask
+  refused, for it is sampled as the gate is. It counts where the test's file thins nothing; for the others the command asks every sample.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
