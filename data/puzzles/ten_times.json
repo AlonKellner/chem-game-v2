@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 46 (Stage 1761; PUZZLE_WALKTHROUGHS.md, iteration 3): ten times thinner. A 50 mL beaker holding 50 g of 0.1 mol/kg hydrochloric acid (pH 1.1), too full for the water it would need; 400 g of water; a 100 mL measuring glass; an empty 250 mL cup. One part of acid in ten is pH 2.",
+	"note": "Puzzle 46 (Stage 1761; PUZZLE_WALKTHROUGHS.md, iteration 3): ten times thinner. A 50 mL beaker holding 50 g of 0.1 mol/kg hydrochloric acid (pH 1.1), too full for the water it would need; a 100 mL measuring glass; an empty 250 mL cup. One part of acid in ten is pH 2. (Stage 1868, the user, 2026-12-27: a tap and its sink in place of the jug of water.)",
 	"grid": [
 		56,
 		30
@@ -63,28 +63,13 @@
 			"label": "measuring glass"
 		},
 		{
-			"id": "jug",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 1000,
-			"wall": "glass",
-			"wall_g": 300,
+			"id": "tap",
+			"kind": "water_tap",
 			"at": [
-				24,
-				22
+				25,
+				18
 			],
-			"label": "water",
-			"labels": [
-				{
-					"type": "given",
-					"text": "water"
-				}
-			],
-			"contents": {
-				"water": {
-					"g": 400
-				}
-			}
+			"hangs": true
 		}
 	],
 	"goals": [

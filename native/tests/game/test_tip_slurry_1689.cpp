@@ -252,6 +252,7 @@ TEST_CASE("tip slurry: every shipped bench is told: the vessels that are slurrie
 		"puzzles/three_metals.json:water",
 		"puzzles/too_much.json:water",
 		"puzzles/weak_base.json:water",
+		"puzzles/white_and_white.json:cloudy", // (Stage 1900)
 	};
 	std::set<std::string> found;
 	std::set<std::string> benches;

@@ -579,6 +579,16 @@ and 9.5 g on the paper with the sand; heated to 71 °C, all dissolved, and filte
 
 **Name** (round 3): it was "Filter it hot", which is the whole solution.
 
+### 23a. White, and white (T) (new, the user's round 3)
+**Asked:** the sand out of a cloudy liquid, alone on the paper, 1.5 g or more. *Bench: a cup of cloudy water; 12 mL of acid; an empty cup; a burner; a funnel with
+paper over a flask; no clean water. Nothing on the bench tells what else is in the cup.*
+**First:** filter it as it is. White lies on the paper with the sand.
+**Then:** try what took a white solid before. Warmed, part of the white goes and part stays. With acid, part fizzes and goes, and part stays. So the white was two.
+**Solved:** the acid in, warm until no white is left (by about 60 °C), and filter at once. Or warm first, and the acid over the paper.
+*Uses 5, 7 and 23. What looks like one thing may be two: whatever takes only a part of it tells you so.*
+
+**Run** (Stage 1900): 2 g of sand alone, in either order. Warmth alone leaves 1 g of chalk, acid alone 5.3 g of saltpetre.
+
 **Section summary:** warm water has more room for saltpetre, hardly any more for salt. What heat dissolved stays only while it is hot.
 
 ## Cold gives back, fire gives back
@@ -1626,11 +1636,11 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 0.48 g of copper and 0.17 g of grey iron; warm acid at 85 °C for 20 min then eats the iron, 0.48 g of clean copper (at 70 °C for 10 min,
 0.05 g of iron stayed).
 
-## Every form of a metal (round 3: regrouped)
-
-**Stage 1823:** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
+**Stage 1823 (74):** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
 the iron for a quarter of an hour; the rest of the acid, near 85 °C for twenty minutes: 0.46 g of clean copper. Without that last acid
 0.08 to 0.18 g of grey iron lies with it, even with all of the acid on the black from the start.
+
+## Every form of a metal (round 3: regrouped)
 
 ### 76. Three, and nothing lost (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:
@@ -1687,13 +1697,14 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
-| 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
 | 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
-| 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
+
+"Isolate from the liquid" after 23 is built as 23a (Stage 1900). It stood twice more, and both are dropped (the Judge, request 2318): the salt from a sea water with two
+unknowns (after 31) is 28 with saltpetre as an unknown, 13 with a dye, and 31 with oil and sand; the copper from a water of three metals (after 72) is 76, which parts
+three and asks for all of them. The sharp gas after 72 waits for the hood, as 70 does. The forms are the user's, who may ask any of them back.
 
 Each is only written; the forms are the user's, the benches mine.
 
