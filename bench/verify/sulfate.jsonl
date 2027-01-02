@@ -1,10 +1,10 @@
 {"digest":"a3b449fd6c094583af5d6bef30e0db679b5532620741551c6676568b2425c6c6","do":"step 1: The empty crucible weighed","i":0,"step":0}
 {"digest":"79fed3a06ab1de51c274bf1292d511be5de3a07206cd654f4f3a7a7ec273385c","do":"step 2: Off the balance","i":1,"step":0}
-{"digest":"0047a1aa297e5f56bf851207734e651f3d05c66d3ef267e6943f6d745ee32ff1","do":"step 3: 25.00 mL of the unknown","i":2,"step":1}
-{"digest":"1a77f454dc400cd8bed929afcbec8d3148ec980945ffeec52f100f75296b812b","do":"step 4: Until it is empty","i":3,"step":2152}
-{"digest":"900689ebb2e85f4e0fd2d181d1b20d1c8bf3b295d87c38af3754d00330e8ee2b","do":"step 5: The pipette away","i":4,"step":2152}
+{"digest":"8018fee10dd04c09d74f4a732b0b2331d4bbe636bfb36a41fea7020d66a55c7c","do":"step 3: 25.00 mL of the unknown","i":2,"step":1}
+{"digest":"ec1dd7cad9155c97ed44e2c7dc8325f0c9a10cc9dd1631176e45be939dc68cdc","do":"step 4: Until it is empty","i":3,"step":2152}
+{"digest":"917934e14f343657660250d1a5f5426098745dbe482e69793214dbe80551f424","do":"step 5: The pipette away","i":4,"step":2152}
 {"digest":"e7f80e1d65b7127b5d721a5611cf0fa1de2ec662947e5ed50894eacfd0deac4b","do":"step 6: Barium chloride, in excess","i":5,"step":2321}
-{"digest":"3782e202f3550602dc2b8a88ab3117d0559e05a11fc3ec99c5abe0427bb1c99f","do":"step 7: The crucible on the suction flask","i":6,"step":2321}
+{"digest":"3517556a28816e6ae6da11199044c76681896549b14971526401d48cb92d5705","do":"step 7: The crucible on the suction flask","i":6,"step":2321}
 {"digest":"95d31727fe9e734844a18b09dd111462ed69a7417312e595fddf1e4107ff3c9b","do":"step 8: Pour it through","i":7,"step":2372}
 {"digest":"00b15e9b1a14e3e1ca540517325fc6475c46fc8dbd65ebc837687df494fa8571","do":"step 9: Until it has run through","i":8,"step":2643}
 {"digest":"a1334b184fc53f789e465435d595f3bed4bcd147529ffde7238d95814c5017ae","do":"step 10: Again","i":9,"step":2694}

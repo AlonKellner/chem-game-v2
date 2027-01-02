@@ -1,12 +1,12 @@
 {"digest":"c65038514a8aaca2704f38c618e4fc78244ca868a7ab5b559339b6a49a5af69f","do":"step 1: Fill the burette","i":0,"step":211}
 {"digest":"4895656f3cb9c907f352a752fb484f480775d5310778a8c316f6df7bb77b195b","do":"step 2: 25 mL of the unknown acid","i":1,"step":211}
-{"digest":"f98366410828141c922c3962678aef51ad7002460acd590fe0d93b1dd4fdc5bd","do":"step 3: Into the flask","i":2,"step":212}
-{"digest":"0d4a9aabbbe33b7c5510a10f53dc5562dc28ce5e30274fd1ad8a97e09762b456","do":"step 4: Until it is empty","i":3,"step":2361}
-{"digest":"b08c07c7fa798a96954c240fb405811ef7ce8a57bc533d6c660c254b265a698e","do":"step 5: The burette over the flask","i":4,"step":2361}
-{"digest":"5be3397c6f045742e11ed8883243c6c7cd886834d3000c5fadbe16214ebdd79d","do":"step 6: Stirred","i":5,"step":2361}
-{"digest":"5be3397c6f045742e11ed8883243c6c7cd886834d3000c5fadbe16214ebdd79d","do":"step 7: Log the pH","i":6,"step":2361}
-{"digest":"5be3397c6f045742e11ed8883243c6c7cd886834d3000c5fadbe16214ebdd79d","do":"step 8: Log the burette","i":7,"step":2361}
-{"digest":"27123526680c26bbdc682769bf37294fbcb756d28fe30753760e93b395cbbdbd","do":"step 9: A slow stream","i":8,"step":2361}
+{"digest":"0ef2351d3bcfd0e9d5b36b5131797ded3e3f6d824be2c99c0e4fca0fffdf5ab9","do":"step 3: Into the flask","i":2,"step":212}
+{"digest":"54c284d4f69480c0dddba6163d8513270c55417fef36278dcebe513ee1260aa1","do":"step 4: Until it is empty","i":3,"step":2361}
+{"digest":"e04d5cff5c35087c6deb838a0fac3765e733e4e89022ef89aae49f95d3fe6b3d","do":"step 5: The burette over the flask","i":4,"step":2361}
+{"digest":"166c4624b7842116c42b4fc67d844cf453a736d01fac7e89b7d7c9359a97e6c3","do":"step 6: Stirred","i":5,"step":2361}
+{"digest":"166c4624b7842116c42b4fc67d844cf453a736d01fac7e89b7d7c9359a97e6c3","do":"step 7: Log the pH","i":6,"step":2361}
+{"digest":"166c4624b7842116c42b4fc67d844cf453a736d01fac7e89b7d7c9359a97e6c3","do":"step 8: Log the burette","i":7,"step":2361}
+{"digest":"26b2651dfc8a0da58f6c2621a82e0ef22c8a6cae10368b9f3a369c1a86909468","do":"step 9: A slow stream","i":8,"step":2361}
 {"digest":"dfb78b42c4b0e47f7c5ff45d9e9dd0e4bdcc408b74d4c92f252628411c94b59f","do":"step 10: Past the end point","i":9,"step":2603}
 {"digest":"e9e0a065f0c1ede8c326b156631086adf5f958d29dc0b13f7364d3c666f3d0da","do":"step 11: Shut it","i":10,"step":2603}
 {"digest":"e9e0a065f0c1ede8c326b156631086adf5f958d29dc0b13f7364d3c666f3d0da","do":"the report","i":11,"step":2603}

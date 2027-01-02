@@ -34,7 +34,7 @@
 {"digest":"7fe372d88f577e1790328cd05980a6846d25c70a17751d51b81a83b5540dcc1a","do":"step 34: Let it cool","i":33,"step":9742}
 {"digest":"745b7bc3bb83ec7f4c314ee1e7d6efd79c8bb91dd25944592b4085e7c9abb7ce","do":"step 36: Take the condenser off","i":34,"step":9742}
 {"digest":"0ca4c99e96921286a74aa523de2f59adf026cd989e40620383aa5c38b883e0ca","do":"step 37: The suction flask","i":35,"step":9742}
-{"digest":"ff2a653b5907c55936cf16dc1fdce6d5553b413c4cd6fde4f3dc13b3fe8c1ccc","do":"step 38: The crucible on it","i":36,"step":9742}
+{"digest":"25e00b8f474a07dd5cbba382585b65291b21230edab49add23b02dce8c9902af","do":"step 38: The crucible on it","i":36,"step":9742}
 {"digest":"350a6357a6e8c431aec2c2f8417027ef1a22e3051f8eb082bb3d8f0d5c6b23a9","do":"step 39: The liquor through","i":37,"step":9751}
 {"digest":"dfec60d9d81a72c29d835e9b7a16ff894101b6a47c4e3ebec7e2141c620c4eb9","do":"step 40: The crystals onto the frit","i":38,"step":9751}
 {"digest":"e42265380c2c93524740e57ae6a91fb4326f82b456e55257fafcff6310ead9be","do":"step 41: Until it has run through","i":39,"step":9891}
@@ -44,8 +44,8 @@
 {"digest":"2cea3f396bd0abbafe9fe86fe7eaba16d24e34ceab8351eeb1c59e51eb6b9115","do":"step 45: Washed again","i":43,"step":10007}
 {"digest":"654972edd9560899abcd0f909877a1d1ad86a1422f0c7fcfa36256ed40e8c116","do":"step 46: Until it has run through","i":44,"step":10133}
 {"digest":"e292ecbfcd69f7602d613e525c983c5e47649ae85a055cc22c3335ae52371a29","do":"step 47: A third time","i":45,"step":10141}
-{"digest":"270cd444b11bc30b8f1ece6457c36d82aade5300c606722ee090bc3bab3674ff","do":"step 48: Until it has run through","i":46,"step":10440}
-{"digest":"ddd5d2db3c52c38cc8d5094432443264f3e436c06310147835a13d227e38f0c8","do":"step 49: Dry on the suction","i":47,"step":18983}
-{"digest":"ddd5d2db3c52c38cc8d5094432443264f3e436c06310147835a13d227e38f0c8","do":"step 50: Hand in the water","i":48,"step":18983}
-{"digest":"b65bcda28322a356d2670ca9bb2e630595e9c1bf8bdfea3c4bcba0532c4472d0","do":"step 51: Hand in the crystals","i":49,"step":18983}
-{"digest":"b65bcda28322a356d2670ca9bb2e630595e9c1bf8bdfea3c4bcba0532c4472d0","do":"the report","i":50,"step":18983}
+{"digest":"e13331ba89c985f0eb572478e80d8b8b4c62b124d9fe3fa7c02d65733dfea637","do":"step 48: Until it has run through","i":46,"step":10440}
+{"digest":"e5b30cadaafee25e898a8b207b059d37ec4c1f4ebdc81d7f66ee04f5d377cbf0","do":"step 49: Dry on the suction","i":47,"step":18932}
+{"digest":"e5b30cadaafee25e898a8b207b059d37ec4c1f4ebdc81d7f66ee04f5d377cbf0","do":"step 50: Hand in the water","i":48,"step":18932}
+{"digest":"9b53108735abb9e10e1cff9105011c340e6ae72919487de08bbf4d56196a7c13","do":"step 51: Hand in the crystals","i":49,"step":18932}
+{"digest":"9b53108735abb9e10e1cff9105011c340e6ae72919487de08bbf4d56196a7c13","do":"the report","i":50,"step":18932}

@@ -282,7 +282,7 @@ And one more, found after those rulings and put to the Judge at the ask. `ui: th
 2554); that moves no limit. At 600 a frame is ten seconds of the flame, and the first seen over 95 C was 98.3 C here, 96.9 on main. The flask climbs on by 2.3 K once the flame is off (1.9 on main): to 100.5 C, where it boils and loses its air, and it
 bumped as it was boiled again unstirred, warned of twice; on main to 98.8 C, short of its boil. One who shuts the flame at 95 C, as the lesson says, stays under 98 C in both. The lesson's own play does not bump.
 
-One limit of it does move, and the lesson's step "Dry on the suction" with it: dry is under 20 mg of water, where it was under 5 (the inbox, 2554; the test's line waits for the user's yes, and the stage does not land before it). The crop is a little
+One limit of it does move, and the lesson's step "Dry on the suction" with it: dry is under 20 mg of water, where it was under 5, and so is the lesson's rule that fails a crucible handed in wet (the inbox, 2554; the user's yes to the test's line, 2027-01-02T16:32:39Z). The crop is a little
 larger here and keeps a little more of its liquor, whose sulfuric acid holds water that the room's air cannot take. At 5 h the crucible holds 5.57 mg of water with 41.6 umol of sulfuric acid (4.08 mg, most of it as hydrogensulfate): a 42 % acid, its
 water's activity 0.498. It is in balance with the room, whose air stands at 50 % humidity by then (45 % at the start; the lesson boils its water into it):
 
@@ -292,7 +292,13 @@ water's activity 0.498. It is in balance with the room, whose air stands at 50 %
 | 5 | 5.57 | 0.4983 | 1.1498 % | 1.1500 % |
 | 10 | 5.60 | 0.5017 | 1.1575 % | 1.1576 % |
 
+Held to a published value: Staples 1981 (J. Phys. Chem. Ref. Data 10, 779, Table 42, 25 C) has water's activity 0.5146 at 7.5 mol/kg of sulfuric acid and 0.4808 at 8, so 0.498 at 7.74 mol/kg, a 43.2 % acid. The crucible's is 7.47 mol/kg,
+42.3 %, at 20 C and with 1.4 umol of copper in it: 0.9 of a point under, which is 0.2 mg of water.
+
 Alum's lesson has the same 20 mg, for the same acid.
+
+Twenty milligrams of water alone is not dry enough for what the demo asks: its goal is crystals 99.9 % pure, and in 10.13 g that is 10 mg of all else, the acid and its water together. So the lesson's step waits for the goal's own measure too
+(99.9 % pure), and never lets a crucible go that the goal would refuse. At the balance above, 5.57 mg of water and 4.3 mg of the acid and copper, they are 99.90 % pure: who is there gets on. In the lesson's own play the step ends sooner than it did, so the ice bath beside it has 14.8 g of ice left and not 7.8.
 
 `quota: the drop that falls from the funnel's stem as more slurry is poured on its paper` began its walk at 1300 s of the lab's clock, in step 13; the lesson comes to that step at 1264.6 s now and is past it at 1267.7, so the walk never began.
 It begins at the step itself and lasts its pour, 3 s. What it asks is unchanged. (Walked on into the next step, the crystals' tip into the dish changes at once, by 31; main's does too, at its own 1336.7 s, by 26: in the ledger, Screen's.)

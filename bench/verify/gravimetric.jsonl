@@ -1,10 +1,10 @@
 {"digest":"f96f75d304ebfc97434c8c4f638c0a8140b8a40c435d177262f12d27800eede4","do":"step 1: The empty crucible weighed","i":0,"step":0}
 {"digest":"c0422be7e9d474aeb18bd03b8adb35cd8b5036fb0160bcab6cb13b6a3515f3f2","do":"step 2: Off the balance","i":1,"step":0}
-{"digest":"6b7a351dfb5693a2c8fe70bb184ded9d738d28118e08e68151fe36eb99adc677","do":"step 3: 25.00 mL of the unknown","i":2,"step":1}
-{"digest":"657adc53108e4a1e47cc7f76755b31c57639beecbe92e76537d715f74ee0c28f","do":"step 4: Until it is empty","i":3,"step":2148}
-{"digest":"e8c23638004cadf657154d71667778de7e5b9be4225b5b9d5d62aa97c69f05af","do":"step 5: The pipette away","i":4,"step":2148}
+{"digest":"2454924e37080856af3d91213e25ae188676862d6f7391753f0a89914ca96c12","do":"step 3: 25.00 mL of the unknown","i":2,"step":1}
+{"digest":"064c63b881fb3ab308df4c4cdbc01318344520ba2e1b5ada432eb6aa83c052f1","do":"step 4: Until it is empty","i":3,"step":2148}
+{"digest":"0dca7f7e4595d48e3332d2ee142008d7d0cbc316fdf22475994310073d8e981a","do":"step 5: The pipette away","i":4,"step":2148}
 {"digest":"12fda8b3f40dbaf3fbafd084cde9ecd7ae981f90ee1c0de8c505b372df8dcf74","do":"step 6: Silver nitrate, in excess","i":5,"step":2294}
-{"digest":"57161382cbd0d72e1d548937ff30f4923b1cc4dc53f6b646fc05cb2d025e189b","do":"step 7: The crucible on the suction flask","i":6,"step":2294}
+{"digest":"4b5f24b0f2f40ef726328bdc9e2758d05c6952d57bd792d8e5f2cf9237cc60bf","do":"step 7: The crucible on the suction flask","i":6,"step":2294}
 {"digest":"9937631bb242db15c8d1066caeb57b6bc08508f0d79da047f38550bff74af749","do":"step 8: Pour it through","i":7,"step":2345}
 {"digest":"2f7aca03e7e2aefa23cea0d1a61104a2c16280ed693f43f4c68391dc6b6296c1","do":"step 9: Until it has run through","i":8,"step":2614}
 {"digest":"790303ab2f2f38941f746a9366611366acf26beff115ecfb928beb5ef7d7bc02","do":"step 10: Again","i":9,"step":2665}

@@ -1,11 +1,11 @@
-{"digest":"c01bf2250b336838bfa9cffb099acf8b7fb75ea518e1ddd0f948783c1b365ab1","do":"step 1: 25.00 mL of the water","i":0,"step":1}
-{"digest":"95464d990503a89acd68c1fc3e2344fef058c7033a1e86c1ae1bc3d259106889","do":"step 2: Until it is empty","i":1,"step":2149}
-{"digest":"78961d80390fbc09daf747d4c3f96c79f4e6311619c89e7c2c3e5614465b4fcb","do":"step 3: The pipette away","i":2,"step":2149}
-{"digest":"4694c88a1a522bb3622d5058226cfd1bc3a979993a121de62501391d473dfde1","do":"step 4: The buffer","i":3,"step":2158}
+{"digest":"355f5f754a04e53d2e12be6f5635888547fa4f878801681b6488f11c4f0e62cc","do":"step 1: 25.00 mL of the water","i":0,"step":1}
+{"digest":"5230e236a59288791a6d11a1c263559d0c0aca64211997c74ebef680874d7765","do":"step 2: Until it is empty","i":1,"step":2149}
+{"digest":"649a0799a412f97d1166185dd98135a6c890558bc8fd51e1bb2189cc24083a40","do":"step 3: The pipette away","i":2,"step":2149}
+{"digest":"7693efd9b5c57fc14c4982e6d60bf15121ddb281c8eb595820c7b317f6103e8b","do":"step 4: The buffer","i":3,"step":2158}
 {"digest":"39232b0885c078eaddc05a1dfacb35048670cbd0e89ef3bffbcda6e777fe284b","do":"step 5: The indicator","i":4,"step":2159}
 {"digest":"12161970cff54e944f1f36d1e8640f70c7c72293e7dcbafadb416e424f508e83","do":"step 6: Fill the burette","i":5,"step":2383}
 {"digest":"f08c2b1a393426f0d7abe003c3cfcb3b3af684d8f95adadffd6bf5c3d1a51cee","do":"step 7: Stirred","i":6,"step":2383}
-{"digest":"894786c1b343869fe62be1c9722a9ef05eee02217bf22f6fed5a6491f7cc9550","do":"step 8: The burette over the flask, slowly","i":7,"step":2383}
+{"digest":"7914d7b5bbbdea5a9f79d378046a64f7bcee770c3389baffb419b96f1b02c7aa","do":"step 8: The burette over the flask, slowly","i":7,"step":2383}
 {"digest":"63d60d44bc4874a7d5ebfe67abb86aad6e270670ac0dc8a96052a651e8ad3ae5","do":"step 9: Until it turns blue","i":8,"step":22136}
 {"digest":"691b9bd55953f7a0ce4a0ce2bfd4c0401d59b8c9ac5ab06e5b2ff8bd53e9de11","do":"step 10: Shut it, and read it","i":9,"step":22136}
 {"digest":"691b9bd55953f7a0ce4a0ce2bfd4c0401d59b8c9ac5ab06e5b2ff8bd53e9de11","do":"the report","i":10,"step":22136}
