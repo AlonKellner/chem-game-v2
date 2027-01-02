@@ -2,10 +2,16 @@
 #include "lab/periodic_table.hpp"
 
 #include "lab/compendium_page.hpp"
+#include "lab/element_kinds_data.hpp"
 #include "lab/name_cards.hpp"
+
+#include "chem/species.hpp"
+
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <string_view>
 
@@ -249,6 +255,172 @@ Told period_told(int period, std::span<const Slot> slots) {
 
 double weight_share(const ElementFacts &e) {
 	return std::clamp(std::atof(e.mass.c_str()) / WEIGHT_FULL, 0.0, 1.0);
+}
+
+// ---- (Stage 1964) a hidden tile's hints
+
+const KindFacts *kind_of(std::string_view symbol) {
+	static const std::map<std::string, KindFacts, std::less<>> made = [] {
+		std::map<std::string, KindFacts, std::less<>> out;
+		const nlohmann::json file = nlohmann::json::parse(element_kinds_data::ELEMENT_KINDS_JSON);
+		for (const nlohmann::json &e : file.at("elements")) {
+			const std::string word = e.at("kind").get<std::string>();
+			out[e.at("symbol").get<std::string>()] = KindFacts{ word == "metal" ? Kind::Metal : word == "in between" ? Kind::Between : Kind::Nonmetal, e.at("states").get<std::vector<int>>() };
+		}
+		return out;
+	}();
+	const auto at = made.find(symbol);
+	return at == made.end() ? nullptr : &at->second;
+}
+
+std::set<int> reachable(const chem::SpeciesTable &table) {
+	std::set<int> out;
+	for (const chem::SpeciesDef &s : table.all_species()) {
+		if (!compendium::keepable(table, s.id)) {
+			continue;
+		}
+		for (const std::string &symbol : elements_in(s.formula)) {
+			if (const ElementFacts *e = element_of(symbol); e != nullptr) {
+				out.insert(e->z);
+			}
+		}
+	}
+	return out;
+}
+
+namespace {
+
+std::string weight_word(const ElementFacts &e) { // three figures: a guess is no more exact
+	char text[32];
+	std::snprintf(text, sizeof text, "%.3g", std::atof(e.mass.c_str()));
+	return text;
+}
+
+// a slot's found kin, the nearest by atomic number first (the one before it, of two as near)
+std::vector<const Slot *> nearest(int z, std::vector<const Slot *> all) {
+	std::erase_if(all, [&](const Slot *s) { return !s->open || s->element == nullptr || s->z == z || s->z == 1; }); // (hydrogen is over its column and not of it)
+	std::stable_sort(all.begin(), all.end(), [&](const Slot *a, const Slot *b) { return std::abs(a->z - z) < std::abs(b->z - z); });
+	return all;
+}
+
+// the reason: up to two names, by atomic number
+std::string because(std::vector<const Slot *> of) {
+	if (of.size() > 2) {
+		of.resize(2);
+	}
+	std::sort(of.begin(), of.end(), [](const Slot *a, const Slot *b) { return a->z < b->z; });
+	std::string out = " (";
+	for (size_t k = 0; k < of.size(); ++k) {
+		out += (k == 0 ? "" : ", ") + of[k]->element->name;
+	}
+	return out + ")";
+}
+
+// the nearest of KIN, and the nearest that VALUE tells apart from it where there is one
+template <typename Value>
+std::vector<const Slot *> differing(const std::vector<const Slot *> &kin, Value value) {
+	const auto other = std::find_if(kin.begin(), kin.end(), [&](const Slot *s) { return value(s) != value(kin.front()); });
+	return other == kin.end() ? std::vector<const Slot *>{} : std::vector<const Slot *>{ kin.front(), *other };
+}
+
+} // namespace
+
+Told hint(int z, std::span<const Slot> slots, const Charges &charges, const std::set<int> &reached) {
+	Told out;
+	if (z < 1 || z > static_cast<int>(slots.size()) || slots[static_cast<size_t>(z - 1)].open) {
+		return out;
+	}
+	out.title = "Not found yet";
+	const Place p = place_of(z);
+	const bool inner = p.row >= 7, transition = !inner && p.column >= 3 && p.column <= 12;
+	if (inner) {
+		out.lines.push_back("Row: " + std::string(BLOCKS[p.row - 7].name));
+	} else if (z == 1) {
+		out.lines.push_back("Column: over the alkali metals, but none of them");
+	} else {
+		out.lines.push_back("Column: " + group_name(p.column, slots) + (transition ? ", transition elements" : ""));
+	}
+	// its weight: between the nearest found before it and after it
+	const ElementFacts *before = nullptr, *after = nullptr;
+	for (const Slot &s : slots) {
+		if (!s.open || s.element == nullptr) {
+			continue;
+		}
+		if (s.z < z) {
+			before = s.element;
+		} else if (s.z > z && after == nullptr) {
+			after = s.element;
+		}
+	}
+	if (before != nullptr && after != nullptr) {
+		out.lines.push_back("Weight: likely " + weight_word(*before) + " to " + weight_word(*after) + " (" + before->name + ", " + after->name + ")");
+	} else if (before != nullptr || after != nullptr) {
+		const ElementFacts &one = before != nullptr ? *before : *after;
+		out.lines.push_back(std::string("Weight: perhaps ") + (before != nullptr ? "over " : "under ") + weight_word(one) + " (" + one.name + ")");
+	}
+	if (z != 1 && !inner) {
+		const std::vector<const Slot *> column = nearest(z, those(slots, p.column, -1));
+		std::vector<const Slot *> metals = column;
+		std::erase_if(metals, [](const Slot *s) { return kind_of(s->element->symbol) == nullptr; });
+		const auto kind = [](const Slot *s) { return kind_of(s->element->symbol)->kind; };
+		const std::vector<const Slot *> either = metals.empty() ? metals : differing(metals, kind);
+		// its ion: its column's; among the transition elements its row's, which have several or not
+		if (transition) {
+			std::vector<const Slot *> several = nearest(z, those(slots, 0, p.row));
+			std::erase_if(several, [](const Slot *s) { return family_of(place_of(s->z)) != Family::Transition || kind_of(s->element->symbol) == nullptr; });
+			const size_t found = several.size();
+			std::erase_if(several, [](const Slot *s) { return kind_of(s->element->symbol)->states.size() < 2; });
+			if (2 * several.size() > found) {
+				out.lines.push_back(std::string("Ion: ") + (several.size() > 1 ? "several are usual here" : "perhaps several") + because(several));
+			}
+		} else if (either.empty()) { // (a column that turns from no metal to metal on its way down tells nothing of an ion either)
+			std::vector<const Slot *> kin = column;
+			std::erase_if(kin, [&](const Slot *s) { const auto q = charges.find(s->element->symbol); return q == charges.end() || q->second.empty(); });
+			const auto value = [&](const Slot *s) { return charges.find(s->element->symbol)->second; };
+			const auto words = [&](const Slot *s) {
+				std::vector<std::string> each;
+				for (const int q : value(s)) {
+					each.push_back(charge_word(q));
+				}
+				return listed(each);
+			};
+			if (!kin.empty()) {
+				const std::vector<const Slot *> two = differing(kin, value);
+				out.lines.push_back(!two.empty() ? "Ion: could be " + words(two[0]) + " or " + words(two[1]) + because(two) : std::string("Ion: ") + (kin.size() > 1 ? "likely " : "perhaps ") + words(kin.front()) + because(kin));
+			}
+		}
+		if (!metals.empty()) {
+			const std::string sure = metals.size() > 1 ? "likely" : "perhaps";
+			const Kind k = kind(metals.front());
+			out.lines.push_back(!either.empty() ? "Metal: could be either" + because(either) : "Metal: " + sure + (k == Kind::Metal ? "" : k == Kind::Between ? " in between" : " not") + because(metals));
+		}
+	}
+	if (reached.count(z) == 0) {
+		out.lines.push_back("No experiment here leads to it yet");
+	}
+	return out;
+}
+
+Told order_told(int z, std::span<const Slot> slots) {
+	Told out;
+	const auto open = [&](int k) -> const ElementFacts * { return k >= 1 && k <= static_cast<int>(slots.size()) && slots[static_cast<size_t>(k - 1)].open ? slots[static_cast<size_t>(k - 1)].element : nullptr; };
+	const ElementFacts *self = open(z), *before = open(z - 1), *after = open(z + 1);
+	if (self == nullptr) {
+		return out;
+	}
+	const auto weight = [](const ElementFacts *e) { return std::atof(e->mass.c_str()); };
+	constexpr const char *WHY = ": the order is by atomic number, not by weight.";
+	if (before != nullptr && weight(self) < weight(before)) {
+		out.lines.push_back("Lighter than " + before->name + " before it" + WHY);
+	}
+	if (after != nullptr && weight(self) > weight(after)) {
+		out.lines.push_back("Heavier than " + after->name + " after it" + WHY);
+	}
+	if (!out.lines.empty()) {
+		out.title = self->name;
+		out.title.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(out.title.front())));
+	}
+	return out;
 }
 
 std::string check_PT1(std::span<const Slot> slots, std::span<const std::pair<int, std::string>> shown) {

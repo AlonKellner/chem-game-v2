@@ -30,6 +30,15 @@ group"); groups 3 to 12 the transition elements, "though the elements of group 1
 no row of `data/`. Check: `periodic structure: a group is named as IUPAC has it, after its first element once that is found, and by its number
 before (Stage 1944)`.
 
+**Metals and oxidation states (Stage 1964)** (`data/element_kinds.json`; GAME_SPEC §13.33, a hidden tile's hints): PubChem's Periodic Table of Elements
+[@pubchem2027periodic] (National Center for Biotechnology Information; PUG REST, `periodictable/CSV`, read 2027-01-02, kept beside the other
+sources), for each element of `data/elements.json`. `states` is its column OxidationStates as printed. `kind` is its GroupBlock in three words: "Metalloid"
+is in between (silicon alone of the game's); nonmetals, halogens and noble gases are nonmetals; alkali, alkaline earth, transition and
+post-transition metals are metals. Terms: NCBI "itself places no restrictions on the use or distribution of the data contained therein"
+(ncbi.nlm.nih.gov/home/about/policies, read 2027-01-02) and asks to be acknowledged; what others gave to it may be theirs. Single facts
+are taken, not the table. OpenStax's text was read for the same and not used: its licence is for no commercial use. Check: `sources: each element's kind and oxidation states are
+PubChem's periodic table's (Stage 1964)`, each written out in the test.
+
 **Every number in `data/` has an entry in `data/sources.json`** saying whether it is measured
 (with the tests that hold it to its source and the phrases of its row here), calibrated (why, and
 its row here) or a choice of the game's design; `tools/check_sources.py` (the ctest entries

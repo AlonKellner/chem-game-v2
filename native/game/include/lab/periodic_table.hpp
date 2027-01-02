@@ -10,10 +10,15 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <span>
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace chem {
+class SpeciesTable;
+}
 
 namespace chemdata {
 class Sources;
@@ -86,6 +91,22 @@ Told period_told(int period, std::span<const Slot> slots); // 1 to 7
 // the trend: how full a found element's tile stands by its atomic weight, on a scale that never moves (never the heaviest found)
 inline constexpr double WEIGHT_FULL = 300.0;
 double weight_share(const ElementFacts &e);
+
+// ---- (Stage 1964, §13.33 "A hidden tile's hints"; the user, 2027-01-02: "yes to the hidden element hints") what its place lets one
+// expect, each with its reason, from elements found alone
+enum class Kind { Unknown, Metal, Between, Nonmetal }; // (Between: a metalloid)
+struct KindFacts { // an element's row of data/element_kinds.json (PubChem's periodic table)
+	Kind kind = Kind::Unknown;
+	std::vector<int> states; // its oxidation states
+};
+const KindFacts *kind_of(std::string_view symbol); // null for one the file has not
+// the numbers of the elements some substance of TABLE is made of (no vessel's own wall): those an experiment can lead to
+std::set<int> reachable(const chem::SpeciesTable &table);
+// a hidden slot's hints, a line a thing and a thing with nothing to say left out: its column, weight, ion, metal or not, and last
+// whether no experiment leads to it. Two found that agree: "likely"; one alone: "perhaps"; two that differ: "could be". No title for an open slot
+Told hint(int z, std::span<const Slot> slots, const Charges &charges, const std::set<int> &reached);
+// an open slot whose weight is out of order with the found one beside it: a line for each such ("Lighter than cobalt before it: ..."); else no title
+Told order_told(int z, std::span<const Slot> slots);
 
 // PT1 (§18): a hidden slot shows nothing of its element: SHOWN each slot's atomic number with words shown of it (drawn,
 // or told by the tree); none of a hidden slot's words is its element's symbol, name or weight (any element the file has

@@ -1732,6 +1732,11 @@ struct Ui::Impl {
 	ptable::Charges pt_charges() const;
 	bool pt_moving() const;
 	int pt_pointed = 0;
+	// (Stage 1964, §13.33) the tile the card tells of: a hidden one's hints, or an open one's weight out of order
+	int pt_hint_z = 0; // 0 none
+	std::array<float, ptable::SLOTS + 1> pt_hint_lit{}; // each one's share, eased (SM1)
+	mutable std::set<int> pt_reached; // the elements an experiment can lead to, by number
+	ptable::Told pt_tile_told(int z, std::span<const ptable::Slot> slots) const;
 	double pt_frame_at = 0.0; // the clock at the last frame
 	void paint_pt_heads(std::span<const ptable::Slot> all, float most_lit);
 	void paint_pt_card(std::span<const ptable::Slot> all);

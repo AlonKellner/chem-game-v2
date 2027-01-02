@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1964; a hidden element's place hints at it)
+
+- `docs/TDD_1964_HIDDEN_HINTS.md`. Point at a "?" of the periodic table and the card under it tells what to expect there, from the elements you
+  have found: its column, its likely weight, its ion, whether it is a metal, and which of your elements say so. Where no experiment leads to
+  the element yet, it says that too. Nickel, once found, says why its weight was not where its neighbours put it.
+
 ## Unreleased (2027-01-02, Stage 1944; the periodic table shows its structure)
 
 - `docs/TDD_1944_PERIODIC_STRUCTURE.md`. Each tile of the periodic table stands on its family's colour, found or not. Over the columns and

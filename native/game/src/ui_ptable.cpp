@@ -248,7 +248,19 @@ auto Ui::Impl::pt_moving() const -> bool {
 			return true;
 		}
 	}
+	for (int z = 1; z <= ptable::SLOTS; ++z) {
+		if (pt_hint_lit[static_cast<size_t>(z)] != (z == pt_hint_z ? 1.0f : 0.0f)) {
+			return true;
+		}
+	}
 	return false;
+}
+
+auto Ui::Impl::pt_tile_told(int z, std::span<const ptable::Slot> slots) const -> ptable::Told {
+	if (pt_reached.empty()) {
+		pt_reached = ptable::reachable(table_of(view.table));
+	}
+	return slots[static_cast<size_t>(z - 1)].open ? ptable::order_told(z, slots) : ptable::hint(z, slots, pt_charges(), pt_reached);
 }
 
 auto Ui::Impl::pt_frame() -> void {
@@ -268,6 +280,10 @@ auto Ui::Impl::pt_frame() -> void {
 		} else {
 			z = pt_at_screen(name_px, name_py); // (Stage 1649) the slot under the pointer in the notebook's table or the tab's
 		}
+	}
+	pt_hint_z = z > 0 && z <= ptable::SLOTS && !pt_tile_told(z, pt_slots()).title.empty() ? z : 0; // (Stage 1964) what the card has to say of it
+	for (int k = 1; k <= ptable::SLOTS; ++k) {
+		ease(pt_hint_lit[static_cast<size_t>(k)], k == pt_hint_z);
 	}
 	if (z != pt_rest_z) {
 		pt_rest_z = z;
@@ -381,6 +397,9 @@ auto Ui::Impl::pt_said(std::string_view name, std::string &label, std::string &v
 	const std::vector<ptable::Slot> all = pt_slots();
 	label = ptable::label_of(all[static_cast<size_t>(z - 1)]);
 	value = ptable::said(all[static_cast<size_t>(z - 1)]);
+	for (const std::string &l : pt_tile_told(z, all).lines) { // (Stage 1964) what the card says of it
+		value += "; " + l;
+	}
 }
 
 // the columns' names and numbers, the periods' numbers: what is lit has an edge, the rest's tints fade
@@ -460,6 +479,13 @@ auto Ui::Impl::paint_pt_card(std::span<const ptable::Slot> all) -> void {
 		lit = std::max(lit, s);
 		if (s > 0.0f) {
 			told(pt_head_told(h, all), h == pt_pointed ? s : std::max(0.0f, 2.0f * s - 1.0f)); // (the one going is gone by half way)
+		}
+	}
+	for (int z = 1; z <= ptable::SLOTS; ++z) { // (Stage 1964) the tile's under the pointer: a hidden one's hints
+		const float s = pt_hint_lit[static_cast<size_t>(z)];
+		lit = std::max(lit, s);
+		if (s > 0.0f) {
+			told(pt_tile_told(z, all), z == pt_hint_z ? s : std::max(0.0f, 2.0f * s - 1.0f));
 		}
 	}
 	const float rest = std::max(0.0f, 1.0f - 2.0f * lit);

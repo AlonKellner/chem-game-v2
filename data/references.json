@@ -7187,6 +7187,33 @@
 			}
 		},
 		{
+			"id": "pubchem2027periodic",
+			"type": "dataset",
+			"title": "PubChem: Periodic Table of Elements",
+			"publisher": "National Center for Biotechnology Information",
+			"issued": {
+				"date-parts": [
+					[
+						2027
+					]
+				]
+			},
+			"accessed": {
+				"date-parts": [
+					[
+						2027,
+						1,
+						2
+					]
+				]
+			},
+			"URL": "https://pubchem.ncbi.nlm.nih.gov/periodic-table/",
+			"custom": {
+				"access": "database (PUG REST)",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "pubchem2026hsdb",
 			"type": "dataset",
 			"title": "PubChem: Hazardous Substances Data Bank records",

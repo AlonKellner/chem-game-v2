@@ -375,6 +375,10 @@ configure_file(game/reaction_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/
 file(READ "${CHEM_DATA_DIR}/elements.json" CHEM_ELEMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/elements.json")
 configure_file(game/elements_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/elements_data.hpp" @ONLY)
+# (Stage 1964) Whether an element is a metal, and its oxidation states (data/element_kinds.json, GAME_SPEC §13.33), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/element_kinds.json" CHEM_ELEMENT_KINDS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/element_kinds.json")
+configure_file(game/element_kinds_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/element_kinds_data.hpp" @ONLY)
 # (Stage 1277) The compendium's category labels' rules (data/labels.json, GAME_SPEC §13.27), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/labels.json" CHEM_LABELS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/labels.json")
