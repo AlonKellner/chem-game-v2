@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -48,5 +49,11 @@ std::vector<std::string> content_rows(const SubstanceView &s);
 // ("table salt (sodium chloride, NaCl)", "... in water"); "" for a mixture, for one empty of all but gas, and for one with
 // a written label. Only where a vessel's contents are told anyway: by instruments they are for the student to find out.
 std::string made_label(const ItemView &item);
+
+// (Stage 1917, GAME_SPEC §13.1 Supplies) What the tiles of Supplies say, one for each of SUPPLIES: its label's first words
+// ("sodium chloride, 0.1 M": "sodium chloride"), by their everyday name where data/names.json has one ("table salt"); with no
+// label, what it holds where TOLD says that may be told; else its id in words ("measuring cylinder 10 mL"). Where two would
+// say the same, each adds the strength its label tells ("caustic soda, 2 M").
+std::vector<std::string> tile_names(const std::vector<ItemView> &supplies, const std::function<bool(const ItemView &)> &told);
 
 } // namespace lab

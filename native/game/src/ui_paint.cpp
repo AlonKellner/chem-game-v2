@@ -1,6 +1,9 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/look_b.hpp"
+#include "lab/names.hpp"
+#include "lab/text_spans.hpp"
 #include "lab/breath.hpp"
 #include "lab/colour.hpp"
 #include "lab/text_metrics.hpp"
@@ -307,7 +310,7 @@ auto Ui::Impl::paint_slots() -> void {
 		// set-down and pick-up, while the pill beside them eased (SM1). The word cannot cross-fade as a colour can, so
 		// the two words are drawn over each other, each at its own share, as the goal chip's own words are.
 		const float lost_share = lost_eased(*g);
-		circle(r.x + r.w - 10, r.y + 14, 5, mix(g->met ? GOOD : BUTTON, BAD, lost_share));
+		circle(r.x + r.w - 10, r.y + 14, 5, mix(g->met ? look_b::GOOD_INK : look_b::LINE, look_b::BAD_INK, lost_share));
 		// both words, each at its own share: "lost" fading in as the old one fades out, so no frame turns either over
 		const std::string was_word = met ? "met" : short_of ? "not met" : "open";
 		if (lost_share < 1.0f) {
@@ -348,7 +351,7 @@ auto Ui::Impl::paint_slots() -> void {
 								   : in->second_label.empty()	   ? std::string("unlabelled")
 																   : "\"" + in->second_label + "\"";
 				// never green on a lost goal: the reading may be right again while the goal cannot be (Stage 1644)
-				text(r.x + 6, y, "now " + is, mix(ok ? GOOD : WARN, BAD, lost_share), 10);
+				text(r.x + 6, y, "now " + is, mix(ok ? look_b::GOOD_INK : look_b::NEXT_INK, look_b::BAD_INK, lost_share), 10);
 				y += 12;
 			}
 		}
@@ -376,10 +379,10 @@ auto Ui::Impl::paint_parts() -> void {
 				outline(*box, GOOD, 2.0f);
 			}
 			const std::string says = laying ? text_of("tubing %g mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)) : std::string("glass tubing");
-			text(box->x + 2, box->y + box->h + 16, says, INK, 13);
+			paint_tile_name(*box, says);
 			continue;
 		}
-		text(box->x + 2, box->y + box->h + 16, DRAWN[k], INK, 13);
+		paint_tile_name(*box, DRAWN[k]);
 	}
 	// under the parts in their own tab, where room is left over the trash: how one is wired
 	if (cabinet_tab == themes::Parts && cabinet_from == 0) {
@@ -389,6 +392,70 @@ auto Ui::Impl::paint_parts() -> void {
 		for (int k = 0; k < static_cast<int>(std::size(HINTS)) && y + 18.0f * static_cast<float>(k + 1) < CAB_BOTTOM; ++k) {
 			text(CABINET.x + 12, y + 18.0f * static_cast<float>(k), HINTS[k], DIM, 13);
 		}
+	}
+}
+
+auto Ui::Impl::name_tiles() -> void {
+	const auto told = [&](const ItemView &v) { return !view.instruments && !(view.secret && view.limits.hides(v.id, "contents")); };
+	std::string of;
+	for (const ItemView &v : lab_view.supplies) {
+		of += v.id + '\n' + v.label + (told(v) ? "\n+" : "\n-");
+		for (const SubstanceView &s : v.contents) {
+			of += s.wall ? "" : s.species + ' ';
+		}
+	}
+	if (of == tile_said.of) {
+		return;
+	}
+	tile_said = { std::move(of), {} };
+	const std::vector<std::string> names = tile_names(lab_view.supplies, told);
+	for (size_t k = 0; k < names.size(); ++k) {
+		tile_said.names[lab_view.supplies[k].id] = names[k];
+	}
+}
+
+auto Ui::Impl::paint_tile_name(const Rect &box, const std::string &name) -> void {
+	const float room = box.w - 6.0f;
+	const auto wide = [](const std::string &words, float size) {
+		typeset::Run run;
+		run.text = words;
+		run.face = typeset::Face::Bold;
+		return static_cast<float>(typeset::width_of(run, size));
+	};
+	std::vector<std::string> words; // a number keeps its unit beside it ("2 M", "250 mL")
+	for (size_t start = 0; start < name.size();) {
+		const size_t end = std::min(name.find(' ', start), name.size());
+		const std::string word = name.substr(start, end - start);
+		if (!words.empty() && words.back().front() >= '0' && words.back().front() <= '9' && words.back().find(' ') == std::string::npos) {
+			words.back() += " " + word;
+		} else if (!word.empty()) {
+			words.push_back(word);
+		}
+		start = end + 1;
+	}
+	// two lines from 13 px down to 11, then three; smaller yet only for what fits no other way
+	std::vector<std::string> lines;
+	float size = 13.0f;
+	const auto fits = [&](float at, size_t most) {
+		size = at;
+		lines.clear();
+		for (const std::string &word : words) {
+			if (!lines.empty() && wide(lines.back() + " " + word, size) <= room) {
+				lines.back() += " " + word;
+			} else {
+				lines.push_back(word);
+			}
+		}
+		return lines.size() <= most && std::all_of(lines.begin(), lines.end(), [&](const std::string &l) { return wide(l, size) <= room; });
+	};
+	if (!fits(13.0f, 2) && !fits(12.0f, 2) && !fits(11.0f, 2) && !fits(11.0f, 3)) {
+		for (float at = 10.0f; !fits(at, 3) && at > 7.0f; at -= 1.0f) {
+		}
+	}
+	float y = box.y + box.h - 6.0f - size * static_cast<float>(lines.size() - 1);
+	for (const std::string &line : lines) {
+		bold(box.cx() - wide(line, size) / 2, y, line, WALL_INK, size);
+		y += size;
 	}
 }
 
@@ -434,11 +501,8 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 	} else if (v.place == "cabinet") {
 		const std::optional<Rect> box = cabinet_box(slot(index, "cabinet"));
 		if (box) {
-			// in its tile, under its picture (Stage 48; Stage 779, the mockup: its name alone, centred, as wide as the tile)
-			std::string name = label.substr(0, label.find("  "));
-			const size_t most = static_cast<size_t>((box->w - 8.0f) / 6.6f);
-			name = name.size() > most ? typeset::start_of(name, most - 1) + "." : name;
-			bold(box->cx() - 3.3f * static_cast<float>(name.size()), box->y + box->h - 9, name, WALL_INK, 13);
+			const auto said = tile_said.names.find(v.id); // (Stage 48: under its picture; Stage 1917: its everyday name, whole)
+			paint_tile_name(*box, said != tile_said.names.end() ? said->second : v.id);
 		}
 	} else {
 		text(r.x, r.y + r.h + 18, label, WALL_INK, 15);
@@ -536,8 +600,8 @@ auto Ui::Impl::paint_under() -> void {
 	// (Stage 679) the panels over the room, under the pass (what stands in them is the pass's): each its own wall, the
 	// room's ruling not continued over it (laid out in its own space: onto the screen where it is open)
 	room_paint = 0;
-	card(CABINET, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW)); // (Stage 779, the mockup: dark floating cards)
-	card(OUTBOX, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+	card(CABINET, look_b::CARD, look_b::corner_of(CABINET.h), static_cast<int>(CARD_SHADOW)); // (Stage 779: floating cards; Stage 1878: look B's, white)
+	card(OUTBOX, look_b::CARD, look_b::corner_of(OUTBOX.h), static_cast<int>(CARD_SHADOW));
 	room_paint = 1;
 	// (Stage 61) the supplies' pictures, under the pass: the screen's own, never in the way of a ray (what is held
 	// over them is drawn by the pass, over them, seeing the room's wall)
@@ -547,7 +611,7 @@ auto Ui::Impl::paint_under() -> void {
 		const std::optional<Rect> box = (tile || pic != pictures.end()) && capture_only.empty() ? cabinet_box(slot(i, "cabinet")) : std::nullopt;
 		if (box) {
 			// (Stage 779, the mockup) a light tile: a reagent a tube in its own colour, an empty vessel or a thing its picture
-			card(*box, WALL, 12.0f);
+			card(*box, WALL, look_b::corner_of(box->h));
 			const ItemView &v = view.items[static_cast<size_t>(i)];
 			if (v.kind == "vessel") { // (an empty one the tube alone)
 				paint_reagent(*box, contents_rgb(lab_table(), v).value_or(0u), !(v.liquid_ml > 0.0));
@@ -559,7 +623,7 @@ auto Ui::Impl::paint_under() -> void {
 	for (size_t j = 0; j < cabinet_parts.size() && capture_only.empty(); ++j) { // (Stage 246) the parts' boxes alike
 		const auto pic = pictures.find(part_picture_key(cabinet_parts[j]));
 		if (const std::optional<Rect> box = part_box(static_cast<int>(j)); box && pic != pictures.end()) {
-			card(*box, WALL, 12.0f);
+			card(*box, WALL, look_b::corner_of(box->h));
 			image(tile_picture(*box), pic->second);
 		}
 	}
@@ -571,15 +635,17 @@ auto Ui::Impl::paint_under() -> void {
 
 auto Ui::Impl::paint() -> void {
 	paint_under();
+	name_tiles();
 	const auto ruled = [&](float x0, float y0, float x1, float y1) { rect_fill(Rect{ x0 - 1, y0 - 1, std::max(x1 - x0, 0.0f) + 1, std::max(y1 - y0, 0.0f) + 1 }, WALL_GRID); };
 	room_paint = 2; // over the room: its names and highlights, placed by the view
 	// (Stage 61) the panels' outlines over it: the panels are the screen's, no part of the wall seen through glass
 	(void)ruled; // (Stage 779: the cards' own edges, no ruling)
+	const size_t panels_from = list.commands.size();
 	bold(CABINET.x + 16, CABINET.y + 37, "supplies", INK, 22); // (Stage 61: never runs out)
 	for (int i = supply_base; i < static_cast<int>(view.items.size()) && capture_only.empty(); ++i) { // (Stage 1206) a stock's count
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (const std::optional<Rect> box = v.left >= 0 ? cabinet_box(slot(i, "cabinet")) : std::nullopt) {
-			text(box->x + 4, box->y + box->h - 6, v.left == 0 ? "none left" : std::to_string(v.left) + " left", v.left == 0 ? DIM : WALL_INK);
+			text(box->x + 4, box->y + 14, v.left == 0 ? "none left" : std::to_string(v.left) + " left", v.left == 0 ? DIM : WALL_INK, 13); // (Stage 1917: at the tile's top, clear of its name)
 		}
 	}
 	paint_search(1);
@@ -587,7 +653,7 @@ auto Ui::Impl::paint() -> void {
 	if (cabinet_most_from() > 0) {
 		// its scroll bar (Stage 48): where its rows on the screen are among all of them
 		rect_fill(cabinet_track(), GRID);
-		rect_fill(cabinet_thumb(), cabinet_scrolling ? INK : DIM);
+		rect_fill(cabinet_thumb(), cabinet_scrolling ? look_b::LINK : look_b::SECTION); // (Stage 1878: as the list's)
 	}
 	// the trash (Stage 34): what was put away last stands in it, and may be taken up again
 	outline(TRASH, GRID, 1);
@@ -612,9 +678,10 @@ auto Ui::Impl::paint() -> void {
 	paint_search(2);
 	paint_slots();
 	if (storage_most_from() > 0) {
-		rect_fill(storage_track(), WALL_GRID);
-		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
+		rect_fill(storage_track(), look_b::LINE);
+		rect_fill(storage_thumb(), storage_scrolling ? look_b::LINK : look_b::SECTION);
 	}
+	look_b_from(panels_from); // (Stage 1878) the two panels' words and buttons, on their white cards
 	paint_room_overlays();
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_focus_card(); // (Stage 779) over the room, under the screen's own panels
@@ -1614,7 +1681,7 @@ auto Ui::Impl::paint_speed() -> void {
 	outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
 	const std::string shown = speed_text(speed_now()) + (hand_working() && pouring && drag >= 0 ? "  (its pour: " + speed_text(clock_speed()) + ")" : hand_working() && speed_now() > 1.0 ? "  (hand: 1x)" : "") + // (Stage 1673: the one speed a hand's pour runs the lab at)
 			(most < SPEED_MOST ? "  (" + speed_text(most) + " at most: the file's)" : "");
-	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
+	text(r.x + 12, r.y + r.h + 14, shown, paused ? DIM : INK, 14); // (Stage 1918: in line with the buttons)
 }
 
 // (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that
@@ -1673,8 +1740,8 @@ auto Ui::Impl::gear_hint_moving() const -> bool {
 auto Ui::Impl::paint_gear(int k) -> void {
 	const Rect r = gear_rect(k);
 	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
-	const uint32_t ink = offered ? INK : 0x5c5c5cffu; // greyed: between the grid and the dim words
-	const uint32_t hollow = worn ? BUTTON_ON : BACKGROUND;
+	const uint32_t ink = worn ? look_b::HEADING_INK : offered ? look_b::INK : look_b::icon_colour(look_b::Property::Mass); // (Stage 1918, look B) greyed: 3.1 to 1 on the white
+	const uint32_t hollow = worn ? look_b::HEADING : look_b::CARD;
 	const float cx = r.cx(), cy = r.cy();
 	// a stroke as a filled quad (the HUD's, not a line of the bench's)
 	const auto stroke = [&](float x1, float y1, float x2, float y2, float w, uint32_t c) {
@@ -1683,11 +1750,11 @@ auto Ui::Impl::paint_gear(int k) -> void {
 		polygon({ x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny }, c);
 	};
 	if (worn) {
-		card(r, BUTTON_ON, 4.0f, 0);
+		card(r, look_b::HEADING, look_b::corner_of(r.h), 0);
 	}
 	if (const float h = gear_hint[static_cast<size_t>(k)]; h > 0.0f) { // (Stage 1713) a goal asks this piece worn: a ring, eased
 		const float s = h * h * (3.0f - 2.0f * h);
-		outline(Rect{ r.x - 3, r.y - 3, r.w + 6, r.h + 6 }, (WARN & 0xffffff00u) | static_cast<uint32_t>(255.0f * s), 3.0f);
+		outline(Rect{ r.x - 3, r.y - 3, r.w + 6, r.h + 6 }, (look_b::ROW_NEXT & 0xffffff00u) | static_cast<uint32_t>(255.0f * s), 3.0f);
 	}
 	switch (k) {
 	case 0: // goggles: two lenses on a strap
@@ -1717,24 +1784,24 @@ auto Ui::Impl::paint_gear(int k) -> void {
 		break;
 	}
 	if (worn) { // its tick (colour is never alone)
-		stroke(r.x + r.w - 8, r.y + 4, r.x + r.w - 5, r.y + 7, 2.0f, GOOD);
-		stroke(r.x + r.w - 5, r.y + 7, r.x + r.w - 1, r.y + 1, 2.0f, GOOD);
+		stroke(r.x + r.w - 8, r.y + 4, r.x + r.w - 5, r.y + 7, 2.0f, look_b::HEADING_INK);
+		stroke(r.x + r.w - 5, r.y + 7, r.x + r.w - 1, r.y + 1, 2.0f, look_b::HEADING_INK);
 	}
 }
 
 auto Ui::Impl::paint_safety() -> void {
-	card(SAFETY_PILL, BACKGROUND, 14.0f, 8); // (Stage 779) a pill of their own, as the clock's
-	card(ROOM_PILL, BACKGROUND, 14.0f, 8); // (Stage 1570) and the room's, apart
+	card(SAFETY_PILL, look_b::CARD, look_b::corner_of(SAFETY_PILL.h), 8); // (Stage 779) a pill of their own, as the clock's
+	card(ROOM_PILL, look_b::CARD, look_b::corner_of(SAFETY_PILL.h), 8); // (Stage 1570) and the room's, apart
 	const auto bar = [&](const Rect &r, double of, const std::string &label, double amber_under = lab::breath::law().warn_share, double red_under = lab::breath::law().danger_share) {
-		rect_fill(r, GRID);
+		rect_fill(r, look_b::LINE);
 		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
 		if (wide > 0.0f) {
-			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < red_under ? BAD : of < amber_under ? WARN : GOOD);
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < red_under ? look_b::BAD_INK : of < amber_under ? look_b::ROW_NEXT : look_b::icon_colour(look_b::Property::Ph));
 		}
 		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
-		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
-		outline(r, DIM, 1);
-		text(r.x + r.w + 6, r.y + r.h - 2, label, DIM, 13); // whose bar it is (the tree says it in words: ui_a11y)
+		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, look_b::GOOD_INK);
+		outline(r, look_b::INK_QUIET, 1);
+		text(r.x + r.w + 6, r.y + r.h - 2, label, look_b::INK_QUIET, 13); // whose bar it is (the tree says it in words: ui_a11y)
 	};
 	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints)
 	for (int k = 0; k < 4; ++k) {
@@ -1745,7 +1812,7 @@ auto Ui::Impl::paint_safety() -> void {
 	bar(caution_rect(), view.caution, "caution", 0.995, 0.0); // (Stage 1874) amber while it is not full (to what its words round to), never red: no injury
 	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
 		text(ROOM_PILL.x, SAFETY_PILL.y + SAFETY_PILL.h + 16,
-			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
+			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", look_b::BAD_INK, 14);
 	}
 }
 
@@ -1870,6 +1937,7 @@ auto Ui::Impl::paint_marks() -> void {
 
 auto Ui::Impl::paint_screen_own() -> void {
 	// (Stage 779) the clock's menu, a card in its own space (onto the screen under the clock's pill while it is open)
+	const size_t own_from = list.commands.size();
 	card(MENU_CARD, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
@@ -1884,6 +1952,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
 	}
 	// (Stage 290) the view's buttons in its corner, its scale beside them
+	const size_t view_from = list.commands.size();
 	if (view_button_shown()) {
 		button(view_rect(), "whole", false, 15); // back to all of the bench (Stage 42)
 	}
@@ -1894,6 +1963,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (view_button_shown() || fit_button_shown()) {
 		text((fit_button_shown() ? fit_rect().x : view_rect().x) - 46, view_rect().y + 20, text_of("%.1fx", vw.scale), INK, 14);
 	}
+	look_b_from(view_from); // (Stage 1918) white words on the wall could not be read
 	// where the frame's budget holds the clock back (Stage 36): the speed it keeps (Stage 251: not while a tutorial holds
 	// the clock, whose speed is none: it read "keeping 1/infkx"; Stage 779: in the clock's menu, under its speed)
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
@@ -1956,6 +2026,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	}
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all
 	paint_keep(); // and the closing question over that
+	look_b_from(own_from, &MENU_CARD); // (Stage 1918) the clock's menu, by whoever painted its buttons
 }
 
 auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
