@@ -1,0 +1,42 @@
+# TDD 1905: Parts as large as instruments, and one look
+
+The user, 2026-12-31: "The implementation of parts is quite outdated by now, they look old, they are tiny when compared to the
+current sizes of stuff, and they behave differently from other intruments. For example when picked up from the supplies, they
+look different from their image, and then they change appearance again when placed. I want parts to occupy a 2x2 square on the
+grid, and I want them to be more similar to other instruments and supplies, they should not have unique handling."
+
+## What was wrong
+
+- A part stood on one square of 3.4 cm, beside a beaker of two by three.
+- It was drawn four ways: a coloured tile in the supplies and on the bench, a dark square with one letter in the hand
+  (`ui_paint.cpp`, `making`), and a panel's box inside an open circuit.
+
+## What it does now
+
+- **Two squares by two** (`PART_SQUARES`, `lab/signals.hpp`), on the bench and inside a circuit; a closed circuit too.
+- **One look** (`part_look.hpp`), read by the supplies, the hand, the bench and an open circuit. Look C of the three put to
+  the user (q2329): built provisionally on the inbox's word, until the user picks. A is the case without signs, B the case in
+  its kind's colour: each a change in that one file and its one caller.
+- **A display** on a timer (time left), a monitor (the value it reads), a controller (the value it holds): five places. Dashes
+  where there is nothing to show, or where a secret bench hides that value.
+- **Old saves** (`Lab::Impl::lay_out_parts`, as a save is loaded). A part that fits stays; one that does not goes to the nearest
+  free place, and one notice names them. A circuit's inside is doubled where it is smaller than any made now, or where two
+  parts in it meet. There is no new save format: a save whose parts fit is left alone, so loading twice moves nothing.
+- A part's place is in no digest (Stage 14), so no session's or lesson's record moves.
+
+## What is not done
+
+- Picking up, putting down and stowing: a part still has its own branch in `Ui::Impl::drop` (`ui_press.cpp`), since it has no
+  Item in the lab. What the player sees is the same press and the same drop; one code path is a later step.
+- A part cannot be put in Storage: it goes back to the supplies, as before. So where no place is free for an old save's part,
+  it stays where it was, over its neighbour, and can be moved. (The question to the inbox said "Storage"; that was wrong.)
+
+## Tests
+
+`test_parts_1905.cpp`: the footprint and its refusals; an old save opened, apart, wires kept, told once, and stable when saved
+again; an old circuit doubled, on the bench and out of the trash, and one made now left alone.
+
+Main's tests changed, all for the footprint alone: parts set side by side are set two squares apart (`test_signals`,
+`test_notices`, `test_trash`, `test_goals`, `test_sensing`, `test_debug`, `test_a11y_spectra`, `test_tables`, `test_controller`,
+`test_centrifuge`, `test_clock`, `test_view`, `test_wall_pixels`); a circuit's inside reads 12 by 8 where it read 6 by 4; the
+bench of four squares by one on which a circuit does not fit is eight by two.

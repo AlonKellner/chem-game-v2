@@ -338,7 +338,7 @@ TEST_CASE("centrifuge: rigged, a signal starts it at a share of its most speed a
 	ok(*l, { { "do", "part" }, { "kind", "timer" }, { "at", { 0, 0 } } });
 	ok(*l, { { "do", "set" }, { "part", "timer1" }, { "seconds", 5 } });
 	ok(*l, { { "do", "rig" }, { "from", "timer1" }, { "item", "spinner" }, { "control", "spin" }, { "on", 0.5 } });
-	ok(*l, { { "do", "part" }, { "kind", "timer" }, { "at", { 1, 0 } } });
+	ok(*l, { { "do", "part" }, { "kind", "timer" }, { "at", { 2, 0 } } });
 	ok(*l, { { "do", "set" }, { "part", "timer2" }, { "seconds", 60 } });
 	ok(*l, { { "do", "rig" }, { "from", "timer2" }, { "item", "spinner" }, { "control", "spin" }, { "on", 0 } });
 	wait(*l, 4.0);

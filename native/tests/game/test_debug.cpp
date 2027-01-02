@@ -311,7 +311,7 @@ TEST_CASE("debug: a vessel's pressure, a pour as a pour (its kind, rate, cap and
 	CHECK(has(notice, "containing \"boils\""));
 	CHECK(has(notice, "signals for 3.00 s after one: off"));
 	must(*l, R"({"do": "unpour", "item": "acid"})");
-	must(*l, R"({"do": "part", "kind": "controller", "at": [1, 0]})");
+	must(*l, R"({"do": "part", "kind": "controller", "at": [2, 0]})");
 	must(*l, R"({"do": "sense", "part": "controller1", "item": "flask"})");
 	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "flask"})");
 	must(*l, R"({"do": "rig", "from": "controller1", "item": "burner", "control": "valve"})");

@@ -313,12 +313,12 @@ TEST_CASE("trash: an item is carried out of the trash onto a free square, or sto
 TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, and comes back with its wires and rigs (Stage 34, 38)") {
 	const auto made = [] {
 		auto l = bench();
-		for (const char *c : { R"({"do": "part", "kind": "timer", "at": [14, 15]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "alarm", "at": [15, 15]})",
-					 R"({"do": "wire", "from": "timer1", "to": "alarm1"})", R"({"do": "part", "kind": "monitor", "at": [16, 15]})",
+		for (const char *c : { R"({"do": "part", "kind": "timer", "at": [14, 15]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "alarm", "at": [16, 15]})",
+					 R"({"do": "wire", "from": "timer1", "to": "alarm1"})", R"({"do": "part", "kind": "monitor", "at": [18, 15]})",
 					 R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 10})",
 					 R"({"do": "rig", "from": "monitor1", "item": "flask", "control": "stir", "on": true})", R"({"do": "rig", "from": "monitor1", "item": "timer1", "control": "reset", "off": true})",
-					 R"({"do": "part", "kind": "writer", "at": [17, 15]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the flask is warm", "writes": "change"})",
-					 R"({"do": "wire", "from": "monitor1", "to": "writer1"})", R"({"do": "part", "kind": "controller", "at": [18, 15]})",
+					 R"({"do": "part", "kind": "writer", "at": [20, 15]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the flask is warm", "writes": "change"})",
+					 R"({"do": "wire", "from": "monitor1", "to": "writer1"})", R"({"do": "part", "kind": "controller", "at": [22, 15]})",
 					 R"({"do": "set", "part": "controller1", "item": "flask", "what": "celsius", "target": 50, "speed": "fast"})", R"({"do": "wait", "seconds": 1})" }) {
 			must(*l, c);
 		}
@@ -376,7 +376,7 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 				 R"({"do": "sense", "part": "monitor1", "item": "beaker"})" }) {
 		CHECK_MESSAGE(says(refused(*l, c), "is in the trash: restore it first"), c);
 	}
-	CHECK(says(refused(*l, R"({"do": "part", "kind": "timer", "at": [23, 15], "id": "timer1"})"), "\"timer1\" is taken"));
+	CHECK(says(refused(*l, R"({"do": "part", "kind": "timer", "at": [32, 15], "id": "timer1"})"), "\"timer1\" is taken"));
 	CHECK(says(refused(*l, R"({"do": "trash", "item": "timer1"})"), "already in the trash"));
 
 	// back on their squares, set as they were, joined as they were (Stage 38: until then, to nothing)
@@ -443,8 +443,8 @@ TEST_CASE("trash: a part whose square is taken stays in the trash, with the reas
 
 TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wires among them and those to what was outside (Stage 34, 38)") {
 	auto l = bench();
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [17, 16]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "monitor", "at": [19, 17]})",
-				 R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 30})", R"({"do": "part", "kind": "alarm", "at": [20, 18]})",
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [20, 16]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "monitor", "at": [24, 17]})",
+				 R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 30})", R"({"do": "part", "kind": "alarm", "at": [26, 18]})",
 				 R"({"do": "wire", "from": "timer1", "to": "monitor1"})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})",
 				 R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0.1})", R"({"do": "rig", "from": "monitor1", "item": "timer1", "control": "reset", "on": true})",
 				 R"({"do": "circuit", "parts": ["timer1", "monitor1"]})", R"({"do": "wait", "seconds": 0.5})" }) {
@@ -558,7 +558,7 @@ TEST_CASE("trash: it holds 64 elements; one more and the oldest leaves for good,
 TEST_CASE("trash: emptied, everything in it leaves for good: an item out of the world with all it holds, a part scrapped with what joined it (Stage 38, 61)") {
 	auto l = bench();
 	CHECK(says(refused(*l, R"({"do": "empty_trash"})"), "the trash is empty"));
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [14, 15]})", R"({"do": "part", "kind": "alarm", "at": [15, 15]})", R"({"do": "wire", "from": "timer1", "to": "alarm1"})",
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [14, 15]})", R"({"do": "part", "kind": "alarm", "at": [16, 15]})", R"({"do": "wire", "from": "timer1", "to": "alarm1"})",
 				 R"({"do": "trash", "item": "jar"})", R"({"do": "trash", "item": "timer1"})" }) {
 		must(*l, c);
 	}
@@ -584,9 +584,9 @@ TEST_CASE("trash: emptied, everything in it leaves for good: an item out of the 
 TEST_CASE("trash: a lab with things in the trash saves and loads, and goes on digest for digest (Stage 34)") {
 	auto l = bench();
 	for (const char *c : { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 60})", R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "valve", "burner": "burner", "to": 1})",
-				 R"({"do": "wait", "seconds": 5})", R"({"do": "unheat", "burner": "burner"})", R"({"do": "part", "kind": "timer", "at": [17, 16]})", R"({"do": "set", "part": "timer1", "seconds": 4})",
-				 R"({"do": "part", "kind": "monitor", "at": [19, 17]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 21})",
-				 R"({"do": "part", "kind": "alarm", "at": [20, 18]})", R"({"do": "part", "kind": "writer", "at": [21, 18]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "warm"})",
+				 R"({"do": "wait", "seconds": 5})", R"({"do": "unheat", "burner": "burner"})", R"({"do": "part", "kind": "timer", "at": [20, 16]})", R"({"do": "set", "part": "timer1", "seconds": 4})",
+				 R"({"do": "part", "kind": "monitor", "at": [24, 17]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 21})",
+				 R"({"do": "part", "kind": "alarm", "at": [26, 18]})", R"({"do": "part", "kind": "writer", "at": [28, 18]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "warm"})",
 				 R"({"do": "wire", "from": "timer1", "to": "monitor1"})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})",
 				 R"({"do": "rig", "from": "monitor1", "item": "timer1", "control": "reset", "change": true})", R"({"do": "circuit", "parts": ["timer1", "monitor1"]})",
 				 R"({"do": "wait", "seconds": 1})", R"({"do": "trash", "item": "flask"})", R"({"do": "trash", "item": "circuit1"})", R"({"do": "stow", "item": "jar"})",

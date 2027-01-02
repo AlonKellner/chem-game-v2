@@ -219,7 +219,7 @@ TEST_CASE("D31's quantities: a monitor on a liquid's lightness rings as a colour
 	CHECK_FALSE(lab::valid(*w0.table, lab::Quantity{ "water", "absorbance_at", "900" }, why));
 	CHECK(why.find("380 to 780") != std::string::npos);
 	must(*l, R"({"do": "part", "kind": "monitor", "at": [0, 0]})");
-	must(*l, R"({"do": "part", "kind": "alarm", "at": [1, 0]})");
+	must(*l, R"({"do": "part", "kind": "alarm", "at": [2, 0]})");
 	must(*l, R"({"do": "wire", "from": "monitor1", "to": "alarm1"})");
 	must(*l, R"({"do": "set", "part": "monitor1", "item": "water", "what": "lightness", "compare": "below", "value": 95})");
 	must(*l, R"({"do": "record", "item": "water", "what": "absorbance_at", "measure": "780", "label": "A780, before"})");

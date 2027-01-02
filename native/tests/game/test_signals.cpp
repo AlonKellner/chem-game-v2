@@ -317,7 +317,7 @@ TEST_CASE("signals: rigs set a control on events, and the last event wins (Stage
 	auto l = bench();
 	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "flask"})");
 	must(*l, R"({"do": "part", "kind": "timer", "at": [0, 0]})");
-	must(*l, R"({"do": "part", "kind": "timer", "at": [1, 0]})");
+	must(*l, R"({"do": "part", "kind": "timer", "at": [2, 0]})");
 	must(*l, R"({"do": "set", "part": "timer1", "seconds": 1})");
 	must(*l, R"({"do": "set", "part": "timer2", "seconds": 2})");
 	// timer1 on: valve 0.6; off: leave. timer2 on: valve 0.3
@@ -414,7 +414,7 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 TEST_CASE("signals: a monitor rigged to the valve closes the burner at 10 g of water, and an alarm stops the clock there (Stage 13)") {
 	auto l = bench();
 	for (const char *c : { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 60})", R"({"do": "heat", "burner": "burner", "vessel": "flask"})",
-				 R"({"do": "part", "kind": "monitor", "at": [0, 0]})", R"({"do": "part", "kind": "alarm", "at": [1, 0]})",
+				 R"({"do": "part", "kind": "monitor", "at": [0, 0]})", R"({"do": "part", "kind": "alarm", "at": [2, 0]})",
 				 R"({"do": "set", "part": "monitor1", "item": "flask", "what": "water", "compare": "below", "value": 10})",
 				 R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0, "off": null})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})",
 				 R"({"do": "valve", "burner": "burner", "to": 1})" }) {
@@ -447,8 +447,8 @@ TEST_CASE("signals: a lab with signals saves and loads, and goes on digest for d
 	auto l = bench();
 	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "valve", "burner": "burner", "to": 0.5})",
 				 R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 7.5})",
-				 R"({"do": "part", "kind": "monitor", "at": [1, 0]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "reaches", "value": 23})",
-				 R"({"do": "part", "kind": "alarm", "at": [2, 0]})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "wire", "from": "timer1", "to": "monitor1"})",
+				 R"({"do": "part", "kind": "monitor", "at": [2, 0]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "reaches", "value": 23})",
+				 R"({"do": "part", "kind": "alarm", "at": [4, 0]})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "wire", "from": "timer1", "to": "monitor1"})",
 				 R"({"do": "rig", "from": "timer1", "item": "flask", "control": "stir", "on": true, "off": false})",
 				 R"({"do": "rig", "from": "monitor1", "item": "timer1", "control": "reset", "change": true})" }) {
 		must(*l, c);
@@ -466,7 +466,7 @@ TEST_CASE("signals: a lab with signals saves and loads, and goes on digest for d
 	CHECK(again->view().controls == l->view().controls);
 	// a session waits for an alarm
 	auto w = bench();
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "alarm", "at": [1, 0]})",
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "alarm", "at": [2, 0]})",
 				 R"({"do": "wire", "from": "timer1", "to": "alarm1"})" }) {
 		must(*w, c);
 	}
@@ -507,8 +507,8 @@ TEST_CASE("signals: three monitors cost little at 600x (Stage 13)") {
 		auto l = bench();
 		must(*l, R"({"do": "pour", "from": "acid", "to": "flask", "ml": 60})");
 		if (with) {
-			for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [0, 0]})", R"({"do": "part", "kind": "monitor", "at": [1, 0]})",
-						 R"({"do": "part", "kind": "monitor", "at": [2, 0]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "water", "compare": "below", "value": 1})",
+			for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [0, 0]})", R"({"do": "part", "kind": "monitor", "at": [2, 0]})",
+						 R"({"do": "part", "kind": "monitor", "at": [4, 0]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "water", "compare": "below", "value": 1})",
 						 R"({"do": "set", "part": "monitor2", "item": "flask", "what": "celsius", "compare": "above", "value": 500})",
 						 R"({"do": "set", "part": "monitor3", "item": "flask", "what": "copper_sulfate_aq", "measure": "purity", "compare": "above", "value": 99})" }) {
 				must(*l, c);

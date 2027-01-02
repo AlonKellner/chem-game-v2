@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1905; parts as large as instruments, and one look)
+
+- `docs/TDD_1905_PARTS_LARGER.md`. A timer, a monitor, an alarm and the other parts stand on two squares by two and look the
+  same in the supplies, in the hand and on the bench: a grey case, its kind's sign and colour, and a display of its own figure.
+  A save from before opens with its parts on free squares and its wires kept.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

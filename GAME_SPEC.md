@@ -8881,7 +8881,15 @@ so the sessions' records are unchanged.
 - **Parts** come from the cabinet, unlimited (Stage 241: a drawer of their own until then), and go back to it.
   - Commands: `part {kind, at}` (ids `timer1`, `monitor1`, … never used again); `scrap`, or
     `stow` (the cabinet's parts).
-  - Each stands on one square of the bench. Parts hold no matter and are not cells of the world.
+  - Each stands on two squares by two (Stage 1905, `docs/TDD_1905_PARTS_LARGER.md`; one until then), a closed circuit too.
+    Parts hold no matter and are not cells of the world.
+  - **How one looks** (`part_look.hpp`, one drawing for the supplies, the hand, the bench and an open circuit): a grey case,
+    a strip of its kind's colour along its foot, its kind's sign, and on a timer, a monitor and a controller a display of
+    its own figure: the time left, the value watched, the value held. Dashes where it has none, or where a secret bench
+    keeps that value.
+  - **A save from before**: a part keeps its square where the other three are free, else it goes to the nearest two by two
+    that are, in the order the parts were made, and one notice names those that moved. Nowhere free, it stays where it was
+    and can be moved. Inside a circuit every place and the grid are doubled. Wires and rigs are by name, and stay.
   - They are placed, and moved with a selection, like equipment.
 - **Synchronous evaluation**, at the end of every step:
   - Every part reads its inputs' signals as they were at the end of the step before, and all are
@@ -9007,7 +9015,7 @@ so the sessions' records are unchanged.
 - **On the screen:**
   - **Making and placing.**
     - The parts are boxes in the cabinet, after its supplies (Stage 241: a drawer beside the outbox until then). A
-      part dragged out of its box is made on the square where it is let go, and its settings open.
+      part dragged out of its box is made on the four squares it is let go over, its middle at the pointer, and its settings open.
     - A part shows its name, its state (a timer's time left, a monitor's comparison), a lamp lit
       while it signals, and its port on its right. A monitor and a controller have a second port,
       at their foot: their **sensing port**.
@@ -9064,7 +9072,7 @@ so the sessions' records are unchanged.
     rows by distance, then columns, the left first. It is usually the first part's own square,
     freed.
   - **Inside it.** The parts keep their layout on the circuit's own grid: their extent, at least
-    6 × 4. They stand on no square of the bench.
+    12 × 8 (Stage 1905; 6 × 4 of a part each before). They stand on no square of the bench.
   - **Signals.** A circuit signals nothing itself and takes no wire or rig. What is in it signals,
     and is wired and rigged, exactly as it would out of it. Wires and rigs that cross its edge are
     kept.
@@ -9073,7 +9081,7 @@ so the sessions' records are unchanged.
   - **Working inside.**
     - `part {kind, at, in}` makes a part inside a circuit.
     - `place` moves a part within its circuit's grid.
-    - `move` takes a circuit as one square, with all it holds; a part in a circuit moves with it.
+    - `move` takes a circuit as one part, with all it holds; a part in a circuit moves with it.
     - `scrap` takes a circuit away with all it holds, at every depth, with their wires and rigs.
   - **Giving back.** `uncircuit {circuit}` puts its parts back on the bench, as they lie in it:
     - from its square, or the nearest place where all of them fit, in the same order;
@@ -9084,7 +9092,7 @@ so the sessions' records are unchanged.
   - **On the screen:**
     - While the selection holds signal parts on the bench, Storage's top offers "create circuit" (Stage 241: the
       drawer until then).
-    - On the bench a circuit is a square that names it and how many parts it holds. Its lamp is lit
+    - On the bench a circuit is a case like a part's, with the sign of two parts wired. Its lamp is lit
       while something in it signals out of it, and it is outlined when an alarm in it rings.
     - Wires and rigs to what is inside a closed circuit are drawn from its square.
     - The readout offers "open" and "give back". Open, the circuit's inside is a panel, over the

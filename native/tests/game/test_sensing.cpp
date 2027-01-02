@@ -67,7 +67,7 @@ TEST_CASE("sensing: a monitor senses one item; sensing another forgets its quant
 	ok(*l, R"({"do": "unsense", "part": "monitor1"})");
 	CHECK(item(l->view(), "monitor1").part.quantity.item.empty());
 	// only a monitor senses, and only an item of the bench
-	ok(*l, R"({"do": "part", "kind": "alarm", "at": [2, 1]})");
+	ok(*l, R"({"do": "part", "kind": "alarm", "at": [3, 1]})");
 	CHECK(refused(*l, R"({"do": "sense", "part": "alarm1", "item": "flask"})").find("senses nothing") != std::string::npos);
 	refused(*l, R"({"do": "sense", "part": "monitor1", "item": "nowhere"})");
 	refused(*l, R"({"do": "sense", "part": "monitor1", "item": "alarm1"})");

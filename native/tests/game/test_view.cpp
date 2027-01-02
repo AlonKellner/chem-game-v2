@@ -444,7 +444,7 @@ TEST_CASE("view: O20, a zoom resamples, then settles once: a tenth closer, most 
 	Hand h; // (Stage 280: the view rests by the screen's clock, its frames' seconds: a frame of a length moves it)
 	set_up(h);
 	h.must(R"({"do":"part","kind":"timer","id":"clock","at":[19, 17]})");
-	h.must(R"({"do":"part","kind":"alarm","id":"bell","at":[18, 18]})");
+	h.must(R"({"do":"part","kind":"alarm","id":"bell","at":[17, 19]})");
 	h.must(R"({"do":"wire","from":"clock","to":"bell"})");
 	h.frame();
 	float ax = 0, ay = 0;

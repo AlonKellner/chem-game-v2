@@ -111,8 +111,8 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [16, 17]})", R"({"do": "part", "kind": "monitor", "at": [17, 17]})", R"({"do": "part", "kind": "timer", "at": [16, 18]})",
-				 R"({"do": "part", "kind": "alarm", "at": [18, 17]})", R"({"do": "part", "kind": "monitor", "at": [17, 18]})", R"({"do": "place", "item": "flask", "at": [24, 21]})",
+	for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [14, 17]})", R"({"do": "part", "kind": "monitor", "at": [16, 17]})", R"({"do": "part", "kind": "timer", "at": [14, 19]})",
+				 R"({"do": "part", "kind": "alarm", "at": [18, 17]})", R"({"do": "part", "kind": "monitor", "at": [16, 19]})", R"({"do": "place", "item": "flask", "at": [24, 21]})",
 				 R"({"do": "sense", "part": "monitor2", "item": "flask"})" }) {
 		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
 	}

@@ -265,7 +265,7 @@ TEST_CASE("tables: nothing a lab on tables of its own does falls back to the bui
 	must(*l, R"({"do": "record", "item": "flask", "what": "copper_sulfate_aq", "measure": "mol"})");
 	must(*l, R"({"do": "goal", "slot": 4, "name": "some water", "terms": [{"quantity": {"what": "water"}, "compare": "at_least", "value": 1}]})");
 	CHECK_FALSE(l->command(R"({"do": "set", "part": "monitor1", "item": "flask", "what": "kettle", "compare": "above", "value": 1})", why)); // (no such species: `valid`)
-	must(*l, R"({"do": "part", "kind": "controller", "at": [2, 1]})");
+	must(*l, R"({"do": "part", "kind": "controller", "at": [3, 1]})");
 	must(*l, R"({"do": "sense", "part": "controller1", "item": "flask"})");
 	must(*l, R"({"do": "rig", "from": "controller1", "item": "burner", "control": "valve"})");
 	must(*l, R"({"do": "set", "part": "controller1", "what": "celsius", "target": 60, "speed": "normal"})");

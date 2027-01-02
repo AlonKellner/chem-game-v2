@@ -134,7 +134,7 @@ TEST_CASE("controller: set, rigged and tuned; its rigs follow; untuned with the 
 	CHECK(why.find("target") != std::string::npos);
 	ok(*l, R"({"do": "set", "part": "controller1", "item": "flask", "what": "celsius", "target": 50})");
 	CHECK_FALSE(item(l->view(), "controller1").part.tuned); // nothing rigged: nothing to try
-	ok(*l, R"({"do": "part", "kind": "timer", "at": [2, 1]})");
+	ok(*l, R"({"do": "part", "kind": "timer", "at": [3, 1]})");
 	CHECK_FALSE(l->command(R"({"do": "rig", "from": "controller1", "item": "timer1", "control": "reset"})", why));
 	CHECK_FALSE(l->command(R"({"do": "rig", "from": "controller1", "item": "burner", "control": "valve", "on": 1})", why));
 	ok(*l, R"({"do": "rig", "from": "controller1", "item": "burner", "control": "valve"})");

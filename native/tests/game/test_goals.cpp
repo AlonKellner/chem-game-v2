@@ -183,8 +183,8 @@ TEST_CASE("goals: handing in to a slot: one item to a slot; with no slot, the fr
 TEST_CASE("goals: a monitor reads a goal's met, a notice part hears one goal; saved and loaded the same, and not in the digest (Stage 17)") {
 	auto l = open_text(warm_bench(true));
 	for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [10, 0]})", R"({"do": "set", "part": "monitor1", "item": "warm", "what": "met", "compare": "at_least", "value": 1})",
-				 R"({"do": "part", "kind": "alarm", "at": [11, 0]})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "part", "kind": "notice", "at": [12, 0]})",
-				 R"({"do": "set", "part": "notice1", "level": "event", "item": "warm"})", R"({"do": "part", "kind": "alarm", "at": [13, 0]})",
+				 R"({"do": "part", "kind": "alarm", "at": [12, 0]})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "part", "kind": "notice", "at": [14, 0]})",
+				 R"({"do": "set", "part": "notice1", "level": "event", "item": "warm"})", R"({"do": "part", "kind": "alarm", "at": [16, 0]})",
 				 R"({"do": "wire", "from": "notice1", "to": "alarm2"})", R"({"do": "heat", "burner": "burner", "vessel": "cup"})", R"({"do": "valve", "burner": "burner", "to": 1})",
 				 R"({"do": "wait_until", "item": "cup", "above_c": 60, "timeout": 600})" }) {
 		must(*l, c);

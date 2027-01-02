@@ -107,7 +107,7 @@ TEST_CASE("clock: slowed a thousandfold, a timer runs down by the clock, a wait 
 	}
 	CHECK(logged == 3);
 	// a notice part that hears of the timer's end holds two seconds of the clock: 480 steps of a quarter-sixtieth
-	must(*l, R"({"do": "part", "kind": "notice", "at": [1, 0]})");
+	must(*l, R"({"do": "part", "kind": "notice", "at": [2, 0]})");
 	must(*l, R"({"do": "set", "part": "notice1", "level": "detail", "item": "timer1", "seconds": 2})");
 	CHECK(item(l->view(), "notice1").part.hold == 2 * static_cast<int64_t>(lab::TICKS_PER_SECOND));
 	must(*l, R"({"do": "reset", "timer": "timer1"})");

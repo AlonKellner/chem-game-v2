@@ -112,8 +112,8 @@ TEST_CASE("notices: what the signals did, and a notice part that hears warnings 
 	l->set_checking(false);
 	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "part", "kind": "timer", "at": [0, 0]})",
 				 R"({"do": "set", "part": "timer1", "seconds": 1})", R"({"do": "rig", "from": "timer1", "item": "burner", "control": "valve", "on": 0.5})",
-				 R"({"do": "part", "kind": "notice", "at": [1, 0]})", R"({"do": "set", "part": "notice1", "level": "warning"})",
-				 R"({"do": "part", "kind": "alarm", "at": [2, 0]})", R"({"do": "wire", "from": "notice1", "to": "alarm1"})" }) {
+				 R"({"do": "part", "kind": "notice", "at": [2, 0]})", R"({"do": "set", "part": "notice1", "level": "warning"})",
+				 R"({"do": "part", "kind": "alarm", "at": [4, 0]})", R"({"do": "wire", "from": "notice1", "to": "alarm1"})" }) {
 		must(*l, c);
 	}
 	std::string why;
@@ -226,10 +226,10 @@ TEST_CASE("notices: a writer writes its own notice once each time its input turn
 	auto l = open();
 	l->set_checking(true);
 	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 1})",
-				 R"({"do": "part", "kind": "writer", "at": [1, 0]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the timer ran out"})",
-				 R"({"do": "wire", "from": "timer1", "to": "writer1"})", R"({"do": "part", "kind": "writer", "at": [2, 0]})",
-				 R"({"do": "part", "kind": "notice", "at": [3, 0]})", R"({"do": "set", "part": "notice1", "level": "warning", "item": "writer1"})",
-				 R"({"do": "part", "kind": "alarm", "at": [4, 0]})", R"({"do": "wire", "from": "notice1", "to": "alarm1"})" }) {
+				 R"({"do": "part", "kind": "writer", "at": [2, 0]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the timer ran out"})",
+				 R"({"do": "wire", "from": "timer1", "to": "writer1"})", R"({"do": "part", "kind": "writer", "at": [4, 0]})",
+				 R"({"do": "part", "kind": "notice", "at": [6, 0]})", R"({"do": "set", "part": "notice1", "level": "warning", "item": "writer1"})",
+				 R"({"do": "part", "kind": "alarm", "at": [8, 0]})", R"({"do": "wire", "from": "notice1", "to": "alarm1"})" }) {
 		must(*l, c);
 	}
 	std::string why;
@@ -346,8 +346,8 @@ TEST_CASE("notices: a writer writes when its input turns on, or off, or on eithe
 	auto l = open();
 	l->set_checking(true);
 	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 1})",
-				 R"({"do": "part", "kind": "writer", "at": [1, 0]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "off now", "writes": "off"})",
-				 R"({"do": "part", "kind": "writer", "at": [2, 0]})", R"({"do": "set", "part": "writer2", "level": "event", "says": "changed", "writes": "change"})",
+				 R"({"do": "part", "kind": "writer", "at": [2, 0]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "off now", "writes": "off"})",
+				 R"({"do": "part", "kind": "writer", "at": [4, 0]})", R"({"do": "set", "part": "writer2", "level": "event", "says": "changed", "writes": "change"})",
 				 R"({"do": "wire", "from": "timer1", "to": "writer1"})", R"({"do": "wire", "from": "timer1", "to": "writer2"})" }) {
 		must(*l, c);
 	}
@@ -376,10 +376,10 @@ TEST_CASE("notices: a notice part hears only notices whose words contain its tex
 	auto l = open();
 	l->set_checking(true);
 	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 1})",
-				 R"({"do": "part", "kind": "writer", "at": [1, 0]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "The Kettle sings", "writes": "change"})",
-				 R"({"do": "part", "kind": "writer", "at": [2, 0]})", R"({"do": "set", "part": "writer2", "level": "event", "says": "something else"})",
+				 R"({"do": "part", "kind": "writer", "at": [2, 0]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "The Kettle sings", "writes": "change"})",
+				 R"({"do": "part", "kind": "writer", "at": [4, 0]})", R"({"do": "set", "part": "writer2", "level": "event", "says": "something else"})",
 				 R"({"do": "wire", "from": "timer1", "to": "writer1"})", R"({"do": "wire", "from": "timer1", "to": "writer2"})",
-				 R"({"do": "part", "kind": "notice", "at": [3, 0]})", R"({"do": "set", "part": "notice1", "level": "event", "contains": "kettle sings", "seconds": 2})" }) {
+				 R"({"do": "part", "kind": "notice", "at": [6, 0]})", R"({"do": "set", "part": "notice1", "level": "event", "contains": "kettle sings", "seconds": 2})" }) {
 		must(*l, c);
 	}
 	const auto on = [&] {
@@ -515,11 +515,11 @@ TEST_CASE("notices: one told again of one item at one level in the same words, i
 	auto l = open();
 	l->set_checking(true);
 	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 1})",
-				 R"({"do": "part", "kind": "writer", "at": [1, 0]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the timer ran out"})",
-				 R"({"do": "wire", "from": "timer1", "to": "writer1"})", R"({"do": "part", "kind": "writer", "at": [2, 0]})",
+				 R"({"do": "part", "kind": "writer", "at": [2, 0]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the timer ran out"})",
+				 R"({"do": "wire", "from": "timer1", "to": "writer1"})", R"({"do": "part", "kind": "writer", "at": [4, 0]})",
 				 R"({"do": "set", "part": "writer2", "level": "warning", "says": "the timer ran out"})",
-				 R"({"do": "part", "kind": "notice", "at": [3, 0]})", R"({"do": "set", "part": "notice1", "level": "warning", "item": "writer1"})",
-				 R"({"do": "part", "kind": "alarm", "at": [4, 0]})", R"({"do": "wire", "from": "notice1", "to": "alarm1"})" }) {
+				 R"({"do": "part", "kind": "notice", "at": [6, 0]})", R"({"do": "set", "part": "notice1", "level": "warning", "item": "writer1"})",
+				 R"({"do": "part", "kind": "alarm", "at": [8, 0]})", R"({"do": "wire", "from": "notice1", "to": "alarm1"})" }) {
 		must(*l, c);
 	}
 	std::string why;
