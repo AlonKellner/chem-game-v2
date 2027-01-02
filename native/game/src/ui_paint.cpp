@@ -1720,8 +1720,8 @@ auto Ui::Impl::gear_hint_moving() const -> bool {
 auto Ui::Impl::paint_gear(int k) -> void {
 	const Rect r = gear_rect(k);
 	const bool offered = gear_offered(k), worn = offered && gear_worn(k);
-	const uint32_t ink = offered ? INK : 0x5c5c5cffu; // greyed: between the grid and the dim words
-	const uint32_t hollow = worn ? BUTTON_ON : BACKGROUND;
+	const uint32_t ink = worn ? look_b::HEADING_INK : offered ? look_b::INK : look_b::SECTION; // (Stage 1918, look B) greyed: a section's pale blue
+	const uint32_t hollow = worn ? look_b::HEADING : look_b::CARD;
 	const float cx = r.cx(), cy = r.cy();
 	// a stroke as a filled quad (the HUD's, not a line of the bench's)
 	const auto stroke = [&](float x1, float y1, float x2, float y2, float w, uint32_t c) {
@@ -1730,11 +1730,11 @@ auto Ui::Impl::paint_gear(int k) -> void {
 		polygon({ x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny }, c);
 	};
 	if (worn) {
-		card(r, BUTTON_ON, 4.0f, 0);
+		card(r, look_b::HEADING, look_b::corner_of(r.h), 0);
 	}
 	if (const float h = gear_hint[static_cast<size_t>(k)]; h > 0.0f) { // (Stage 1713) a goal asks this piece worn: a ring, eased
 		const float s = h * h * (3.0f - 2.0f * h);
-		outline(Rect{ r.x - 3, r.y - 3, r.w + 6, r.h + 6 }, (WARN & 0xffffff00u) | static_cast<uint32_t>(255.0f * s), 3.0f);
+		outline(Rect{ r.x - 3, r.y - 3, r.w + 6, r.h + 6 }, (look_b::ROW_NEXT & 0xffffff00u) | static_cast<uint32_t>(255.0f * s), 3.0f);
 	}
 	switch (k) {
 	case 0: // goggles: two lenses on a strap
@@ -1764,24 +1764,24 @@ auto Ui::Impl::paint_gear(int k) -> void {
 		break;
 	}
 	if (worn) { // its tick (colour is never alone)
-		stroke(r.x + r.w - 8, r.y + 4, r.x + r.w - 5, r.y + 7, 2.0f, GOOD);
-		stroke(r.x + r.w - 5, r.y + 7, r.x + r.w - 1, r.y + 1, 2.0f, GOOD);
+		stroke(r.x + r.w - 8, r.y + 4, r.x + r.w - 5, r.y + 7, 2.0f, look_b::HEADING_INK);
+		stroke(r.x + r.w - 5, r.y + 7, r.x + r.w - 1, r.y + 1, 2.0f, look_b::HEADING_INK);
 	}
 }
 
 auto Ui::Impl::paint_safety() -> void {
-	card(SAFETY_PILL, BACKGROUND, 14.0f, 8); // (Stage 779) a pill of their own, as the clock's
-	card(ROOM_PILL, BACKGROUND, 14.0f, 8); // (Stage 1570) and the room's, apart
+	card(SAFETY_PILL, look_b::CARD, look_b::corner_of(SAFETY_PILL.h), 8); // (Stage 779) a pill of their own, as the clock's
+	card(ROOM_PILL, look_b::CARD, look_b::corner_of(SAFETY_PILL.h), 8); // (Stage 1570) and the room's, apart
 	const auto bar = [&](const Rect &r, double of, const std::string &label) {
-		rect_fill(r, GRID);
+		rect_fill(r, look_b::LINE);
 		const float wide = r.w * static_cast<float>(std::clamp(of, 0.0, 1.0));
 		if (wide > 0.0f) {
-			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? BAD : of < lab::breath::law().warn_share ? WARN : GOOD);
+			rect_fill(Rect{ r.x, r.y, wide, r.h }, of < lab::breath::law().danger_share ? look_b::BAD_INK : of < lab::breath::law().warn_share ? look_b::ROW_NEXT : look_b::icon_colour(look_b::Property::Ph));
 		}
 		// (the user, inbox q1149) the line a bar is well above: at four fifths of it, green, drawn over the fill
-		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, GOOD);
-		outline(r, DIM, 1);
-		text(r.x + r.w + 6, r.y + r.h - 2, label, DIM, 13); // whose bar it is (the tree says it in words: ui_a11y)
+		rect_fill(Rect{ r.x + 0.8f * r.w, r.y, 1.0f, r.h }, look_b::GOOD_INK);
+		outline(r, look_b::INK_QUIET, 1);
+		text(r.x + r.w + 6, r.y + r.h - 2, label, look_b::INK_QUIET, 13); // whose bar it is (the tree says it in words: ui_a11y)
 	};
 	// (the words are the tree's own: a11y's "not told" gap holds the screen to saying what it paints)
 	for (int k = 0; k < 4; ++k) {
@@ -1791,7 +1791,7 @@ auto Ui::Impl::paint_safety() -> void {
 	bar(safety_bar(true), view.room_air, "air");
 	if (view.unsafe) { // where a bar is empty, said under them (the bench stops for it in the hood's stage)
 		text(ROOM_PILL.x, SAFETY_PILL.y + SAFETY_PILL.h + 16,
-			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", BAD, 14);
+			view.lungs <= 0.0 ? "your lungs' health is gone" : "the room's air is past what is safe to work in", look_b::BAD_INK, 14);
 	}
 }
 
@@ -1889,6 +1889,7 @@ auto Ui::Impl::paint_marks() -> void {
 
 auto Ui::Impl::paint_screen_own() -> void {
 	// (Stage 779) the clock's menu, a card in its own space (onto the screen under the clock's pill while it is open)
+	const size_t own_from = list.commands.size();
 	card(MENU_CARD, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
 	if (author.on) {
 		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
@@ -1903,6 +1904,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
 	}
 	// (Stage 290) the view's buttons in its corner, its scale beside them
+	const size_t view_from = list.commands.size();
 	if (view_button_shown()) {
 		button(view_rect(), "whole", false, 15); // back to all of the bench (Stage 42)
 	}
@@ -1913,6 +1915,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (view_button_shown() || fit_button_shown()) {
 		text((fit_button_shown() ? fit_rect().x : view_rect().x) - 46, view_rect().y + 20, text_of("%.1fx", vw.scale), INK, 14);
 	}
+	look_b_from(view_from); // (Stage 1918) white words on the wall could not be read
 	// where the frame's budget holds the clock back (Stage 36): the speed it keeps (Stage 251: not while a tutorial holds
 	// the clock, whose speed is none: it read "keeping 1/infkx"; Stage 779: in the clock's menu, under its speed)
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
@@ -1975,6 +1978,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	}
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all
 	paint_keep(); // and the closing question over that
+	look_b_from(own_from, &MENU_CARD); // (Stage 1918) the clock's menu, by whoever painted its buttons
 }
 
 auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {

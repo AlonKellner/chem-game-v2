@@ -1,5 +1,6 @@
 // the puzzles' help (Stage 1171, GAME_SPEC §13.7 Puzzles): hints one at a time, the walk-through after a question, and a
 // section's summary once its puzzles are all solved. One layout is painted, pressed, located and read.
+#include "lab/look_b.hpp"
 #include "ui_impl.hpp"
 
 namespace lab {
@@ -299,7 +300,7 @@ auto Ui::Impl::paint_help() -> void {
 	const double fade = folds ? help_fold.fade(a11y_clock) : 1.0;
 	const double card_seen = folds ? (help_fold.shown() ? fade : 1.0 - fade) : 1.0;
 	const std::vector<HelpPart> parts = folds && card_seen > 0.0 ? help_layout_as(true) : help_now;
-	const size_t card_from = list.commands.size();
+	const size_t painted_from = list.commands.size(), card_from = painted_from;
 	if (!folds || card_seen > 0.0) {
 		rect_fill(parts.front().at, PANEL_FILL);
 		outline(parts.front().at, GRID, 1);
@@ -325,9 +326,10 @@ auto Ui::Impl::paint_help() -> void {
 	if (folds) {
 		button(help_now[1].at, help_now[1].label, help_fold.shown(), 16);
 		if (help_fold.pinned) {
-			circle(help_now[1].at.x + help_now[1].at.w - 10.0f, help_now[1].at.y + 10.0f, 3.0f, INK); // (pinned open, as a booknote's)
+			circle(help_now[1].at.x + help_now[1].at.w - 10.0f, help_now[1].at.y + 10.0f, 3.0f, help_fold.shown() ? look_b::HEADING_INK : look_b::LINK); // (pinned open, as a booknote's)
 		}
 	}
+	look_b_from(painted_from); // (Stage 1918)
 }
 
 } // namespace lab

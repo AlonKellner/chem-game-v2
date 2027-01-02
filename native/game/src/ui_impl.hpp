@@ -748,7 +748,7 @@ struct Ui::Impl {
 	bool menu_list_on() const { return !menu_replays && !menu_settings && !menu_packs && !menu_models; } // one of the two lists, not a panel
 	void menu_to_list(bool puzzles_too);
 	void paint_menu_tabs();
-	void look_b_from(size_t at); // what is painted from the command `at` on, its dark look's colours turned to look B's
+	void look_b_from(size_t at, const Rect *only = nullptr); // what is painted from the command `at` on, its dark look's colours turned to look B's
 	int next_puzzle() const; // the first in the journey's order not solved; -1 for none
 	// (Stage 1435, §13.7 "In sequence") the puzzles in order: one opens once the one before it is solved (or the player was
 	// let in so far: `reached`, chem_tool play's start); next and previous on the puzzle's card. Kept in chem-progress/1
