@@ -161,3 +161,24 @@ TEST_CASE("parts card, person-paced: a long layer title stays in its box, its ch
 	}
 	CHECK_MESSAGE(seen > 0, "no title with the salt was drawn; texts: " << sample);
 }
+
+TEST_CASE("parts card, person-paced: the card open over its own vessel names its rows where a press takes them, not the vessel (Stage 1954)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/layers.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->pointer(5.0f, 5.0f, false);
+	frames(*ui, 30);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(reach::locate(*ui, "vessel-title:beaker", x, y));
+	ui->pointer(x, y, false);
+	frames(*ui, 90);
+	float cx = 0.0f, cy = 0.0f, bx = 0.0f, by = 0.0f;
+	REQUIRE_MESSAGE(reach::locate(*ui, "parts-card:0", cx, cy), "the card did not open");
+	REQUIRE(reach::locate(*ui, "item:beaker", bx, by));
+	for (int k = 1; k <= 40; ++k) { // (the hand goes down from the title to the row, a step a frame)
+		ui->pointer(x + (cx - x) * static_cast<float>(k) / 40.0f, y + (cy - y) * static_cast<float>(k) / 40.0f, false);
+		frames(*ui, 1);
+	}
+	CHECK_MESSAGE(ui->name_at(cx, cy) == "parts-card:0", "a press on the card's first row is named " << ui->name_at(cx, cy));
+	CHECK_MESSAGE(reach::locate(*ui, "parts-card:0", x, y), "the card shut on the way to its row");
+}
