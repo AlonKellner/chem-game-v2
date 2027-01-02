@@ -1,22 +1,20 @@
 // (Stage 1863, GAME_SPEC §13.18 "An instrument stays on its own squares") what is put onto a drying oven goes to it, as onto a
 // balance: the oven was taken across the bench to the dish, and back as the dish was taken off.
+#include "pupil.hpp"
+
 #include "lab/lab.hpp"
 
 #include <doctest/doctest.h>
 
-#include <fstream>
 #include <memory>
-#include <sstream>
 #include <string>
 
 namespace {
 
 std::unique_ptr<lab::Lab> opened() {
-	std::ifstream in("data/benches/separate.json");
-	std::stringstream text;
-	text << in.rdbuf();
+	const std::string text = pupil::read("data/benches/separate.json");
 	std::string why;
-	auto l = lab::Lab::open(text.str(), why);
+	auto l = lab::Lab::open(text, why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	return l;
 }

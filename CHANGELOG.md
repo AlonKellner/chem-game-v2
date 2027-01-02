@@ -7,8 +7,8 @@
 
 ## Unreleased (2027-01-02, Stage 1863; the oven stays where it stands)
 
-- `docs/TDD_1863_OVEN_STAYS.md`. A dish put onto the drying oven goes into it where it stands. Before, the oven was across the
-  bench under the dish in one frame, and back in one as the dish was taken out (SM1, 78.1 on the eye in three experiments).
+- `docs/TDD_1863_OVEN_STAYS.md`. A dish put onto the drying oven goes into it where it stands. Before, the oven went across the
+  bench to the dish, and back as the dish was taken out (at once until Stage 1803, sliding since).
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
