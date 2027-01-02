@@ -3,7 +3,8 @@
 ## Unreleased (2027-01-02, Stage 1938; the reads after landing reach the daily audit)
 
 - `docs/TDD_1938_LANDED_READS_IN_THE_AUDIT.md`. Tools alone. The audit has each landed stage's read, its findings and their fate. A landing counts as a fix only
-  where its subject says that it mends one, no more for "red" or "wrong"; the trend tells the old count beside the new until 2027-01-09.
+  where its subject says that it mends one, no more for "red" or "wrong"; the trend tells the old count beside the new until 2027-01-09. A train's gate leaves
+  out no golden part that a merge puts in doubt or that failed on the train before.
 
 ## Unreleased (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
 

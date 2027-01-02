@@ -1,6 +1,6 @@
 # TDD 1938: the reads after landing reach the audit, and a landing is a fix only where it says so
 
-Tooling only. Decision 5 of the audit of 2027-01-02, given to Watch by the Judge, with the recount that the audits of 2026-12-31 and 2027-01-01 decided (idea 24). On Stage 1924.
+Tooling only. Decision 5 of the audit of 2027-01-02, given to Watch by the Judge, with the recount that the audits of 2026-12-31 and 2027-01-01 decided (idea 24). On Stages 1924 and 1927.
 
 ## The reads after landing
 
@@ -20,6 +20,15 @@ failure, finding C-, ledger X-. ("Repair" and "bug" are kept beyond the audit's 
 - `trend.tsv` has the count by the rule before beside the new one. That column goes after 2027-01-09.
 - **The figure rises by the recount alone.** By day, old and new: 12-28 19 and 21, 12-29 17 and 21, 12-30 7 and 8, 12-31 24 and 28, 01-01 30 and 37. It is no gain.
 
+## What a train may not leave out
+
+The Judge, 2027-01-02. Train e10e3211f failed on `verify_golden.alum.3`. Made again as ac608ea5d, its gate was green, and no shard had run that test: it was left out for its time. A train's tip names the records that
+its branches change (`Gate-Must:`, Stage 814), and entries that a train failed on are owed by its branches (Stage 841). Both missed it: no branch had changed alum's record, a merge had put its points in doubt; and a train
+that fails on golden records alone is made again before its failures are kept.
+
+- The experiments whose points a merge puts in doubt, or whose records it marks, are named on the tip (`doubted`).
+- The golden parts a train failed on are owed by its branches before it is made again (`records_moved`), so each later train that carries one of them runs them until one passes.
+
 `strategies.jsonl` had six begun and three ended, by `review_audit.py strategy`.
 
-Tests: `landing_kind.py --self-test` (the subjects above); `review_audit.py --self-test`: `read_since`, and the two new columns in the trend's row.
+Tests: `train.py --self-test`: 367 (a tip with no record changed names the two in doubt; fails without the change), 618 (what is owed), 841; `landing_kind.py --self-test` (the subjects above); `review_audit.py --self-test`: `read_since`, and the two new columns in the trend's row.

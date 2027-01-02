@@ -2317,6 +2317,12 @@ def record_ids(files, a, b, show=None):
     return ids if all(i.startswith("^") or MUST_ID.match(i) for i in ids) else None
 
 
+def doubted(pairs):
+    """(Stage 1938; the Judge, 2027-01-02) The experiments of PAIRS, [(a branch's entry, ids)], whose points a merge puts in doubt or whose records it marks: no
+    branch changed them, so nothing named them, and ac608ea5d's gate was green with alum.3 left out for its time, which had failed on the train before."""
+    return {i for _, ids in pairs for i in ids if MUST_ID.match(i)}
+
+
 def tier_tail(scratch, ids=(), message=None):
     """(Stage 835, docs/TDD_835_TIER_AT_THE_HEAD.md; Gate, 2026-12-22 23:00) The tier lines of SCRATCH's HEAD (MESSAGE:
     its message) for a commit the train puts on top of its last merge ("" where it has none): preland.yml reads the
@@ -2559,6 +2565,8 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             due = owed_parts(owed(b)) if tier else set()  # (Stage 841) what a train carrying it failed on
             tier = tier and due is not None
             musts |= due or set()
+            musts |= doubted([*doubt, *marked])  # (Stage 1938) the records this train checks or makes itself, whoever changed them
+            tier = tier and (not musts or must_read(main_tip))
         msg += f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must_line(musts)}" if musts else "") if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
         if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
@@ -2715,6 +2723,10 @@ def records_moved(tip, main_tip, carried, local, url, failures=None, known=None,
     MOVED_ALONE[key] = list(dict.fromkeys(MOVED_ALONE.get(key, []) + ids))
     MOVED_ALONE[key] = list(dict.fromkeys(moved_alone(key) + ids))
     moved_noted(key, MOVED_ALONE[key])
+    try:  # (Stage 1938) owed as any other failure is (Stage 841): the train made again runs them, whatever their time
+        owe([e["branch"] for e, _ in carried], [n for n in entries if moved_ids([n])])
+    except OSError as err:
+        log(f"the train {tip[:9]}: its failures not kept for the next ({err})")
     log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}'s golden records alone, which no merge marked: made "
         "again with them made on its tip (a reading beyond its resolution listed for the user, Stage 597)")
     return (again or (lambda es: conduct_once(es, lane_of_ref(L.MAIN)[0])))([e for e, _ in carried])
@@ -8809,6 +8821,7 @@ def self_test_841():
             assert rx.search("verify_golden.alum.1") and not rx.search("lab_tests.optics.12.1")
             assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\")
             assert owed_parts(["a b"]) is None, "not in Gate's characters: in full"
+            assert doubted([({}, ["alum", "a b"]), ({}, ["ksp"])]) == {"alum", "ksp"} and doubted([]) == set()  # (Stage 1938)
             paid(["stage-1"])
             assert owed("stage-1") == [] and owed("stage-2") == ["lab_tests.optics.12.0", "pass_limits"]
         finally:
@@ -10695,6 +10708,17 @@ def self_test_367():
             assert calls == [f"early {tip} 3", "make -s core", "hold alum 4", "hold ksp 2"], calls
             assert subjects(tip, main_tip)[0].startswith("Merge Stage 3:"), subjects(tip, main_tip)
             assert sum("points in doubt" in x for x in said) == 3, said
+            # (Stage 1938) at the commit tier those in doubt are named on the tip, though no branch changed a record: no limit leaves them out
+            tier_was = {k: globals()[k] for k in ("commit_tier_read", "must_read", "own_passed", "changed")}
+            try:
+                globals().update(commit_tier_read=lambda m: True, must_read=lambda m: True, own_passed=lambda e: True, changed=lambda *a, **k: ["data/a.json"])
+                run, hold, _ = fakes()
+                at, _, _ = make_train(entries, main_tip, d, run=run, hold=hold)
+                message = L.git("log", "-1", "--format=%B", at, cwd=d).stdout
+                assert "\n" + must_line({"alum", "ksp"}) + "\n" in message and COMMIT_TIER_LINE in message, message
+            finally:
+                globals().update(tier_was)
+            del said[3:]
             # (b) alum does not hold, within its resolution: made again once, one commit after the last merge
             run, hold, calls = fakes(stale=("alum",))
             early = lambda tip, carried: calls.append(f"early {tip} {len(carried)}")
@@ -11346,10 +11370,10 @@ def self_test_630():
 def self_test_618():
     """(Stage 618) A train failed on golden records alone, which no merge marked, is made again once with them marked;
     not where anything else failed, a known failure of main's alone, a local tier, or the same train a second time."""
-    said, again = [], []
+    said, again, owing, owe_ = [], [], [], owe
     saved = (globals()["log"], dict(MOVED_ALONE))
     try:
-        globals()["log"] = said.append
+        globals().update(log=said.append, owe=lambda branches, entries: owing.append((branches, sorted(entries))))
         MOVED_ALONE.clear()
         e1, e2 = {"branch": "stage-1", "tip": "a1"}, {"branch": "stage-2", "tip": "b2"}
         carried = [(e1, "c1"), (e2, "c2")]
@@ -11368,6 +11392,7 @@ def self_test_618():
         got = records_moved("t", "m", carried, "ok", "u", fails("verify_golden.extraction", "verify_golden.x"),
                             {"verify_golden.x": {"expired": True}}, run)
         assert got == "made again" and again == [["stage-1", "stage-2"]], (got, again)
+        assert owing == [(["stage-1", "stage-2"], ["verify_golden.extraction", "verify_golden.x"])], owing  # (Stage 1938)
         assert marked_moved([(e2, ["alum"])], carried) == [(e2, ["alum"]), (e1, ["extraction", "x"])]
         assert marked_moved([], [(e2, "c2"), (e1, "c1")]) == [(e2, ["extraction", "x"])], "the same tips, any order"
         assert marked_moved([], [({"branch": "stage-1", "tip": "a9"}, "c")]) == [], "a newer tip: not marked"
@@ -11381,7 +11406,7 @@ def self_test_618():
         assert records_moved("t", "m", carried, "ok", "u", fails("verify_golden.extraction"), {}, run) is None
     finally:
         globals()["MOVED_RECORDS"] = "1"
-        globals()["log"] = saved[0]
+        globals().update(log=saved[0], owe=owe_)
         MOVED_ALONE.clear()
         MOVED_ALONE.update(saved[1])
     print("train: self-test 618 ok")
