@@ -3599,6 +3599,9 @@ any angle about the eye's axis:
   (0.01 W) is the mains' and enters the ledger (§6), heat in the liquid as a burner's is; a liquid
   left alone keeps turning for `τ` (1.5 s). Both are the game's choices. A stirrer rigged by PWM
   (§13.3) gives its duty's share.
+  (Stage 1934, `SM1`) The energy goes by the lab's steps and the vortex by its cube root, so a stirring begun deepens it most
+  in its first steps. The screen draws it following the lab's, exponentially over 0.04 s of the screen's clock, between the
+  steps too; the lab's own once within a thousandth. Only what is drawn: the heat, the blend and what is held up are the lab's.
   (Stage 213) A step stirs its liquid by the dissipation's mean over the step, `E / τ` averaged along its exponential
   toward its end, not by its end's: a stirrer spinning up gave a long step its end's for the whole of it, and ice in a
   stirred cup (a sphere's heat by the dissipation to a quarter) melted a quarter faster over a first long step.

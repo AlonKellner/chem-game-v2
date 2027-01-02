@@ -2123,6 +2123,10 @@ struct Ui::Impl {
 		// (Stage 1710, SM1) poured off at once, what its liquid held up of its solids and its vortex (a stirred mixture's: in
 		// the lab its grains lie on its floor and its surface is flat by the pour's end): drawn going from as it was drawn then
 		// to as it is, over ARRIVE_S, as its level is (hold_up)
+		// (Stage 1934, SM1) its vortex as drawn (and the frame before), and when, by the screen's clock and the lab's: a stirring
+		// begun turns it most in its first steps, a step at a time; drawn following the lab's (note_whirl)
+		double whirl = 0.0, whirl_was = 0.0, whirl_at = 0.0;
+		int64_t whirl_ticks = 0;
 		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
 		Held held;
 		struct Heaped {
@@ -2184,6 +2188,8 @@ struct Ui::Impl {
 	// down the stem takes it, and its way out as it empties (s: design numbers)
 	static constexpr double STEM_FILLS_S = 0.25, STEM_EMPTIES_S = 0.8, STEM_INTO_CM = 0.3; // (the last: how far its column reaches into the liquid over it)
 	void note_stem(const ItemView &v, Flowing &f, bool seen_before);
+	static constexpr double WHIRL_S = 0.04, WHIRL_JUMP_S = 0.1; // (Stage 1934) how far behind the lab's a vortex is drawn; the lab run on by itself past the second, as it is
+	void note_whirl(const ItemView &v, Flowing &f, bool seen_before);
 	auto stem_at(const Flowing::Stem &s) const -> std::array<double, 2>;
 	static double stem_cm(const glass::Vessel *g) { return g != nullptr && g->outlet && g->stem > 0.0 && g->tip_bore > 0.0 ? g->floor : 0.0; } // (from its tip to where its liquid stands; 0: it stands at its tip)
 	// what of a plume is drawn at the lab's second `at`: all of it from its landing (Stage 1190), fading as its vessel blends it

@@ -325,6 +325,20 @@ auto Ui::Impl::note_stem(const ItemView &v, Flowing &f, bool seen_before) -> voi
 	}
 }
 
+// (Stage 1934, GAME_SPEC §11 A vortex, SM1) a vessel's vortex drawn following the lab's, exponentially over WHIRL_S of the
+// screen's clock (the lab's goes by whole steps, and within a frame is a step on before what was owed is told of it). The lab's
+// own once within a thousandth of it, and where the lab ran on by itself between two frames (a command's wait)
+auto Ui::Impl::note_whirl(const ItemView &v, Flowing &f, bool seen_before) -> void {
+	const double ran = std::max(clock - f.whirl_at, 0.0), lab_ran = seconds_of_ticks(view.ticks - f.whirl_ticks);
+	f.whirl_was = f.whirl;
+	f.whirl = v.vortex + (f.whirl - v.vortex) * chem::portable::exp(-ran / WHIRL_S);
+	if (!seen_before || lab_ran > ran * std::max(clock_speed(), 1.0) + WHIRL_JUMP_S || std::fabs(f.whirl - v.vortex) < 1e-3) {
+		f.whirl = v.vortex;
+	}
+	f.whirl_at = clock;
+	f.whirl_ticks = view.ticks;
+}
+
 auto Ui::Impl::note_flows() -> void {
 	exchanging = false;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
@@ -365,6 +379,7 @@ auto Ui::Impl::note_flows() -> void {
 			f.drips = drips;
 		}
 		note_stem(v, f, shown && f.ticks >= 0);
+		note_whirl(v, f, shown && f.ticks >= 0);
 		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
@@ -527,6 +542,7 @@ auto Ui::Impl::note_flows() -> void {
 		if (lost > 0.0 && (count == 0 || count == f.count)) { // (all of it, or off its top)
 			ItemView as_drawn = f.last;
 			as_drawn.liquid_ml = f.held.drawn_ml > 0.0 ? f.held.drawn_ml : as_drawn.liquid_ml; // (its level may still be going down)
+			as_drawn.vortex = f.whirl_was; // (Stage 1934: as drawn)
 			hold_up(as_drawn, f.held.from, held_left(f));
 			f.held.from = std::move(as_drawn);
 			f.held.since = clock;
@@ -1193,8 +1209,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
 	const bool clouded = f != flowing.end() && f->second.cloud_theta > 0.0; // (Stage 1162)
 	const bool holds = f != flowing.end() && held_left(f->second) > 0.0; // (Stage 1710)
+	const bool whirls = f != flowing.end() && f->second.whirl != v.vortex; // (Stage 1934)
 	const bool packs = f != flowing.end() && (v.slabs.size() == 1 || taken_up(v)) && eased_u(f->second.span.at) < 1.0; // (Stage 1752)
-	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds && !packs) {
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds && !packs && !whirls) {
 		if (f != flowing.end()) {
 			f->second.held.drawn_ml = v.liquid_ml;
 		}
@@ -1628,6 +1645,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		}
 	}
 	f->second.held.drawn_ml = at.liquid_ml; // (Stage 1710)
+	if (whirls) {
+		at.vortex = f->second.whirl; // (Stage 1934)
+	}
 	if (holds) {
 		hold_up(at, f->second.held.from, held_left(f->second));
 	}

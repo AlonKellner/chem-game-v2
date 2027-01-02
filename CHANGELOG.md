@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1934; a stirring begun turns its liquid's vortex from nothing, not a step at a time)
+
+- `docs/TDD_1934_VORTEX_EASED.md`. A stirrer clicked on, the vortex deepened by about a millimetre in single frames (SM1, `hardness` 9
+  by 42.9). It is drawn following the lab's over 0.04 s of the screen's clock. The lab's own numbers are as before.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
