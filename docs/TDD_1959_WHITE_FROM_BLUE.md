@@ -62,6 +62,10 @@ Year1, 2027-01-02, `tools/play.py --hand`: 3 g of the crystals into the crucible
 the blue: 2.2 g more into the hot crucible. Solved at 6 min 56 s of the lab's clock, all of it at 1x, 3.32 g of white and 9.8 g of blue, the crucible whole and below 530 C three minutes later. Seen: the tip menu's
 button says "tip in the copper_sulfate_pentahydrate", the substance's name in the data; so it does for every solid in every puzzle (`ui_controls.cpp`, not this stage's).
 
+Is it done? By eye, no: in stills of 5.3 g at a full flame the powder with one water left is faintly blue (171, 185, 192 on the screen against 201, 197, 195 when done), and at 79 % done it is as white as the finished one
+(193, 195, 194). By the balance, yes: that 79 % weighs about 3.45 g and the finished 3.39 g, on a balance that reads to 0.01 g, and the weight goes on falling until it is done, as the second hint says. The name over the
+crucible tells it too: "79 % copper(II) sulfate +1", then "100 %".
+
 ## Not covered
 
 No one but its maker has played it.
