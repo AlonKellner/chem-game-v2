@@ -3,12 +3,86 @@
 #include "chem/species.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/glassware.hpp"
+#include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/shock.hpp"
 #include "lab/tables.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <memory>
+#include <string>
+
+namespace {
+
+// a dry dish at `hot_c` beside a beaker of water at 20 C
+std::string hot_dish(double hot_c, const char *wall = "porcelain") {
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 93, "glassware": "evaporating_dish", "wall_g": 54, "wall": ")" +
+		std::string(wall) + R"(", "celsius": )" + std::to_string(hot_c) + R"(},
+		{"id": "water", "at": [16, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80,
+			"contents": {"water": {"g": 60}}}]})";
+}
+
+// seconds from the pour of 20 mL of cold water to the dish's crack, looked for each half second over 40 s; -1: none.
+// (A second first: a wall's contact is an arrival against its last read.)
+double cracks_after(double hot_c) {
+	std::string why;
+	const std::unique_ptr<lab::Lab> l = lab::Lab::open(hot_dish(hot_c), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->advance(60, why), why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "water", "to": "hot", "ml": 20})", why), why);
+	for (int half = 1; half <= 80; ++half) {
+		REQUIRE_MESSAGE(l->advance(30, why), why);
+		for (const lab::Notice &n : l->view().notices) {
+			if (n.item == "hot" && n.says.find("cracked") != std::string::npos) {
+				return 0.5 * half;
+			}
+		}
+	}
+	return -1.0;
+}
+
+} // namespace
+
+TEST_CASE("an evaporating dish takes cold water at 250 C and cracks at 350 C; too hot to wet, it cracks only once it has cooled to where water wets it (Stage 1856)") {
+	CHECK(cracks_after(250.0) < 0.0);
+	const double warm = cracks_after(350.0), hot = cracks_after(500.0), hotter = cracks_after(650.0);
+	MESSAGE("350 C: " << warm << " s; 500 C: " << hot << " s; 650 C: " << hotter << " s");
+	CHECK(warm > 0.0);
+	CHECK(warm <= 0.5);
+	CHECK(hot > 2.0);
+	CHECK(hotter > hot);
+}
+
+TEST_CASE("an evaporating dish's porcelain is drawn white: its wall gives light back, glass's none (Stage 1856)") {
+	namespace L = lab::optics_layout;
+	for (const bool porcelain : { true, false }) {
+		std::string why;
+		const std::unique_ptr<lab::Ui> ui = lab::Ui::open(hot_dish(20.0, porcelain ? "porcelain" : "glass"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(0.0);
+		const lab::OpticsScene &scene = ui->optics();
+		REQUIRE(lab::check_O1(scene) == "");
+		const int body = lab::optics_body(scene, "hot");
+		REQUIRE(body >= 0);
+		const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+		const float white = scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::WALL_WHITE_AT)];
+		CHECK(white == doctest::Approx(porcelain ? 0.90 : 0.0).epsilon(1e-4));
+		// and as drawn, low in the dish beside its middle: brighter than the wall behind it where it is porcelain (lit as the
+		// dim room in front that glass mirrors, it was a dark grey), the pass's own pixel the reference's
+		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+		const int x = static_cast<int>(rect[0] + 0.56f * rect[2]), y = static_cast<int>(rect[1] + 0.6f * rect[3]);
+		double dish[3], behind[3];
+		lab::optics_truth(scene, x, y, dish);
+		lab::optics_truth(scene, x, static_cast<int>(rect[1] - 0.5f * rect[3]), behind);
+		MESSAGE((porcelain ? "porcelain " : "glass ") << dish[1] << ", the wall behind " << behind[1]);
+		CHECK((dish[1] > behind[1]) == porcelain);
+		CHECK(lab::check_O2(scene, x, y) == "");
+	}
+}
 
 TEST_CASE("measured: the evaporating dish is Marienfeld's 6830408, 86 mm across and 33 mm high, 93 mL (Stage 1856)") {
 	const lab::glass::Vessel *g = lab::glass::find("evaporating_dish", 93.0);

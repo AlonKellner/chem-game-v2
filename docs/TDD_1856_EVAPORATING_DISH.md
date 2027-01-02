@@ -44,5 +44,20 @@ With the film's law (the air as it came, and open, the same unless said):
 | the Judge's s2 | holds: no strain warned (before: cracks) |
 | a dry glass beaker and flask, 3 min at full flame, then 20 mL | crack at once, at their walls |
 
+The puzzles keep their quartz dish (the Judge, 2027-01-02): this one cracks at a player's pace, and in "A little tells
+all" the player must see whether anything stays, where a thin layer of white salt does not show on white porcelain. That
+is true to life, and no optics are changed for it.
+
 So the film's law mends what was wrong (a shock through a film of steam) and does not make the dish safe: between some
 320 and 450 °C cold water wets it and cracks it.
+
+## 3. Left as it was
+
+- A pour in the first instant of an opened bench meets a wall not yet read, so its sudden contact is not counted (Stage
+  714's onset is a change against the last read). Only a bench opened with a hot vessel can show it; the tests wait a second.
+- No transition boiling between the film and the wetted wall. No spout is drawn.
+
+## 4. Tests
+
+`test_evaporating_dish.cpp`: the maker's size; the limit, recomputed; the film's law by hand; cold water at 250, 350, 500
+and 650 °C; the wall's white. Trials by `chem_tool run`, above.

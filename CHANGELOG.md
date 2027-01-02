@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1856; a white porcelain evaporating dish)
+
+- `docs/TDD_1856_EVAPORATING_DISH.md`. A white porcelain evaporating dish, 86 mm across and 93 mL, in the supplies and the
+  free lab. Water no longer wets a wall too hot for it (porcelain over some 450 °C, glass over some 640 °C): steam holds it
+  off, passing little heat, and the wall is shocked only once it has cooled to where the water meets it. The dish still
+  cracks when cold liquid goes in hot; some minutes off the flame save it. The puzzles keep their quartz dish.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
