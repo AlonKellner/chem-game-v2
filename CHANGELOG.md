@@ -282,6 +282,12 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1927.4 (2027-01-02, Stage 1874; the caution bar)
+
+- `docs/TDD_1874_THE_CAUTION_BAR.md`. A bar under the air's for how dangerous things are held: acid or a hot beaker in the hand
+  without the gear it asks costs caution, hurt or not, about a tenth for a carry of three seconds. It fills again; a puzzle
+  that asks for it remembers the worst.
+
 ## 0.1927.3 (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
 
 - `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
