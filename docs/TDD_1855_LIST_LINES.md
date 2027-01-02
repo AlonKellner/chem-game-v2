@@ -18,3 +18,5 @@ a stage of their own.
 Test: `test_list_lines_1855.cpp` reads both lists from their first row to their last (the puzzles none solved, in order, and all
 solved): no text on another, on a button not its own, or out of the panel. The order's button, the search and a row are worked by a
 hand at a person's pace.
+
+passes on base: list lines: puzzle 1's summary is told whole, and the line that counts stands between the tabs and the search (Stage 1855): it holds what the stage must not cost: the cutting of long summaries leaves a short one whole, and the moved button and field leave the line that counts where it was clear.
