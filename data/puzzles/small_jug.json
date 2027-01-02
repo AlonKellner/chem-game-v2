@@ -41,41 +41,13 @@
 			}
 		},
 		{
-			"id": "jug",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
+			"id": "tap",
+			"kind": "water_tap",
 			"at": [
-				20,
-				22
+				21,
+				18
 			],
-			"label": "water",
-			"labels": [
-				{
-					"type": "given",
-					"text": "water"
-				}
-			],
-			"contents": {
-				"water": {
-					"g": 75
-				}
-			}
-		},
-		{
-			"id": "waste",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 250,
-			"wall": "glass",
-			"wall_g": 80,
-			"at": [
-				24,
-				22
-			],
-			"label": "waste"
+			"hangs": true
 		}
 	],
 	"goals": [

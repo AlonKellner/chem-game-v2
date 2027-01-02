@@ -1,7 +1,9 @@
 {
 	"format": "chem-bench/2",
-	"tools": ["reference:solubility"],
-	"note": "Puzzle 11 (Stage 1259; PUZZLE_WALKTHROUGHS.md, iteration 3): too much salt. 10 g of table salt, a cup with 20 mL of water, a second cup of 20 mL of water: 20 g of water takes 7.2 g of salt, 40 g all of it.",
+	"tools": [
+		"reference:solubility"
+	],
+	"note": "",
 	"grid": [
 		56,
 		30
@@ -18,95 +20,48 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				13,
+				11,
 				23
 			],
 			"label": "table salt",
-			"contents": {
-				"sodium_chloride": {
-					"g": 10,
-					"particles": 1000000
-				}
-			},
 			"labels": [
 				{
 					"type": "given",
 					"text": "table salt"
 				}
-			]
+			],
+			"contents": {
+				"sodium_chloride": {
+					"g": 58,
+					"particles": 5800000
+				}
+			}
 		},
 		{
-			"id": "cup",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 50,
-			"wall": "glass",
-			"wall_g": 40,
+			"id": "tap",
+			"kind": "water_tap",
 			"at": [
-				18,
-				23
+				17,
+				18
 			],
-			"label": "water",
-			"contents": {
-				"water": {
-					"g": 20
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "water"
-				}
-			]
-		},
-		{
-			"id": "more",
-			"kind": "vessel",
-			"glassware": "beaker",
-			"volume_ml": 50,
-			"wall": "glass",
-			"wall_g": 40,
-			"at": [
-				23,
-				23
-			],
-			"label": "more water",
-			"contents": {
-				"water": {
-					"g": 20
-				}
-			},
-			"labels": [
-				{
-					"type": "given",
-					"text": "more water"
-				}
-			]
+			"hangs": true
 		}
 	],
 	"goals": [
 		{
-			"id": "all_salt",
-			"name": "all the salt dissolved",
-			"label": "10 g dissolved salt",
+			"id": "salt_away",
+			"name": "45 g of the salt, dissolved, down the sink",
+			"label": "45 g salt, dissolved",
 			"slot": 1,
-			"item": "cup",
+			"item": "tap",
 			"terms": [
 				{
 					"quantity": {
-						"what": "sodium_chloride",
-						"measure": "g"
-					},
-					"compare": "at_most",
-					"value": 0.02
-				},
-				{
-					"quantity": {
 						"what": "sodium_ion",
-						"measure": "mol"
+						"measure": "drain_g"
 					},
 					"compare": "at_least",
-					"value": 0.17
+					"value": 17.7
 				}
 			]
 		}
