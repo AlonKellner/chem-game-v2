@@ -119,7 +119,30 @@ auto Lab::Impl::held_burn() const -> double {
 // a wall hot enough to burn a bare hand (the burn law, whatever is worn) asks what GHS P280 and the burn law name for
 // heat; a liquid of extreme pH (UN GHS 3.2.2.5, by the pH alone) asks what P280 names for a corrosive. Both are data
 // (data/burn.json), no puzzle's name is read.
-auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
+// (Stage 1874, GAME_SPEC §13.24, docs/TDD_1874_THE_CAUTION_BAR.md) the caution bar's one rule: what the hand holds asks
+// pieces (hold_asks: no list of items), one of them is not worn, and caution falls, hurt or not. The worst of what is
+// held, not their sum. A danger of another kind joins by what it asks.
+auto Lab::Impl::held_caution() const -> double {
+	double worst = 0.0;
+	for (const Item &i : items) {
+		if (!i.in_hand) {
+			continue;
+		}
+		bool corrosive = false;
+		const std::set<std::string> asks = hold_asks(i, &corrosive);
+		// (each hazard by the pieces it asks: gloves on, a hot acid without goggles is the acid's alone)
+		const auto unguarded = [&](const char *hazard) {
+			const std::vector<std::string> by = burn::guards(hazard);
+			return std::any_of(by.begin(), by.end(), [&](const std::string &g) { return asks.count(g) != 0 && worn.count(g) == 0; });
+		};
+		if (!asks.empty()) {
+			worst = std::max(worst, burn::caution_rate(unguarded("heat") ? item_burn(i) : 0.0, corrosive && unguarded("corrosive")));
+		}
+	}
+	return worst;
+}
+
+auto Lab::Impl::hold_asks(const Item &i, bool *corrosive) const -> std::set<std::string> {
 	std::set<std::string> asks;
 	if (gear.empty()) { // a bench that offers nothing to wear asks nothing: no reading is made for it
 		return asks;
@@ -139,6 +162,9 @@ auto Lab::Impl::hold_asks(const Item &i) const -> std::set<std::string> {
 	if (i.kind == Kind::Vessel) {
 		const auto ph = watch_reading(Quantity{ i.id, "ph", "g" });
 		if (ph && burn::corrosive(*ph)) {
+			if (corrosive != nullptr) {
+				*corrosive = true;
+			}
 			for (const std::string &g : burn::guards("corrosive")) {
 				asks.insert(g);
 			}
@@ -215,7 +241,7 @@ auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 auto Lab::Impl::breathe(double seconds) -> void {
 	const auto set = knobs.find(knobs::id_of(knobs::Knob::SafetyAir));
 	if (set != knobs.end() && !set->second) { // the knob off: they breathe nothing, and no bar moves (W5)
-		lungs = eyes_bar = body_bar = hands_bar = 1.0;
+		lungs = eyes_bar = body_bar = hands_bar = caution_bar = 1.0;
 		lungs_said = room_said = eyes_said = body_said = hands_said = 0;
 		return;
 	}
@@ -229,6 +255,8 @@ auto Lab::Impl::breathe(double seconds) -> void {
 	body_bar = std::clamp(body_bar - breath::lungs_rate(0.0, 0.0) * seconds, 0.0, 1.0);
 	// (Stage 1551) and the hands take it with the burn of what they hold as their harm: the same law, the same filling.
 	hands_bar = std::clamp(hands_bar - breath::lungs_rate(held_burn(), 0.0) * seconds, 0.0, 1.0);
+	// (Stage 1874) and caution, by what is held without the gear it asks. Nothing more is said: the lift names the pieces
+	caution_bar = std::clamp(caution_bar - breath::lungs_rate(held_caution(), 0.0) * seconds, 0.0, 1.0);
 	// said once as each bar passes a share of itself, and again where it has filled back over it (Stage 1220)
 	const auto spoke = [&](double now, int &said, const char *whose, const char *falling) {
 		const breath::Law &law = breath::law();

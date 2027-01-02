@@ -3192,6 +3192,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "safety:room") { // (Stage 1220) the room's bar; (Stage 1570) in its own pill
 		return !m.author.on && centre(Impl::safety_bar(true));
 	}
+	if (what == "safety:caution") { // (Stage 1874) under the air
+		return !m.author.on && centre(Impl::caution_rect());
+	}
 	for (int k = 0; k < 4; ++k) { // (Stage 1570) the person's four bars, and the gear beside each
 		if (what == std::string("safety:") + Impl::GEAR[k].part) {
 			return !m.author.on && centre(Impl::person_bar(k));

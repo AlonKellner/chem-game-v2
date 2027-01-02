@@ -23,6 +23,12 @@
 
 - `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
 
+## Unreleased (2027-01-02, Stage 1874; the caution bar)
+
+- `docs/TDD_1874_THE_CAUTION_BAR.md`. A bar under the air's for how dangerous things are held: acid or a hot beaker in the hand
+  without the gear it asks costs caution, hurt or not, about a tenth for a carry of three seconds. It fills again; a puzzle
+  that asks for it remembers the worst.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

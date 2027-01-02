@@ -973,6 +973,7 @@ struct LabView {
 	// body, their hands. Nothing harms these three yet -- the gloves wait on the burn table (Stage 1551) and the
 	// goggles and coat on the spill -- so they stand at 1 and a goal may already name them.
 	double eyes = 1.0, body = 1.0, hands = 1.0;
+	double caution = 1.0; // (Stage 1874) no injury: falls while what is held asks gear that is not worn, fills as they do
 	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
 	std::vector<std::string> worn;
 	// (Stage 1550) and what this bench OFFERS to wear, so the screen can show a piece the bench lacks as greyed rather

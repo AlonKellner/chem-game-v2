@@ -4574,8 +4574,9 @@ struct Ui::Impl {
 		return Rect{ g.x + GEAR_ICON + 6, g.y + 3, PERSON_BAR, 14 };
 	}
 	static Rect safety_bar(bool room) { // the lungs' (beside the mask), or the room's air
-		return room ? Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 19, 128, 14 } : person_bar(3);
+		return room ? Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 7, PERSON_BAR, 14 } : person_bar(3);
 	}
+	static Rect caution_rect() { return Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 31, PERSON_BAR, 14 }; } // (Stage 1874) under the air, in the person's rows
 	static bool safety_wide() { return true; } // room for the words beside the bars, not in them
 	static int gear_of(std::string_view piece) {
 		for (int k = 0; k < 4; ++k) {
