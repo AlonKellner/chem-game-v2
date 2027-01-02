@@ -1377,6 +1377,7 @@ void Ui::frame(double seconds) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
 	}
 	m.tell_hand(); // (Stage 1559) the lab told what is in the hand (lift, set_down)
+	m.sink_hold_frame(); // (Stage 1844)
 	m.chip_hold_frame(); // (Stage 738) a chip held: a hand's pour
 	m.chips_rest_frame(); // (Stage 738) the hand rested on an element: its chips
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
@@ -3647,6 +3648,16 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		x = m.parts_card.rows[n].second.cx();
 		y = m.parts_card.rows[n].second.cy();
 		covers(m.parts_card.rows[n].second);
+		return true;
+	}
+	if (what == "hand:settings" || what == "hand:plate") { // (Stage 1808 A) the mouse outline's plate and its "settings", where drawn
+		const Rect &r = what == "hand:settings" ? m.hand_settings : m.hand_plate;
+		if (r.w <= 0.0f) {
+			return false;
+		}
+		x = r.cx();
+		y = r.cy();
+		covers(r);
 		return true;
 	}
 	if (after("slot-card:", rest)) { // (Stage 1773) the second card: "slot-card:card" its middle, "slot-card:<n>" its nth compound's row, where drawn

@@ -181,5 +181,23 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "magnesium_gone",
+			"name": "the acid took the magnesium of both portions",
+			"hint": "Less than 0.28 g of magnesium is left: which liquid eats the other metal?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "magnesium",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.28
+				}
+			],
+			"for_s": 30
+		}
 	]
 }
