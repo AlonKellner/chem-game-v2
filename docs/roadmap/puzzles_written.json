@@ -155,10 +155,10 @@
   "9": {
    "id": "small_jug",
    "text": "5d41a695da1f194c",
-   "bench": "e91c1a33575e8ec4",
+   "bench": "e0b8740090c0ba68",
    "says": "differs",
-   "differs": "a second goal, no more than 100 mL of water down the sink: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
-   "allowed": "the Judge, asked 2301, 2027-01-02"
+   "differs": "a second goal, no more than 100 mL of water used: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
+   "allowed": "the Judge, request 2301, 2027-01-02"
   },
   "10": {
    "id": "wrong_kept",
@@ -459,7 +459,7 @@
   "56": {
    "id": "pure_water",
    "text": "205530691548d23e",
-   "bench": "b1ce9e294bf52aa6",
+   "bench": "90311552c356a654",
    "says": "same"
   },
   "57": {
@@ -487,7 +487,7 @@
   "60": {
    "id": "without_a_bubble",
    "text": "2c18634b669d80fb",
-   "bench": "739195afc4361cb8",
+   "bench": "a1a844611aa223c0",
    "says": "same"
   },
   "61": {
@@ -499,7 +499,7 @@
   "62": {
    "id": "copper_from_dust",
    "text": "736eeea2079e51d2",
-   "bench": "350a6fbb0d7aa3ce",
+   "bench": "7c0bd7dfb44fad2a",
    "says": "same"
   },
   "62b": {
@@ -555,13 +555,13 @@
   "67": {
    "id": "white_vanishes",
    "text": "72d35a07127e26a3",
-   "bench": "08d66034015a1c70",
+   "bench": "1166aaf46905e422",
    "says": "same"
   },
   "68": {
    "id": "too_much",
    "text": "c25442567d9fb0f5",
-   "bench": "93d359f6fb14e47c",
+   "bench": "6c6db45c20a73a14",
    "says": "same"
   },
   "69": {

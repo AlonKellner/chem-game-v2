@@ -4829,6 +4829,7 @@ struct Ui::Impl {
 	bool goal_asks_name(const Goal &g) const; // (Stage 1760) on a secret bench, a goal by the player's own label: its terms are the answer
 	std::string held_in_slot(int slot) const;
 	std::string goal_words(const Goal &g) const;
+	std::string goal_row_words(const Goal &g, bool widest = false) const; // (Stage 1854) with what a tap has used so far
 	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
 	std::string goal_held(const Goal &g) const; // (Stage 1722) what the goal reads: its vessel where it stands, or what its slot is handed; "" for a goal of the person
 	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet

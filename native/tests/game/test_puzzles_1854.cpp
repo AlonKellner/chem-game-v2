@@ -3,6 +3,7 @@
 
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -167,4 +168,60 @@ TEST_CASE("puzzles: 9, sand from a small dish at the tap: five rinses leave unde
 		CHECK(spoilt(*l));
 		CHECK_FALSE(won);
 	}
+}
+
+TEST_CASE("puzzles: 9: the row of the water says how much has been used so far, and is as wide at 100 mL as at none; past it, lost: the card names it (Stage 1854)") {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/small_jug.json");
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	auto ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto row = [&]() {
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string s(d.text.c_str() + c.first);
+				if (s.rfind("no more than 100 mL of water used: ", 0) == 0) {
+					return std::atoi(s.c_str() + 35);
+				}
+			}
+		}
+		return -1;
+	};
+	const auto wide = [&]() {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == "goals:little_water") {
+				return e.w;
+			}
+		}
+		FAIL("no row");
+		return 0.0f;
+	};
+	const auto say = [&](const json &c) { REQUIRE_MESSAGE(ui->command(c.dump(), why), c.dump() << ": " << why); };
+	frames(60);
+	CHECK(row() == 0);
+	const float w = wide();
+	say({ { "do", "place" }, { "item", "dish" }, { "at", { 22, 23 } } });
+	say({ { "do", "fill" }, { "tap", "tap" }, { "to_ml", 21 } });
+	say({ { "do", "wait" }, { "seconds", 30 } });
+	say({ { "do", "pour" }, { "from", "dish" }, { "to", "tap" }, { "all", true } });
+	say({ { "do", "wait" }, { "seconds", 20 } });
+	frames(30);
+	const int one = row();
+	MESSAGE("one rinse: " << one << " mL");
+	CHECK(one > 5);
+	CHECK(one < 20);
+	CHECK(wide() == doctest::Approx(w));
+	say({ { "do", "cap" }, { "item", "tap" }, { "to", 1 } });
+	say({ { "do", "wait" }, { "seconds", 3 } });
+	frames(30);
+	CHECK(row() > 100);
+	CHECK(wide() == doctest::Approx(w));
+	CHECK(spoilt(ui->lab()));
 }

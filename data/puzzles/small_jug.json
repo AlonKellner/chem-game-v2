@@ -86,8 +86,8 @@
 		},
 		{
 			"id": "little_water",
-			"name": "no more than 100 mL of water down the sink",
-			"label": "at most 100 mL of water",
+			"name": "no more than 100 mL of water used",
+			"label": "no more than 100 mL of water used",
 			"slot": 2,
 			"item": "tap",
 			"terms": [
@@ -105,8 +105,8 @@
 	"spoils": [
 		{
 			"id": "water_gone",
-			"name": "more than 100 mL of water went down the sink",
-			"hint": "A tap left running uses a great deal of water. How much does one small dishful use?",
+			"name": "more than 100 mL of water was used",
+			"hint": "More than 100 mL of water has gone down the sink: how much of the salt does one small rinse take, and how much does the same water take in several?",
 			"item": "tap",
 			"terms": [
 				{

@@ -4,7 +4,7 @@
 
 - `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
   goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
-  beaker, and allows 100 mL of water. A bench's spoil may name a water tap.
+  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
 
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
@@ -282,6 +282,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1848.0 (2027-01-01, Stage 1848; six more puzzles say when a mistake has lost them, and a mistake is told once)
+
+- `docs/TDD_1848_MISTAKE_HINTS_C.md`. All the clean water in one rinse, the baryta water into the soda's cup, acid past the white, soda into the acid, copper
+  burnt and its iron gone: the card names it and asks the next question. "Halves of a salt" no longer tells one wrong cup twice.
 
 ## 0.1847.0 (2027-01-01, Stage 1847; two puzzles' words say what happens)
 

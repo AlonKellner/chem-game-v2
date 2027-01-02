@@ -12,6 +12,10 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
 | Rinse, and rinse again (`small_jug`) | a jug of 75 mL, a waste beaker | the tap over its sink; a second goal, at most 100 mL of water down the sink, and a mistake card when it is passed |
 
 - **The limit of 100 mL.** Left running over the dish the tap rinses the sand by itself: under 1 % of the salt after 116 mL or more. Five rinses by hand use 67 mL, six 80.
+- **Its row** says what has gone so far: "no more than 100 mL of water used: 67 mL" (`goal_row_words`, for a limit on the water a tap has sent down its drain); it keeps its width as
+  the figure grows.
+- **The card** ("more than 100 mL of water was used") asks what the two cards of Stage 1848 on this bench asked, which spoke of the jug and the waste beaker. They are gone with them; `test_mistakehints_1848.cpp`
+  plays the tap left running, and two rinses, in their place.
 - **No limit in "Too much salt".** A tap left running over the unstirred beaker wins it too, in about half a minute (said in question 2301).
 - **The lab:** a bench's spoil may name a water tap, as a goal does since Stage 1682 (`lab.cpp`).
 
