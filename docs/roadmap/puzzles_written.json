@@ -391,18 +391,18 @@
   "47": {
    "id": "ten_thousand_times",
    "text": "9887e0cf53fd55e6",
-   "bench": "dfea26b528061dcc",
+   "bench": "476826a33f39b948",
    "says": "differs",
-   "differs": "a tap in place of the water; the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
-   "allowed": "the Judge, 2026-12-30; the tap: request 2301, 2027-01-02"
+   "differs": "the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
+   "allowed": "the Judge, 2026-12-30"
   },
   "48": {
    "id": "green",
    "text": "f31d99300aa42f7a",
-   "bench": "0380bb4a02368e10",
+   "bench": "18757efb0cf31cef",
    "says": "differs",
-   "differs": "a tap in place of the jug; cups of 100 mL are written; two beakers of 250 mL stand there: the lab has no 100 mL beaker",
-   "allowed": "the Judge, 2027-01-01; the tap: request 2301, 2027-01-02"
+   "differs": "cups of 100 mL are written; two beakers of 250 mL stand there: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2027-01-01"
   },
   "50": {
    "id": "rust_tells",

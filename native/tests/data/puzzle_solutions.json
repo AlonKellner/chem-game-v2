@@ -4614,21 +4614,10 @@
 				"ml": 1
 			},
 			{
-				"do": "place",
-				"item": "glass",
-				"at": [
-					34,
-					21
-				]
-			},
-			{
-				"do": "fill",
-				"tap": "tap",
-				"to_ml": 99
-			},
-			{
-				"do": "wait",
-				"seconds": 10
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 99
 			},
 			{
 				"do": "pour",
@@ -4652,13 +4641,10 @@
 				"ml": 1
 			},
 			{
-				"do": "fill",
-				"tap": "tap",
-				"to_ml": 99
-			},
-			{
-				"do": "wait",
-				"seconds": 10
+				"do": "pour",
+				"from": "jug",
+				"to": "glass",
+				"ml": 99
 			},
 			{
 				"do": "pour",
@@ -4678,21 +4664,10 @@
 		],
 		"green": [
 			{
-				"do": "place",
-				"item": "cup_1",
-				"at": [
-					28,
-					22
-				]
-			},
-			{
-				"do": "fill",
-				"tap": "tap",
-				"to_ml": 99
-			},
-			{
-				"do": "wait",
-				"seconds": 10
+				"do": "pour",
+				"from": "jug",
+				"to": "cup_1",
+				"ml": 99
 			},
 			{
 				"do": "pour",

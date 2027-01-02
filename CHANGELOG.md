@@ -1,9 +1,9 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1868; a tap in the three thinning puzzles)
+## Unreleased (2027-01-02, Stage 1868; a tap in "Ten times thinner")
 
-- `docs/TDD_1868_TAPS_FOR_THINNING.md`. "Ten times thinner", "Ten thousand times thinner" and "Green" have a tap and its sink in place of
-  their jug of water.
+- `docs/TDD_1868_TAPS_FOR_THINNING.md`. "Ten times thinner" has a tap and its sink in place of its jug of water. "Ten thousand times
+  thinner" and "Green" keep their jugs: a tap left running over the brim solves them by itself.
 
 ## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
 

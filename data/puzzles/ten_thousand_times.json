@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 47 (Stage 1761; PUZZLE_WALKTHROUGHS.md, iteration 3): ten thousand times thinner. 40 g of 1 mol/kg hydrochloric acid (pH 0.1); a 100 mL measuring glass; three empty 250 mL cups. The least a pour gives is one drop, 0.08 mL: in the fullest cup, pH 3.5; so the acid is thinned a hundred times, and that a hundred times. The walk-through began at pH 1, where one drop into 80 mL is pH 4 at once. (Stage 1868, the user, 2026-12-27: a tap and its sink in place of the jug of water.)",
+	"note": "Puzzle 47 (Stage 1761; PUZZLE_WALKTHROUGHS.md, iteration 3): ten thousand times thinner. 40 g of 1 mol/kg hydrochloric acid (pH 0.1); 300 g of water; a 100 mL measuring glass; three empty 250 mL cups. The least a pour gives is one drop, 0.08 mL: in all the water there is, pH 3.6; so the acid is thinned a hundred times, and that a hundred times. The walk-through began at pH 1, where one drop into 80 mL is pH 4 at once.",
 	"grid": [
 		56,
 		30
@@ -87,13 +87,28 @@
 			"label": "measuring glass"
 		},
 		{
-			"id": "tap",
-			"kind": "water_tap",
+			"id": "jug",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 1000,
+			"wall": "glass",
+			"wall_g": 300,
 			"at": [
-				33,
-				18
+				32,
+				22
 			],
-			"hangs": true
+			"label": "water",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			],
+			"contents": {
+				"water": {
+					"g": 300
+				}
+			}
 		}
 	],
 	"goals": [

@@ -35,9 +35,7 @@ TEST_CASE("green: the cup's pH after each drop of the thinned soda, one drop a p
 	std::string why;
 	auto l = lab::Lab::open(pupil::read("data/puzzles/green.json"), why);
 	REQUIRE_MESSAGE(l != nullptr, why);
-	must(*l, { { "do", "place" }, { "item", "cup_1" }, { "at", { 28, 22 } } }); // (Stage 1868: the tap in place of the jug)
-	must(*l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", 99 } });
-	must(*l, { { "do", "wait" }, { "seconds", 10 } });
+	must(*l, { { "do", "pour" }, { "from", "jug" }, { "to", "cup_1" }, { "ml", 99 } });
 	must(*l, { { "do", "pour" }, { "from", "soda" }, { "to", "cup_1" }, { "ml", 1 } });
 	must(*l, { { "do", "stir" }, { "vessel", "cup_1" }, { "on", true } });
 	must(*l, { { "do", "stir" }, { "vessel", "cup" }, { "on", true } });

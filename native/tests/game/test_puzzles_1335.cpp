@@ -132,9 +132,7 @@ TEST_CASE("puzzles: 48, green: the smallest pour of the strong soda turns it blu
 	CHECK_FALSE(all_met(*strong));
 
 	auto l = bench_of("data/puzzles/green.json");
-	must(*l, { { "do", "place" }, { "item", "cup_1" }, { "at", { 28, 22 } } }); // (Stage 1868: the tap in place of the jug)
-	must(*l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", 99 } });
-	must(*l, wait_s(10));
+	must(*l, pour_ml("jug", "cup_1", 99));
 	must(*l, pour_ml("soda", "cup_1", 1));
 	must(*l, stir("cup_1", true));
 	must(*l, stir("cup", true));
