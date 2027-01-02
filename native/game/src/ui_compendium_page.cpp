@@ -1237,7 +1237,7 @@ auto Ui::Impl::paint_page_part(const PageKept &k, const PagePart &p, const Rect 
 		break;
 	}
 	case PagePart::Picture:
-		inset_box(r, a);
+		inset_box(r, a, PICTURE_FILL, PICTURE_EDGE);
 		if (k.element) { // its tile, as the element's card has it
 			const ElementFacts &e = *k.el.element;
 			text_in(r.x + 10.0f, r.y + 22.0f, std::to_string(e.z), faded(cards::DIM, a), 14.0f, typeset::Face::Regular);

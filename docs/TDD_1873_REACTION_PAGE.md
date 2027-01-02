@@ -57,3 +57,7 @@ the blend passed from light to dark. Three uses of the inks in Stage 1846's pers
 - "Why it happens" has one text a reaction, told of it as the table has it: the page of crystals dissolving tells mostly how they grow. A text
   for each way is written by hand.
 - Each sign's share of its vessel's volume, mass, temperature and pH a second, with Screen's rows.
+
+**The box under a structure stays dark (after Stage 1875's mend, e708b28ae).** 1875 gives a drawn line of ink its colour by what it stands on, and a structure's
+bonds are light because their box is dark. That box was `INSET_FILL`, which this stage turns light for its rows, so the bonds went dark and main's
+`structure_cards.3` failed. The picture's box has a colour of its own now (`PICTURE_FILL`, a step of blue away) that `look_b_from` leaves alone. Main's test is as it was.

@@ -215,6 +215,9 @@ constexpr float CARD_RADIUS = 12, CARD_SHADOW = 14; // (Stage 779) a panel's car
 // room (a vessel's hover card, a name card, a page's preview, a layer's card): its surface and its edge; and of a box inset in
 // one (a goal's chip, a page's boxes): its fill and its edge. Every such card is drawn by `floating_card`, every box by `inset_box`
 constexpr uint32_t CARD_SURFACE = 0x2b2f36ff, CARD_BORDER = 0x5a6270ff, INSET_FILL = 0x30353cff, INSET_EDGE = 0x4a5260ff;
+// (Stage 1873) the box a structure's picture stands in, a step of blue from the other insets' to the eye the same: look B's white panel turns
+// those light (look_b_from), and this stays dark under its light bonds
+constexpr uint32_t PICTURE_FILL = 0x30353dff, PICTURE_EDGE = 0x4a5261ff;
 constexpr float INSET_RADIUS = 6;
 // (Stage 779, the mockup; inbox q335 a) the clock's pill at the screen's top right, a booknote: under it the menu, a card
 // of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
