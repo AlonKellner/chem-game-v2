@@ -241,6 +241,10 @@ TEST_CASE("sink: by keys, the menu key over the sink with a beaker in the hand a
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(h.ui->locate("panel:pour", x, y));
 	CHECK_FALSE(h.ui->locate("panel:invert", x, y));
+	float hx = 0.0f, hy = 0.0f, tx = 0.0f, ty = 0.0f;
+	REQUIRE(h.ui->locate("held:beaker", hx, hy));
+	REQUIRE(h.ui->locate("item:water_tap", tx, ty));
+	CHECK(hy > ty + 40.0f); // (held over the sink, under what hangs of the tap)
 	h.ui->focus("panel:pour");
 	h.frames(4);
 	h.ui->key(lab::Ui::KeyEnter);

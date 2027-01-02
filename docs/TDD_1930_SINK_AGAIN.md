@@ -10,6 +10,8 @@ The review after landing of Stage 1844 (findings F83 to F89, 2027-01-02). Each f
 - **F84.** By keys nothing could be poured away: Enter stood the vessel under the tap, the menu key did nothing. The menu
   (Shift+Enter, the menu key, the right button) over the sink asks for an amount, with "pour" and "cancel". Nothing is laid
   gently on a sink and nothing stands in it, so it has no other chip.
+  The menu and the vessel stand at the sink, not about what hangs of the tap, and it says "into the sink" alone: with the
+  vessel's name before it, as over a beaker, the amount's box covered the words (it still does for a long name over a beaker).
 - **F86.** A tap put down with the clock standing had no sink until its first step, and refused the pour with "a vessel made
   as glassware pours, into a vessel". A pour that asks for it makes it (`make_sink`).
 - **F89.** A vessel straight from Storage is poured there, as it is into a beaker.

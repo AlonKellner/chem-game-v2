@@ -843,7 +843,16 @@ auto Ui::Impl::chip_ring() const -> ChipRing {
 	// the element as a press takes it (item_at: its rectangle and what is drawn of it, with its margin and its 24 px), on
 	// the screen (the chips are drawn over the view, zoomed or not), so a press on it never meets them
 	const ItemView &b = view.items[static_cast<size_t>(b_at)];
-	const Rect body = rect(b_at), seen = drawn(b_at), least = at_least(body);
+	Rect body = rect(b_at), seen = drawn(b_at);
+	if (const int a_at = pair_from(); b.kind == "water_tap" && a_at >= 0) { // (Stage 1930) about its sink and what the hand holds over it, neither under the header
+		float w = 0, h = 0;
+		size_of(view.items[static_cast<size_t>(a_at)], w, h);
+		body = tap_sink(body);
+		body.y -= h + 4.0f;
+		body.h += h + 4.0f;
+		seen = body;
+	}
+	const Rect least = at_least(body);
 	const float m = is_part_kind(b.kind) ? 6.0f : 6.0f * px_scale();
 	const float l = std::min({ body.x - m, seen.x - m, least.x }), t = std::min({ body.y - m, seen.y - m, least.y });
 	const float rr = std::max({ body.x + body.w + m, seen.x + seen.w + m, least.x + least.w }), bb = std::max({ body.y + body.h + m, seen.y + seen.h + m, least.y + least.h });
@@ -2470,7 +2479,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		tap_drawn(index, r); // (Stage 1398) held under a tap's nozzle
 		if (hand_held && to >= 0 && to < supply_base && to != index && !carried_by(to, index)) { // (Stage 1782: what goes with the hand is drawn from it, never it from that)
 			// (Stage 647) the panel asking, its foot over the other's mouth: what it is put in goes down into it from there
-			const float over = seen(to).y - 4.0f - r.h;
+			const float over = (view.items[static_cast<size_t>(to)].kind == "water_tap" ? tap_sink(rect(to)).y : seen(to).y) - 4.0f - r.h; // (Stage 1930: over the sink, not the tap)
 			const double u = std::clamp((clock - held_since) / HAND_S, 0.0, 1.0);
 			r.y += r.y > over ? (over - r.y) * static_cast<float>(u * u * (3.0 - 2.0 * u)) : 0.0f;
 		}
