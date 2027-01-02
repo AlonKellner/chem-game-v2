@@ -356,6 +356,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.measure == "sink_g" || q.measure == "drain_g") { // (Stage 1682) a water tap's sink or drain: what it holds of the species, g
 		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, q.measure == "sink_g" ? "sink" : "drain", q.what)) : std::nullopt;
 	}
+	if (q.measure == "spent_g") { // (Stage 1854) all that has gone down it, what still stands in its sink with it: what a player has used
+		return v->kind == "water_tap" ? std::optional<double>(grams_in(*v, "sink", q.what) + grams_in(*v, "drain", q.what)) : std::nullopt;
+	}
 	const KindDef *k = kind_def(v->kind); // (Stage 182) what a kind written as its components reads, and is set to
 	if (k != nullptr && k->measure != nullptr) {
 		return k->measure(*v, q.what); // (Stage 184) its own: a balance's display (Stage 50), a spectrophotometer's (Stage 55)
@@ -944,7 +947,7 @@ std::string label(const LabView &view, const Quantity &q) {
 	} else if (q.what == "met") {
 		what = "met";
 	} else {
-		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "solid_share" ? " of the solids" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : q.measure == "sink_g" ? " in its sink" : q.measure == "drain_g" ? " down its drain" : ""); // (Stage 1682)
+		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "solid_share" ? " of the solids" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : q.measure == "sink_g" ? " in its sink" : q.measure == "drain_g" ? " down its drain" : q.measure == "spent_g" ? " used" : ""); // (Stage 1682)
 	}
 	const std::string u = unit(q);
 	return q.item + ": " + what + (u.empty() ? "" : " (" + u + ")");
@@ -1157,8 +1160,8 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "no quantity or species \"" + q.what + "\"";
 		return false;
 	}
-	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "solid_share" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g") {
-		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"solid_share\", \"rests_ml\", or at a water tap \"sink_g\" or \"drain_g\"";
+	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "solid_share" && q.measure != "rests_ml" && q.measure != "sink_g" && q.measure != "drain_g" && q.measure != "spent_g") {
+		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\", \"solid_share\", \"rests_ml\", or at a water tap \"sink_g\", \"drain_g\" or \"spent_g\"";
 		return false;
 	}
 	return true;

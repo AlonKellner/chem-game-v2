@@ -2,8 +2,13 @@
 
 ## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
 
-- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
-  rest away" and "Every form of a metal". Nothing else moves.
+## Unreleased (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
+
+- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
+  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
+  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
+- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
+- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
 
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
@@ -305,6 +310,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## Unreleased (2027-01-02, Stage 1894; a tap used again lets out only what it should)
+
+- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
+  rest away" and "Every form of a metal". Nothing else moves.
 
 ## 0.1904.0 (2027-01-02, Stage 1904; what is let go into a vessel goes over its rim)
 
