@@ -2228,7 +2228,6 @@ auto Ui::Impl::supports_follow() -> void {
 		s.under = held_still(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
-		s.bath = in_bath;
 		if (in_bath) { // over the bath's brim, never through its glass
 			s.grip = std::min(s.held.y + s.held.h * 0.1f, s.under.y - 8.0f);
 			s.hangs = std::max(s.held.y + 4.0f - s.grip, 0.0f);
@@ -2574,6 +2573,7 @@ auto Ui::Impl::compose() -> void {
 	};
 	const KindBody::Thing thing_of = thing; // (Stage 183) what a kind's entry makes its body with
 	const KindBody::Bar bar_of = bar;
+	bool behind_alone = false; // (Stage 1901) what of an item is behind the vessels, given before them
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		// (Stage 134) what is drawn on it at its own scale: the bench's, and the share of its size it is drawn at (in
@@ -2959,7 +2959,14 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
-			kind->body(*this, KindBody{ thing_of, bar_of, bodies, who, v, r, ks, in_hand, i }); // (Stage 183) its entry's; (Stage 185) an instrument's
+			const KindBody made{ thing_of, bar_of, bodies, who, v, r, ks, in_hand, i };
+			if (kind->behind != nullptr && (behind_alone || i >= supply_base)) { // (a supply's box: all of it at once)
+				kind->behind(*this, made);
+			}
+			if (behind_alone) {
+				return;
+			}
+			kind->body(*this, made); // (Stage 183) its entry's; (Stage 185) an instrument's
 		} else if (v.kind == "burner" && v.oven) {
 			// (Stage 85) a drying oven: its box, no flame (what stands in it is drawn over it)
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
@@ -3182,9 +3189,11 @@ auto Ui::Impl::compose() -> void {
 
 	// (Stage 1752, SM1) a bath's stands come before the vessels, so behind them on the bench's layer: a tube on its way in comes
 	// after all of them, and passed before a clamp that was over it once it stood
-	const auto stands_of = [&](bool in_baths) {
+	// (Stage 1901, SM1) and every retort stand, as it stands on a bench, behind the glass: a beaker put down beside a funnel's
+	// stand went behind its clamp as its foot came to the bench. A tripod stays before what it is under: its gauze
+	const auto stands_of = [&](bool standing) {
 		for (const auto &[who, s] : supports) {
-			if (s.bath != in_baths) {
+			if (s.stand != standing) {
 				continue;
 			}
 			const double share = s.share(clock);
@@ -3226,10 +3235,19 @@ auto Ui::Impl::compose() -> void {
 	std::vector<int> order(view.items.size());
 	std::iota(order.begin(), order.end(), 0);
 	std::stable_partition(order.begin(), order.end(), [&](int i) { return view.items[static_cast<size_t>(i)].kind == "black_card"; });
+	std::vector<int> backs; // (Stage 1901: as -1 - its index)
+	for (const int i : order) {
+		if (const UiKind *kind = i < supply_base ? ui_kind(view.items[static_cast<size_t>(i)].kind) : nullptr; kind != nullptr && kind->behind != nullptr) {
+			backs.push_back(-1 - i);
+		}
+	}
+	order.insert(order.begin(), backs.begin(), backs.end());
 	if (drag_backs) {
 		add_apart();
 	}
-	for (const int i : order) {
+	for (const int given : order) {
+		behind_alone = given < 0;
+		const int i = behind_alone ? -1 - given : given;
 		Rect rotor_at;
 		bool rotor_hand = false;
 		float rotor_off = 0.0f;
@@ -3287,6 +3305,7 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 	}
+	behind_alone = false;
 	// (Stage 644) a tube risen out of a rotor goes to its place on the bench's own layer, given after all that stands there,
 	// so in front of it as a hand's would be: the hand's layer is a gap nearer the eye, and a tube of clear liquid that
 	// stood there showed the wall behind it bent otherwise, changed at once as it came down to the bench's
