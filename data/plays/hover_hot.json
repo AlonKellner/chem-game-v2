@@ -1,7 +1,7 @@
 {
 	"format": "chem-play/1",
 	"whole_room": true,
-	"note": "Stage 1888 (GAME_SPEC §13.24): \"Carry it safely\": the pointer rests on the hot beaker and it says that it burns bare hands; the cold acid says that it is corrosive (Stage 1952), and nothing of heat; with the gloves on, the beaker says nothing of heat.",
+	"note": "Stage 1888 (GAME_SPEC §13.24), as Stage 1952 has it: \"Carry it safely\" with no gear on: the hot beaker and the acid each say what they harm and are outlined in red, pointed at or not; the acid's words point at its gear; the gear put on, no outline, and the words under the pointer alone (LAB_SHOTS)",
 	"steps": [
 		{
 			"frames": 20
@@ -34,7 +34,7 @@
 			"rest": true,
 			"frames": 120,
 			"mark": "settled",
-			"shot": "hot-1-at-rest"
+			"shot": "warn-1-no-gear-nothing-pointed-at"
 		},
 		{
 			"to": "item:hot",
@@ -43,7 +43,7 @@
 		{
 			"frames": 90,
 			"mark": "hover",
-			"shot": "hot-2-pointer-on-the-hot-beaker"
+			"shot": "warn-2-no-gear-pointer-on-the-hot-beaker"
 		},
 		{
 			"to": "item:acid",
@@ -52,7 +52,7 @@
 		{
 			"frames": 90,
 			"mark": "hover",
-			"shot": "hot-3-pointer-on-the-acid"
+			"shot": "warn-3-no-gear-pointer-on-the-acid"
 		},
 		{
 			"to": "warning:acid:corrosive",
@@ -60,13 +60,32 @@
 		},
 		{
 			"frames": 90,
-			"mark": "warning",
-			"shot": "hot-4-the-acids-warning-points-at-its-gear"
+			"mark": "hover",
+			"shot": "warn-4-the-acids-warning-points-at-its-gear"
 		},
 		{
 			"to": "gear:gloves",
 			"frames": 20,
 			"button": "click"
+		},
+		{
+			"to": "gear:goggles",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "gear:lab_coat",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "item:empty",
+			"frames": 25
+		},
+		{
+			"frames": 120,
+			"mark": "settled",
+			"shot": "warn-5-gear-on-nothing-dangerous-pointed-at"
 		},
 		{
 			"to": "item:hot",
@@ -75,7 +94,16 @@
 		{
 			"frames": 90,
 			"mark": "hover",
-			"shot": "hot-5-gloves-on"
+			"shot": "warn-6-gear-on-pointer-on-the-hot-beaker"
+		},
+		{
+			"to": "item:acid",
+			"frames": 25
+		},
+		{
+			"frames": 90,
+			"mark": "hover",
+			"shot": "warn-7-gear-on-pointer-on-the-acid"
 		}
 	]
 }
