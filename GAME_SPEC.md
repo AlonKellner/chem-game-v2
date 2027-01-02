@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1884.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1884.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10191,7 +10191,7 @@ be edited): a level edited is another challenge (T-COM-1).
   name, met as the goal is; and the player's own. Each is shown in the HUD, the same size at every zoom, above its
   vessel's mouth with a thin line to it, clear of the others, types told apart by shape, texture, sign and colour;
   it goes with a carried vessel and fades or moves over 0.15 s, never at once (SM1); (Stage 1781, GL1) it is kept clear of the checklist, the help card and an open panel: where its place over its mouth is free of them it stands there, else
-  in its short form (the tab: number and sign) there or beside the cover, never over another vessel's mouth, its leader slanting to it; the pointer on it grows it to its words. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
+  in its short form (the tab: number and sign) there or beside the cover, never over another vessel's mouth, its leader slanting to it; the pointer on it grows it to its words. (Stage 1909) Of two things at one foot (a jar in its rectangle, a cup under a tap) the second's labels stand under the first's, or beside them with the leader slanting, and no name is cut for it; a rectangle's name comes first. The element tree has each as `label:<item>:<type>` (role "label") after its vessel, its words the type's and
   then the text. A secret bench shows them: they are what their author wrote. (Stage 1558, the user 2026-12-26) **A label is constant by default:** its words are the bench's own and do not change when the
   contents do, so a puzzle controls exactly what a label says; only a very specific label would update by itself, as an explicit
   opt-in kind, and none is declared that way yet. (Stage 1342) A given label stays on its
@@ -10992,6 +10992,8 @@ takes one line for what a hand does and answers with what the screen then shows.
   `bar:pour` and `bar:into`, each a region where its bar stands: the mL in it, its liquids' boundaries, the target ("to be left: 51 mL", "after
   the pour: 28 mL", "the pour would spill 4 mL"), and its scale: what the foot and the top of its part on the screen read. Once a pour stops (at its target, emptied, or let
   go), it is said once: "The pour has stopped: 28 mL poured into cup c, 51 mL left in layers".
+  (Stage 1862, `docs/TDD_1862_LAYERS_TOLD.md`) Each bar tells its layers' titles too, from the top, but for a vessel whose
+  contents the bench keeps secret.
 - **What lies under a side panel is said to** (Stage 1230, `docs/TDD_1230_BEHIND_A_PANEL.md`): by name, a press on a thing a pinned
   panel lies over answers which panel, as one under the notices does (Stage 1151).
 - **And by hand** (Stage 1341, `docs/TDD_1341_UNDER_A_PANEL_BY_HAND.md`): `screen` says of a thing behind an open side panel, or
