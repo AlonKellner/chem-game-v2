@@ -740,6 +740,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += (e.value.empty() ? "" : "; ") + st->second.words;
 				}
 			}
+			if (const auto ht = tags.of.find(v.id); ht != tags.of.end() && ht->second.hot > 0.5f) {
+				e.value += (e.value.empty() ? "" : "; ") + std::string(HOT_WORDS); // (Stage 1888)
+			}
 			if (const auto bt = bar_told.find(i); bt != bar_told.end() && !bt->second.empty()) {
 				e.value += (e.value.empty() ? "" : "; ") + bt->second; // (Stage 1798) what its hover bar writes beside its layers
 			}
@@ -1021,16 +1024,17 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			}
 		}
 		if (starts(name, "safety:")) { // (Stage 1220, GAME_SPEC 13.24) the bar in words: whose it is and how much is left
-			const bool whose_room = name == "safety:room";
+			const bool whose_room = name == "safety:room", caution = name == "safety:caution";
 			int k = 3;
 			for (int g = 0; g < 4; ++g) {
 				k = name == std::string("safety:") + GEAR[g].part ? g : k;
 			}
-			const double left = whose_room ? view.room_air : part_left(k); // (Stage 1570: the person's four)
-			e.label = whose_room ? "the room's air" : GEAR[k].said;
+			const double left = whose_room ? view.room_air : caution ? view.caution : part_left(k); // (Stage 1570: the person's four)
+			e.label = whose_room ? "the room's air" : caution ? "your caution" : GEAR[k].said;
 			char at[96];
 			std::snprintf(at, sizeof at, "%.0f %% of itself%s", 100.0 * left,
 					left <= 0.0                                ? ", gone"
+							: caution ? ""
 							: left < lab::breath::law().danger_share ? ", in danger"
 							: left < lab::breath::law().warn_share   ? ", warned"
 																	 : "");

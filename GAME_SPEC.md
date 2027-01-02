@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1927.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1938.14 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6561,7 +6561,8 @@ capped is smothered as its cap comes (Stage 1473, `docs/TDD_1473_A_CAP_COMES.md`
 0.3 s as a screw cap is (§13), grown from nothing over its wick, and the flame goes out over `FLAME_S` as any flame put
 out; before, the cap stood whole and the flame was gone in one frame (combustion_ideal's row 5). The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
 Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
-since it was last drawn, it goes from there: none of the lab's time before is its fade's.
+since it was last drawn, it goes from there: none of the lab's time before is its fade's. (Stage 1931) Its air, the collar's or
+the valve's, goes as its level does, and so does the gas of every make of burner: sooty to blue over those 0.25 s.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
@@ -8536,12 +8537,19 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 tubes), at any depth, goes with it, so the hand is never over it: no chips, no pour, no drop and no question between the two, by hover, by either button or by a chip.
 Where it stood, the left button puts down what is in hand, as on any bare place, and the right button says what it goes with.
 
+**Pasting** (Stage 1861; the user, 2027-01-01). Ctrl+V or Cmd+V types the clipboard's text into the field being typed in, so each field's own rule
+of what it takes and how much holds, and a journal keeps it as typing. The text goes in as one line: breaks, tabs and wide spaces a single space, none at its
+ends, what the field or the font has no sign for left out; a book's small figures, quotes and dashes are the keyboard's where a field takes those alone. A number
+goes in whole or not at all: a unit after it is left, last decimals past the field's length go, and one with a comma, a second point or a power of ten the field
+can't take is not guessed at. With no field being typed in, or nothing that fits, the message says so and nothing else is done: a pasted letter is never a key.
+
 | Gesture | Command |
 |---|---|
 | carry an item to a free cell of the bench | `place` |
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
+| Ctrl+V, Cmd+V, a text field being typed in (Stage 1861) | the clipboard's text typed into it (Pasting, below; the screen's: no command of its own) |
 | `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop up or down, 1, 2, 5 a decade (Stage 1421; the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
@@ -8756,7 +8764,7 @@ gestures, and a run with a tutorial is the same lab as one without.
 
 - **A step** has a part (the demo's stage), a title, what to do, why (the chemistry), its checks,
   and the gestures it asks for, named as the screen's `locate` names things.
-- **A check** is a condition on the lab's view with a text: an item's place, what it is on or
+- **A check** is a condition on the lab's view with a text: an item's place ((Stage 1913) the trash among them), what it is on or
   under, what drains into what, handed in, stirred, burst; its valve, temperature, liquid volume;
   a species' mass, or its share of the solids and liquids; what alone it holds; the screen's speed;
   the world's totals unchanged.
@@ -8806,7 +8814,7 @@ gestures, and a run with a tutorial is the same lab as one without.
   experiment (§13.7), and is not in the lab's save or digest (the tutorial is not).
 - **One step at a time** (strict). While a tutorial runs, the screen takes only the current step's
   gestures: a drag of the item it names, let go where it goes (onto the item it names, into a
-  free square for a square, into the outbox or the cabinet); a click on the button, valve or
+  free square for a square, into the outbox, the cabinet or (Stage 1913) the trash); a click on the button, valve or
   slider it names. Anything else is refused, with what the step asks for, and changes nothing.
   While the step waits on the lab, no gesture is taken. The clock's buttons and reset are always
   the player's. Once the run is complete or has failed, the screen is the player's again.
@@ -9335,7 +9343,8 @@ does not judge the player: it says what is wanted, and whether what is there mee
   bring within a goal's limit, its terms read from the goals: puzzle 2's, more water than one cup began with (two waters
   met) and more chloride than the water's goal allows (1 mmol), however little acid it took. (Stage 1840) A spoil with no
   `item` reads a substance's grams in every vessel there is, Storage's too, what is thrown away alone left out; `"item": "any"` is some one vessel of which all the terms hold; a term's
-  quantity may name its own `"item"`. Ten more puzzles declare the mistake that loses them; where a further move still wins, none is declared.
+  quantity may name its own `"item"`. Ten more puzzles declare the mistake that loses them; where a further move still wins, none is declared. (Stage 1929: two of the ten
+  could still be won, "Two piles, one acid" and "Fill the balloon, keep it full", and say nothing now.)
   (Stage 1848) One mistake may be declared more than one way, with one hint: **go on** counts all of them as told.
 - **The player's goals** are made, changed and taken off with `goal {slot, name, terms}` and
   `ungoal {slot}`, on any slot without a game goal (ids `goal1`, … never used again).
@@ -11420,6 +11429,18 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
   together and told as any independent set of them, and chalk in acid is told as chalk dissolving and its carbonate taken up;
   a name shown stands 2 s before another takes its place. Where a bench hides what forms, its
   kind alone ("Something clouds out"), which names no substance; on a secret bench, nothing. Its label in the tree begins with it.
+- **What it does to its vessel** (Stage 1923): a sign says how fast its own reaction alone changes the vessel it is in, up
+  positive: its volume (mL/s: the liquids' and the solids', each at its molar volume at the vessel's temperature), its mass
+  (g/s: less the gas it gives off, more the gas it takes up; nought in a sealed vessel) and its temperature (K/s: its heat
+  there over the heat capacity of all the vessel holds). Beside them, the grams it uses up a second (§18 RS4). Empty is a
+  number with no meaning there (a temperature where a heat is not known). Nought is no change, or one that ten minutes of
+  would not show: under the last digit of the finest balance that carries the vessel (a millilitre as a gram) or of the
+  thermometer. They are no total: pouring, a burner and the room's cooling are no reaction.
+- **What it does to the pH** (Stage 1928; `lab/buffering.hpp`), units a second: the equilibria among the dissolved species
+  conserve some sums of them (§8, Components); what a sign adds to those sums is shared out again among the species, each at
+  its ideal slope, and the pH moves with the H+. So a buffer resists, and a sign that is itself one of those equilibria moves
+  none: neutralisation shows nought, for what moved the pH was the pour. Empty where the vessel has no pH to read; nought
+  under what ten minutes of would show on the pH meter.
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).
 - **A badge over a vessel beside its own covers it** (Stage 1525, main's person walk of the copper-ammonia lesson): the
@@ -11543,6 +11564,15 @@ limits and by how much of it is in the air.
   The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
   each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
   (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
+- **A hot thing says so** (Stage 1883, `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`): lifted where the bench puts out no gloves, a wall past the
+  one-minute burn threshold is told at the lift ("is hot and burns your bare hands"), once; no temperature, no record.
+- **And before the lift** (Stage 1888, `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`): while the pointer rests on a thing with bare hands, a red line under
+  its title says "hot: it burns bare hands" where the burn law would take 1 % or more of the hands' bar in a carry of 3 s.
+- **The caution bar** (Stage 1874, `docs/TDD_1874_THE_CAUTION_BAR.md`; `LabView::caution`, state, the quantity `caution`; `safety:caution`
+  on screen, under the air): no injury. One rule: what the hand holds asks a piece of gear (`hold_asks`), it is not worn,
+  and caution falls, whole in `caution.empty_s` (30 s, a declared choice) for a corrosive, a hot wall by its burn and no
+  faster; the worst of what is held, not the sum. It fills as the other bars do; a goal keeps its worst. Amber below full,
+  never red. Nothing is refused and nothing more is said: the lift names the pieces. Read of a hold alone for now.
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
   air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
   thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten
@@ -12520,6 +12550,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | AB1 | The acid chart is the engine's (Stage 1368; §13.30; `lab::check_AB1`, `lab/acid_chart.hpp`): `data/acid_chart.json`, made again from the tables' equilibria and free energies, has the same rows, forms and steps in the same order, each pKa within 0.01 of the file's, each step's colour change and measured pKa (`data/acid_constants.json`'s) the same (ctest `acid_chart_drift`, lab_tests); the self-test moves a pKa by 0.05, drops a row, swaps a row's forms, turns a colour change and moves a measured pKa | 0.01 | 1368 |
 | RS2 | A sign never comes or goes at once (Stage 1367; §13.24; `lab::signs::check_RS2`, `lab/sign_cards.hpp`): a badge's share frame by frame stays within 0 and 1 and moves no more than a frame's part of its quicker fade (a quarter second, the carry's) from the frame before, from nothing at its first; held in the person-paced tests of a sign starting, a vessel carried and set down and a zoom; the self-test fires on a sign come at once, gone at once, a jump and a share past 1 | a hundredth | 1367 |
 | RS3 | A sign tells one reaction (Stage 1531; §13.24; `lab::check_RS3`, `lab/lab.hpp`): no term on both sides of an equation (a spectator, a species that does not change), no coefficient over 12, no doubled hydrogen ("HHCO3"); (Stage 1541) H+ and OH- never on opposite sides of one equation, a formula on both sides in two phases only where the sign is that phase change alone; (Stage 1542) no coefficient that is not a whole number; (Stage 1633) no formula the species table does not spell as written where it has a neutral species made of ions (a retired unit or an acid by its basis) of the same atoms (`HCH3COO`, `NaCH3COO`); the self-test puts a spectator on both sides, a 73, an HHCO3, H+ with OH- across, and a CO2(aq) used up with CO2(g) made into a trace, a "0.358 HCO3-", and an `HCH3COO` | exact | 1531, 1541, 1542, 1633 |
+| RS4 | A sign uses up what it makes (Stage 1923; §13.24 "What it does to its vessel"; `lab::check_RS4`, `lab/lab.hpp`): the grams a second of the species a sign takes are those of the species it makes, all it changes counted and not only the terms its equation shows; checked as each screen's view is made; the self-test makes a sign give a thousandth more | a millionth | 1923 |
 | AT1 | Every atom of an equation is told once (Stage 1845; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT1`, `lab/atom_sources.hpp`): each letter's shares are over 0 and sum to 1, and for every element the atoms a term gives a term of the other side are those it is said to take from it; held for every reaction of `data/reactions.json`; the self-test loses a share, names no term, goes over the whole, halves a share and gives the chalk's carbon to the acid | 1e-5 of a letter's atoms | 1845 |
 | AT2 | An equation's colours never change at once (Stage 1846; §13.24 "Atoms and where they came from"; `lab::atoms::check_AT2`, `lab/atom_tints.hpp`; SM1 on the screen's letters): frame by frame, the colours' share and the second colouring's part of it are within 0 and 1 and move by no more than a frame's part of the card's fade and of the turn's 1 s (a smoothstep's steepest), from none and the first before the first frame; the letters as painted are held by the person-paced tests `atom colours: at a person's pace, ...`; the self-test fires on colours come at once, turned at once, gone by half and past the whole | 1/100 of the share | 1846 |
 | S1 | No NaN or infinity in any output | exact | 2 |
@@ -12930,5 +12961,6 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 773) Known wrong: a frit under its pump drains while a wash portion is still being poured on the cake, so the portion dilutes the pores' liquid as it arrives rather than all at once, and a cake keeps a little less than complete mixing's (1 / (1 + r))^n: the test's third wash of 3 mL on 1.07 mL is 2.5 % under it, past its 2 % limit | Some 0.85 % a wash beyond batch mixing, growing with the number of washes (0.8 % after the first, 1.7 % after the second, 2.5 % after the third); the lab's cake is cleaner than complete mixing says, while a real cake (washed by displacement too) is cleaner still |
 | (Stage 773) A drained cake on its suction flask is dried by the pump's free-air flow, 6.67 L a minute of the room's air, the least of it and what the frit passes at the pump's full suction; the cake's dewatering is still reckoned at that full suction, 0.85 bar | With air through it the frit holds only some 100 mbar across it, so the pump draws a little less (its inlet under the atmosphere's: some 10 % less) and the cake sees less suction than its 0.85 bar (for a crop of millimetre crystals, far over its breakthrough pressure either way); the flask's own volume, its pressure's settling and the pump's water temperature are not modelled |
 | (Stage 1708) A held vessel asks the gloves, coat and goggles where its liquid's pH is 2 or below or 11.5 or above (UN GHS 3.2.2.5), by the pH alone: the lab has no acid or alkaline reserve model, and the GHS weighs the reserve only at those extreme values (a liquid of pH 2 or below, or 11.5 or above, with a low reserve may be classed lower). The lab takes every extreme-pH liquid as corrosive. Face and hearing protection (P280's others) are not in the game, and no hold hazard asks the mask. | A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid of extreme pH but a low reserve asks the gloves, coat and goggles though the GHS may class it lower; a liquid between the limits asks nothing, and one the GHS classes corrosive on other evidence than its pH asks no gear here. |
+| (Stage 1874) Caution is a bar of the game and no property of a person: it falls while what the hand holds asks a piece of gear that is not worn, whole in 30 s for a corrosive, a hot wall by its burn and no faster, and fills again as the other bars do. It is read of a hold alone: stirring or pouring an open vessel without goggles, a flame, a pressure do not count yet | None to put a number on: 30 s is a declared choice. Too kind to what is dangerous and not held. |
 | (Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating | Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life |
 | (Stage 1805) Pink rock salt's colour row is worked out once, for the pink salt puzzles' grain (1 mm): hematite's absorption as the USGS library's 2 % mixture in quartz has it, scaled by Kubelka and Munk to the salt's share and by its grains' scattering as 1/D against the quartz's stated bound of 250 um. A heap of finer or coarser pink salt keeps that one row, and the specks' hematite absorbs as GDS27's grains did in quartz | The factor of 4 for the grains is the least the quartz's bound gives: a quartz of 125 um would make it 8 and the salt's blue 0.62 where it is 0.70, a deeper pink; the salt's 1 um specks may absorb otherwise than GDS27's larger hematite grains. Crushed finer, real pink salt turns paler, which this row never does. The colour's direction (pink, blue and green taken) holds; its depth is uncertain by about that range |

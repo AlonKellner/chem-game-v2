@@ -1057,12 +1057,17 @@ def main(argv):
             lacks = ask_complete.missing(os.getcwd(), by)
             import review_gate
             try:  # (Stage 1786) what it changes of main's tests, put to the Judge before the sign-off is asked
-                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD")
+                carried = []
+                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD", carried)
             except (review_gate.Unknown, OSError, ValueError) as e:
                 print(f"!! ask: what it changes of main's tests cannot be listed: {e}\ninbox: not asked", file=sys.stderr)
                 return 1
             if put:
                 print(f"inbox: what the stage changes of main's tests is before the Judge: request {put}; it lands once each place is ruled on")
+            import review_rulings
+            if carried := carried or review_rulings.carried_on(git("symbolic-ref", "--short", "-q", "HEAD")):  # (Stage 1924; asked again, they are said again)
+                args.summary += f" Places that took a ruling given before on the same lines: {'; '.join(carried)}."
+                print("inbox: " + "\n       ".join(carried))
             unreviewed = review_gate.refuses_ask()  # (Stage 1591)
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]
