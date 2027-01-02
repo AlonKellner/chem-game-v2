@@ -128,3 +128,5 @@ then `make land` (docs/WORKFLOW.md, "Landing") merges it to `main` as `Merge Sta
 A land passes the fast tier; main's full verification runs after, once merges stop for half an hour and the machine is quiet
 (`tools/verify_main.py`). **When make prints `!! main's verification failed`, fix it on a branch and land the fix.**
 
+**Fresh starts (Stage 1924).** Every session may start afresh at a stage boundary once its memory is full, by `inbox/fresh_start.sh NAME` and the handover it wrote,
+with the same permissions as now (the user, 2027-01-02T09:20:14Z: "Questions: Recommendations approved"; before it seven sessions, 2026-12-28).

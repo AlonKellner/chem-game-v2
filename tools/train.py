@@ -1039,9 +1039,66 @@ def gates_in_flight(gate=None, now=None, tips=None):
 CAPPED_NOW = set()  # (Stage 1325) the tips held for the cap, their gates not asked: said so, not as running
 
 
-def capped_ask(b, tip, gate=None, ask=None, now=None, tips=None):
-    """(Stage 807) ask_gate, unless GATES_MOST gates run already: then CAPPED (true: its entry held for it)."""
+# (Stage 1927, docs/TDD_1927_TRAINS_FIRST.md; the Judge's yes, 2027-01-02) a gate is not asked while a train's job waits for a runner: GitHub gives a
+# free runner to whoever asked first. Held GIVE_WAY_S at most, kept on disk over a new conductor, so that a stuck train never stops every gate. An
+# entry of priority 1 is not held. LAND_GIVE_WAY_S=0: as before
+GIVE_WAY_S = float(os.environ.get("LAND_GIVE_WAY_S", "5400"))
+GIVING_WAY = set()  # the tips held so now
+TRAINS_WANT = [0.0, 0]  # when GitHub was asked, and what it said: one question a minute, not one an entry
+
+
+def held_path():
+    return os.path.join(L.cache_dir(), "train.gates_held.json")
+
+
+def trains_want(now):
+    if now - TRAINS_WANT[0] >= 60:
+        import commit_gate
+        try:
+            n = commit_gate.trains_wanting(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()))
+        except (RuntimeError, OSError, ValueError, KeyError, ci.Offline):
+            n = 0  # (GitHub silent holds nothing)
+        TRAINS_WANT[:] = [now, n]
+    return TRAINS_WANT[1]
+
+
+def first_rank(b):
+    """Whether B's entry has priority 1."""
+    with Queue() as q:
+        return any(e["branch"] == b and str(e.get("priority")) == "1" for e in q.items)
+
+
+def gives_way(b, tip, now, want=None, first=None, path=None, asked=None):
+    """(Stage 1927) Whether TIP's gate waits for the trains' jobs to have their runners. One asked already (ASKED: on disk) does not."""
+    GIVING_WAY.discard(tip)
+    path = path or held_path()
+    if GIVE_WAY_S <= 0 or tip in asked_on_disk(asked, now) or not (want or trains_want)(now) or (first or first_rank)(b):
+        return False
+    try:
+        held = json.load(open(path))
+    except (OSError, ValueError):
+        held = {}
+    if tip not in held:
+        held = {t: at for t, at in held.items() if now - at < 86400}
+        held[tip] = now
+        tmp = f"{path}.{os.getpid()}"
+        with open(tmp, "w") as f:
+            json.dump(held, f)
+        os.replace(tmp, path)
+    if now - held[tip] >= GIVE_WAY_S:
+        return False
+    GIVING_WAY.add(tip)
+    return True
+
+
+def capped_ask(b, tip, gate=None, ask=None, now=None, tips=None, way=None):
+    """(Stage 807) ask_gate, unless GATES_MOST gates run already, or (Stage 1927) a train's jobs wait for a runner: then CAPPED (true: its entry
+    held for it)."""
     CAPPED_NOW.discard(tip)
+    way = way or (gives_way if ask is None else lambda *a: False)
+    if tip not in OWN_GATE_ASKED and LAND_OWN_GATE != "0" and not DRY and way(b, tip, time.time() if now is None else now):
+        CAPPED_NOW.add(tip)
+        return CAPPED
     if tip not in OWN_GATE_ASKED and GATES_MOST > 0 and len(gates_in_flight(gate, now, tips)) >= GATES_MOST:
         CAPPED_NOW.add(tip)
         return CAPPED
@@ -1270,7 +1327,8 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
         on = signed_on(b, tip, got[3])  # (Stage 1116)
         if not on:
             ASK_REFUSED[(b, tip)] = now
-        return ask_gate(b, on, api, ask, now, path, cancel) if on else False
+        # (1864's, 2027-01-02: `ask` is set by now, so without a path the tip was not kept on disk, and the next conductor asked it again)
+        return ask_gate(b, on, api, ask, now, path or (asked_path() if kept else None), cancel) if on else False
     OWN_GATE_ASKED[tip] = now
     if kept:
         if got[0] == "asked":
@@ -1795,6 +1853,8 @@ def boarded(entries, aboard=(), idle=False):
             HELD_SAID[e["branch"]] = e["tip"]
             log(f"{e['branch']}: " + (f"GitHub does not answer for its own gate on {e['tip'][:9]}: held until it does "
                                       f"(at most {OWN_GATE_SILENT_S / 60:.0f} min)" if e["tip"] in OWN_GATE_SILENT else
+                                      f"its own gate on {e['tip'][:9]} not asked yet, a train's jobs wait for a runner: held till they have one "
+                                      f"(at most {GIVE_WAY_S / 60:.0f} min)" if e["tip"] in GIVING_WAY else
                                       f"its own gate on {e['tip'][:9]} not asked yet, {GATES_MOST} run already: held till one ends"
                                       if e["tip"] in CAPPED_NOW else
                                       f"its own gate runs on {e['tip'][:9]}: held for it (at most {OWN_GATE_WAIT_S / 60:.0f} min)"))
@@ -2257,6 +2317,12 @@ def record_ids(files, a, b, show=None):
     return ids if all(i.startswith("^") or MUST_ID.match(i) for i in ids) else None
 
 
+def doubted(pairs):
+    """(Stage 1938; the Judge, 2027-01-02) The experiments of PAIRS, [(a branch's entry, ids)], whose points a merge puts in doubt or whose records it marks: no
+    branch changed them, so nothing named them, and ac608ea5d's gate was green with alum.3 left out for its time, which had failed on the train before."""
+    return {i for _, ids in pairs for i in ids if MUST_ID.match(i)}
+
+
 def tier_tail(scratch, ids=(), message=None):
     """(Stage 835, docs/TDD_835_TIER_AT_THE_HEAD.md; Gate, 2026-12-22 23:00) The tier lines of SCRATCH's HEAD (MESSAGE:
     its message) for a commit the train puts on top of its last merge ("" where it has none): preland.yml reads the
@@ -2499,6 +2565,8 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             due = owed_parts(owed(b)) if tier else set()  # (Stage 841) what a train carrying it failed on
             tier = tier and due is not None
             musts |= due or set()
+            musts |= doubted([*doubt, *marked])  # (Stage 1938) the records this train checks or makes itself, whoever changed them
+            tier = tier and (not musts or must_read(main_tip))
         msg += f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must_line(musts)}" if musts else "") if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
         if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
@@ -2655,6 +2723,10 @@ def records_moved(tip, main_tip, carried, local, url, failures=None, known=None,
     MOVED_ALONE[key] = list(dict.fromkeys(MOVED_ALONE.get(key, []) + ids))
     MOVED_ALONE[key] = list(dict.fromkeys(moved_alone(key) + ids))
     moved_noted(key, MOVED_ALONE[key])
+    try:  # (Stage 1938) owed as any other failure is (Stage 841): the train made again runs them, whatever their time
+        owe([e["branch"] for e, _ in carried], [n for n in entries if moved_ids([n])])
+    except OSError as err:
+        log(f"the train {tip[:9]}: its failures not kept for the next ({err})")
     log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}'s golden records alone, which no merge marked: made "
         "again with them made on its tip (a reading beyond its resolution listed for the user, Stage 597)")
     return (again or (lambda es: conduct_once(es, lane_of_ref(L.MAIN)[0])))([e for e, _ in carried])
@@ -6231,6 +6303,15 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
         moved, own = moved - regs, own - regs
         if not moved:
             return True, "main moved by the append-only registries alone (merged again, their checks run here)"
+    # (Stage 1927; the Judge, 2027-01-02) a tool of ours that both changed, main by the tooling lane alone: what reads it is run again here on the merge
+    # (remade_on; a conflict there is made again as before), as Stage 771 has it for a tooling train. One that a test of the game reads: gated again
+    tool = [f for f in both if TOOLS_BOTH == "1" and f.startswith("tools/") and f.endswith(".py")]
+    if tool and tool == both and lane_of(main_tip, new_main) == "tools":
+        scripts, binaries = (gated_of or gated_reached)(tip, tool, tool) or (None, None)
+        if scripts is not None and not binaries and max((script_cost(n) for n in scripts), default=0) <= RECHECK_MOST_S:
+            RECHECK[tip] = sorted(set(RECHECK.get(tip) or ()) | set(scripts))
+            return True, (f"main moved by the tooling lane's {len(moved)} files alone, {', '.join(tool[:3])} the train's too: "
+                          f"the {len(scripts)} scripts that read it run again here on the new main")
     if both:
         RECHECK.pop(tip, None)
         return False, f"main and the train both changed {', '.join(both[:5])}"
@@ -6914,12 +6995,23 @@ DIRECT_SAID = {}
 VOID_SAID = {}
 
 
-def not_voiding(tried, theirs, main, apart_of=None):
+def both_change(e, theirs, main, files_of=None):
+    """(Stage 1927) The files that E's branch and those of THEIRS (a game train's entries) both change, where one alone voids the train's verdict:
+    not the documents, the version's and the changelog's lines, nor a registry every stage adds to."""
+    files_of = files_of or (lambda x: changed(L.out("merge-base", main, x["tip"]), x["tip"]))
+    add_to = set(VERSION_FILES) | set(ADDED_FILES) | set(REGISTRIES) | {SELF_TEST_CMAKE}
+    own = {f for f in files_of(e) if f not in add_to and not soft_file(f)}
+    return sorted(own & {f for x in theirs for f in files_of(x)}) if own else []
+
+
+def not_voiding(tried, theirs, main, apart_of=None, files_of=None):
     """(Stage 840, docs/TDD_840_DIRECT_WAITS_FOR_THE_TRAIN.md; Gate, 2026-12-22 23:20) TRIED's game branches apart from
     THEIRS (the game trains gating now: their entries), as a second lane's (apart_from): one that is not would land
-    alone and void the train's verdict ("made again on it"). 123541c1f passed at 23:02 (188 runner-minutes) and was made
-    again for 797, landed alone at 22:51; f76fcb28d, the first game train at the commit tier, for 820 at 23:18. Tooling
-    branches pass: they void no game train."""
+    alone and void the train's verdict ("made again on it"). (Stage 1927) A tooling branch that changes a file the train
+    changes waits too: 1919 landed alone at 07:26 on 2027-01-02 beside 74e1b827c, both with lines in tools/train.py, and the
+    train, passed at 08:16, was made again: two hours of the runners. 123541c1f passed at 23:02 (188 runner-minutes) and was made
+    again for 797, landed alone at 22:51; f76fcb28d, the first game train at the commit tier, for 820 at 23:18. Every other
+    tooling branch passes: it voids no game train."""
     if not theirs:
         return tried
     game = [e for e, kind in tried if kind == "game"]
@@ -6929,7 +7021,18 @@ def not_voiding(tried, theirs, main, apart_of=None):
         ok = set()
     out = []
     for e, kind in tried:
-        if kind != "game" or e["branch"] in ok:
+        if kind != "game":
+            try:
+                both = both_change(e, theirs, main, files_of)
+            except (ValueError, OSError, RuntimeError):
+                both = ["what it changes, which could not be read"]
+            if not both:
+                out.append((e, kind))
+            elif VOID_SAID.get(e["branch"]) != e["tip"]:
+                VOID_SAID[e["branch"]] = e["tip"]
+                log(f"{e['branch']}: not alone while the game train of {', '.join(x['branch'] for x in theirs)} gates: both change "
+                    f"{', '.join(both[:4])}, and landed now it could void that train's verdict; it waits for it (Stage 1927)")
+        elif e["branch"] in ok:
             out.append((e, kind))
         elif VOID_SAID.get(e["branch"]) != e["tip"]:
             VOID_SAID[e["branch"]] = e["tip"]
@@ -8147,6 +8250,8 @@ def self_tests():
     self_test_743()
     self_test_796()
     self_test_807()
+    self_test_1927()
+    self_test_1927_beside()
     self_test_811()
     self_test_845()
     self_test_854()
@@ -8719,6 +8824,7 @@ def self_test_841():
             assert rx.search("verify_golden.alum.1") and not rx.search("lab_tests.optics.12.1")
             assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\")
             assert owed_parts(["a b"]) is None, "not in Gate's characters: in full"
+            assert doubted([({}, ["alum", "a b"]), ({}, ["ksp"])]) == {"alum", "ksp"} and doubted([]) == set()  # (Stage 1938)
             paid(["stage-1"])
             assert owed("stage-1") == [] and owed("stage-2") == ["lab_tests.optics.12.0", "pass_limits"]
         finally:
@@ -8730,7 +8836,7 @@ def self_test_840():
     a, b, c = ({"branch": f"stage-{n}", "tip": n} for n in "abc")
     train_ = [{"branch": "stage-t", "tip": "t"}]
     apart_of = lambda game, theirs, main: [x for x in game if x["branch"] != "stage-a"]
-    got = not_voiding([(a, "game"), (b, "game"), (c, "tools")], train_, "M", apart_of)
+    got = not_voiding([(a, "game"), (b, "game"), (c, "tools")], train_, "M", apart_of, files_of=lambda x: [x["branch"]])
     assert [e["branch"] for e, _ in got] == ["stage-b", "stage-c"], got
     assert not_voiding([(a, "game")], [], "M", apart_of) == [(a, "game")], "no train gating: tried"
     assert not_voiding([(a, "game")], train_, "M", lambda *x: 1 / 0 if False else (_ for _ in ()).throw(ValueError())) == [], \
@@ -8843,6 +8949,16 @@ def self_test_852():
                 assert asked_on_disk(None, 1001.0) == {"t1": 1000.0}, asked_on_disk(None, 1001.0)
                 assert ask_gate("stage-1", "t2", api=object(), now=1010.0, cancel=cancel)
                 assert gone == [("stage-1", "t2", {"t1"})], gone
+                # and where the branch moved on by its sign-off alone: the tip it is asked at is kept, and a new conductor asks nothing
+                moved, globals()["signed_on"] = globals()["signed_on"], lambda b, tip, said: "t6" if tip == "t5" else None
+                try:
+                    commit_gate.ask = lambda api, b, tip, wait=False: (None, None, None, "is at t6, not t5") if tip == "t5" else fake(api, b, tip)
+                    asked.clear()
+                    assert ask_gate("stage-5", "t5", api=object(), now=1015.0, cancel=lambda b, tip, tips: []) and asked == ["t6"], asked
+                    OWN_GATE_ASKED.clear()
+                    assert ask_gate("stage-5", "t6", api=object(), now=1016.0, cancel=cancel) and asked == ["t6"], asked
+                finally:
+                    globals()["signed_on"] = moved
                 commit_gate.ask = lambda api, b, tip, wait=False: ("running", tip, None, "its gate runs")
                 assert ask_gate("stage-1", "t3", api=object(), now=1020.0, cancel=cancel) and len(gone) == 1, gone
                 globals()["CANCEL_REPLACED"] = "0"
@@ -10272,6 +10388,62 @@ def self_test_796():
     assert inherited(q, under=lambda e: set())["stage-2"] == (0, 2.0)
 
 
+def self_test_1927_beside():
+    """(Stage 1927) 1919 beside 74e1b827c: a tooling branch waits for the game train whose file it changes; a passed game train lands over a tool both
+    changed where the scripts that read it pass on the merge, and is made again where a test of the game reads it."""
+    global log
+    live, said = log, []
+    log = said.append
+    try:
+        files = {"t": ["tools/train.py", "docs/x.md", "CHANGELOG.md"], "d": ["docs/x.md", "CHANGELOG.md"], "w": [".github/workflows/gate.yml"], "g": ["native/game/src/lab.cpp", "tools/train.py", "docs/x.md", ".github/workflows/gate.yml"]}
+        e = lambda b: {"branch": b, "tip": f"{b}-1927"}
+        go = lambda *bs: [x["branch"] for x, _ in not_voiding([(e(b), "tools") for b in bs], [e("g")], "M", files_of=lambda x: files[x["branch"]])]
+        assert go("t", "d", "w") == ["d"] and "both change tools/train.py" in said[0] and len(said) == 2, said
+        assert go("t") == [] and len(said) == 2, "said once"
+        assert [x["branch"] for x, _ in not_voiding([(e("t"), "tools")], [], "M")] == ["t"], "no game train gates: at once"
+    finally:
+        log = live
+        for b in "tdw":
+            VOID_SAID.pop(b, None)
+    ch = lambda a, b: {"T": ["native/game/src/lab.cpp", "tools/train.py"], "N": ["tools/train.py", "tools/inbox.py"], "W": ["tools/train.py", "tools/x.sh"]}[b]
+    carry = lambda gated, new="N", lane="tools", own="T": carried_over("game", own, "M", new, ch, lambda a, b: lane, gated_of=lambda tip, o, m: gated, same_of=lambda *a: False, reached_of=lambda o, m: None)
+    RECHECK.pop("T", None)
+    held, why = carry((["train_self_test"], []))
+    assert held and RECHECK.pop("T") == ["train_self_test"] and "run again here" in why, (held, why)
+    for gated, lane, what in (((["train_self_test"], ["lab_tests.x"]), "tools", "a test of the game reads it"), (None, "tools", "not listed"), ((["train_self_test"], []), "game", "the game lane moved main")):
+        held, why = carry(gated, lane=lane)
+        assert not held and "T" not in RECHECK, (what, held, why)
+
+
+def self_test_1927():
+    """(Stage 1927) No gate asked while a train's job waits for a runner, GIVE_WAY_S at most over conductors, priority 1 at once."""
+    import tempfile
+    saved, was = dict(OWN_GATE_ASKED), set(GIVING_WAY)
+    try:
+        OWN_GATE_ASKED.clear()
+        with tempfile.TemporaryDirectory() as d:
+            path, on_disk, asked, want = os.path.join(d, "held.json"), os.path.join(d, "asked.json"), [], [3]
+            none = lambda t: (None, None, None, None)
+            fake = lambda b, tip: (asked.append(b), True)[1]
+            way = lambda b, t, n: gives_way(b, t, n, lambda n: want[0], lambda b: b == "first", path, on_disk)
+            go = lambda b, tip, at: capped_ask(b, tip, none, fake, at, {tip}, way)
+            assert go("a", "A", 1000.0) == CAPPED and not asked and "A" in GIVING_WAY and "A" in CAPPED_NOW, asked
+            assert go("first", "F", 1000.0) is True and asked == ["first"], "priority 1 waits for no train"
+            want[0] = 0
+            assert go("b", "B", 1000.0) is True and asked == ["first", "b"], "no train waits: at once"
+            want[0] = 3
+            GIVING_WAY.clear()  # (a new conductor: what is on disk stands)
+            assert go("a", "A", 1000.0 + GIVE_WAY_S - 1) == CAPPED and asked == ["first", "b"], asked
+            assert go("a", "A", 1000.0 + GIVE_WAY_S) is True and asked == ["first", "b", "a"] and "A" not in GIVING_WAY, "it has an end"
+            asked_kept("C", 1000.0, on_disk)
+            assert go("c", "C", 1001.0) is True, "asked by another conductor: not said to be held"
+    finally:
+        OWN_GATE_ASKED.clear()
+        OWN_GATE_ASKED.update(saved)
+        GIVING_WAY.clear()
+        GIVING_WAY.update(was)
+
+
 def self_test_807():
     """(Stage 807) The gates capped: none asked past GATES_MOST in flight, the capped entry held; ask_waiting asks only
     the first GATES_AHEAD by priority."""
@@ -10539,6 +10711,17 @@ def self_test_367():
             assert calls == [f"early {tip} 3", "make -s core", "hold alum 4", "hold ksp 2"], calls
             assert subjects(tip, main_tip)[0].startswith("Merge Stage 3:"), subjects(tip, main_tip)
             assert sum("points in doubt" in x for x in said) == 3, said
+            # (Stage 1938) at the commit tier those in doubt are named on the tip, though no branch changed a record: no limit leaves them out
+            tier_was = {k: globals()[k] for k in ("commit_tier_read", "must_read", "own_passed", "changed")}
+            try:
+                globals().update(commit_tier_read=lambda m: True, must_read=lambda m: True, own_passed=lambda e: True, changed=lambda *a, **k: ["data/a.json"])
+                run, hold, _ = fakes()
+                at, _, _ = make_train(entries, main_tip, d, run=run, hold=hold)
+                message = L.git("log", "-1", "--format=%B", at, cwd=d).stdout
+                assert "\n" + must_line({"alum", "ksp"}) + "\n" in message and COMMIT_TIER_LINE in message, message
+            finally:
+                globals().update(tier_was)
+            del said[3:]
             # (b) alum does not hold, within its resolution: made again once, one commit after the last merge
             run, hold, calls = fakes(stale=("alum",))
             early = lambda tip, carried: calls.append(f"early {tip} {len(carried)}")
@@ -11191,10 +11374,10 @@ def self_test_630():
 def self_test_618():
     """(Stage 618) A train failed on golden records alone, which no merge marked, is made again once with them marked;
     not where anything else failed, a known failure of main's alone, a local tier, or the same train a second time."""
-    said, again = [], []
+    said, again, owing, owe_ = [], [], [], owe
     saved = (globals()["log"], dict(MOVED_ALONE))
     try:
-        globals()["log"] = said.append
+        globals().update(log=said.append, owe=lambda branches, entries: owing.append((branches, sorted(entries))))
         MOVED_ALONE.clear()
         e1, e2 = {"branch": "stage-1", "tip": "a1"}, {"branch": "stage-2", "tip": "b2"}
         carried = [(e1, "c1"), (e2, "c2")]
@@ -11213,6 +11396,7 @@ def self_test_618():
         got = records_moved("t", "m", carried, "ok", "u", fails("verify_golden.extraction", "verify_golden.x"),
                             {"verify_golden.x": {"expired": True}}, run)
         assert got == "made again" and again == [["stage-1", "stage-2"]], (got, again)
+        assert owing == [(["stage-1", "stage-2"], ["verify_golden.extraction", "verify_golden.x"])], owing  # (Stage 1938)
         assert marked_moved([(e2, ["alum"])], carried) == [(e2, ["alum"]), (e1, ["extraction", "x"])]
         assert marked_moved([], [(e2, "c2"), (e1, "c1")]) == [(e2, ["extraction", "x"])], "the same tips, any order"
         assert marked_moved([], [({"branch": "stage-1", "tip": "a9"}, "c")]) == [], "a newer tip: not marked"
@@ -11226,7 +11410,7 @@ def self_test_618():
         assert records_moved("t", "m", carried, "ok", "u", fails("verify_golden.extraction"), {}, run) is None
     finally:
         globals()["MOVED_RECORDS"] = "1"
-        globals()["log"] = saved[0]
+        globals().update(log=saved[0], owe=owe_)
         MOVED_ALONE.clear()
         MOVED_ALONE.update(saved[1])
     print("train: self-test 618 ok")

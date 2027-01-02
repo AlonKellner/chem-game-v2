@@ -144,6 +144,9 @@ def context(cwd=None):
 def unnumbered(branch, kind="signoff"):
     """(Stage 1236, docs/TDD_1236_A_BRANCH_WITH_A_NUMBER.md) Why a sign-off is not asked from BRANCH: its name has no number,
     and the stage's number is read from it by the request, the sign-off's commit and the train ("" where it may be asked)."""
+    if kind == "judge" and not branch:  # (Stage 1915; request 2380)
+        return ("this folder has no branch checked out (a detached head): a ruling is kept under its branch, so none could be given. "
+                "Ask from the worktree the branch is checked out in")
     if kind != "signoff" or re.search(r"\d", branch or ""):
         return ""
     return (f"the branch {branch or '(none: a detached head)'} has no stage number in its name: its sign-off would be \"Stage None\"'s "
@@ -156,6 +159,8 @@ def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, no
     sign-off's request."""
     if kind not in KINDS:
         raise ValueError(f"kind: one of {tuple(KINDS)}")
+    if kind == "judge" and (why := unnumbered(git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd), kind)):
+        raise ValueError(f"not asked: {why}")
     ctx = context(cwd)
     open_one = None if kind in ("question", "judge") else next(
         (e for e in requests() if e.get("branch") == ctx["branch"] and kind_of(e) == kind
@@ -841,6 +846,13 @@ def self_test():
         assert (e["stage"], e["branch"], e["status"]) == (7, "stage-7", "open"), e
         assert e["records_moved"] == ["bench/verify/a.jsonl"] and "- it does y" in e["changelog"], e
         assert ask("Stage 7 does y, and z", cwd=repo) == n and len(requests()) == 1  # (asked again: the same request)
+        g("checkout", "-q", "--detach")  # (Stage 1915: a ruling asked from no branch is refused, and nothing is filed)
+        try:
+            ask("RULING asked", kind="judge", cwd=repo)
+            raise SystemExit("a ruling was asked from a folder with no branch")
+        except ValueError as no:
+            assert "no branch" in str(no) and len(requests()) == 1, no
+        g("checkout", "-q", "stage-7")
         try:
             decide(n, "signed", "")
             raise AssertionError("a verdict without why taken")
@@ -1045,12 +1057,17 @@ def main(argv):
             lacks = ask_complete.missing(os.getcwd(), by)
             import review_gate
             try:  # (Stage 1786) what it changes of main's tests, put to the Judge before the sign-off is asked
-                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD")
+                carried = []
+                put = review_gate.ask_changed(git("symbolic-ref", "--short", "-q", "HEAD"), "HEAD", carried)
             except (review_gate.Unknown, OSError, ValueError) as e:
                 print(f"!! ask: what it changes of main's tests cannot be listed: {e}\ninbox: not asked", file=sys.stderr)
                 return 1
             if put:
                 print(f"inbox: what the stage changes of main's tests is before the Judge: request {put}; it lands once each place is ruled on")
+            import review_rulings
+            if carried := carried or review_rulings.carried_on(git("symbolic-ref", "--short", "-q", "HEAD")):  # (Stage 1924; asked again, they are said again)
+                args.summary += f" Places that took a ruling given before on the same lines: {'; '.join(carried)}."
+                print("inbox: " + "\n       ".join(carried))
             unreviewed = review_gate.refuses_ask()  # (Stage 1591)
             if unreviewed:
                 lacks = [*lacks, f"not reviewed: {unreviewed}"]

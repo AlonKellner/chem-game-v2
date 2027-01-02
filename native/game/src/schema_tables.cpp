@@ -324,7 +324,7 @@ const Object &goal_quantity() {
 	static const Object o{ .name = "a goal's quantity",
 		.keys = {
 			K("what", STRING).req().d("the quantity, or a species"),
-			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)"),
+			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap, and spent_g, the two together (Stage 1854): what its sink holds, what has gone down its drain)"),
 			K("item", STRING).d("(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named"),
 		} };
 	return o;
@@ -393,7 +393,7 @@ const Object &spoil() {
 			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
 			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
-			K("item", STRING).d("a vessel of the bench judged where it stands, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
+			K("item", STRING).d("a vessel of the bench judged where it stands, (Stage 1854) a water tap by what its sink and drain hold, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
 			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
@@ -1157,7 +1157,7 @@ const Object &condition() {
 		self = Object{ .name = "a condition",
 		.keys = {
 			K("item", STRING).d("the item its keys test"),
-			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held" }).d("where the item is (Stage 468: held, in a centrifuge)"),
+			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held", "trash" }).d("where the item is (Stage 468: held, in a centrifuge; Stage 1913: trash, thrown out)"),
 			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
 			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
 			K("probe_in_flame", STRING).d("(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth"),

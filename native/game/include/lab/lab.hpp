@@ -160,6 +160,12 @@ struct ReactionSign {
 	bool whole = true;
 	double rate_mol_s = 0.0;
 	std::optional<double> heat_j_mol, watts;
+	// (Stage 1923, §13.24 "What it does to its vessel") this reaction's own part of its vessel's change a second, up positive:
+	// its liquids' and solids' volume; its mass, by the gas it gives off or takes up (nought sealed); its temperature, by
+	// its heat over the contents' heat capacity. Empty: no meaning there (a heat not known). Nought: no change, or one that
+	// no instrument there would read in READ_MINUTES
+	std::optional<double> volume_ml_s, mass_g_s, kelvin_s;
+	double used_g_s = 0.0, made_g_s = 0.0; // what it uses up and what it makes, g/s: one and the same (RS4)
 	bool running = false;
 };
 
@@ -749,6 +755,8 @@ std::string check_RS1(const ItemView &v);
 // that does not change), no coefficient over ReactionSign::MOST_COEFFICIENT, no doubled hydrogen ("HHCO3"), (Stage 1633) no
 // formula the table spells otherwise ("HCH3COO" for CH3COOH). "" where it holds; else what fails
 std::string check_RS3(const ItemView &v);
+// RS4 (Stage 1923): each sign uses up what it makes, by mass; empty: it holds
+std::string check_RS4(const ItemView &v);
 // (Stage 1633, §13.24) how the species table spells a compound a sign pairs from two ions: the formula of its neutral dissolved
 // species made of those ions (by their masters and atoms: an isomer made of no ions is never one), else the pairing's own
 // (cation first, hydrogens joined). `spelt_as_table` the same for a formula written (a loaded log's row, RS3's term): itself
@@ -974,6 +982,7 @@ struct LabView {
 	// body, their hands. Nothing harms these three yet -- the gloves wait on the burn table (Stage 1551) and the
 	// goggles and coat on the spill -- so they stand at 1 and a goal may already name them.
 	double eyes = 1.0, body = 1.0, hands = 1.0;
+	double caution = 1.0; // (Stage 1874) no injury: falls while what is held asks gear that is not worn, fills as they do
 	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
 	std::vector<std::string> worn;
 	// (Stage 1550) and what this bench OFFERS to wear, so the screen can show a piece the bench lacks as greyed rather
