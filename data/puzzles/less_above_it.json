@@ -10,8 +10,8 @@
 	"goals": [
 		{
 			"id": "cold",
-			"name": "the water below 8 °C, 26 g of it or more",
-			"label": "26 g water below 8 °C",
+			"name": "the water below 8 °C, 25 g of it or more",
+			"label": "25 g water below 8 °C",
 			"item": "cup",
 			"terms": [
 				{
@@ -27,7 +27,7 @@
 						"measure": "g"
 					},
 					"compare": "at_least",
-					"value": 26
+					"value": 25
 				}
 			],
 			"slot": 1

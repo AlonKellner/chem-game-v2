@@ -8,7 +8,7 @@ changes: the bell jar and its pump are Stage 101's, in a puzzle for the first ti
 
 ## The bench
 
-30 g of water at 45 °C in a 50 mL beaker, and a bell jar with its stopcock and pump. No ice, no burner. **Asked:** the water below 8 °C, with at least 26 g of it left.
+30 g of water at 45 °C in a 50 mL beaker, and a bell jar with its stopcock and pump. No ice, no burner. **Asked:** the water below 8 °C, with at least 25 g of it left (the way leaves 27.8 g, 11 % to spare; 26 g, as first asked, left under the 8 % PZ2 wants).
 
 | What is done | the water |
 |---|---|

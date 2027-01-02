@@ -408,7 +408,7 @@ by them, in 16, will not work.
 pressure, and the waits at this size.
 
 ### 15a. Less above it (R) (new, the user's ideas of 2027-01-02, 14)
-**Asked:** this warm water below 8 °C, with at least 26 g of it left. *Bench: 30 g of water at 45 °C, a bell jar with its pump. No ice, no burner.*
+**Asked:** this warm water below 8 °C, with at least 25 g of it left. *Bench: 30 g of water at 45 °C, a bell jar with its pump. No ice, no burner.*
 **First:** left alone it comes down to 20 °C, the room, and stays. In the jar with its stopcock open it does no better.
 **Then:** in 15 the boiling took the heat of the fire. The air above holds the water back from boiling; less air, and it boils cooler.
 **Solved:** the cup in the jar, the stopcock shut, the pump on. It boils with no fire, and its own heat leaves with the steam: below 8 °C in some five minutes.
