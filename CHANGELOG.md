@@ -6,12 +6,6 @@
   Krause from 0 to 40 °C. Nothing is oxidised by it yet. A swirl that has died is forgotten, so a lab saved after it and
   loaded goes on as the one that was not (D2).
 
-## Unreleased (2027-01-02, Stage 1871; the review's own gaps closed)
-
-- `docs/TDD_1871_WHAT_THE_REVIEW_FOUND_IN_ITS_OWN_TOOLS.md`. Tools alone. An early return behind a statement, a test row out of a CMake
-  table, a raised shader budget and a check later taken away again are listed for the Judge; a test put aside is the user's alone.
-  `make claim` asks for open blockers, which it had not done when run by make.
-
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's
@@ -282,6 +276,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1896.1 (2027-01-02, Stage 1871; the review's own gaps closed)
+
+- `docs/TDD_1871_WHAT_THE_REVIEW_FOUND_IN_ITS_OWN_TOOLS.md`. Tools alone. An early return behind a statement, a test row out of a CMake
+  table, a raised shader budget and a check later taken away again are listed for the Judge; a test put aside is the user's alone.
+  `make claim` asks for open blockers, which it had not done when run by make.
 
 ## 0.1896.0 (2027-01-02, Stage 1896; main's walk is judged whole)
 
