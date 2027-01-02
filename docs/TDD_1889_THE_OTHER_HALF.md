@@ -9,10 +9,11 @@ Three clear cups of 20.8 g, each a salt in water, three rectangles, each judged 
 | | dye | barium |
 |---|---|---|
 | washing soda | blue | white |
-| sodium sulfate | stays yellow | white |
+| sodium sulfate | yellow, a shade greener | white |
 | table salt | stays yellow | clear |
 
-Neither test alone names all three. All three salts share their base half, sodium, so what is asked is the acid half.
+Neither test alone names all three. Seen in the real game (2027-01-02, both tests in six tubes): the sulfate's dye is olive beside the salt's gold, as sulfate is a very weak base and turns a
+trace of the dye blue. A careful eye may take it for a sign; nothing on the bench says what it means, and barium settles it. All three salts share their base half, sodium, so what is asked is the acid half.
 
 **Not chosen:** sal ammoniac beside table salt, parted by a drop of base. By its pK of 9.25, 2 % of its ammonium spent already passes the dye's blue (pH 7.6), so the two would turn blue together.
 
