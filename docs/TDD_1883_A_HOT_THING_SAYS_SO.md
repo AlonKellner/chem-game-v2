@@ -28,3 +28,5 @@ own lift unsaid, strict and free, where free play's is said, the hands burning i
 
 `test_shadow.cpp` (Stage 300), one line: a hand takes a bottle straight off the flame in free play and the message line had to be empty; it is
 the hot word now, and still no refusal, which is what the case is about.
+
+passes on base: hot word: where the bench puts out gloves the lift names them as it did, and nothing more (Stage 1883): it guards what must not change, the older words where there are gloves, so it passes before and after.
