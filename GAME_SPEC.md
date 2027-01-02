@@ -3379,8 +3379,8 @@ taken to second order about T0 = 298.15 K:
   saturation, and its m² and m³ terms read on without end (potassium nitrate's, fitted to 3.8 mol/kg, at 24 mol/kg and 100 °C: its
   activity a thousand times too high). They are the nitrates of potassium, sodium, ammonium and silver, and potassium's dihydrogen phosphate.
 - **Past a pair's edge** (Stage 1932, `docs/TDD_1932_CALCIUM_CHLORIDE_DRIES.md`): a pair with an `edge` (an ionic strength; calcium
-  chloride's 21, 7 mol/kg) keeps past it the osmotic coefficient its own terms have there, where its fit would go on rising (Pitzer and Shi 1993: constant from
-  about 7 mol/kg to saturation, 25 to 100 °C). With `H` its terms at 25 °C, `n` the solvent, `n_edge` what would put the solution at the edge,
+  chloride's 19.5, 6.5 mol/kg) keeps past it the osmotic coefficient its own terms have there, where its fit would go on rising (Staples and Nuttall 1977:
+  3.16 to 3.18 from 8 to 10 mol/kg at 25 °C, the game's within 2.5 % from 1 mol/kg; Pitzer and Shi 1993: constant to saturation, 25 to 100 °C). With `H` its terms at 25 °C, `n` the solvent, `n_edge` what would put the solution at the edge,
   `n_eff = (n⁸ + n_edge⁸)^(1/8)` and `p` its ions: `G / RT = H(n_eff) + S p_c p_a k / n_edge · ln(n_eff / n)`, `k = 2B + 2I B′ + 2ZC` at the edge in
   its salt alone. One function of the amounts, of the first degree in them: its activities, its water's and every slope are its derivatives. A `held` pair's water goes
   back toward an ideal one's instead. The long-range term has no edge; the temperature terms keep theirs (10).

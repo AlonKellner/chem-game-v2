@@ -375,11 +375,11 @@ TEST_CASE("excess: a slope made wrong is caught (Stage 1589)") {
 
 namespace {
 
-// (Stage 1932) calcium chloride under its edge (7 mol/kg, 0.126 a mol of water), at it, past it and as a drying film, alone, with other
+// (Stage 1932) calcium chloride under its edge (6.5 mol/kg, 0.117 a mol of water), at it, past it and as a drying film, alone, with other
 // salts and in mixed liquids
 const std::vector<std::vector<Row>> EDGED = {
 	{ { "water", 1.0 }, { "calcium_ion", 0.1 }, { "chloride_ion", 0.2 } },
-	{ { "water", 1.0 }, { "calcium_ion", 0.126 }, { "chloride_ion", 0.252 } },
+	{ { "water", 1.0 }, { "calcium_ion", 0.117 }, { "chloride_ion", 0.234 } },
 	{ { "water", 1.0 }, { "calcium_ion", 0.21 }, { "chloride_ion", 0.42 } },
 	{ { "water", 0.1 }, { "calcium_ion", 0.1 }, { "chloride_ion", 0.2 } },
 	{ { "water", 1.0 }, { "calcium_ion", 0.15 }, { "sodium_ion", 0.05 }, { "chloride_ion", 0.33 }, { "nitrate_ion", 0.02 } },
@@ -411,17 +411,19 @@ TEST_CASE("excess: past its pair's edge a salt's activities are still one energy
 	}
 }
 
-// Pitzer and Shi 1993: constant from about 7 mol/kg to saturation. The long-range term, which has no edge, still moves it a little
-TEST_CASE("excess: calcium chloride's osmotic coefficient stays what it is at 7 mol/kg, and under 5 is the fit's (Stage 1932)") {
+// Staples and Nuttall 1977, Table 26 (the recommended values, 25 C; 7 and 9 mol/kg as Table 27 repeats them), and past it Pitzer and
+// Shi 1993: constant from about 7 mol/kg to saturation
+TEST_CASE("measured: calcium chloride's osmotic coefficient is Staples and Nuttall's from 1 to 10 mol/kg at 25 C, and stays there past it (Stage 1932)") {
 	const SpeciesTable &table = builtin_species();
-	const double at = osmotic(table, 9.0);
-	for (const double m : { 1.0, 3.0, 5.0, 7.0, 9.0, 11.73, 15.0, 30.0 }) {
-		const double phi = osmotic(table, m);
-		MESSAGE(m << " mol/kg: " << phi << ", water's activity " << std::exp(-3.0 * m * phi * 0.018015));
-		if (m >= 9.0) {
-			CHECK(phi == doctest::Approx(at).epsilon(0.03));
-		}
+	const double measured[][2] = { { 1.0, 1.044 }, { 2.0, 1.3754 }, { 3.0, 1.769 }, { 5.0, 2.583 }, { 5.5, 2.7515 }, { 6.0, 2.8932 }, { 7.0, 3.083 }, { 7.5, 3.1332 }, { 8.0, 3.1592 }, { 8.5, 3.169 }, { 9.0, 3.171 }, { 9.5, 3.173 }, { 10.0, 3.176 } };
+	for (const auto &[m, phi] : measured) {
+		const double is = osmotic(table, m);
+		MESSAGE(m << " mol/kg: " << is << " (" << phi << ")");
+		CHECK(std::fabs(is / phi - 1.0) < 0.025);
 	}
-	CHECK(osmotic(table, 1.0) == doctest::Approx(1.047).epsilon(0.002)); // (the fit's, by docs/TDD_1932's script)
-	CHECK(osmotic(table, 3.0) == doctest::Approx(1.763).epsilon(0.005));
+	const double at = osmotic(table, 10.0);
+	for (const double m : { 11.73, 15.0, 30.0 }) {
+		MESSAGE(m << " mol/kg: " << osmotic(table, m) << ", water's activity " << std::exp(-3.0 * m * osmotic(table, m) * 0.018015));
+		CHECK(osmotic(table, m) == doctest::Approx(at).epsilon(0.03)); // (the long-range term, which has no edge, still moves it a little)
+	}
 }

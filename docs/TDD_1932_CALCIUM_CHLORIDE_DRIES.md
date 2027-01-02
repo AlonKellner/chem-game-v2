@@ -99,3 +99,21 @@ the dry salt's steam is 0.65 mbar, so its crystals no longer dry on a bench.
 
 Open: the dihydrate is at the low end. Eberbach's bracket for 2 to 1 is 60 to 81 C, and the mean of both steps must not lie under the first, or the monohydrate would never stand. 59.4 is just under it. The
 solubility curve's own error and the edge (from "about 7") move it by more than that; neither is turned to make it fit before the error is reckoned.
+
+## The edge by a measured table (2027-01-02 12:30Z; takes the place of the numbers at 7 mol/kg above)
+
+Staples and Nuttall (1977, J. Phys. Chem. Ref. Data 6, 385; NIST's reprint), Table 26, recommend the osmotic coefficient at 25 C to 10 mol/kg: it levels off at 3.16 to 3.18 from
+8 mol/kg. Edges of 6, 6.25 and 6.5 mol/kg were tried against that table by hand sum (2.96, 3.06, 3.16 at the level); 7 gives 3.35. The edge is 6.5 mol/kg, ionic strength 19.5. It was
+chosen by this table alone, before the hydrates were worked out with it. The game is within 2.5 % of the table from 1 to 10 mol/kg (the most, 1.9 %, at 6), and 3.14 at 11.73 mol/kg, 3.11 at 30;
+water's activity at 11.73 is 0.137. The table's text is a scan's: 7 mol/kg is read as Table 27 repeats it (3.083, which agrees with Table 26's water activity of 0.3115; its phi
+is scanned 3.0633), and 6.5 is left out, its scanned phi not fitting its neighbours.
+
+| | entropy, J/(mol K), edge at 7 | edge at 6.5 | expected |
+|---|---|---|---|
+| hexahydrate | 351.7 | 352.4 | |
+| tetrahydrate | 266.1 | 269.6 | |
+| dihydrate | 184.6 | 190.6 | 185 to 198 |
+
+Under 12 mbar, by heats and entropies at 25 C alone: 6 to 4 at 38.0 C, 4 to 2 at 57.4 C, 2 to the dry salt (NBS's) at 64.9 C. The steps are in order, and the last is inside Eberbach's
+60 to 81 C for 2 to 1. Over the dihydrate at 21 C stand 0.45 mbar. The error stays as large as said above (1 kJ or 3 J/K moves a step about 2.7 C), and the table is for 25 C only: the
+activity at 40 to 60 C rests on Pitzer and Shi's abstract.
