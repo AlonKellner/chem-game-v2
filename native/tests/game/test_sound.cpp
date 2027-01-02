@@ -1005,7 +1005,8 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 			const std::vector<double> loud = iso532::loudness(x);
 			const double sone = *std::max_element(loud.begin(), loud.end()), peak = std::abs(x[loudest(x)]);
 			heard[p.name].push_back({ sone, std::to_string(peak) + " Pa, " + vessels[n] });
-			CHECK_MESSAGE(peak > 0.0, vessels[n]);
+			const bool paper = vessels[n].find("\"filter_paper\"") != std::string::npos; // (Stage 1858: a sheet of paper does not ring: it is silent)
+			CHECK_MESSAGE((peak > 0.0) == !paper, vessels[n]);
 			CHECK_MESSAGE(sone <= MOST_SONE, p.name << ": " << vessels[n]);
 			CHECK_MESSAGE(peak < limit, p.name << ": " << vessels[n]);
 		}

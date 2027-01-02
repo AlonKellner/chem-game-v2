@@ -11,6 +11,11 @@ supplied. New glassware: `funnel`, `filter_paper`; new species, last in the tabl
 
 **Simplified** (data/simplifications.json): `filter_paper_stands`, `papers_as_resistances`, `bare_funnel_grains`.
 
+**Main's tests changed:** the free lab has a paper among its supplies (`test_lab.cpp`'s `made_as`, `test_supplies.cpp`'s list); a paper set down is silent, every other
+vessel is still heard (`test_sound.cpp`).
+
+**Learned:** a drain made within a step that has moved something is refused its rate, and one without a rate lets all through: a seep begins at the next step.
+
 **Left out:** the puzzles' own benches (an empty funnel and papers beside it: Puzzle's and Year1's, one by one; note 15's first).
 
 **Tests:** `test_filter_paper.cpp`; gestures `take_paper`, `take_paper_button`, `set_paper`.
