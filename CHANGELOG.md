@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
+
+- `docs/TDD_1916_SOONER_OR_LATER.md`. A mystery puzzle: three waters alike, a metal in each, told apart by the colour the dye has as the first white comes.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

@@ -1495,6 +1495,21 @@ aluminium row says its white dissolves only above pH 10.
 **Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): caustic soda, pH 13.2 and no white; ammonia, pH 9.6 and 0.27 g of the
 white.
 
+### 69a. Sooner or later (T) (new, a mystery of the user's round 3)
+**Asked:** put each of the three waters in the rectangle of its metal; each is judged once. *Bench: three cups of water with the first dye in them, all
+clear and yellow, one with aluminium in it, one with zinc, one with magnesium; caustic soda; acid; a rectangle for each metal. The tables of the dyes
+and of the metals.*
+**First:** plenty of caustic soda in each, as with the blue (65). One white goes away again (67), the other two stay, white in blue water both.
+**Then:** every one of them has a white, but the table of metals gives each another pH to begin at. And there is a dye in the water.
+**Solved:** the soda 1 mL at a time, and stop at the first white. It comes while the water is yellow: aluminium (pH 4.6). Green: zinc (pH 6.8). Blue:
+magnesium (pH 9.5). Too far? Acid brings the cup back to clear and yellow.
+*A dye can say when something happens, and when can tell what it is.*
+
+It was written as "Identify the metal: which metal is in this water?", by the flakes' colour, too much base and the chart. That repeats 65, 67 and 68; what is
+new here is when the white comes (the Judge, request 2385). Three cups, not one: one guess among three is won by chance one time in three, this one in six.
+
+**Run** (Stage 1916): from 0.5 to 4.5 mL of the soda each cup names its own metal; 13 mL at once clears the aluminium alone.
+
 ### 75. Not that one (R) (the user's 53)
 **Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.32 g of magnesium and 0.3 g of aluminium, mixed, two portions; acid; caustic soda; a
 burner; a funnel; a flask. The chart's aluminium row; magnesium's label says "like iron in acid".*
@@ -1673,7 +1688,6 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 | 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
-| 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
 | 72 | Isolate from the liquid | the copper from a water of three metals | 68, 72 |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
 

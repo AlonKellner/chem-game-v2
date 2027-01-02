@@ -7081,6 +7081,80 @@
 				"seconds": 300
 			}
 		],
+		"sooner_or_later": [
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_1",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_2",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_3",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 20
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					-9,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					12,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					15,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			}
+		],
 		"weak_base": [
 			{
 				"do": "pour",

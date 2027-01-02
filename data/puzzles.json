@@ -1303,6 +1303,22 @@
 			"explain": "First: the brown hides the white, so you cannot tell when to stop the caustic soda, and all of it takes the white back. Then: the white dissolves only in a strongly basic water, above about pH 10. Ammonia is a weak base and never gets there. Solved: pour in all of the ammonia. Rust and white both lie there, and filtering gives 0.27 g of the white with the rust. A weak base is strong enough to bring metals out, and too weak to take this white back."
 		},
 		{
+			"id": "sooner_or_later",
+			"title": "Sooner or later",
+			"number": "69a",
+			"summary": "Three waters alike, a metal in each: put each cup in the rectangle it belongs to. Each is judged once.",
+			"kind": "T",
+			"section": "bases",
+			"bench": "puzzles/sooner_or_later.json",
+			"tutorial": null,
+			"hints": [
+				"Caustic soda brings a white out of all three, so that alone tells nothing. The table of metals says more about each white than that it comes.",
+				"Each metal's white begins at a pH of its own, and the dye in the cup shows the pH by its colour. Too much soda at once goes past that moment; acid brings the cup back.",
+				"Add the soda to a cup little by little, about 1 mL at a time, and stop at the first white. Which colour is the water then: yellow, green or blue? Find that pH in the two tables."
+			],
+			"explain": "First: plenty of soda in each cup. One white goes away again, as zinc's did with far too much, and the other two stay, both in blue water. Then: what differs is when each white comes. Solved: add the soda about 1 mL at a time and stop at the first white. Aluminium's comes near pH 4.6, while the dye is still yellow; zinc's near pH 7, where the dye is green; magnesium's only above pH 9, when it is blue. If you go too far, acid makes the cup clear and yellow again. A dye can say when something happens, and when can tell you what."
+		},
+		{
 			"id": "base_leaves",
 			"title": "The base that leaves",
 			"number": 71,

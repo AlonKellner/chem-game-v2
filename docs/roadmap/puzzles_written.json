@@ -62,11 +62,6 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "M69-identify-the-metal": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M72-isolate-from-the-liquid": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
@@ -557,6 +552,12 @@
    "id": "weak_base",
    "text": "00127124feb0d3d9",
    "bench": "fe9163a36e360199",
+   "says": "same"
+  },
+  "69a": {
+   "id": "sooner_or_later",
+   "text": "c9d2ea7a16d920e0",
+   "bench": "48ac2c44fe188933",
    "says": "same"
   },
   "71": {
