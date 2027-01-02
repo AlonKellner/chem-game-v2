@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1894; a tap used again lets out only what it should)
+
+- `docs/TDD_1894_A_TAP_USED_AGAIN.md`. A repair: a tap used a second time right after a powder was tipped let out its whole main, 90 L, in one step, and
+  the lab stopped. It now begins to run one step later.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
