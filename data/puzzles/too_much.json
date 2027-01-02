@@ -86,7 +86,7 @@
 				18,
 				23
 			],
-			"label": "dye: yellow below pH 6, green between, blue above 7.6",
+			"label": "dye: yellow in acid, blue in base",
 			"contents": {
 				"water": {
 					"g": 10
@@ -197,6 +197,41 @@
 					},
 					"compare": "at_most",
 					"value": 0.01
+				}
+			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "white_gone",
+			"name": "too much acid took the white, and no soda is left",
+			"hint": "The white lives only between too much base and too much acid: how would you know when to stop pouring?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "zinc_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.0022
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.044
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol",
+						"item": "soda"
+					},
+					"compare": "at_most",
+					"value": 0.001
 				}
 			]
 		}

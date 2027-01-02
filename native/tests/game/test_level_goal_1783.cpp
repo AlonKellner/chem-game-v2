@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <string>
@@ -120,8 +121,8 @@ TEST_CASE("puzzle Where a crystal starts: goal 1's percent rises from 0 as the s
 	CHECK(goal(*l, "grown").progress < 0.05);
 	double last = 0.0;
 	int part_way = 0, falls = 0;
-	for (int k = 0; k < 120 && !goal(*l, "grown").met; ++k) {
-		run(*l, wait_s(5));
+	for (int k = 0; k < 600 && !goal(*l, "grown").met; ++k) {
+		run(*l, wait_s(1)); // (Stage 1816: a second a read, the way from 1 g to 1.4 is shorter)
 		const double now = goal(*l, "grown").progress;
 		falls += now < last - 1e-9 ? 1 : 0;
 		part_way += now > 0.02 && now < 0.98 ? 1 : 0;
@@ -139,7 +140,7 @@ TEST_CASE("puzzle Where a crystal starts: goal 1's percent rises from 0 as the s
 }
 
 TEST_CASE("puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirred 10 to 20, a quarter of the crystals left in the cup, both goals are met with grams to spare (Stage 1783)") {
-	for (const auto &[cool, stirred, share] : { std::tuple{ 300.0, 600.0, 1.0 }, std::tuple{ 600.0, 600.0, 0.75 }, std::tuple{ 600.0, 1200.0, 0.75 } }) {
+	for (const auto &[cool, stirred, share] : { std::tuple{ 300.0, 600.0, 1.0 }, std::tuple{ 300.0, 900.0, 1.0 }, std::tuple{ 600.0, 600.0, 0.75 }, std::tuple{ 600.0, 1200.0, 0.75 } }) {
 		CAPTURE(cool);
 		CAPTURE(stirred);
 		auto l = grown(cool, "saltpetre_grain", stirred, true);
@@ -148,8 +149,14 @@ TEST_CASE("puzzle Where a crystal starts forgives: cooled 5 or 10 minutes, stirr
 		const std::optional<double> pure = lab::measure(l->view(), lab::Quantity{ "funnel", "potassium_nitrate", "purity" });
 		REQUIRE(pure);
 		MESSAGE("cooled " << cool << " s, stirred " << stirred << " s: " << came << " g in the cup, " << solid(*l, "funnel") << " g on the paper, " << *pure << " %");
-		CHECK(came > 4.0);
-		CHECK(solid(*l, "funnel") > 2.8);
+		// (Stage 1816: goals of 1.4 g and 1.2 g, a third to spare over each; the three longer ways keep what Stage 1806 held them to)
+		const bool shortest = cool + stirred < 1000.0;
+		CHECK(came > (shortest ? 1.33 * 1.4 : 2.67));
+		CHECK(solid(*l, "funnel") > (shortest ? 1.33 * 1.2 : 1.96));
+		const lab::Goal asked = goal(*l, "crystals");
+		REQUIRE(asked.terms.size() == 2);
+		REQUIRE(asked.terms[1].quantity.measure == "purity");
+		CHECK(*pure > 1.33 * asked.terms[1].comparison.a); // (Stage 1822: the share too, over what the goal asks: 32 %, 40 until then)
 		CHECK(goal(*l, "grown").met);
 		CHECK(goal(*l, "crystals").met);
 	}
@@ -163,6 +170,16 @@ TEST_CASE("puzzle Where a crystal starts keeps its riddle: the cold alone, the c
 		CHECK(goal(*l, "grown").progress < 0.01);
 		CHECK_FALSE(goal(*l, "crystals").met);
 	}
+}
+
+TEST_CASE("puzzle Where a crystal starts: the spoonful tipped straight on the paper meets neither goal (Stage 1816)") {
+	auto l = open(pupil::read("data/puzzles/first_crystal.json"));
+	run(*l, json{ { "do", "attach" }, { "item", "funnel" }, { "to", "flask" } });
+	run(*l, json{ { "do", "tip" }, { "from", "saltpetre_grain" }, { "to", "funnel" }, { "species", "potassium_nitrate" }, { "all", true } });
+	run(*l, wait_s(60));
+	CHECK(solid(*l, "funnel") > 0.9);
+	CHECK_FALSE(goal(*l, "grown").met);
+	CHECK_FALSE(goal(*l, "crystals").met);
 }
 
 TEST_CASE("puzzle Where a crystal starts: on the screen goal 1's row tells its percent and its card what the level holds now (Stage 1783)") {
@@ -192,7 +209,7 @@ TEST_CASE("puzzle Where a crystal starts: on the screen goal 1's row tells its p
 	frames(60);
 	const std::string now = value("goals:grown");
 	MESSAGE("a minute stirred: " << now);
-	CHECK(now != "0 %");
+	CHECK_MESSAGE(std::atoi(now.c_str()) > 0, now); // (Stage 1816: the number, whatever words follow it)
 	CHECK(now.find('%') != std::string::npos);
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(ui->locate("goals:grown", x, y));
@@ -203,7 +220,7 @@ TEST_CASE("puzzle Where a crystal starts: on the screen goal 1's row tells its p
 	for (const lab::DrawCommand &c : d.commands) {
 		if (c.type == lab::DrawCommand::Text) {
 			const std::string t = d.text.c_str() + c.first;
-			told = told || (t.find("at least 3") != std::string::npos && t.find("now ") != std::string::npos);
+			told = told || (t.find("at least 1.4") != std::string::npos && t.find("now ") != std::string::npos);
 		}
 	}
 	CHECK(told);

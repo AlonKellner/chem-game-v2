@@ -335,25 +335,73 @@ TEST_CASE("measured: malachite reflects as the USGS library's GDS801, through th
 	CHECK(peak + 380 <= 530);
 }
 
-TEST_CASE("measured: sand reflects as the USGS library's Grand Isle dune sand, through the model's own spectrum (Stage 1753)") {
-	// splib07a Record 13249, 'Sand GrndIsle1 no oil', absolute reflectance, each the channel at its wavelength (transcribed
-	// here apart from data/optics)
+TEST_CASE("measured: sand reflects as the USGS library's Ottawa quartz sand, each of its channels at its own wavelength (Stage 1811)") {
+	// splib07a Record 9302, 'Quartz GDS74 Sand Ottawa', Beckman (BECKc), absolute reflectance: at every 10 nm from 380 to 780,
+	// the two channels about it, each at its own wavelength (splib07a_Wavelengths_BECK_Beckman_0.2-3.0_microns), transcribed
+	// here apart from data/optics; worked out here again straight between them, and the model's row there held to it within
+	// 1e-5
 	const struct {
 		int nm;
-		double reflectance;
-	} rows[] = { { 380, 0.13065 }, { 450, 0.18100 }, { 520, 0.22277 }, { 600, 0.26449 }, { 650, 0.27070 }, { 700, 0.27774 }, { 780, 0.29489 } };
+		double nm_a, a, nm_b, b;
+	} rows[] = {
+		{ 380, 378.60, 0.31257, 381.10, 0.31745 }, { 390, 389.10, 0.32678, 391.10, 0.33016 }, { 400, 399.10, 0.33842, 401.10, 0.34192 },
+		{ 410, 409.10, 0.34736, 411.10, 0.34977 }, { 420, 418.80, 0.35514, 421.80, 0.35777 }, { 430, 427.80, 0.36291, 430.80, 0.36699 },
+		{ 440, 439.80, 0.37502, 442.80, 0.37769 }, { 450, 448.80, 0.38164, 451.30, 0.38300 }, { 460, 459.30, 0.38459, 461.30, 0.38576 },
+		{ 470, 469.30, 0.38819, 471.30, 0.38907 }, { 480, 479.30, 0.39317, 481.30, 0.39417 }, { 490, 489.30, 0.39766, 491.30, 0.39845 },
+		{ 500, 499.30, 0.40459, 501.30, 0.40590 }, { 510, 509.30, 0.41233, 511.30, 0.41303 }, { 520, 519.30, 0.41951, 521.30, 0.42238 },
+		{ 530, 529.30, 0.42730, 531.30, 0.42826 }, { 540, 539.30, 0.43464, 541.30, 0.43661 }, { 550, 549.30, 0.44147, 551.30, 0.44238 },
+		{ 560, 559.30, 0.44677, 561.30, 0.44762 }, { 570, 569.30, 0.45263, 571.30, 0.45359 }, { 580, 579.30, 0.45829, 581.30, 0.45986 },
+		{ 590, 589.30, 0.46438, 591.30, 0.46424 }, { 600, 599.30, 0.46588, 601.10, 0.46593 }, { 610, 609.10, 0.46827, 610.70, 0.46928 },
+		{ 620, 618.70, 0.47116, 620.30, 0.47205 }, { 630, 629.90, 0.47561, 631.70, 0.47669 }, { 640, 639.70, 0.47820, 641.70, 0.47999 },
+		{ 650, 649.70, 0.48166, 651.70, 0.48382 }, { 660, 659.70, 0.48738, 661.70, 0.49101 }, { 670, 667.70, 0.49188, 670.20, 0.49297 },
+		{ 680, 679.20, 0.49603, 682.20, 0.49841 }, { 690, 688.20, 0.50094, 691.20, 0.50205 }, { 700, 697.20, 0.50409, 700.20, 0.50562 },
+		{ 710, 710.00, 0.50858, 712.00, 0.50967 }, { 720, 720.00, 0.51398, 722.00, 0.51387 }, { 730, 730.00, 0.51893, 732.00, 0.51951 },
+		{ 740, 738.00, 0.52238, 740.00, 0.52395 }, { 750, 748.00, 0.52830, 750.50, 0.52855 }, { 760, 759.50, 0.53317, 762.50, 0.53377 },
+		{ 770, 768.50, 0.53741, 771.50, 0.53982 }, { 780, 777.50, 0.54010, 781.00, 0.54337 },
+	};
 	const optics::Spectrum &s = optics::spectrum(builtin::quartz);
 	REQUIRE(optics::kind(builtin::quartz) == optics::Kind::Reflect);
 	for (const auto &row : rows) {
 		CAPTURE(row.nm);
-		CHECK(near(s[static_cast<size_t>(row.nm - 380)], row.reflectance, 1e-5));
+		const double want = row.a + (row.b - row.a) * (row.nm - row.nm_a) / (row.nm_b - row.nm_a);
+		CHECK(std::abs(s[static_cast<size_t>(row.nm - 380)] - want) < 1e-5); // (the table written to five places)
 	}
-	// tan: it rises from the blue to the red (its blue taken in, as an iron(III) stain's is), never past a third
+	// a pale sand, rising from the blue to the red (its blue a little taken in), under half of the light at 550 nm and past
+	// it in the red
 	for (size_t i = 10; i < s.size(); i += 10) {
 		CHECK(s[i] >= s[i - 10] - 0.005);
 	}
 	CHECK(s[400] - s[0] > 0.15);
-	CHECK(s[400] < 0.34);
+	CHECK(s[170] < 0.5);
+	CHECK(s[400] > 0.5);
+	CHECK(s[400] < 0.56);
+}
+
+TEST_CASE("measured: pink rock salt reflects as table salt's grains holding hematite as the USGS library's 2 % mixture has it, by Kubelka and Munk (Stage 1805)") {
+	// splib07a Record 12536, 'Hematite.02+Quartz.98 GDS76' (2 wt% hematite GDS27 in pure crystal quartz under 250 um),
+	// Beckman, absolute reflectance, straight between its two channels about each wavelength (transcribed here apart from
+	// data/optics). Worked out here again: F = (1 - R)^2 / 2R; hematite's own F at 2 %, the mixture's less its matrix's
+	// (taken as the salt's 0.85); in the salt, at its mass share (one Fe2O3, 159.69 g/mol, to 12,000 NaCl, 58.443) and by
+	// its grains' weaker scattering, 1000 um over 250 um (S as 1/D); R back from F
+	const struct {
+		int nm;
+		double mixture;
+	} rows[] = { { 400, 0.24959 }, { 450, 0.24158 }, { 500, 0.24430 }, { 550, 0.26453 }, { 580, 0.39125 }, { 600, 0.51179 }, { 650, 0.59597 }, { 700, 0.66721 }, { 750, 0.71902 } };
+	const auto f = [](double r) { return (1.0 - r) * (1.0 - r) / (2.0 * r); };
+	const auto back = [](double k) { return 1.0 + k - std::sqrt(k * (k + 2.0)); };
+	const double share = 159.69 / (12000.0 * 58.443 + 159.69);
+	const double grain_um = std::cbrt(6.0 * (6.5 / 5720.0) / 2.17 / 3.14159265358979) * 1e4;
+	REQUIRE(grain_um == doctest::Approx(1000.0).epsilon(0.01));
+	const optics::Spectrum &s = optics::spectrum(builtin::pink_rock_salt);
+	REQUIRE(optics::kind(builtin::pink_rock_salt) == optics::Kind::Reflect);
+	for (const auto &row : rows) {
+		CAPTURE(row.nm);
+		const double want = back(f(0.85) + share * (f(row.mixture) - f(0.85)) / 0.02 * grain_um / 250.0);
+		CHECK(near(s[static_cast<size_t>(row.nm - 380)], want, 1e-4));
+	}
+	// hematite's shape: the blue and green taken, the red kept (table salt's 0.85 its ceiling)
+	CHECK(s[70] < s[220] - 0.08);
+	CHECK(s[320] < 0.85);
 }
 
 // ---- the long-wave infrared, 8-14 um (GAME_SPEC §12.1, Stage 46): each value at its source's own conditions

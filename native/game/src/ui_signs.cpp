@@ -71,8 +71,23 @@ auto Ui::Impl::follow_signs() -> void {
 		}
 		const bool carried = i == drag && (carrying || moved);
 		const bool standing = (v.place == "bench" || v.place == "under") && visible(i) && !hidden(i);
+		// (Stage 1838, the user 2027-01-01: "only the title should be visible by default ... hovering should open the full info") a vessel's signs stand
+		// only while it is pointed at (or the pointer is on one of its badges, as last placed), in a pour, or in the hand
+		bool pointed = hovered_item() == i || i == drag || v.pours_into >= 0;
+		for (const ItemView &o : view.items) {
+			pointed = pointed || o.pours_into == i;
+		}
+		for (const SignBadge &b : sign_badges) {
+			pointed = pointed || (b.vessel == v.id && b.box.has(screen_px, screen_py));
+		}
+		for (const SignMore &m : sign_more) {
+			pointed = pointed || (m.vessel == v.id && m.box.has(screen_px, screen_py));
+		}
+		for (const Tags::Zone &z : tags.zones) { // (its title and its open readings are it too)
+			pointed = pointed || (z.id == v.id && i != drag && screen_px >= z.x && screen_px < z.x + z.w && screen_py >= z.y && screen_py < z.y + z.h);
+		}
 		// its top-right corner on the screen, where it is seen (a carried one's by its own picture's ease, Stage 578)
-		const Rect r = on_screen(i == drag ? taken(drawn(i)) : seen(i));
+		const Rect r = on_screen(seen_now(i));
 		std::vector<const ReactionSign *> order; // (those running first: a stopped one never takes a running one's badge)
 		for (const bool running : { true, false }) {
 			for (const ReactionSign &one : v.reactions) {
@@ -151,7 +166,7 @@ auto Ui::Impl::follow_signs() -> void {
 			met[k] = true;
 			b.vessel_at = r;
 			b.box = Rect{ r.x + r.w + static_cast<float>(std::min(b.slot, signs::SHOWN_MOST)) * (D + GAP), r.y, D, D };
-			b.up = standing && !carried && VIEWED.has(b.box.cx(), b.box.cy()) && !under_panel(b.box.cx(), b.box.cy(), false);
+			b.up = standing && pointed && !carried && VIEWED.has(b.box.cx(), b.box.cy()) && !under_panel(b.box.cx(), b.box.cy(), false);
 			if (b.slot >= signs::SHOWN_MOST && b.lit) {
 				++past;
 				past_share = std::max(past_share, b.hand_share);

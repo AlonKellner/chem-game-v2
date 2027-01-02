@@ -142,7 +142,7 @@ auto Ui::Impl::names_shown() const -> std::vector<NameSpot> {
 	for (const NameSpot &s : name_spots) {
 		float x = s.box.x, y = s.box.y;
 		if (from_panel(x, y)) { // (a panel's where it is open; shut, not on the screen)
-			out.push_back(NameSpot{ s.name, Rect{ x, y, s.box.w, s.box.h }, 0 });
+			out.push_back(NameSpot{ s.name, Rect{ x, y, s.box.w, s.box.h }, 0, s.clear });
 		}
 	}
 	for (const typeset::Laid &l : shown_text.laid) { // Ui::show_text's names, where they lie now (§13.25: on the screen)
@@ -235,6 +235,13 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 		name_cards.push_back(std::move(card));
 		return;
 	}
+	if (word.clear.w > 0.0f) { // (Stage 1814) the goal's row and its line stay readable: under them, or past their end where the screen has no room there
+		const float under = word.clear.y + word.clear.h + CARD_GAP;
+		const bool room = under + h <= 1076.0f;
+		card.at = Rect{ std::clamp(room ? word.box.x : word.clear.x + word.clear.w + CARD_GAP, 4.0f, 1916.0f - w), room ? under : 1076.0f - h, w, h };
+		name_cards.push_back(std::move(card));
+		return;
+	}
 	const bool to_left = away.cx() >= 960.0f;
 	float x = to_left ? away.x - CARD_GAP - w : away.x + away.w + CARD_GAP;
 	if (x < 4.0f || x + w > 1916.0f) {
@@ -251,7 +258,7 @@ auto Ui::Impl::open_card(const NameSpot &word) -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if ((v.place == "bench" || v.place == "under") && visible(i) && !hidden(i)) {
-			vessels.push_back(on_screen(i == drag ? taken(drawn(i)) : seen(i)));
+			vessels.push_back(on_screen(seen_now(i)));
 		}
 	}
 	const auto meets = [](const Rect &a, const Rect &b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; };

@@ -18,10 +18,10 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				4,
+				8,
 				22
 			],
-			"label": "thin acid with the dye: yellow below pH 6, green between, blue above 7.6",
+			"label": "thin acid with dye, blue in base",
 			"contents": {
 				"water": {
 					"g": 50
@@ -42,7 +42,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				10,
+				12,
 				23
 			],
 			"label": "strong caustic soda",
@@ -63,7 +63,7 @@
 			"wall": "glass",
 			"wall_g": 230,
 			"at": [
-				14,
+				15,
 				22
 			],
 			"label": "water",
@@ -81,7 +81,7 @@
 			"wall": "glass",
 			"wall_g": 100,
 			"at": [
-				24,
+				20,
 				22
 			],
 			"label": "measuring glass"
@@ -94,7 +94,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				28,
+				23,
 				22
 			],
 			"label": "cup"
@@ -107,7 +107,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				33,
+				27,
 				22
 			],
 			"label": "cup"

@@ -38,7 +38,8 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	if (refuse_tied(x, why) || refuse_tied(t, why)) { // (Stage 900)
 		return false;
 	}
-	if (x.kind != Kind::Vessel || t.kind != Kind::Vessel || glass::find(x.glassware, x.nominal_ml) == nullptr) {
+	const bool away = t.kind == Kind::WaterTap && t.sink.index >= 0 && !inverted; // (Stage 1844) into a tap's sink: away, down its drain
+	if (x.kind != Kind::Vessel || (t.kind != Kind::Vessel && !away) || glass::find(x.glassware, x.nominal_ml) == nullptr) {
 		why = refuse("vessel_made_glassware_pours_into_vessel", "a vessel made as glassware pours, into a vessel");
 		return false;
 	}
@@ -77,7 +78,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		x.screwed = false;
 	}
 	EdgeId edge;
-	if (world().connect_drain(x.cell, t.cell, &edge) != Refusal::None) {
+	if (world().connect_drain(x.cell, poured_cell(t), &edge) != Refusal::None) {
 		why = refuse("cannot_pour_into", "\"{id}\" cannot pour into \"{id2}\"", { { "id", x.id }, { "id2", t.id } });
 		return false;
 	}
@@ -86,6 +87,9 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.pour = edge;
 	x.inverted = inverted;
 	x.tilt = x.cap = 0.0;
+	x.plan_ml_s = x.plan_keep_m3 = -1.0;
+	x.plan_ended = false;
+	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
@@ -109,6 +113,9 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.pour = EdgeId{};
 	x.inverted = false;
 	x.tilt = x.cap = 0.0;
+	x.plan_ml_s = x.plan_keep_m3 = -1.0;
+	x.plan_ended = false;
+	x.forced_m3 = x.planned_m3 = 0.0;
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
@@ -3494,7 +3501,9 @@ auto Lab::Impl::falling(const Air::Aloft &a, std::string into) -> Air::Fell {
 }
 
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
-	return aired(x, x.id, x.cell, o, from, under >= 0 ? items[static_cast<size_t>(under)].cell : CellId{}, under, -1.0);
+	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
+	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
+	return aired(x, x.id, x.cell, o, from, under >= 0 ? poured_cell(items[static_cast<size_t>(under)]) : CellId{}, under, -1.0);
 }
 
 auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outflow &o, CellId from, CellId into, int under, double drop_cm) -> bool {
@@ -3514,6 +3523,8 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 				const Fill held = fill(t);
 				const double level = held.defined ? std::max(shape_of(g).level(held.condensed * 1e6), g->floor) : g->floor;
 				under_cm += std::max(g->height - level, 0.0);
+			} else if (t.kind == Kind::WaterTap && o.lip != nullptr) {
+				under_cm += o.lip->height; // (Stage 1844) over a sink in the bench, held its own height up
 			}
 		}
 		const stream::Exit exit = lip && o.lip != nullptr ? stream::lip(*o.lip, 1, o.turn, o.head_cm, all_ml_s) : stream::tip(o.bore_cm, all_ml_s);
@@ -3679,6 +3690,11 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		}
 	} else if (o.edge && overdue && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 		drop_leaves(x.drop_m3 * x.drop_share); // (Stage 265) nothing more comes to a coat's foot: what hangs there leaves in its time
+	} else if (lip && x.owed_m3 > 0.0 && x.plan_over && x.drop_m3 > 0.0 && !waits && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+		// (Stage 1754, the user: "the entire pour last 1.5 seconds and not any longer") a hand's plan is over: the drop in the making
+		// leaves in this step, what it is (under one drop, already counted under the line), not held to LIP_HOLDS_S or drawn back
+		x.owed_m3 = std::min(x.owed_m3, x.plan_room_m3); // (never beyond the line)
+		drop_leaves(x.drop_m3 * x.drop_share);
 	} else if (lip && x.owed_m3 > 0.0) {
 		// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
 		x.owed_m3 = x.drop_m3 > 0.0 ? std::max(x.owed_m3 - x.drop_m3 * x.drop_share * dt / LIP_BACK_S, 0.0) : 0.0;
@@ -3808,7 +3824,7 @@ auto Lab::Impl::air_lands() -> void {
 	}
 }
 
-double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
+double Lab::pour_tilt(const std::string &id, double ml_s, double near, bool of_liquid) const {
 	for (const Item &item : impl_->items) {
 		if (item.id != id) {
 			continue;
@@ -3820,10 +3836,14 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		// (its law at another tilt: the item as it is but for its tilt, its lip let go)
 		Item turned = item;
 		turned.runs = true;
+		int asked = 0; // (Stage 1754: tilts asked, each a table of the vessel's volumes: at most MOST_ASKED a frame)
+		const int MOST_ASKED = near >= 0.0 ? 5 : 1 << 20; // (a hand's frames pass their last tilt as `near`: a first ask has none and is not capped; two asks a frame, and the pour's four steps own: sixteen)
 		const auto runs_at = [&](double tilt) {
+			++asked;
 			turned.tilt = tilt;
+			turned.plan_ml_s = turned.plan_keep_m3 = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
-			return p.runs_ml_s + p.solids * 1e6 / contents::PACKING; // (Stage 475: its bed as it stands, gaps and all)
+			return (of_liquid ? p.liquid * 1e6 : p.runs_ml_s) + p.solids * 1e6 / contents::PACKING; // (Stage 475: its bed as it stands, gaps and all; Stage 1754: a plan's flow is of the liquid itself)
 		};
 		// (Stage 207) the least tilt that lets more than `ml_s` run, to TILT_WITHIN (a ten-thousandth of a degree): the
 		// rate rises with the tilt, so it lies between a tilt that lets no more run and one that lets more. Each tilt
@@ -3842,6 +3862,9 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 				hi_known = true;
 				for (;;) { // down until it lets no more run
 					const double at = hi - step;
+					if (asked >= MOST_ASKED) { // (Stage 1754: the rest next frame; the tilt stands where it was)
+						return near;
+					}
 					if (!(at > 0.0)) {
 						break;
 					}
@@ -3862,6 +3885,9 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 				lo_known = true;
 				for (;;) { // up until it lets more run
 					const double at = lo + step;
+					if (asked >= MOST_ASKED) { // (Stage 1754: the rest next frame; the tilt stands where it was)
+						return near;
+					}
 					if (!(at < 1.0)) {
 						break;
 					}
@@ -3886,6 +3912,13 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		}
 		int kept = 0; // which end was kept last: -1 the low, +1 the high
 		for (int i = 0; i < 80 && hi - lo > TILT_WITHIN; ++i) {
+			if (asked >= MOST_ASKED && !(lo_known && f_lo < 0.0 && f_hi > 0.0)) {
+				return near > 0.0 && near < 1.0 ? near : hi; // (no two ends built to cross between: where it stood)
+			}
+			if (asked >= MOST_ASKED) {
+				// (Stage 1754, the user's pace: tables a frame are capped, the rest next frame; the tilt now stands where the two nearest built ones put it)
+				return std::clamp((lo * f_hi - hi * f_lo) / (f_hi - f_lo), lo, hi);
+			}
 			double mid = 0.5 * (lo + hi);
 			if (lo_known && f_lo < 0.0) {
 				const double cut = (lo * f_hi - hi * f_lo) / (f_hi - f_lo);
@@ -3920,6 +3953,15 @@ auto Lab::Impl::film_holds(const Item &x, double runs_ml_s) const -> bool {
 	return drop > 0.0 && runs_ml_s * 1.0e-6 < drop / LIP_HOLDS_S;
 }
 
+Lab::PlanRan Lab::pour_plan_ran(const std::string &id) const {
+	for (const Item &item : impl_->items) {
+		if (item.id == id) {
+			return PlanRan{ item.planned_m3 * 1e6, item.forced_m3 * 1e6, item.law_last_ml_s, item.owed_m3 * 1e6 };
+		}
+	}
+	return PlanRan{};
+}
+
 double Lab::pour_starts(const std::string &id) const {
 	for (const Item &item : impl_->items) {
 		if (item.id != id) {
@@ -3934,6 +3976,7 @@ double Lab::pour_starts(const std::string &id) const {
 		Item turned = item;
 		const auto leaves = [&](double tilt) {
 			turned.tilt = tilt;
+			turned.plan_ml_s = turned.plan_keep_m3 = -1.0; // (Stage 1754: the law alone, as the tilt for a flow asks)
 			const auto p = impl_->by_hand(turned, *g);
 			return (p.liquid > 0.0 && !impl_->film_holds(turned, p.runs_ml_s)) || p.solids > 0.0;
 		};
@@ -3987,6 +4030,14 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 			const double solution = std::max(wet - x.off_m3 * 1e6, liquid_m3(x) * 1e6);
 			p.liquid = solution > 0.0 ? p.runs_ml_s / (1.0 + c.thick) * (liquid_m3(x) * 1e6 / solution) * 1e-6 : 0.0;
 		}
+		// (Stage 1754) a hand's pour is told the line: a step moves at most what is above it, however long the step, so that none goes beyond
+		if (x.plan_keep_m3 >= 0.0 && p.liquid > 0.0) {
+			const double most = std::max(liquid_m3(x) - x.plan_keep_m3 - x.owed_m3, 0.0) / sim->step_seconds(); // (what a drop in the making is owed is still in the vessel: it leaves with the drop)
+			if (p.liquid > most) {
+				p.runs_ml_s *= most / p.liquid;
+				p.liquid = most;
+			}
+		}
 	};
 	if (!(sediment > 0.0) && !(x.swirl > 0.0)) {
 		// liquid alone, at rest: from the vessel's table at this turn (Stage 33; contents::plain_pour), so that a
@@ -3995,7 +4046,9 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.head_cm = mixture > 0.0 ? plain.head : 0.0;
 		if (plain.head > 0.0 && mixture > 0.0 && lets_go(plain.head)) {
 			const double over = std::max(mixture - plain.lip_holds, 0.0);
-			p.runs_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / sim->step_seconds());
+			p.over_ml_s = over / sim->step_seconds();
+			p.law_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), p.over_ml_s);
+			p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s * mixture / (liquid_m3(x) * 1e6), over / sim->step_seconds()) : p.law_ml_s; // (Stage 1754: the plan's flow, of the liquid itself as the bar reads it, no more than stands over the lip: the vessel's mixture holds more than its liquid does, by what is dissolved in it)
 			p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6;
 			carries(); // (Stage 316: the slice it takes from the top)
 		}
@@ -4026,7 +4079,9 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		if (sediment > 0.0) { // (Stage 1167: its bed's pores keep theirs)
 			over = std::min(over, std::max(wet - bed_keeps_m3(x) * 1e6, 0.0));
 		}
-		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
+		p.over_ml_s = over / sim->step_seconds();
+		p.law_ml_s = std::min(contents::over_brim(brim, p.turn, head), p.over_ml_s);
+		p.runs_ml_s = x.plan_ml_s >= 0.0 ? std::min(x.plan_ml_s * wet / (liquid_m3(x) * 1e6), over / sim->step_seconds()) : p.law_ml_s; // (of the liquid itself, as above)
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)
 	}
@@ -4037,6 +4092,13 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
 		p.solids = packed * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
+		// (Stage 1754, the user: "target line strictly enforced") a hand given a line: the bed gives per step at most what of the
+		// contents stands over it (its liquid first, so that this is the bed's own, down to the line), however quick the flow
+		if (x.plan_keep_m3 > 0.0) {
+			if (liquid_m3(x) <= x.plan_keep_m3 + x.owed_m3) { // (the liquid is down to the line, as the line counts it: the bed's own volume, its pores' liquid in it)
+				p.solids = std::min(p.solids, std::max(sediment - x.plan_keep_m3 * 1e6, 0.0) * 1e-6 / sim->step_seconds());
+			}
+		}
 	}
 	return p;
 }
@@ -4230,6 +4292,11 @@ auto Lab::Impl::set_pours() -> void {
 			}
 			lands = aired(x, out, from, x.pours_into);
 			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does
+			x.law_last_ml_s = p.law_ml_s;
+			if (x.plan_ml_s >= 0.0) { // (Stage 1754) what the plan ran past what the law gave at this tilt, counted
+				x.planned_m3 += p.liquid * sim->step_seconds(); // (of the liquid itself, what the plan told)
+				x.forced_m3 += std::max(p.liquid * 1e6 - p.law_ml_s * (p.runs_ml_s > 0.0 ? p.liquid * 1e6 / p.runs_ml_s : 1.0), 0.0) * 1e-6 * sim->step_seconds();
+			}
 		} else if (g != nullptr) {
 			// upside down: out of its cap's opening, a tip of that bore (what rests lies on the cap, and goes with it)
 			const Fill held = fill(x);
@@ -4251,6 +4318,9 @@ auto Lab::Impl::set_pours() -> void {
 		world().set_drain(x.pour, rate, solids, solids_rate);
 	}
 	for (const int t : lay) {
+		if (items[static_cast<size_t>(t)].kind != Kind::Vessel) {
+			continue; // (Stage 1844: a sink has no layers)
+		}
 		push_surface(items[static_cast<size_t>(t)]);
 	}
 	set_landings();

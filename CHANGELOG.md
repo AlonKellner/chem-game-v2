@@ -277,6 +277,227 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1848.0 (2027-01-01, Stage 1848; six more puzzles say when a mistake has lost them, and a mistake is told once)
+
+- `docs/TDD_1848_MISTAKE_HINTS_C.md`. All the clean water in one rinse, the baryta water into the soda's cup, acid past the white, soda into the acid, copper
+  burnt and its iron gone: the card names it and asks the next question. "Halves of a salt" no longer tells one wrong cup twice.
+
+## 0.1847.0 (2027-01-01, Stage 1847; two puzzles' words say what happens)
+
+- `docs/TDD_1847_PUZZLE_WORDS.md`. "Where a crystal starts" says how long the water waits without a seed: some three quarters of an hour, not for ever. The
+  first hint of "Salt from two that bite" says how much to boil: a few drops, no more than 2 mL.
+
+## 0.1845.4 (2027-01-01, Stage 1808; the empty hand's right button, in puzzles)
+
+In a puzzle the right button with an empty hand stirs a vessel, lights or snuffs a spirit burner, turns a gas burner's flame on or off; at rest, the outline's words say what left and right do, and "settings" opens the controls; the words are a white mouse outline (left word, right word, "settings" under it), clear of labels, chips and bars.
+
+## 0.1845.3 (2027-01-01, Stage 1838; the title alone at rest)
+
+- `docs/TDD_1838_TITLEONLY.md`. A vessel at rest wears its title alone; its readings and reaction signs open when it is pointed at, in the hand or in a
+  pour, eased in and out and drawn over the neighbours' titles.
+
+## 0.1845.2 (2027-01-01, Stage 1843; six more puzzles say when a mistake has lost them)
+
+- `docs/TDD_1843_MISTAKE_HINTS_B.md`. The red burnt black, the iron spent alone, the soda in all of the water, the flakes gone black, both portions
+  in the acid, two bases or two acids in one cup: each is said as it is past mending, with the next question.
+
+## 0.1845.1 (2027-01-01, Stage 1844; held over the sink it pours)
+
+- `docs/TDD_1844_SINK_IN_HAND.md`. A vessel in the hand, held with the button over a tap's sink, pours into it, by the pour's
+  own bar (the user, 2026-12-27); held over the tap it fills, as it did; a click over the sink stands it under the tap.
+  A script pours there too: `pour {from, to: <tap>}`.
+
+## 0.1845.0 (2027-01-01, Stage 1845; which atom came from which molecule)
+
+- `docs/TDD_1845_ATOM_SOURCES.md`. For every equation the game can tell which molecule each atom came from and where it goes: by rule,
+  checked over every reaction of the tables. Nothing on the screen changes yet; the coloured letters are the next stage.
+
+## 0.1842.1 (2027-01-01, Stage 1835; a press again reads within a tenth of a plain press)
+
+- `docs/TDD_1835_A_PRESS_AGAIN_READS_PLAIN.md`. A press in the let-go's way back keeps 0.92 of a plain press's peaks and takes at most 0.66 s: ui.81 is mended, with its limit (1.1 x plain) and its 45 frames untouched. No record moves.
+
+## 0.1842.0 (2027-01-01, Stage 1842; look B's numbers in one header)
+
+- `docs/TDD_1842_LOOK_B_CONSTANTS.md`. `lab/look_b.hpp` holds look B's one corner (2 px, a quarter of a height where that is less), the
+  icons' square, section and colours and the reactions' three colours (alike in lightness, within 0.01). Nothing on the screen reads it yet;
+  the painters of Stage 1836 and the menus' stage read it. No behaviour moves, no record.
+
+## 0.1841.0 (2027-01-01, Stage 1841; the goals under one vessel read down in the list's order)
+
+- `docs/TDD_1841_GOALS_READ_DOWN.md`. Several goals under one cup stand 1, 2, 3 downward, as in the list; they stood 3, 2, 1.
+
+## 0.1840.0 (2027-01-01, Stage 1840; ten puzzles say when a mistake has lost them)
+
+- `docs/TDD_1840_MISTAKE_HINTS.md`. When what a goal needs is gone for good, the card says what was lost, asks the next question and offers to start
+  again. Nothing is said while a further move can still win. A spoil may read every vessel there is, and a term its own.
+
+## 0.1837.0 (2027-01-01, Stage 1837; three cups in a rectangle are always judged)
+
+- `docs/TDD_1837_ALWAYS_JUDGED.md`. In "A little tells all" a cup counts where its middle stands, and whatever it still holds; one with under
+  half of its water left is wrong there, and says so. Before, a cup a square too low was not there, and three said nothing.
+
+## 0.1834.0 (2027-01-01, Stage 1834; the last thirteen puzzles laid out in shelves)
+
+- `docs/TDD_1834_SHELVES_BATCH_5.md`. The benches with a funnel stand in the smallest rectangle: "Where a crystal starts" opens at 3.2x for
+  2.2x. Every puzzle is laid out now but "Carry it safely" and "A little tells all", and two kept a little wider for their labels.
+
+## 0.1833.0 (2027-01-01, Stage 1833; eighteen more puzzles laid out in shelves)
+
+- `docs/TDD_1833_SHELVES_BATCH_4.md`. Eighteen puzzles stand in the smallest rectangle, in the order they stood, and two more closer together; the five widest, the
+  ones with tubes, in two shelves. "Acid, water or base" opens at 2.7x for 1.7x. Seventeen are left.
+
+## 0.1832.1 (2027-01-01, Stage 1829; "Blue, yellow, blue" asks its order)
+
+- `docs/TDD_1829_IN_TURN.md`. "Blue, yellow, blue" has three goals, first blue, then yellow, then blue again, each counted only once the one before
+  it has been reached; acid first does no harm. Any bench's goal may say `"after"`.
+
+## 0.1832.0 (2027-01-01, Stage 1832; onebars A: what a call asks of the bar is a value of the call)
+
+- `docs/TDD_1832_ONEBARS_A.md`. `paint_bar` takes a `BarOpts` (hides the mL, tagged, faint) in place of three member flags; the bar's two frame colours stand together; the hover bar stands at the vessel seen, on its way back too; the carry test holds that the vessel moved. Nothing else moves: no record changes.
+
+## 0.1831.5 (2027-01-01, Stage 1830; a press on the pair of bars still drawn as it goes)
+
+- `docs/TDD_1830_THE_GOING_PAIR_TAKES_A_PRESS.md`. A press on the last pair of pour bars while it is still drawn as it goes (about 20 frames after a let-go) pours to the height pressed, never the whole vessel (Fl-3). With no pair drawn it is a first press.
+
+## 0.1831.4 (2027-01-01, Stage 1828; two tests green again)
+
+- `docs/TDD_1828_TWO_RED_TESTS.md`. In "Four clear cups" the pipette stands by the ice bath, so the acid jug's labels stay at
+  the jug with the Supplies open. The reaction log's test holds a puzzle that keeps only what forms.
+
+## 0.1831.3 (2027-01-01, Stage 1825; "A little tells all": the cups are sorted into two rectangles)
+
+- `docs/TDD_1825_SORTED.md`. The six cups themselves are put in two dashed rectangles, "salt water" and "water"; the jugs are gone. A rectangle
+  says how many stand in it, and judges them once, at the third: all right, it passes for good; else it has failed until the puzzle is begun
+  again, each cup shows a tick or a cross, and "start again" stands there.
+
+## 0.1831.2 (2027-01-01, Stage 1827; no text cut inside a character)
+
+- `docs/TDD_1827_WHOLE_CHARACTERS.md`. The newest notice at the foot of the clock's menu, and every other text cut to its
+  room, is cut at a character: "°" is never halved, and the game's log no longer fills with parsing errors. TX2.
+
+## 0.1831.1 (2027-01-01, Stage 1826; a plate too wide for its place is set in lines before it is cut)
+
+- A vessel's plate that has no place at its own width is set in two to four lines (whole words) before any of its words are cut; each cut of a crowded plate takes its quarter off the plate's own width, not the room's. Of the ten plates cut at a puzzle's opening view, eight now read whole ("dye: yellow in acid, blue in base" of three puzzles, "caustic soda", "strong caustic soda", "strong hydrochloric acid", "quartz dish", "brown water with iron"); "second dye: red in acid, yellow in base" and water_three_ways' ice still are cut. At the room's whole view four puzzles' plates are no longer cut (filter_hot, first_crystal, pink_washed, salt_from_two). Nothing else moves.
+
+## 0.1831.0 (2027-01-01, Stage 1831; the table of every hover-bar and pour-bar feature)
+
+- `docs/TDD_1831_ONEBARS_TABLE.md`. A table of 38 features of the hover and pour bars with the user's words and dates, code, tests on main, where each belongs in the one bar and how clashes are settled, with the three things owed from Stage 1812. Docs only: no behaviour, no record moves.
+
+## 0.1824.1 (2027-01-01, Stage 1823; the puzzles brought to their written form)
+
+- `docs/TDD_1823_WRITTEN_FORM.md`. "Red out of black" has one acid of 1 M, "Three, and nothing lost" no
+  burner. Gear is offered in the two ammonia puzzles, a pipette in 38 and 41. "Halves of a salt" no longer names what forms.
+
+## 0.1824.0 (2027-01-01, Stage 1824; the user's notes of 2027-01-01 from play)
+
+- `docs/TDD_1824_PLAY_NOTES.md`. "What nothing takes" is won by pouring the chalk mix into the acid, the salt mix into the water and both
+  through the funnel, in either order, unrinsed; acid alone still loses. A funnel with sand on its paper goes back onto a flask. The first
+  hint of the three density-jar puzzles says how a lump comes out of the jar.
+
+## 0.1822.1 (2027-01-01, Stage 1821; the ends of the puzzles' written solutions are rows of the names' cases)
+
+- `docs/TDD_1821_NAMES_ENDS.md`. 125 rows more of a composition and the title common sense gives it (31 of them held aside):
+  what the puzzles' written solutions leave in their vessels, a dissolved salt as its ions. Nothing in the game changes.
+
+## 0.1822.0 (2027-01-01, Stage 1822; "Where a crystal starts" asks a lower share on the paper)
+
+- `docs/TDD_1822_CRYSTAL_SHARE.md`. Its second goal asks for 32 % saltpetre on the paper, not 40: five minutes of cold and ten of
+  stirring now win with a third to spare on the share too, as Stage 1816 gave them on the grams. Without the seed nothing comes, as before.
+
+## 0.1820.0 (2027-01-01, Stage 1820; every sound is paid for)
+
+- `docs/TDD_1820_SOUND_ENERGY.md`. The user: "If sounds are produced without enough energy spent to make them, the invariant should fail." Each
+  sound is charged to the body that lost the energy for it (AU2). It found two: glass cracking sounded by more than its crack lets go, and
+  a screw cap by a rubber stopper's blow. Both are softer now. Everything else sounds as it did.
+
+## 0.1819.2 (2027-01-01, Stage 1812; shares on the second card, tags stay on a held vessel)
+
+- Each row of a layer's second card leads with its share of the layer's mass, largest first ("< 0.1 %" for traces, "? %" where the mass is kept, and then by name). A title rested on 0.5 s opens the list of every part with its share, as many as the screen has room for, then "N more not listed"; a compound pressed on it opens its page. A vessel in the hand keeps its readings and title, held to where it is seen (one function, `seen_now`, for tags, titles, labels and signs), taken by a drag or by a click. Own tests at a person's pace; docs/TDD_1812_PARTS_ON_THE_TITLE.md.
+
+## 0.1819.1 (2027-01-01, Stage 1815; vessel labels name what matters in everyday words, no figures the tags show)
+
+- `docs/TDD_1815_LABELWORDS.md`. Look stage (`SHOW_FIRST.md`), rough. Vessel labels say what the player must see in everyday words, with no figure the tags show and no formula; the dyes keep both colours. NOT mended: plates are still cut by ui_labels' crowding (at the opening view ten, among them the dyes of "Two questions, one answer", whose plates still read "dye" and "second..."; at the room's whole view 59 puzzles); both sets are ceilings in a test, and the layout is a stage of Screen's (row labellayout).
+
+## 0.1819.0 (2027-01-01, Stage 1819; compositions and the names common sense gives them)
+
+- `docs/TDD_1819_NAMES_CASES.md`. 484 compositions with their right titles, from labels, safety sheets, recipes, the benches and plain
+  reasoning, a quarter of them kept aside: what the vessels' titles will be measured by. Nothing in the game changes.
+
+## 0.1816.0 (2027-01-01, Stage 1816; "Where the number waits" is two open cups)
+
+- `docs/TDD_1816_WHERE_THE_NUMBER_WAITS.md`. The puzzle asks for one cup held at 100 °C and one at 0 °C, five minutes each: water over the burner, and ice
+  tipped into cool water. Each holds its own temperature while there is water to boil or ice to melt. Whoever solved the puzzle before stays solved.
+- "Where a crystal starts" asks for 1.4 g of solid saltpetre and 1.2 g on the paper (2 g and 1.4 g before): five minutes of cold and ten of stirring win it.
+
+## 0.1814.0 (2027-01-01, Stage 1814; a goal of several parts shows how near it is, and what holds it back)
+
+- `docs/TDD_1814_GOAL_PROGRESS.md`. Look stage (`SHOW_FIRST.md`), rough. A goal of two or more parts fills by the geometric mean of its parts, and the part furthest from met is written under its
+  row: its name, what is there, what is asked. Its name opens its card and its compendium page.
+  It comes with the first change in the goal's vessel, and never on a secret bench. Ten ions' cards and pages begin in plain words.
+
+## 0.1813.1 (2027-01-01, Stage 1811; quartz sand, brighter)
+
+- `docs/TDD_1811_QUARTZ_SAND.md`. Sand's grains reflect as the USGS library's Ottawa quartz sand (splib07a Record 9302,
+  "Pure commercial quartz sand", Beckman, AREF): 0.32 at 380 nm rising to 0.54 at 780, where Stage 1753's Grand Isle
+  dune sand was 0.13 to 0.29. The user asked for a brighter sand and chose between this and crushed crystal quartz.
+  `tools/quartz_sand_table.py` remakes the row from the library's file. The heap is drawn as much brighter as the two
+  samples are, within a fifth, and still darker under water. Its everyday name is "quartz sand".
+
+## 0.1813.0 (2027-01-01, Stage 1813; the quartz dish does not crack)
+
+- `docs/TDD_1813_QUARTZ_ITS_OWN_STRENGTH.md`. The quartz dish of "A little tells all" and "Name five clear cups" can be left dry over the full
+  flame and take cold drops, or 20 mL at once, without cracking. Quartz glass had ordinary lab glass's strength, a stand-in; it has its makers' measured one
+  now, 48 MPa.
+
+## 0.1810.2 (2026-12-31, Stage 1754; a hand's pour is one smooth bell, 1.5 s, never beyond the line)
+
+- `docs/TDD_1754_THE_POURS_BELL.md`. A hand's pour takes 1.5 s of the lab's clock after the 0.5 s aim, whatever the vessel holds (the user, 2026-12-30:
+  "Yes to way 2 for pouring, at 1.5 seconds"), as one smooth bell (`lab/pour_plan.hpp`) where the plan's flow wins over the lip's law by a factor k
+  (greatest, a full pour: cylinder 14.2, tube 10.8, conical flask 3.5; a half and a tenth within the law). The hand tells the lab the line (`keep`): a step
+  moves no more than is above it and what a drop in the making is owed counts as gone, so no pour goes beyond the line (0.008 to 0.072 mL short, in
+  every vessel). `HAND_POUR_PACE` is out. Ledger row Fl-4 (puzzle 4 chalk) is held for hands resting 0 to 30 frames at the bar's foot.
+  **Powders still pour the old way:** a vessel with any undissolved solid in it (a powder, a bed under water) is poured by hand as on main, whole
+  (its bell, 2x clock, line and bed handling); the 1.5 s plan is for liquids alone, until the solids stage (2027-01-03 or later).
+
+## 0.1810.1 (2027-01-01, Stage 1809; a secret bench's pour and fill bars write no mL of what it keeps)
+
+- `docs/TDD_1809_SECRET_AIM.md`. `paint_bar` decides by its own item whether mL are written (Stage 1776 left the aim's bars out); the target's "after" and beds are hidden too where the pour's source keeps its volume.
+
+## 0.1810.0 (2027-01-01, Stage 1810; glass is set down as a hand sets it down)
+
+- `docs/TDD_1810_SET_DOWN_ONCE.md`. The user: placing a small beaker in a larger one "is a very jarring sound". It falls from 37 to 5.5 sone; a
+  beaker on the bench from 9.9 to 3.3, on a burner's stand from 24 to 5. A vessel's glass was weighed twice; a vessel standing still knocked as
+  if it too had been set down; the hand let go 1 cm up; glass touched glass too briefly. No placing is louder than 16 sone now.
+  Pours, drips, fizz and the burner sound as they did.
+
+## 0.1806.1 (2027-01-01, Stage 1798; the hover bar with no card: tags over its liquid, a title at each slot)
+
+- Look stage (`SHOW_FIRST.md`), rough. A vessel's hover bar stands beside its own vessel, past its action icons, with no card, no leader
+  line and no figures on its left: each column 24 px wider, the mL column holds the volume (and the brim's figure) as tags, each layer's
+  contents title stands right of its slot (slots evenly spaced) with its own volume and temperature tag above it; no tick runs through a tag; the
+  columns are backed light inside. Where the screen has no room right of the bar and its titles, all of it opens left of the vessel (its titles
+  on its left; the columns are not yet swapped). A neighbour's standing tags and plate that the bar or its titles meet ease away (twice the
+  usual pace for tags) and back. A standing title's step up and its tags giving way are eased, a vessel in the hand eases its tags out, the
+  trend chevron's room is always kept; "-0 °C" reads "0 °C", no "+N" beside a title over 99.9 %. While a vessel is carried no hover bar is
+  painted and the bar alone holds no hover while chips stand. Left as they were: a pour bar's look (the mark numbers, target words), +N on
+  a layer's title (01-03 with the pour bars).
+
+## 0.1806.0 (2027-01-01, Stage 1806; "Where a crystal starts" needs its seed)
+
+- `docs/TDD_1806_SEED_NEEDED.md`. "Where a crystal starts" can't be won without the seed any more: its water holds less saltpetre and its bath less ice, so the ice is gone before a
+  crystal would start by itself. Its goals are 2 g of solid saltpetre, then 1.4 g on the paper (they were 3 g and 2 g). Hint 3 says not to stir on
+  until the ice is gone.
+
+## 0.1805.0 (2027-01-01, Stage 1805; pink rock salt is pink)
+
+- `docs/TDD_1805_PINK_SALT_PINK.md`. Pink rock salt was drawn cream, and the game named it "yellow" (the user's play notes,
+  puzzle 14). Its colour now comes from the USGS library's 2 % hematite in quartz, scaled by Kubelka and Munk to the
+  salt's iron share and grain size: the heap is drawn pink.
+
+## 0.1804.0 (2027-01-01, Stage 1804; a plate's arrow ends at its panel)
+
+- The arrow of a goal plate under the bars' panel ends within the panel it points at (#5 no longer at the clock); a test holds that a rectangle's dashes go back to blue when the vessel is lifted off.
+
 ## 0.1802.0 (2027-01-01, Stage 1802; a goal at each stage of "Copper, there and back")
 
 - `docs/TDD_1802_COPPER_STAGES.md`. "Copper, there and back" asks for 1 g of copper oxide, then 1 g of blue flakes, then 1 g of clean red

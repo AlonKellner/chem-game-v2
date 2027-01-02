@@ -264,6 +264,8 @@ struct Air {
 	// `streams_m3_s` while it streams; with what a drop of it is, and at what rate it becomes a stream, kept for the
 	// liquid they were worked out for (`drop_for`).
 	double owed_m3 = 0.0;
+	double plan_room_m3 = 0.0; // (Stage 1754) with plan_over: what stands over the plan's line, m^3
+	bool plan_over = false; // (Stage 1754) a hand's plan has ended (its command: flow 0 with a line): what is owed to a drop leaves now, not drawn back (not saved)
 	// (Stage 264, the user 2026-12-08) at a lip, the clock as the drop gathering there began (-1: none, or a tip's): a
 	// lip's drop leaves once whole or RIM_DROP_S after it began, whatever it is then
 	int64_t owed_began = -1;
@@ -558,7 +560,10 @@ struct Item : Air {
 	EdgeId coat_lands{};
 	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
-	bool stirred = false;
+	// (Stage 1754, GAME_SPEC §13 A pour's plan) a hand's pour whose flow is the plan's: the mL a second the frame's command gave (below 0:
+	// the lip's own law); what ran over what the law gave at the tilt it was at, and what ran in all, while it was (m^3; not saved)
+	bool plan_ended = false; // (a command told the plan's end, flow 0, or a flowless one after a planned: what is owed to a drop leaves at once)
+	double plan_ml_s = -1.0, plan_keep_m3 = -1.0, forced_m3 = 0.0, planned_m3 = 0.0, law_last_ml_s = 0.0;	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
 	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
 	// for (worked out again when the vessel holds something else; saved with the rest, so a lab loaded goes on
@@ -1364,7 +1369,9 @@ struct Lab::Impl {
 	// ------------------------------------------------------------- signals (§13.3)
 
 	// a monitor's reading of one item, from what the view would show of it
+	static constexpr const char *ANY_VESSEL = "any"; // (Stage 1840) a spoil's "item": whichever vessel its terms all hold of
 	std::optional<double> reading(const Quantity &q) const;
+	double level_grams(SpeciesId s, bool stored) const; // (Stage 1783) in every vessel but what is thrown away, and (Stage 1840) with what is put away or without
 	std::optional<double> watch_reading(const Quantity &q) const; // (Stage 404)
 	bool item_read_view(const Quantity &q) const;
 	// the view a monitor read last, and of what at which step (a command between steps does not change the step: it
@@ -1405,6 +1412,7 @@ struct Lab::Impl {
 	// met now: a slot holds an item, and every term holds of it
 	bool goal_met(const Goal &g) const;
 	void goal_progress(Goal &g, bool track = true) const; // (Stage 1227; track false after a load: the history of a solid's limit stays as saved, Stage 1758)
+	bool goal_turn(const Goal &g) const; // (Stage 1829) the goal it comes after has been reached, or it comes after none
 	bool goal_holds(const Goal &g) const; // (Stage 1169) its terms, now, of what it judges
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
@@ -1415,12 +1423,14 @@ struct Lab::Impl {
 	static std::string said_fell(const std::string &what, bool solved); // (Stage 1644) why a safety goal is lost, in one place
 	bool all_goals_met() const; // (Stage 1644) every game goal met, as the last detection left them
 	// a goal's terms, read: a quantity of what is handed in, compared
-	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
+	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why, bool own_items = false) const; // (`own_items`: a spoil's, Stage 1840)
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;
 	json spoils_json(bool exact) const; // (Stage 1209)
 	bool spoils_from(const json &list, std::string &why);
+	void sort_goal(Goal &g, bool quiet, bool judge = true); // (Stage 1825) a sorting goal: what stands in its rectangle, judged once
+	bool sort_from(const json &j, GoalSort &out, std::string &why) const;
 	bool goals_from(const json &list, int64_t count, std::string &why);
 
 	// a control's value now; none when it is not one of the lab's
@@ -1641,7 +1651,7 @@ struct Lab::Impl {
 	// first, then the bed. m^3/s: of the liquid's own volume, and of the solids' own. `solid_head_cm`: how far the
 	// sediment's flat section stands over the lip while it runs (`runs`: the head of what runs, either's).
 	struct ByHand {
-		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0, law_ml_s = 0.0, over_ml_s = 0.0; // (Stage 1754: `over_ml_s` what stands over the lip, per second; `law_ml_s` what the lip's law gave, `runs_ml_s` what the plan made of it)
 		std::vector<double> carried_of = {}; // (Stage 485: each solid's own, where some rest off its floor)
 		std::vector<chem::SizeShare> carried_sizes = {}; // (Stage 513: and of which of its sizes)
 		double solid_head_cm = 0.0;
@@ -1792,6 +1802,8 @@ struct Lab::Impl {
 	double item_x_cm(const Item &x) const;
 	double spout_x_cm(const Item &tap) const; // (Stage 1164)
 	int under_tap(const Item &tap) const; // (Stage 1164) what its water runs into: the highest open vessel its spout stands over, or none
+	// (Stage 1844) where what is poured into a thing goes: a vessel's liquid, a water tap's sink (its own cell is its main)
+	static CellId poured_cell(const Item &t) { return t.kind == Kind::WaterTap ? t.sink : t.cell; }
 	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
 	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
 	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
@@ -2734,6 +2746,7 @@ struct Lab::Impl {
 	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
 	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
 	bool cmd_hold(const json &c, std::string &why);
+	Kind poured_kind(const json &c, const char *key) const;
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);
 	bool cmd_pump(const json &c, std::string &why);

@@ -325,6 +325,7 @@ const Object &goal_quantity() {
 		.keys = {
 			K("what", STRING).req().d("the quantity, or a species"),
 			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)"),
+			K("item", STRING).d("(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named"),
 		} };
 	return o;
 }
@@ -354,6 +355,18 @@ const Object &watch() {
 	return o;
 }
 
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal")
+const Object &goal_sort() {
+	static const Object o{ .name = "a sorting goal's vessels",
+		.keys = {
+			K("place", STRING).req().d("the rectangle they are put in: a mark of the bench with a \"size\""),
+			K("of", ARRAY).req().el(STRING).d("the vessels it counts"),
+			K("right", ARRAY).req().el(STRING).d("those of them that belong there; as many standing there are judged, once"),
+			K("left", NUMBER).d("a vessel holding under this share of its first liquid is wrong there, whatever it was, 0 to 1 (none: no vessel is)"),
+		} };
+	return o;
+}
+
 const Object &goal() {
 	static const Object o{ .name = "a goal",
 		.keys = {
@@ -361,10 +374,12 @@ const Object &goal() {
 			K("name", STRING).req().d("what it is called"),
 			K("label", STRING).d("(Stage 1722) the goal list's row: at most 40 characters, an amount first (in g or mL of what the player holds), then what must not be in it; none: its name"),
 			K("slot", INTEGER).in(1, 6).d("its slot of the outbox; (Stage 1713) none, with no item, for a goal of the person (what they wear, their bars): it has no home in the outbox"),
-			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
+			K("terms", ARRAY).el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met; only a sorting goal has none"),
+			K("sort", OBJECT).of_(goal_sort()).d("(Stage 1825) a sorting goal: vessels put in a rectangle by what they are, judged once"),
 			K("item", STRING).d("(Stage 1169) a vessel of the bench judged where it stands (a jug), or (Stage 1682) a water tap, by its sink and drain; its slot shows the goal and takes no hand-in"),
 			K("for_s", NUMBER).u("s").d("(Stage 1169) met once its terms have held this long without a break, on the lab's clock"),
 			K("kept", BOOL).d("(Stage 1802) once met it stays met, though what met it changes after: a stage on the way"),
+			K("after", STRING).d("(Stage 1829) the id of a kept goal listed before it: this one counts only once that one has been reached"),
 			K("shown", STRING).d("(Stage 1513) how the goal strip shows its way: \"bar\" (its progress, the default) or \"box\" (open, not met or met: a hand-in judged whole)"),
 		} };
 	return o;
@@ -378,7 +393,7 @@ const Object &spoil() {
 			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
 			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
-			K("item", STRING).d("a vessel of the bench judged where it stands"),
+			K("item", STRING).d("a vessel of the bench judged where it stands, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
 			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
@@ -730,6 +745,8 @@ const Object &command() {
 			K("from", STRING).req().d("the vessel poured"),
 			K("to", STRING).d("the vessel poured into (none: the one it is held over)"),
 			K("rate", NUMBER).in(0, 1).d("a held pour's tilt (this form when given)"),
+			K("flow", NUMBER).u("mL/s").d("(Stage 1754) with a held pour's tilt: the flow the plan means over the frame, no more than stands over the lip (none: the lip's law)"),
+			K("keep", NUMBER).u("mL").d("(Stage 1754) with a held pour's flow: the line, what is to stay in the vessel; a step of the lab moves no more than is above it (none: no line)"),
 			K("ml", NUMBER).u("mL").d("how much"),
 			K("all", BOOL).d("all its liquid"),
 			K("about", BOOL).d("by hand: about that much, missed by the seed"),

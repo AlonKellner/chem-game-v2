@@ -1217,7 +1217,7 @@ TEST_CASE("puzzle 2a: the top bar's first goal is the gear, and a goal of the pe
 	const size_t again = all.find("gloves, coat, goggles on", gear + 1);
 	CHECK_MESSAGE((again == std::string::npos || all.find("gloves, coat, goggles on", again + 1) == std::string::npos), "the gear goal is drawn three times: a row and the plate under the panel, no more");
 	REQUIRE(element(*ui, "goals:gear_on"));
-	CHECK(element(*ui, "goals:gear_on")->value != "0 %"); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
+	CHECK_FALSE(element(*ui, "goals:gear_on")->value.starts_with("0 %")); // (a goal of the person has no vessel to read a share from: open or met alone; review of 1722)
 	CHECK(all.find("gloves, coat and goggles on") == std::string::npos); // (the old pill's full name is not drawn)
 	CHECK(element(*ui, "goals:gear_on")); // (Stage 1722: a goal of the person is a row of the goal list, with no slot to open)
 }
@@ -1479,6 +1479,15 @@ TEST_CASE("puzzle 2a: the dashes of A, B and C are blue while their goal is open
 	CHECK(chroma(done) > 60);
 	CHECK((((done >> 16) & 0xff) > ((done >> 8) & 0xff) && ((done >> 16) & 0xff) > ((done >> 24) & 0xff))); // green leads
 	CHECK(done != open);
+	// (Stage 1804) and blue again when the beaker is lifted off
+	click(*ui, mx, my);
+	click(*ui, px, py + 200.0f);
+	for (int f = 0; f < 400; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const uint32_t lifted = dashes_of(*ui, "spot_a");
+	INFO("lifted: " << std::hex << lifted);
+	CHECK(lifted == open);
 	// the self-test: a grey fails the chroma check
 	CHECK(chroma(0x8a8a8affu) <= 60);
 }

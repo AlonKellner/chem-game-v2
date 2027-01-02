@@ -22,6 +22,16 @@
 				23
 			],
 			"label": "grey metal powder",
+			"labels": [
+				{
+					"type": "given",
+					"text": "grey metal powder"
+				},
+				{
+					"type": "marker",
+					"text": "magnesium: like iron in acid"
+				}
+			],
 			"contents": {
 				"magnesium": {
 					"g": 0.32,
@@ -45,6 +55,16 @@
 				23
 			],
 			"label": "grey metal powder",
+			"labels": [
+				{
+					"type": "given",
+					"text": "grey metal powder"
+				},
+				{
+					"type": "marker",
+					"text": "magnesium: like iron in acid"
+				}
+			],
 			"contents": {
 				"magnesium": {
 					"g": 0.32,
@@ -106,7 +126,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				24,
+				23,
 				15
 			],
 			"label": "funnel with paper"
@@ -119,7 +139,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				24,
+				23,
 				22
 			],
 			"label": "flask"
@@ -130,7 +150,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				32,
+				29,
 				26
 			]
 		}
@@ -160,6 +180,24 @@
 					"value": 0.02
 				}
 			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "magnesium_gone",
+			"name": "the acid took the magnesium of both portions",
+			"hint": "Less than 0.28 g of magnesium is left: which liquid eats the other metal?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "magnesium",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.28
+				}
+			],
+			"for_s": 30
 		}
 	]
 }

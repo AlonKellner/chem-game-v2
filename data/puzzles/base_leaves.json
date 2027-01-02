@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 71 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): the base that leaves. 3 g of table salt and 1 g of sal ammoniac as one white powder; 30 g of water in a cup; a small cup of caustic soda (18.7 mmol, as much as the sal ammoniac); a burner; a funnel over a flask; an ice bath: boiled dry as it is, most of the sal ammoniac stays; with the caustic soda the ammonia goes off as gas and all is salt (R12 a7: 0.89 of 1 g left; with it none, 3.95 g of salt). The hood and gear of the walkthrough are not in the lab yet.",
+	"note": "Puzzle 71 (Stage 1320; PUZZLE_WALKTHROUGHS.md, iteration 3): the base that leaves. 3 g of table salt and 1 g of sal ammoniac as one white powder; 30 g of water in a cup; a small cup of caustic soda (18.7 mmol, as much as the sal ammoniac); a burner; a funnel over a flask; an ice bath: boiled dry as it is, most of the sal ammoniac stays; with the caustic soda the ammonia goes off as gas and all is salt (R12 a7: 0.89 of 1 g left; with it none, 3.95 g of salt). The gear of the walkthrough is offered (Stage 1823); its hood is not in the lab yet.",
 	"grid": [
 		56,
 		30
@@ -8,6 +8,12 @@
 	"room": {
 		"celsius": 20
 	},
+	"gear": [
+		"goggles",
+		"lab_coat",
+		"gloves",
+		"gas_mask"
+	],
 	"items": [
 		{
 			"id": "powder",
@@ -102,7 +108,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				24,
+				23,
 				15
 			],
 			"label": "funnel with paper"
@@ -115,7 +121,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				24,
+				23,
 				22
 			],
 			"label": "flask"
@@ -126,7 +132,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				32,
+				29,
 				26
 			]
 		}

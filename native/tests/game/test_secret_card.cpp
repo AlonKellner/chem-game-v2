@@ -267,3 +267,55 @@ TEST_CASE("secret card: carried over another vessel, the faint bars write no mL 
 	// (it shows "19 mL left" and "10 mL after": the pour's remaining and the target's total, which give the volumes away by themselves: told to the Judge, not built round)
 	CHECK_MESSAGE(!contains(aim, R"(\(aq\)|\(l\))"), aim);
 }
+
+// (Stage 1809, GAME_SPEC §13.10 secret; Stage 1776 left it out) the aim's bars are the vessel's too: the pour's "N mL left", the target's "N mL after",
+// each bed's and surface's mL, are not written where the bench keeps the vessel's volume: by the bar's own item, and the target's by its source's too
+TEST_CASE("secret aim, at a person's pace: the pour's and the target's bars write no mL where the source or the vessel keeps its volume (Stage 1809)") {
+	std::string why;
+	const auto bench_of = [](const std::string &hides) {
+		return std::string(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [)") + hides + R"(]}, "items": [
+		{"id": "cup", "at": [2, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 20}}},
+		{"id": "other", "at": [8, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 10}}}]})";
+	};
+	const auto aim = [&](const std::string &bench) {
+		auto ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		ui->set_card_facts(true);
+		ui->whole_view();
+		ui->frame(1.0 / 60.0);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": "item:cup", "frames": 20, "button": "click"}, {"to": "item:other", "frames": 60}, {"frames": 90}]})", play, why), why);
+		while (play.next(*ui)) {
+			ui->frame(1.0 / 60.0);
+			(void)ui->optics();
+			ui->draw();
+		}
+		float pl = 0, pt = 0, pr = 0, pb = 0;
+		REQUIRE(ui->locate("panel:pair:tl", pl, pt));
+		REQUIRE(ui->locate("panel:pair:br", pr, pb));
+		ui->pointer((pl + pr) / 2.0f, (pt + pb) / 2.0f, true);
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 60.0);
+			(void)ui->optics();
+			ui->draw();
+		}
+		std::string all;
+		const lab::DrawList &d = ui->draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text) {
+				all += std::string(&d.text[static_cast<size_t>(c.first)]) + " | ";
+			}
+		}
+		return all;
+	};
+	const char *told = R"([0-9.]+ mL (left|after|over)|(^| \| )[0-9.]+ mL \|)";
+	const std::string both = aim(bench_of(R"({"hides": ["contents", "volume"]})"));
+	CHECK_MESSAGE(!contains(both, told), both);
+	const std::string source_only = aim(bench_of(R"({"items": ["cup"], "hides": ["volume"]})"));
+	CHECK_MESSAGE(!contains(source_only, told), "the source keeps its volume: the target's bar tells it by difference: ", source_only);
+	const std::string none = aim(bench_of(R"({"hides": ["contents"]})"));
+	CHECK_MESSAGE(contains(none, R"([0-9.]+ mL (left|after))"), "a bench keeping no volume still tells the aim's mL: ", none); // (the control)
+}

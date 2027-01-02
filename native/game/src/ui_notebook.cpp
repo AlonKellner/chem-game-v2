@@ -162,7 +162,7 @@ auto Ui::Impl::opening_view() const -> View {
 		// the strip stands top left, a column of GOAL_CHIPS_A_COLUMN chips, the next column beside it
 		const std::size_t rows = std::min<std::size_t>(goals.size(), GOAL_CHIPS_A_COLUMN), columns = (goals.size() + GOAL_CHIPS_A_COLUMN - 1) / GOAL_CHIPS_A_COLUMN;
 		const float sl = goal_strip_shown_x, st = goal_strip_shown_y;
-		const float sr = sl + static_cast<float>(columns) * (GOAL_CHIP_W + 12.0f), sb = st + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f;
+		const float sr = sl + static_cast<float>(columns) * (GOAL_CHIP_W + 12.0f), sb = st + static_cast<float>(rows) * (GOAL_CHIP_H + 6.0f) + 6.0f; // (Stage 1814: without the under lines, which come as the player works)
 		// the box on the screen under this view
 		const float bl = VIEW_ROOM.x + (box->x - v.x) * v.scale, bt = VIEW_ROOM.y + (box->y - v.y) * v.scale;
 		const float br = bl + box->w * v.scale, bb = bt + box->h * v.scale;
@@ -424,7 +424,7 @@ auto Ui::Impl::paint_notices() -> void {
 		if (hear[static_cast<size_t>(n->level)]) {
 			std::string line = when(n->ticks) + "  " + n->says;
 			if (line.size() > 42) {
-				line = line.substr(0, 40) + ".."; // short of the lights' button (Stage 90)
+				line = typeset::start_of(line, 40) + ".."; // short of the lights' button (Stage 90)
 			}
 			text(MENU_X + 16, MENU_CARD.y + MENU_CARD.h - 14, line, level_colour(n->level), 14); // (Stage 779: the clock's menu's foot)
 			break;

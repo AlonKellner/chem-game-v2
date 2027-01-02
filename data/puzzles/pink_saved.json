@@ -159,5 +159,23 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "pink_gone",
+			"name": "the acid took the pink salt",
+			"hint": "Less than 5.5 g of the pink salt is left: what would make the acid refuse more salt?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "pink_rock_salt",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 5.5
+				}
+			],
+			"for_s": 30
+		}
 	]
 }

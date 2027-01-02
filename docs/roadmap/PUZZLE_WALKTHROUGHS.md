@@ -230,18 +230,22 @@ stir.
 falls back to a gentle one, turbulence that does not move the surface, like a weak stir bar.
 
 ### 5. What nothing takes (I)
-**Asked:** all of the sand on the paper, with under 0.1 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 4 g of table salt, 2.2 g of sand mixed
-into 2 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
+**Asked:** all of the sand on the paper, with under 0.2 g of salt, chalk and acid in it. *Bench: 2.2 g of sand mixed into 3.2 g of table salt, 2.2 g of sand mixed
+into 1.5 g of chalk; water; acid; a funnel with paper over a flask. No clean sand.*
 **First:** water into both cups. In one the salt goes and sand is left. In the other nothing goes at all.
 **Then:** acid into that one. It fizzes, the chalk goes, and sand is left again. One cup's sand is not enough for the goal (3.4 g).
-**Solved:** both cups through one paper, and clean water after them: wet sand keeps some of the last liquid, and the salt and acid in it.
+**Solved:** both cups through one paper. Wet sand keeps some of the last liquid, and what is in it: salt water, or the acid the chalk has used, is thin
+enough. Acid that took both is not, until clean water follows it.
 *Some solids go into nothing on the bench. Sand is one.*
 
 **The user, 2026-12-31 (Stage 1801):** with a dish of each, the player could hand the sand in "without ever learning that sand doesn't dissolve in anything".
 Now the sand of both cups must be left behind by the liquid that took its partner. It is played behind 9, for pouring off, the paper and rinsing must be known.
 
 **Run:** both, and by hand with sloppy pours: 97 to 99 % of the sand reaches the paper (77 % is asked). Acid may take the salt too, but it never
-wins without the water (the user, 2026-12-27: else "it kind of defeats the purpose of having both water and acid"): the sand must be rinsed.
+wins without the water (the user, 2026-12-27: else "it kind of defeats the purpose of having both water and acid").
+
+**The user, 2027-01-01 (Stage 1824):** "the targets are not forgiving enough. Currently I can't manage to solve the puzzle by simply pouring the chalk mix
+to acid, the salt mix to water, and then pouring both through the funnel." Now that wins, in either order, with no rinse.
 
 **Section summary:** water takes salt and saltpetre, together if it must. Acid takes chalk by changing it.
 
@@ -432,12 +436,18 @@ mass (the user's yes, 2026-12-26 09:25: weight shown only on the bench scale), s
 *Things of the same size differ in weight by what they are.* An obvious mistake (the extremes swapped, lead in aluminium's tray or the other
 way) shows as one (Stage 1209).
 
+**The user, 2027-01-01 (Stage 1824):** "After we pour in a solid, how should we get it out for the next measurement?" The first hint says it: the
+jar carried over the lump's own beaker, and "tip in the solid".
+
 ### 17b. The same weight (R) (the user's round 3, set B of three)
 **Asked:** as 17a, with three lumps of 15 g each, of different sizes.
 **First:** the scale says 15 g each time. Weight cannot sort them.
 **Solved:** the water rises 5.6 mL, 1.9 mL, 1.3 mL. Same weight, different room: the biggest is aluminium.
 *Things of the same weight differ in size by what they are.* The obvious mistake is by size (the biggest in lead's tray, the smallest in
 aluminium's).
+
+**The user, 2027-01-01 (Stage 1824):** "After we pour in a solid, how should we get it out for the next measurement?" The first hint says it: the
+jar carried over the lump's own beaker, and "tip in the solid".
 
 ### 18. Heavier for its size (R) (the user's round 3, set C of three)
 **Asked:** as 17a: five lumps of different sizes and weights. The tags show the weights again.
@@ -448,6 +458,9 @@ the grams in each mL.
 **Solved:** each lump into the jar: the scale and the rise together, 2.7 g in 1 mL, 15.7 g in 2 mL, 45.4 g in 4 mL ... Weight over room, and
 they sort.
 *What a thing is shows in its weight for its size, not its weight alone.*
+
+**The user, 2027-01-01 (Stage 1824):** "After we pour in a solid, how should we get it out for the next measurement?" The first hint says it: the
+jar carried over the lump's own beaker, and "tip in the solid".
 
 The rises are 1, 2, 3, 4 and 5 mL, whole numbers each different, so the sum is done at a glance (P18); no lump is wider than the jar (LW1). A calculator, "weight (g)" / "room (mL)", can be
 given the first time (the user's round 3, Year1's calculators); the player has the labels to compare.
@@ -575,13 +588,18 @@ it waits, with 25 and 28, on Chem's Stage 1294 (crystal growth and breeding). On
 hour; stirred, 6.3 g at 10 minutes and 7.25 g at 20: hence "and stir".
 
 ### 25. Where a crystal starts (R) (the user's 19)
-**Asked:** 3 g of solid saltpetre in the level (it fills as the crystals come); then 2 g of saltpetre in the funnel, at least 40 % of what lies there. *Bench: 16 g of saltpetre dissolved in 80 mL of water at room temperature, no grain left; the
-cold bath (250 g of ice, 250 g of water); a funnel; a dish with a pinch of table salt, a dish with a spoonful of saltpetre (1 g).*
+**Asked:** 1.4 g of solid saltpetre in the level (it fills as the crystals come); then 1.2 g of saltpetre in the funnel, at least 32 % of what lies there. *Bench: 15.3 g of saltpetre dissolved in 90 mL of water at room temperature, no grain left; the
+cold bath (90 g of ice, 410 g of water); a funnel; a dish with a pinch of table salt, a dish with a spoonful of saltpetre (1 g).*
 **First:** the cold bath, as in 24. Nothing comes. The water is cold, and still clear: it holds more than it should.
 **Then:** what was different in 24? The grains at the bottom. And on the bench are two dishes.
 **Solved:** the salt's pinch, and stir: nothing. The spoonful of saltpetre, and stir: crystals run out from it, and grams of them lie in the cup.
 Take the cup out of the bath, and filter.
 *A crystal starts far sooner on one of its own kind.*
+
+**Stage 1806 (no crystal without the seed), measured:** the water is thinner (17 g in 100 g, was 20) and the ice less, so the bath warms before a crystal starts
+by itself: no seed, or the table salt, stirred two hours: 0 g, with a tenth more ice too. Seeded after 5 to 20 min of cold and stirred 15 to 40: 2.9 to 3.9 g in
+the cup, 2.8 to 3.8 g on the paper, in one pour. After an hour in the bath 3.2 g is left. The seed in warm water dissolves, and crystals come only after some 50
+minutes. What Stages 1783 and 1634 measured, below, is of the fuller cups before it.
 
 **Stage 1783 (the user, 2026-12-29: "way more forgiving, so the player has way over 2g"), measured:** twice the water and salt, ten times the seed, a bath that stays cold. Cooled 5 min and stirred 10: 4.4 g in the cup; stirred 20: 5.7 g. Unseeded or with the salt's pinch it is clear after 10 min of cold and 15 of stirring. The runs below are of the older, smaller cup (8 g in 40 g of water).
 
@@ -625,12 +643,14 @@ mL are left. Filter it hot, or boil it dry.
 grains it started with; boiled down to 10 g of water, 9.06 g of salt.
 
 ### 27. A little tells all (R)
-**Asked:** the three cups of salt water into the jug marked "salt water", the three of water into the jug marked "water". *Bench: six clear
+**Asked:** the three cups of salt water in the rectangle "salt water", the three of water in the rectangle "water". *Bench: six clear
 cups, filled to different heights, each wearing the tag "salt water?"; a pipette; a dish; a burner. This bench keeps the cups' weights:
-weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away cannot go into its jug.
+weighing is another puzzle's road (19a), and this one is about a sample.* A cup that is boiled away no longer counts.
+(Stage 1825, the user, 2027-01-01) A rectangle says only how many cups stand in it until the third. Then it is judged, once: all three right, it passes
+and stays passed; else it has failed until the puzzle is begun again, and each of the three wears a tick or a cross.
 **First:** boil a cup: a white crust. Salt water, but the cup is gone, and the goal needs it.
 **Then:** the crust came from the water in the cup, all of it alike. A few drops are as much salt water as the whole cup.
-**Solved:** a few drops of each cup on the dish with the pipette, boiled dry one at a time: a crust, or nothing. Then each cup into its jug.
+**Solved:** a few drops of each cup on the dish with the pipette, boiled dry one at a time: a crust, or nothing. Then each cup into its rectangle.
 The tags turn over: three ticks, three crosses.
 **A second way** (kept, the inbox's decision 2026-12-25): the pipette's 0.2 mL of each cup weighed in the dish, the salt
 cups a few mg heavier for the same drops. Both ways are held by the solvability check (Stage 1439, PZ1).
@@ -921,8 +941,8 @@ dropper of caustic soda. The dye's label: yellow below pH 6, green between, blue
 like.
 *A dye shows the pH by its colour, so a dye can tell what a cup is without a pH number.*
 
-A goal is a state, not a history: the bench's goal is "blue again, with acid in it", so acid first and then base meets it too. The hints
-teach base, acid, base (Flow's Stage 1305).
+The goals ask the written order (Stage 1829; the Judge, request 2225): first blue, then yellow, then blue again, each counted only once the
+one before it has been reached. The yellow the cup opens with counts for nothing, and acid poured first does no harm.
 
 **Run:** the solution, by which form the dye takes (iteration 2's 30); built and run as above (Flow's Stage 1305, 2026-12-25).
 
@@ -1575,6 +1595,10 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 0.05 g of iron stayed).
 
 ## Every form of a metal (round 3: regrouped)
+
+**Stage 1823:** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
+the iron for a quarter of an hour; the rest of the acid, near 85 °C for twenty minutes: 0.46 g of clean copper. Without that last acid
+0.08 to 0.18 g of grey iron lies with it, even with all of the acid on the black from the start.
 
 ### 76. Three, and nothing lost (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:

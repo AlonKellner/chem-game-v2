@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace lab {
 
@@ -17,6 +18,7 @@ struct TagLook {
 	static constexpr float TITLE_H = 26.0f, TITLE_PAD = 10.0f, TITLE_SIZE = 15.0f;
 	static constexpr float ABOVE = 8.0f; // the title's foot over the vessel's top
 	static constexpr float VALUE_SIZE = 13.0f, UNIT_SIZE = 10.0f;
+	static constexpr double MOVE_S = 0.2; // a title's step up and the tags' giving way ease over this
 	static constexpr double FADE_S = 0.25; // a vessel's tags ease in and out over this (SM1: nothing changes at once)
 	static constexpr double TREND_S = 2.0; // a trend arrow stays this long after the last change it saw
 	static constexpr double SAMPLE_S = 0.5; // a reading is compared with the one this long ago
@@ -35,10 +37,17 @@ struct Tags {
 	};
 	struct One {
 		Reading ml, c, ph, g;
+		float lift = 0.0f, row = 1.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
+		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
 	};
+	struct Zone { // (Stage 1838) a place that counts as pointing at its vessel: its title, its readings while open (as last drawn)
+		std::string id;
+		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+	};
+	std::vector<Zone> zones;
 	std::map<std::string, One> of; // by the vessel's id
 	size_t from = 0, to = 0; // the draw commands of this frame's tags (the names read from drawn text skip them)
 	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)

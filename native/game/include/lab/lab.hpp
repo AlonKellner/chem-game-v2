@@ -728,6 +728,9 @@ struct ItemView {
 	const chem::SpeciesTable *table = nullptr;
 };
 
+// (Stage 1810) what a vessel weighs as it is set down, g: its wall and what is in it, the wall once (its contents' rows list it too)
+double set_down_g(const ItemView &v);
+
 // (Stage 591, GAME_SPEC §18 WP2) what lies on a wall adds up: each deposit on its wet or dry wall has its mol at each of
 // its wall's knots, none under nought, summed to its mol (to a billionth), and none at a knot its own cell does not own
 // (its wet wall's under its split, its dry wall's over it). "" where it holds; else what fails
@@ -800,6 +803,23 @@ struct GoalTerm {
 	double seen = -1.0;
 	bool operator==(const GoalTerm &) const = default;
 };
+// (Stage 1825, GAME_SPEC §13.5 "A sorting goal") vessels put in a rectangle of the bench by what they are, judged once: when as
+// many of them stand in it as belong there. Each is known by its id, so by what it was, not by what was mixed into it since
+struct GoalSort {
+	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
+	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
+	double left = 0.0; // a vessel holding under this share of its first liquid does not belong, whatever it was (Stage 1837: it counts, and is wrong)
+	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
+	bool judged = false; // for good, until the bench is begun again
+	std::vector<std::string> in{}; // the vessels it was judged by
+	std::vector<std::string> few{}; // (Stage 1837) those of `in` that had too little left
+	std::vector<std::string> standing{}, low{}; // now: those that stand there, and those of them with too little left (derived)
+	bool belongs(const std::string &id) const { return std::find(right.begin(), right.end(), id) != right.end(); }
+	size_t good() const { return static_cast<size_t>(std::count_if(in.begin(), in.end(), [this](const std::string &id) { return fits(id); })); }
+	bool fits(const std::string &id) const { return belongs(id) && std::find(few.begin(), few.end(), id) == few.end(); } // (Stage 1837) as it was judged
+	bool passed() const { return judged && in.size() == right.size() && good() == right.size(); }
+	bool operator==(const GoalSort &) const = default;
+};
 struct Goal {
 	// (Stage 1644, GAME_SPEC §13.5) LOST FOR GOOD: a safety term whose bar's worst has fallen past what the goal asks,
 	// and so can never be met again however long the bench stands. `lost_says` is the lab's own sentence for it, drawn
@@ -828,6 +848,9 @@ struct Goal {
 	// or gone (copper burnt black, then dissolved); and whether it has been (history: saved). The bench begun again takes it back
 	bool kept = false;
 	bool reached = false;
+	// (Stage 1829, GAME_SPEC §13.5 "A goal in its turn") the kept goal of its bench that must have been reached before this one
+	// counts ("": none): until then it is not met and has no progress, whatever its terms read
+	std::string after{};
 	int64_t since = -1; // (Stage 1169) the clock's ticks since which its terms hold; -1 while they do not (history)
 	// (Stage 1209, GAME_SPEC §13.5 "A spoilt bench"; puzzle system 7) a spoil: a mistake its bench declares (the same
 	// terms, item and time as a goal's), its hint, and whether it has spoilt the bench (once met, kept: history)
@@ -836,7 +859,11 @@ struct Goal {
 	// (Stage 1227, GAME_SPEC §13.5 "A goal's progress"; R-UI-4, the inbox's q1084 4(a): the lab computes it, the screen
 	// draws it) how near it is, 0 to 1: 1 only when met; each term's way from where it was first read to its value, the
 	// least of them; a held goal's half its terms', half its time held (derived each step from the terms' readings)
+	// (Stage 1814) a goal of two or more terms: the geometric mean of its terms' shares; and those
+	// shares, in the terms' order (none: a goal of one term, or nothing to read)
 	double progress = 0.0;
+	std::vector<double> shares{};
+	GoalSort sort{}; // (Stage 1825) a sorting goal: no terms, no slot and no item
 	bool operator==(const Goal &) const = default;
 };
 
@@ -1223,12 +1250,18 @@ public:
 	// rate changes little from one frame to the next), so that it asks the vessel's law at a few tilts, not forty.
 	// (Stage 475) `ml_s` as what it holds stands: its liquid's, or its bed's as it runs alone, gaps and all (the
 	// solids' own volume over their packing).
-	double pour_tilt(const std::string &id, double ml_s, double near = -1.0) const;
+	double pour_tilt(const std::string &id, double ml_s, double near = -1.0, bool of_liquid = false) const; // (of_liquid: Stage 1754, a plan's flow, of the liquid itself as the bar reads it, not of its mixture)
 	// (Stage 174) The tilt at which what a vessel held over another first leaves over its lip, its liquid or its
 	// powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the pouring
 	// place ends. (Stage 207) To a 65,536th of the full tilt, on the side at which nothing leaves yet. 1 where nothing
 	// leaves at any tilt; under nought as pour_tilt's.
 	double pour_starts(const std::string &id) const;
+	// (Stage 1754, GAME_SPEC §13 A pour's plan) what a hand's pour ran by the plan's flow, and what of it past what the lip's law gave
+	// at the tilt it stood at (mL, from the pour's start; none: 0, 0)
+	struct PlanRan {
+		double ml = 0.0, past_law_ml = 0.0, law_ml_s = 0.0, owed_ml = 0.0; // law_ml_s: what the law gave at the last step's tilt; owed_ml: what a drop in the making is owed, still in the vessel
+	};
+	PlanRan pour_plan_ran(const std::string &id) const;
 	// An item from the inside (GAME_SPEC §13.6): its composition, its flows in
 	// the last step, its reactions and what limits each.
 	ItemDebug debug(const std::string &item) const;

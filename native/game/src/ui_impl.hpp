@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/bar_monotone.hpp"
+#include "lab/pour_plan.hpp"
 #include "lab/pour_range.hpp"
 #include "lab/right_panel.hpp"
 
@@ -618,6 +619,12 @@ struct ReasonWords : std::string {
 	}
 };
 
+struct BarOpts { // (Stage 1832, onebars) what a caller asks of the one bar, a value of the call, not a member flag the callers set and reset
+	bool hides_mL = false; // (Stage 1776) no mL of what is in the vessel: a secret bench keeps its volume; a caller may add its own reason (the pour's target)
+	bool tagged = false; // (Stage 1798) the hover bar: every note, the volume held too, is a tag over the liquid
+	bool faint = false; // all of it through FAINT_ALPHA x faint_level
+};
+
 struct Ui::Impl {
 	// (Stage 1207, GAME_SPEC §13.7 "A model") every table set a model was read into, kept while the screen lives: a
 	// lab's species table is its set's, and this is made before the lab and gone after it
@@ -904,6 +911,13 @@ struct Ui::Impl {
 	// ticks heard as it grows
 	mutable std::map<std::string, std::pair<double, int>> sound_cracks;
 	auto sound_scene() const -> sound::Scene;
+	// (Stage 1820, AU2) what each body has lost since the last frame, for the sound's accounts: by the lab's own view of what
+	// moved and what was given off (ui_sound_spent.cpp); each vessel's liquid and solid (g) the frame before
+	void sound_spent(sound::Scene &out, const std::map<std::string, bool> &shut_before, const std::map<std::string, std::pair<double, double>> &gas_before) const;
+	double crack_j(const ItemView &v) const; // what its glass lets go as it cracks (J)
+	mutable std::map<std::string, double> sound_held_g;
+	mutable int64_t sound_spent_ticks = -1;
+	mutable std::map<std::string, bool> sound_striking, sound_broke;
 	std::array<double, 3> sound_place(const ItemView &v) const; // (Stage 948)
 	sound::Ears sound_ears() const;
 	bool pref_gas_aid = false; // (Stage 706, §12.5 A mouth's gas) an aid: each gas a mouth sends tinted, a colour named as an aid
@@ -1368,6 +1382,23 @@ struct Ui::Impl {
 	void slot_card_settle();
 	bool slot_card_press(float x, float y);
 	void paint_slot_card(int i, const Rect &first);
+	std::vector<std::pair<std::string, std::string>> share_rows(const std::vector<SubstanceView> &in, bool mass_hidden, size_t most) const;
+	// (Stage 1812) the parts card: a rest of CARD_REST_S on a vessel's title opens a list of every part of the whole, each with its share, largest first
+	struct PartsCard {
+		int item = -1; // the vessel whose title it is
+		bool open = false;
+		Rect at, way; // the card, and the hull of the title and the card (the pointer's way)
+		std::vector<std::pair<std::string, Rect>> rows;
+		std::vector<std::string> row_words;
+		std::string words;
+	} parts_card;
+	std::vector<std::pair<int, Rect>> title_rects; // the titles painted this frame, by item
+	int parts_pend = -1;
+	double parts_pend_since = 0.0;
+	float parts_rest_x = 0.0f, parts_rest_y = 0.0f;
+	void parts_card_follow();
+	bool parts_card_press(float x, float y);
+	void paint_parts_card();
 	int layer_at_ml(const ItemView &v, double ml) const; // (the layer at `ml` up its column, -1 over it or none)
 	static double knob_share(float cx, float cy, float x, float y);
 	static constexpr float KNOB_REACH = 46.0f, KNOB_RING = 36.0f; // (a knob's ring's radius, and how far out a press takes it)
@@ -1385,6 +1416,7 @@ struct Ui::Impl {
 		std::string name;
 		Rect box;
 		int level = 0;
+		Rect clear{}; // (Stage 1814) what its card leaves readable and opens under, where it has a width: a goal's row and its line
 	};
 	std::vector<NameSpot> name_spots; // painted this frame (level 0; the cards' own are laid from them)
 	struct NameCard {
@@ -2307,20 +2339,19 @@ struct Ui::Impl {
 	// - Pours, by the lab's clock: the plan below, its tilt followed as a hand follows what it means, critically
 	//   damped at FOLLOW_RATE (no jump in how fast it turns: into its full tilt too), never back while the button is
 	//   held
-	// - Back, by the lab's clock: let go while it runs, what runs dies away over BACK_SECONDS
 	// - Return, by the screen's clock: upright and back to the hand, slow from where it poured and faster after
 	//   (`return_share`, the approach's mirror)
 	// - (Stage 345) Waits, by the lab's clock: at the pouring place, nothing meant to run (what ran dies away as Back's
 	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
-	enum class Hand { Approach, Pours, Back, Return, Waits };
+	enum class Hand { Approach, Pours, Return, Waits };
 	Hand hand = Hand::Approach;
 	// (Stage 1673; the user, 2026-12-27, play note 8: "pouring should be twice as fast in all aspects, the waiting period
 	// before pouring, and the pouring duration itself") the one pace of a hand's pour, its wait and the tap's: each time
 	// below is its old one over it: the lab's clock runs POUR_PACE times as fast while a hand pours (`clock_speed`), as at
 	// the speed key, so the plan's five seconds and the way back are the lab's own and keep their shape; the screen's waits
 	// (the bar's second still; the chips' rest keeps its 0.3 s) are over it
-	static constexpr double POUR_PACE = lab::HAND_POUR_PACE;
-	// (Stage 1673) a frame of a hand's pour is HAND_POUR_PACE turns of the hand, then the lab's steps, in ONE batch: the turns after
+	static constexpr double POUR_PACE = 1.0; // (Stage 1754: the pace is gone, one turn of the hand a frame; kept as the factor 1 of the screen's waits)
+	// (Stage 1673) a frame of a hand's pour is one turn of the hand, then the lab's steps, in ONE batch: the turns after
 	// the first are worked out at once from the state carried forward (`carry_ml` poured, `carry_flow` meant, the plan's own time),
 	// and each one's command waits in `mids` for its round's place among the steps (a round r of `mid_rounds` at r/rounds of the frame's ticks)
 	struct Mid {
@@ -2340,7 +2371,8 @@ struct Ui::Impl {
 	// frames' changes are the game's before the stage; the whole way 0.55 s); a press inside it takes the same (it slows, stops, goes forward again)
 	static constexpr double LETGO_TURN_ACCEL = 13.0;
 	static constexpr double LETGO_HAND_ACCEL = 24.0;
-	static constexpr double POUR_AGAIN_SECONDS = 0.72; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
+	static constexpr double HOLD_BELOW = 5.0e-4; // (Stage 1754: the share of full tilt, under where the lip first lets anything go, at which a stopped pour is held: 0.07 of a degree)
+	static constexpr double POUR_AGAIN_SECONDS = 0.66; // (Stage 1739, Judge: a press again pours within 45 frames) the longest a press again takes the let-go's own ease back to the pouring place
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
 	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
 	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
@@ -2350,7 +2382,7 @@ struct Ui::Impl {
 	// how far past its lip its stream comes down, as the hand has it (cm): it follows the stream's reach as it follows
 	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
 	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
-	double reach_cm = 0.0, reach_v = 0.0;
+	double reach_cm = 0.0, reach_v = 0.0, reach_goal = 0.0; // (Stage 1754: the goal the reach follows, itself lagged: its first drop's jump is no step in the hand's acceleration)
 	// (Stage 1673; Judge, on the user's behalf, 2026-12-28: "the hand's hand-over from the approach to the pour is what a player sees as a
 	// jerk, so it is mended") the plan's first tilt is not where the approach left the vessel (the plan is already a fifth of the way in): the
 	// follower's target is eased from where the vessel stands to the plan's over RAMP_S of the lab's clock (linearly), so the vessel's
@@ -2370,7 +2402,12 @@ struct Ui::Impl {
 	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
 	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
 	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
-	static constexpr double POUR_SECONDS = 5.0;
+	// (Stage 1754; the user, 2026-12-30, "Yes to way 2 for pouring, at 1.5 seconds"; the half second to aim comes before it) the plan: 1.5 screen
+	// seconds from the end of the aim to the last drop, a pour's own plan, in the lab's clock (PLAN_S); the aim is the first half second
+	static constexpr double PLAN_S = 1.5 * POUR_PACE;
+	// (Stage 1754, a test's only: Ui::set_pour_plan_for_test) the plan's length and the clock's pace a hand's pour runs at; as opened the user's 1.5 s at 1x, held by a test; no command, setting or save reaches them
+	double plan_len = PLAN_S, test_pace = 1.0;
+	static constexpr double POUR_SECONDS = 4.0 * POUR_PACE; // (the press to the end: the aim, MOVE_SECONDS, and the plan)
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
@@ -2378,8 +2415,52 @@ struct Ui::Impl {
 	// (Stage 345, GAME_SPEC §13, To a mark) a segment of a pour leaves `pour_to` mL in it (0: all of it out, as a pour
 	// was before): what it pours is what was in it at the segment's start over that, in the same five seconds
 	double pour_to = 0.0;
+	// the flow the plan means this turn, mL per lab second (Stage 1754): one smooth bell over the plan's seconds (pour_plan.hpp), at the end what is left but never
+	// beyond the line; `plan_prev` the last turn's, `plan_t0` where in `pour_since` the plan began
+	double hold_tilt = -1.0; // (Stage 1754, Judge 2026-12-31: once a plan has run its length, the tilt below which nothing leaves, liquid or solid: the hand holds there, eased to it from the stop's tilt)
+	double wait_flow = -1.0, wait_v0 = 0.0, plan_prev = 0.0, plan_t0 = -1.0, pour_flow_now = 0.0, plan_left0 = 0.0, plan_told = -1.0;
+	// (Judge, 2026-12-31) a vessel with any undissolved solid in it is poured as Stage 1673 poured, whole: its bell over 4 s of the screen at twice the lab's clock, two turns of the hand a frame, no command told its flow or line; the 1.5 s plan is for liquids alone. Decided at the press and kept to the let-go: a last grain gone does not change the plan
+	bool legacy_pour = false;
+	double lab_kept = 1.0; // (Stage 1754) the share of the last frame's asked ticks the lab ran: the plan counts the lab's own time, 1.5 s of it, the line always reached (the user, 2026-12-30: time and line strict, 1x at most; Judge 2026-12-31)
+	double plan_flow(double left_ml, double dt) {
+		if (test_pace != 1.0 || legacy_pour) {
+			return pour_means(left_ml); // (a test's only, Ui::set_pour_plan_for_test: Stage 1673's flow, main's, for the cases that judge the drawing at it)
+		}
+		if (pour_since < MOVE_SECONDS) {
+			plan_prev = 0.0; // (the aim: the hand's half second to where its liquid first leaves its lip; the plan's 1.5 s begin where it ends)
+			return 0.0;
+		}
+		if (plan_t0 < 0.0) {
+			plan_t0 = std::max(pour_since, MOVE_SECONDS);
+			plan_prev = 0.0;
+		}
+		const double measured = std::max(left_ml - pour_to, 0.0);
+		if (plan_told < 0.0) {
+			plan_left0 = measured; // (what the plan began with; what it has told since is counted below)
+			plan_told = 0.0;
+		}
+		// (Stage 1754, the judge, 12-31: what is told and drawn is the plan's own bell; the lumps of the lab's whole steps stay in the
+		// bookkeeping: the plan's left is what it began with less what it has told, kept to what the lab has, the measured left, only where the two part by
+		// more than a fiftieth of the start's or at the last 0.1 s, so the sum closes at the line)
+		const double told_left = std::max(plan_left0 - plan_told, 0.0);
+		// (Judge, 2026-12-31) corrected all along, not switched at the end: from the plan's middle the told left is scaled by what the lab has of it (measured over told, held to 0.8 to 1.25), so the flow follows
+		// the bell and no switch is left to jump at; only the last two frames take the measured left, to close at the line
+		const double tau = plan_len - (pour_since - plan_t0);
+		const bool last = tau <= 2.0 * dt * (1.0 + 1e-6);
+		const double factor = pour_since - plan_t0 >= 0.5 * plan_len && told_left > 1e-9 ? std::min(std::max(measured / told_left, 0.8), pour_bell((pour_since - plan_t0) / plan_len) > 0.9 ? 1.07 : 1.25) : 1.0;
+		// (Stage 1754, the judge 2027-01-01) what the lab has not yet taken out when the plan has told all it meant (2 % of the start at 120 frames a second, 4.8 of
+		// 240.9 mL: the lab's lag by a frame's tilt) is paid over the plan's second half, each step, its share rising smoothly to the whole at the end, and not in the last two
+		// steps: one plan at every frame rate, its last step no more than what stands over the lip
+		const double ahead = std::min(std::max(((pour_since - plan_t0) / plan_len - 0.5) / 0.5, 0.0), 1.0), share = ahead * ahead * (3.0 - 2.0 * ahead);
+		const double told_scaled = told_left * factor;
+		const double left = last || std::fabs(told_left - measured) > 0.02 * plan_left0 ? measured : told_scaled + share * (measured - told_scaled);
+		const double flow = pour_plan_flow(left, pour_since - plan_t0, plan_len, dt); // (one bell, whatever the vessel: pour_plan.hpp)
+		plan_told += flow * dt;
+		plan_prev = flow;
+		return flow;
+	}
 	double pour_means(double left_ml) const {
-		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
+		const double len = test_pace != 1.0 || legacy_pour ? 8.0 : POUR_SECONDS, half = 0.5 * len, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((len - pour_since) / half, 0.0), 1.0);
 		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
 		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
@@ -2396,9 +2477,10 @@ struct Ui::Impl {
 	float pointer_screen_x = 0; // (Stage 738: the chips are pressed at the screen's point)
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
-	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
+	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_WIDE = 24, BAR_SIDE_GAP = 8, BAR_FULL = 2 * BAR_W + BAR_SIDE_GAP, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_WRITE = 120;
+	static constexpr uint32_t BAR_FRAME_HOVER = 0x464c54ebu, BAR_FRAME_POUR = 0xe6e8ebffu; // (Stage 1832: the bar's outline in one place; stage B makes it one colour, the dark, by the user's words of 2027-01-01)
 	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
-	static constexpr double STILL_S = 1.0 / POUR_PACE;
+	static constexpr double STILL_S = 0.5; // (a person's stillness, the screen's clock: as at twice the pace it was 1 / 2)
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
@@ -2424,17 +2506,26 @@ struct Ui::Impl {
 		int item = -1; // the vessel it is a view of
 		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
 		const glass::Vessel *g = nullptr;
+		bool titles_left = false; // (Stage 1798: the hover bar opened on its vessel's left: its titles stand on its outer side)
+		float titles_w = 0; // (Stage 1798) the width its titles and tags really take beside it (0 where it has none)
+		Rect zone() const { const float r = titles_w > 0.0f ? 8.0f + titles_w : 0.0f; return Rect{ titles_left ? left - r : left, foot - px, full() + r, px }; } // (what it and its titles really cover)
+		float wide = 0; // (Stage 1798) the hover bar's columns are wider by this, for a tag each
+		float w() const { return BAR_W + wide; }
+		float full() const { return 2.0f * w() + BAR_SIDE_GAP; }
 		float px = BAR_PX; // (Stage 779) its height: a pour's BAR_PX, a card's what the card holds
 		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * px : foot; }
 		double ml_at(float y) const { return static_cast<double>(foot - y) / px * capacity; }
 		float top() const { return foot - px; }
-		Rect box() const { return Rect{ left, foot - px, BAR_W, px }; } // (the mL column)
+		Rect box() const { return Rect{ left, foot - px, w(), px }; } // (the mL column)
 		// (Stage 1665) the writing's room left of the mL column: BAR_WRITE (a note's 40 px in, its 75 px of words)
-		Rect pair() const { return Rect{ left, foot - px, BAR_FULL, px }; } // (Stage 1665) both columns
+		Rect pair() const { return Rect{ left, foot - px, full(), px }; } // (Stage 1665) both columns
 		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
 	};
+	std::map<int, bool> slot_bed; // (Stage 1798) by item: its bar's lowest slot holds the bed (its solids), not the liquid over it
 	std::map<int, std::vector<int>> slot_layers; // (Stage 1665) by item: the layer each slot of its bar's layers' column held as last painted
 	std::vector<std::pair<int, Bar>> hud_bars; // (the cards' bars drawn last, by their item)
+	std::map<int, std::string> bar_told; // (Stage 1798: the words a card's bar writes beside its layers, by item, of the last frame drawn: the tree tells them)
+	std::vector<std::pair<int, Bar>> hud_bars_last; // (Stage 1798: the last frame's, for the tags painted before the cards: they ease away under a bar)
 	size_t focus_cards_from = 0, focus_cards_to = 0; // (Stage 1773) the draw commands of the hover cards, drawn once, the guide's commands rotated after them (a frame round a panel stays on top)
 	bool bar_armed = false;
 	// (Stage 1693, Judge 2026-12-28) the height the aim held stands for: while a hand's pour to a mark runs, a pointer within BAR_BAND_PX of it
@@ -2470,6 +2561,9 @@ struct Ui::Impl {
 	double bars_gone_at = 0.0;
 	View bars_gone_view; // (the kept pair's view and vessels: another view or other vessels, and it is dropped at once)
 	std::string bars_gone_from, bars_gone_into;
+	Rect bars_gone_rect{ 0, 0, 0, 0 }; // (Stage 1830, Fl-3) the kept pair's rectangle as the faint pair's is, and the height of its foot: a press in it in the hand's way back is at that height
+	float bars_gone_foot = 0.0f;
+	bool bars_gone_takes(float x, float y) const; // the kept pair stands (drawn as it goes) and the point is in its rectangle above its foot
 	int64_t bars_gone_step = 0; // (the lab's step it was kept at: the lab put back before it, an undo or a load, and it is dropped)
 	bool bars_gone_same() const; // the pair that stands is of the kept one's vessels, in its view
 	void bars_gone_follow(size_t from);
@@ -2502,8 +2596,6 @@ struct Ui::Impl {
 	Rect pair_zone() const;
 	bool zone_has(float x, float y) const;
 	Rect faint_rect() const; // (the pair with its words and rail, padded 8 px: joined to the chips' zone while it stands)
-	bool bar_hides_mL = false; // (Stage 1776: paint_bar writes no mL of what is in the vessel: a secret bench keeps its volume)
-	bool faint_paint = false; // (paint_bar: all of it through FAINT_ALPHA x faint_level)
 	static constexpr float FAINT_ALPHA = 0.62f;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
 	double into_expected() const { return into0 + from0 - bar_ml; }
@@ -2668,9 +2760,11 @@ struct Ui::Impl {
 	static std::string share_words(double share); // "100 %" only where exactly pure (the caller); else whole per cent, 99 to under 100 one decimal, rounded down at the top
 	Tags tags; // (Stage 1792) the standing tags' whole state
 	void paint_vessel_tags(); // (Stage 1792) over every vessel at rest: its readings, its title (ui_tags.cpp)
+	Title layer_title_of(const ItemView &v, int layer, int phases = 0) const; // phases: 0 all, 1 the liquid's own, 2 the solids'
+	// // (Stage 1798) a layer's contents title as its card tells it (by the one rule; "hidden" where withheld)
 	float title_width(const Title &t, float size) const;
 	void paint_title(float x, float baseline, const Title &t, uint32_t colour, float size);
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr); // (`outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed, int outlined = -1, bool driven = false, const RailSpec *rails = nullptr, const BarOpts &opts = {}); // (Stage 1832: what a call asks of the one bar is a value of the call, `opts`; `outlined`: the view's layer, from the top, to outline: the hover card's bar alone gives it, Stage 1658)
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
@@ -2681,7 +2775,7 @@ struct Ui::Impl {
 	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
 	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
-	static constexpr double BACK_SECONDS = 0.6;
+	static constexpr double BACK_SECONDS = 0.3; // (Stage 1754: the lab's clock is the screen's now; the die-away, as Stage 1739's 0.6 s of the lab at twice its speed, 0.3 s of the screen's, within the turn's 0.55 s)
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
 	// (Stage 174) the clock's speed a key at a time, up (`way` 1) or down (-1); (Stage 1421) by 1, 2, 5 a decade
 	void step_speed(int way) {
@@ -2800,6 +2894,7 @@ struct Ui::Impl {
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
+	Rect seen_now(int index) const; // (Stage 1812) where a vessel is SEEN, whatever holds it: in the hand by its lift, else `seen`; tags, titles, labels and signs ask this one
 	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
@@ -2938,6 +3033,15 @@ struct Ui::Impl {
 	void chip_let_go();
 	void press_at_chip(const Rect &chip); // (Stage 1712) a chip's synthetic press: the pointer's place is the chip's centre for it, then put back
 	void chip_hold_frame();
+	// (Stage 1844, the user: "holding over the sink should trigger a pour interaction where the held object is pouring") the
+	// tap whose sink the place is over, under what hangs and with no vessel there, for what the hand carries; pressed
+	// there it is put down as ever, held SINK_HOLD_S it pours, by the one pour's hand and bar
+	int sink_under(float x, float y) const;
+	void sink_hold_frame();
+	Rect poured_at(int carried, int target) const; // the mouth a hand's pour comes down into: the target's, or over its sink
+	static constexpr double SINK_HOLD_S = 0.25; // (a click is shorter: it stands the vessel under the tap)
+	int sink_press = -1;
+	double sink_since = 0.0;
 	double pour_fraction = 1.0;
 	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
 	// a tutorial (§13.2), and real time for its pointer's pulse
@@ -3307,6 +3411,7 @@ struct Ui::Impl {
 		// (Stage 1246) a goal's id; a mystery's once the bench is solved: answered, right or not, and what was held
 		std::string goal, held;
 		bool answered = false, right = false;
+		bool judged = false; // (Stage 1825) on a vessel a rectangle has judged: what it held alone, no tick or cross of its own beside the rectangle's
 		// (Stage 1644, inbox q1793 with Screen) its goal lost for good: a cross in the same box a ticked goal ticks, the
 		// word on its second line, and the lab's own sentence heard with it in the tree
 		bool lost = false;
@@ -4275,6 +4380,15 @@ struct Ui::Impl {
 
 	// a vessel's stirring button, while it stands on the bench with liquid in it
 	bool stir_rect(int index, Rect &r) const;
+	// (Stage 1808 A) what the right button does on a thing with an empty hand: "stir", "light", "snuff", "flame on", "flame off" ("": it chooses it and opens its controls, as before)
+	std::string right_action(int index) const;
+	bool right_act(int index);
+	void paint_hand_words(int index);
+	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
+	int hand_settings_of = -1;
+	Rect hand_plate{};
+	Rect hand_keep{}; // (Stage 1808) the mouse outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
+	int hand_keep_of = -1; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;
@@ -4326,7 +4440,26 @@ struct Ui::Impl {
 	// (Stage 1673) the hand's pace over the player's own: what the lab's sound is not played at (a pitch gliding up with every pour)
 	// the speed the lab's sound is heard at: the player's own (a hand at work at real time at most), not the hand's pace, and the exchange's cap over it
 	double sound_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
-	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * (pouring && drag >= 0 ? POUR_PACE : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
+	// (Stage 1754, the exception Judge named, until the solids stage: 2026-12-31) a hand's pour of a vessel with solid in it, once no liquid is leaving it (and the plan is over), keeps the pace
+	// Stage 1673 gave it (2x the lab's clock): the plan is of liquid, and 1.5 s is the liquid's; a dry pour poured at that pace on main, and is not to take longer
+	double dry_pace() const {
+		if (legacy_pour) {
+			return 1.0; // (its pace is the whole pour's, hand_pace)
+		}
+		if (!pouring || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+			return 1.0;
+		}
+		const ItemView &it = view.items[static_cast<size_t>(drag)];
+		if (it.solid_ml <= 0.0) {
+			return 1.0;
+		}
+		// (no liquid at all in it, or the plan over and none of it leaving any more: while liquid flows the clock is 1x, the user's rule of 2026-12-30)
+		const bool plan_over = hand == Hand::Pours && plan_t0 >= 0.0 && pour_since - plan_t0 >= plan_len;
+		const bool leaving = it.pours_ml_s > 0.0; // (the liquid's pour: a bed's own drips and the drops aloft are its tail)
+		return it.liquid_ml <= 0.0 || (plan_over && !leaving) ? 2.0 : 1.0;
+	}
+	double hand_pace() const { return test_pace != 1.0 ? test_pace : legacy_pour ? 2.0 : 1.0; }
+	double clock_speed() const { return std::min(hand_working() ? std::min(speed_now(), 1.0) * dry_pace() * (pouring && drag >= 0 ? hand_pace() : 1.0) : speed_now(), exchanging ? EXCHANGE_SPEED : 1e300); }
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
@@ -4455,6 +4588,11 @@ struct Ui::Impl {
 	void tell_hand(); // (Stage 1559)
 	void paint_rectangles(); // (Stage 1799) the dashed outlines of the marks that are rectangles, painted under all
 	void paint_marks(); // (Stage 1559) a mark's letter
+	void paint_sorted(); // (Stage 1825) a sorting goal's ticks and crosses, and its "start again"
+	Rect sort_again_rect(const Goal &g) const;
+	const Goal *sort_again_shown() const; // the failed sorting goal whose "start again" stands on the screen
+	static constexpr const char *SORT_LOW = "too little left"; // said of a vessel that stands in the rectangle and does not belong for it (Stage 1837)
+	std::map<std::string, float> sort_low_eased; // such vessels, each's words' share (SM1)
 	Rect mark_chip(int i) const; // (Stage 1559) where a mark's letter stands on the screen
 	static constexpr float MARK_CHIP_H = 24.0f;
 
@@ -4637,13 +4775,15 @@ struct Ui::Impl {
 	// ---- (Stage 1513, GAME_SPEC §13.5 "The goal strip"; the user's q1559) the bench's handed-in goals, a chip each in
 	// the room's top-left corner (ui_goal_strip.cpp)
 	// (Stage 1722, GAME_SPEC §13.5 "The goal list") a row each: 22 px high, 5 px between (Stage 1772), one column (the design: ten goals, about 270 px)
-	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f;
+	static constexpr float GOAL_CHIP_W = 352.0f, GOAL_CHIP_H = 22.0f, GOAL_ROW_GAP = 5.0f, GOAL_PART_H = 17.0f;
 	static constexpr std::size_t GOAL_CHIPS_A_COLUMN = 24;
 	struct GoalChip {
 		std::string id;
 		float fill = 0.0f; // its way as drawn, eased toward the goal's
 		float met = 0.0f; // 0 to 1: met, crossfaded
 		float share = 0.0f; // (Stage 1758) the row's "NN %", crossfaded 0 to 1
+		int part = -1; // (Stage 1814) the term its under line tells, and the line's strength and its room, each 0 to 1 (eased: SM1)
+		float part_a = 0.0f, part_room = 0.0f;
 	};
 	// (Stage 1644, found in review) EVERY game goal's lost mark, 0 to 1, crossfaded over 0.25 s: ONE share per goal id,
 	// since the strip's chip, the Storage slot and the goals' pill all draw the same change and must not disagree. It
@@ -4670,6 +4810,7 @@ struct Ui::Impl {
 	std::string goal_hover_now() const; // the id of the row under the pointer now, "" for none
 	float goal_lost_alpha = 0.0f; // (Stage 1644) the line under the strip saying why a goal is lost, eased
 	std::string goal_lost_line() const;
+	std::string goal_waits_for(const Goal &g) const; // (Stage 1829)
 	std::string goal_lost_words() const; // (Stage 1644) its words with no gate on them: what the fade keeps showing
 	mutable std::string goal_lost_said; // the last words shown, kept while goal_lost_alpha eases back to nought
 	// (Stage 1644) whether a LOST verdict may be shown at all: never while the hand still carries something, so a player
@@ -4696,6 +4837,12 @@ struct Ui::Impl {
 	// (Stage 1758, GAME_SPEC §13.5 "A goal's share") goal_share decides whether the row tells a percent (the card and the tree read
 	// goal_state): the whole percent a goal stands at, or none (met, lost, a box or gear, a counted bench's goal)
 	std::optional<int> goal_share(const Goal &g) const;
+	std::map<std::string, double> goal_first_g; // (Stage 1814) what each goal's vessel held as the bench opened, g
+	double goal_grams(const Goal &g) const;
+	std::string part_name(const GoalTerm &t) const;
+	int goal_part(const Goal &g) const; // (Stage 1814) the term its row's under line tells: the one furthest from met; -1 none
+	std::string part_words(const Goal &g, const GoalTerm &t) const; // ": what is there now, what is asked"
+	float goal_rows_h(std::size_t first, std::size_t end) const; // the height of these rows, their under lines with them
 	float chip_share_to(const Goal &g) const; // (Stage 1758) 0 or 1: what the row's percent eases toward
 	std::string term_plain(const GoalTerm &t) const; // a term's name with no unit and no phase mark
 	void ease_goal_strip(double seconds);

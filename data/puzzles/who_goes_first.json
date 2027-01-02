@@ -247,5 +247,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "iron_spent",
+			"name": "the iron went into the acid with no black beside it",
+			"hint": "Too little iron is left to bring the red out: what has to be in the acid when the iron goes in?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iron",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.02
+				},
+				{
+					"quantity": {
+						"what": "copper",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 0.11
+				}
+			],
+			"for_s": 60
+		}
 	]
 }

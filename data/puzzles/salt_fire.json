@@ -21,7 +21,7 @@
 				4,
 				22
 			],
-			"label": "clear water, a few grains at the bottom",
+			"label": "water with grains of salt",
 			"contents": {
 				"water": {
 					"g": 40
@@ -66,7 +66,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				20,
+				18,
 				15
 			],
 			"label": "funnel with paper"
@@ -79,7 +79,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				20,
+				18,
 				22
 			],
 			"label": "flask"
@@ -90,7 +90,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				30,
+				26,
 				26
 			]
 		}

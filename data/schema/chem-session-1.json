@@ -1857,6 +1857,14 @@
               "minimum": 0.0,
               "maximum": 1.0
             },
+            "flow": {
+              "description": "(Stage 1754) with a held pour's tilt: the flow the plan means over the frame, no more than stands over the lip (none: the lip's law) [mL/s]",
+              "type": "number"
+            },
+            "keep": {
+              "description": "(Stage 1754) with a held pour's flow: the line, what is to stay in the vessel; a step of the lab moves no more than is above it (none: no line) [mL]",
+              "type": "number"
+            },
             "ml": {
               "description": "how much [mL]",
               "type": "number"
@@ -3288,6 +3296,10 @@
         },
         "measure": {
           "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
+          "type": "string"
+        },
+        "item": {
+          "description": "(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named",
           "type": "string"
         }
       },

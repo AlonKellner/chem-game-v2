@@ -199,6 +199,8 @@ else()
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
 endif()
+# (Stage 1805) every optics table a medium reads ("table": its csv) is embedded too: a csv edited alone embeds again
+file(GLOB CHEM_OPTICS_TABLES CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/optics/*.csv")
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
         "${CHEM_GEN_DIR}/flame.json" "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" # (Stage 1293: data/flame.json worked out from the tables)
@@ -207,6 +209,7 @@ add_custom_command(
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
             "${CHEM_DATA_DIR}/optics/flame_ch.csv" "${CHEM_DATA_DIR}/optics/flame_c2.csv" "${CHEM_DATA_DIR}/optics/flame_co2.csv" # (Stage 498)
             "${CHEM_DATA_DIR}/optics/flame_soot.csv" # (Stage 535)
+            ${CHEM_OPTICS_TABLES} # (Stage 1805)
     COMMENT "Embedding the species and reactions (data/), every reaction balanced")
 
 add_library(chem_core STATIC ${CHEM_CORE_SOURCES} "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp")
@@ -1371,6 +1374,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME evaluate_scorer COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_evaluate.py $<TARGET_FILE:chem_tool>)
     set_property(TEST evaluate_scorer APPEND PROPERTY LABELS "reads:tools/evaluate.py" "reads:tools/test_evaluate.py" "reads:docs/evaluation")
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
+    # (Stage 1819) the compositions the vessels' titles are measured by: their rows' rules (GAME_SPEC §13.1)
+    add_test(NAME names_cases COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/names_cases.py)
+    add_test(NAME names_cases_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/names_cases.py --self-test)
+    set_property(TEST names_cases names_cases_self_test APPEND PROPERTY LABELS "reads:tools/names_cases.py" "reads:data/names_cases.json" "reads:data/names_cases_held.json" "reads:data/species.json")
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
     # (Stage 134) every bench the screen's shape, 30 rows at least unless it says why (GAME_SPEC §13, A taller bench)
     add_test(NAME bench_shape COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_bench_shape.py)

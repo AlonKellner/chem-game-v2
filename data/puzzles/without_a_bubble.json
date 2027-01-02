@@ -38,7 +38,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				14,
+				13,
 				22
 			],
 			"label": "B: washing soda water",
@@ -59,7 +59,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				20,
+				18,
 				22
 			],
 			"label": "C"
@@ -90,6 +90,33 @@
 					"value": 0.044
 				}
 			]
+		}
+	],
+	"spoils": [
+		{
+			"id": "gas_gone",
+			"name": "too much of the soda left as gas",
+			"hint": "Each bubble took some of it away for good: when the first drops meet, is there more acid round them, or more soda?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "chloride_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0445
+				},
+				{
+					"quantity": {
+						"what": "carbonate_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 0.0158
+				}
+			],
+			"for_s": 60
 		}
 	]
 }

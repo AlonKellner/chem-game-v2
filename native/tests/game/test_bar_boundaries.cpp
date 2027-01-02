@@ -85,25 +85,28 @@ Marks marks_of(lab::Ui &ui, int side = 0) {
 	Marks m;
 	const lab::DrawList &d = ui.draw();
 	float x0 = 1.0e9f; // the left column's inner rectangles' left
+	// (Stage 1798: the hover bar's columns are 24 px wider each, for a tag: its inner width 50, its outline 48; a pour's stay 26 and 24)
+	const bool wide = std::any_of(d.commands.begin(), d.commands.end(), [](const lab::DrawCommand &c) { return (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 48.0f) < 0.01f) || (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 50.0f) < 0.01f); });
+	const float iw = wide ? 50.0f : 26.0f, ow = wide ? 48.0f : 24.0f;
 	for (const lab::DrawCommand &c : d.commands) {
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && (std::fabs(c.h - 1.0f) < 0.01f || c.h > 1.5f)) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && (std::fabs(c.h - 1.0f) < 0.01f || c.h > 1.5f)) {
 			x0 = std::min(x0, c.x);
 		}
 	}
-	const float want = x0 + 36.0f * static_cast<float>(side);
+	const float want = x0 + (iw + 10.0f) * static_cast<float>(side);
 	for (const lab::DrawCommand &c : d.commands) {
-		if (side >= 0 && ((c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.x - want) > 0.01f) || (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f && std::fabs(c.x - want - 1.0f) > 0.01f))) {
+		if (side >= 0 && ((c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && std::fabs(c.x - want) > 0.01f) || (c.type == lab::DrawCommand::Outline && std::fabs(c.w - ow) < 0.01f && std::fabs(c.x - want - 1.0f) > 0.01f))) {
 			continue;
 		}
-		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && std::fabs(c.h - 1.0f) < 0.01f) {
 			// (the bar's own level line is edged by a 3 px rect of the bar's width + 2 about it: not a boundary)
-			const bool level = std::any_of(d.commands.begin(), d.commands.end(), [&](const lab::DrawCommand &e) { return e.type == lab::DrawCommand::Rect && std::fabs(e.w - 28.0f) < 0.01f && std::fabs(e.h - 3.0f) < 0.01f && std::fabs(e.y + 1.5f - (c.y + 0.5f)) < 0.01f; });
+			const bool level = std::any_of(d.commands.begin(), d.commands.end(), [&](const lab::DrawCommand &e) { return e.type == lab::DrawCommand::Rect && std::fabs(e.w - (iw + 2.0f)) < 0.01f && std::fabs(e.h - 3.0f) < 0.01f && std::fabs(e.y + 1.5f - (c.y + 0.5f)) < 0.01f; });
 			if (!level) {
 				m.lines.push_back(c);
 			}
-		} else if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f) {
+		} else if (c.type == lab::DrawCommand::Rect && std::fabs(c.w - iw) < 0.01f && c.h > 1.5f) {
 			m.fills.push_back(c);
-		} else if (c.type == lab::DrawCommand::Outline && std::fabs(c.w - 24.0f) < 0.01f) {
+		} else if (c.type == lab::DrawCommand::Outline && std::fabs(c.w - ow) < 0.01f && !(wide && std::fabs(c.h - 20.0f) < 0.01f)) { // (a tag's box, 20 px tall, is no layer's outline)
 			m.outlines.push_back(c);
 		}
 	}
@@ -111,6 +114,9 @@ Marks marks_of(lab::Ui &ui, int side = 0) {
 }
 
 } // namespace
+
+// (Stage 1798) the hover bar's layers' column: its middle, right of the wide mL column's middle (was 36 px on the narrow bar)
+constexpr float HOVER_LAYERS_DX = 60.0f;
 
 TEST_CASE("bar boundaries: at a person's pace, a hovered vessel's bar has a contrasting line between every two layers, and the layer the pointer is on outlined (Stage 1658)") {
 	Person p("layers");
@@ -283,7 +289,7 @@ TEST_CASE("bar boundaries: at a person's pace, the pointer on the layers' column
 	p.reach(vx, vy, 0.7, 0.8); // (the card and its bar shown)
 	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
 	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
-	const float px = foot - top, col = bx + 36.0f; // (the layers' column: 36 px right of the mL column's middle)
+	const float px = foot - top, col = bx + HOVER_LAYERS_DX; // (the layers' column: 60 px right of the wide mL column's middle)
 	// the beaker's two layers and the air over them: three slots, the lowest slot the bottom layer's, the next the top layer's
 	p.reach(col, foot - px / 6.0f, 0.8, 0.6);
 	const Marks low = marks_of(*p.ui, 1);
@@ -463,7 +469,8 @@ void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
 			continue;
 		}
 		const float x1 = c.x + 0.58f * c.h * static_cast<float>(s.size());
-		const bool left = std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - (cards ? 150.0f : 190.0f); }); // (Stage 1736: the pour bars' rail and drops take 40 px more of the words' room; the cards have no rails)
+		const bool inside = cards && std::any_of(columns.begin(), columns.end(), [&](float col) { return c.x >= col && x1 <= col + 52.0f; }); // (Stage 1798, the Judge 01-01 for the user's 12-31 word: on a card's bar the volumes are tags inside the mL column)
+		const bool left = inside || std::any_of(columns.begin(), columns.end(), [&](float col) { return x1 <= col - 3.0f && c.x >= col - (cards ? 150.0f : 190.0f); }); // (Stage 1736: the pour bars' rail and drops take 40 px more of the words' room; the cards have no rails)
 		CHECK_MESSAGE(left, "'", s, "' (x ", c.x, " to ", x1, ") is not left of a mL column (", columns.size(), " of them, the first at ", columns[0], ")");
 		++words;
 		for (const lab::DrawCommand &r : d.commands) {
@@ -473,7 +480,7 @@ void mL_words_left_of_the_mL_column(lab::Ui &ui, bool cards) {
 		}
 	}
 	CHECK_MESSAGE(words >= (cards ? 2u : 1u), "words of mL drawn: ", words);
-	CHECK_MESSAGE(stubs >= 1u, "stubs of notes at a mL column's left edge: ", stubs);
+	CHECK_MESSAGE((cards || stubs >= 1u), "stubs of notes at a mL column's left edge: ", stubs);
 }
 
 } // namespace
@@ -885,15 +892,14 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 	}
 	const double one = held_by(*p.ui, "beaker");
 	REQUIRE_MESSAGE(one < 0.6 * before[0] + 0.6 * before.back() + 10.0, "the top layer is poured away: ", one, " mL left");
-	for (int k = 0; k < 3; ++k) {
-		p.ui->pointer(p.x, p.y, false); // (let go, and at once press again: a new pour before the vessel is back in hand)
+	for (int k = 0; k < 22; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and press again before the vessel is back in hand: 22 frames on, the last pair of bars has gone from the screen [Stage 1830: a press on it, drawn as it goes, is at its height]; at 3 frames the press at (850, 700) was on it)
 		p.ui->frame(1.0 / 60.0);
 		p.ui->draw();
 	}
 	p.x = 850.0f; // (pressed at (850, 700): its pair stands 14 px above it, the foot at 686, the columns at 818 and 854)
 	p.y = 700.0f;
-	p.reach(850.0f, 700.0f, 0.3, 0.2);
-	p.reach(850.0f, 700.0f, 0.4, 0.3); // (the bar of the new pour settles)
+	p.reach(850.0f, 700.0f, 0.2, 0.2); // [1754: parked 0.4 s under the wait: 0.5 s for the target to set, then the pour; the user, 2026-12-28T19:00:59Z; Judge 2026-12-31] (was 0.3 + 0.2 and 0.4 + 0.3: 1.2 s, the bar of the new pour settling)
 	const float col = 854.0f; // (the new press's bar: its layers' column)
 	// (halfway up the one layer's slot: the bar's two slots, the layer and the air, are 150 px each, from the foot at 686)
 	const float aim = 686.0f - 75.0f;
@@ -902,6 +908,41 @@ TEST_CASE("bar target by side: at a person's pace, a second pour of the same ves
 		p.frame();
 	}
 	CHECK_MESSAGE(std::fabs(held_by(*p.ui, "beaker") - 0.5 * one) < 1.5, "half of the one layer is left, as its own slot says: ", 0.5 * one, " mL, left ", held_by(*p.ui, "beaker"));
+}
+
+TEST_CASE("bar target by side: at a person's pace, a second pour of the same vessel, the pointer parked 0.7 s under the bar's foot, has the target at empty: once the aim moves above what is still in, nothing leaves from the next frame on (Stage 1754)") {
+	Pouring p;
+	const std::vector<double> before = layers_of(*p.ui, "beaker");
+	REQUIRE(before.size() >= 2);
+	const std::vector<float> bs = bounds_at(*p.ui, kLy);
+	REQUIRE(bs.size() >= 2);
+	p.reach(850.0f, bs.back() + 4.0f, 0.5, 0.3);
+	for (int k = 0; k < 60 * 10; ++k) {
+		p.frame(); // (the top layer poured away: a layer and the air left)
+	}
+	const double one = held_by(*p.ui, "beaker");
+	REQUIRE_MESSAGE(one < 0.6 * before[0] + 0.6 * before.back() + 10.0, "the top layer is poured away: ", one, " mL left");
+	for (int k = 0; k < 3; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and at once press again: a new pour before the vessel is back in hand)
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+	}
+	p.x = 850.0f; // (pressed at (850, 700): its pair stands 14 px above it, the foot at 686, the columns at 818 and 854)
+	p.y = 700.0f;
+	p.reach(850.0f, 700.0f, 0.3, 0.2);
+	p.reach(850.0f, 700.0f, 0.1, 0.1); // [1754: parked 0.7 s: past the 0.5 s the target sets in, the pour is at empty; Judge 2026-12-31]
+	const float col = 854.0f; // (the new press's bar: its layers' column)
+	// (halfway up the one layer's slot: the bar's two slots, the layer and the air, are 150 px each, from the foot at 686)
+	const float aim = 686.0f - 135.0f; // (nine tenths of the layer's slot: above what is still in after 0.7 s at the foot)
+	p.reach(col + 11.0f, aim, 0.5, 0.3);
+	const double at_aim = held_by(*p.ui, "beaker");
+	for (int k = 0; k < 60 * 20; ++k) {
+		p.frame();
+		CHECK_MESSAGE(held_by(*p.ui, "beaker") >= at_aim - 1.0e-3, "nothing left from the next frame on: frame ", k, ", ", held_by(*p.ui, "beaker"), " of ", at_aim);
+		if (held_by(*p.ui, "beaker") < at_aim - 1.0e-3) {
+			break;
+		}
+	}
 }
 
 // (Stage 1685; the user, 2026-12-27 23:53Z "the side of the cursor should dictate the side of the target line") a pour's bar is a pair
@@ -1227,8 +1268,8 @@ TEST_CASE("bar target by side: at a person's pace, the target pair's words stand
 // (Stage 1685, Judge) the unshifted stack: a press in the middle of the screen (850, 500) stands the gap centred on it, both pairs whole
 TEST_CASE("bar target by side: at a person's pace, a press in the middle of the screen stands both pairs whole about it (Stage 1685)") {
 	Pouring p;
-	for (int k = 0; k < 3; ++k) {
-		p.ui->pointer(p.x, p.y, false); // (let go, and press again where the screen is open)
+	for (int k = 0; k < 22; ++k) {
+		p.ui->pointer(p.x, p.y, false); // (let go, and press again where the screen is open: 22 frames on, the last pair of bars has gone from the screen [Stage 1830: a press on it, drawn as it goes, is at its height; at 3 frames the press at (850, 500) was on it])
 		p.ui->frame(1.0 / 60.0);
 		p.ui->draw();
 	}
@@ -2177,7 +2218,7 @@ TEST_CASE("bar boundaries: at a person's pace, a slot rested on opens its compou
 	p.reach(vx, vy, 0.7, 0.8);
 	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
 	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
-	const float px = foot - top, col = bx + 36.0f;
+	const float px = foot - top, col = bx + HOVER_LAYERS_DX;
 	p.reach(col, foot - px / 6.0f, 0.5, 0.1);
 	float cx = 0.0f, cy = 0.0f;
 	CHECK_FALSE_MESSAGE(p.ui->locate("slot-card:card", cx, cy), "not yet: 0.2 s of rest first");
@@ -2204,7 +2245,7 @@ TEST_CASE("bar boundaries: a right press on a compound of the second card opens 
 	p.reach(vx, vy, 0.7, 0.8);
 	REQUIRE(p.ui->locate("card-bar:beaker@0", bx, foot));
 	REQUIRE(p.ui->locate("card-bar:beaker@1", bx, top));
-	const float px = foot - top, col = bx + 36.0f;
+	const float px = foot - top, col = bx + HOVER_LAYERS_DX;
 	p.reach(col, foot - px / 6.0f, 0.5, 0.4);
 	float rx = 0.0f, ry = 0.0f;
 	REQUIRE(p.ui->locate("slot-card:0", rx, ry));
@@ -2288,7 +2329,7 @@ TEST_CASE("secret benches: no compound of a vessel that hides its contents is dr
 			float bx = 0.0f, foot = 0.0f, top = 0.0f;
 			if (ui->locate("card-bar:" + iv.id + "@0", bx, foot) && ui->locate("card-bar:" + iv.id + "@1", bx, top)) {
 				for (const float at : { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f }) {
-					rest(bx + 36.0f, foot - at * (foot - top), 40);
+					rest(bx + HOVER_LAYERS_DX, foot - at * (foot - top), 40);
 				}
 			}
 			rest(5.0f, 5.0f, 10);
@@ -2301,6 +2342,86 @@ TEST_CASE("secret benches: no compound of a vessel that hides its contents is dr
 		}
 	}
 	CHECK_MESSAGE(vessels > 0, "no secret vessel was reached: the test checked nothing");
+}
+
+// (Stage 1798, the Judge 01-01, point 3) an open second card leaves no word of a tag or a title standing under its edge: what it covers in part is gone wholly
+TEST_CASE("an open second card leaves no word partly under it, over every puzzle's vessels (Stage 1798)") {
+	size_t cards = 0, words = 0;
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		std::ifstream in(f.path());
+		std::stringstream text;
+		text << in.rdbuf();
+		std::string why;
+		auto ui = lab::Ui::open(text.str(), why);
+		auto lab_ = lab::Lab::open(text.str(), why);
+		if (ui == nullptr || lab_ == nullptr) {
+			continue;
+		}
+		ui->set_card_facts(false);
+		ui->whole_view();
+		const lab::LabView lv = lab_->view();
+		for (const lab::ItemView &iv : lv.items) {
+			float vx = 0.0f, vy = 0.0f;
+			if (iv.kind != "vessel" || iv.place != "bench" || !ui->locate("item:" + iv.id, vx, vy)) {
+				continue;
+			}
+			float hx = 5.0f, hy = 5.0f;
+			const auto rest = [&](float x, float y, int n) {
+				const float fx = hx, fy = hy;
+				for (int k = 1; k <= 30; ++k) {
+					hx = fx + (x - fx) * static_cast<float>(k) / 30.0f;
+					hy = fy + (y - fy) * static_cast<float>(k) / 30.0f;
+					ui->pointer(hx, hy, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+				for (int k = 0; k < n; ++k) {
+					ui->pointer(x, y, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+			};
+			rest(vx, vy, 40);
+			float bx = 0.0f, foot = 0.0f, top = 0.0f;
+			if (!ui->locate("card-bar:" + iv.id + "@0", bx, foot) || !ui->locate("card-bar:" + iv.id + "@1", bx, top)) {
+				continue;
+			}
+			rest(bx + HOVER_LAYERS_DX, foot - 0.5f * (foot - top), 60);
+			float cx = 0.0f, cy = 0.0f;
+			if (!ui->locate("slot-card:card", cx, cy)) {
+				continue;
+			}
+			const lab::DrawList &d = ui->draw();
+			int card = -1;
+			for (int c = 0; c < static_cast<int>(d.commands.size()); ++c) {
+				const lab::DrawCommand &k = d.commands[static_cast<size_t>(c)];
+				if (k.type == lab::DrawCommand::Outline && k.w < 600.0f && k.x <= cx && cx <= k.x + k.w && k.y <= cy && cy <= k.y + k.h && (card < 0 || k.w * k.h > d.commands[static_cast<size_t>(card)].w * d.commands[static_cast<size_t>(card)].h)) {
+					card = c;
+				}
+			}
+			if (card < 0) {
+				continue;
+			}
+			++cards;
+			const lab::DrawCommand &box = d.commands[static_cast<size_t>(card)];
+			for (int c = 0; c < card; ++c) { // (what was painted before the card, under it)
+				const lab::DrawCommand &k = d.commands[static_cast<size_t>(c)];
+				if (k.type != lab::DrawCommand::Text || (k.color & 0xffu) < 16u) {
+					continue;
+				}
+				const std::string w(&d.text[static_cast<size_t>(k.first)]);
+				if (w.size() < 2) {
+					continue;
+				}
+				const double tw = lab::typeset::width(w.c_str(), k.h, lab::typeset::Face::Regular);
+				const bool meets = k.x < box.x + box.w && box.x < k.x + tw && k.y - k.h < box.y + box.h && box.y < k.y;
+				++words;
+				CHECK_MESSAGE(!meets, f.path().filename().string() << ": " << iv.id << ": \"" << w << "\" lies under the open second card (" << k.x << "," << k.y << ")");
+			}
+		}
+	}
+	CHECK_MESSAGE(cards > 0, "no second card was reached");
+	CHECK_MESSAGE(words > 0, "no word was measured");
 }
 
 // (Stage 1773, Judge's look 3) the second card's words sit inside it with the same margin at the right as at the left: over every puzzle's
@@ -2354,7 +2475,7 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 			}
 			++barred;
 			for (const float at : { 0.15f, 0.5f, 0.85f }) {
-				rest(bx + 36.0f, foot - at * (foot - top), 30);
+				rest(bx + HOVER_LAYERS_DX, foot - at * (foot - top), 30);
 				float cx = 0.0f, cy = 0.0f;
 				if (!ui->locate("slot-card:card", cx, cy)) {
 					continue;
@@ -2390,6 +2511,147 @@ TEST_CASE("the second card's words keep the card's one margin at both sides, ove
 	CHECK_MESSAGE(lines > 0, "no line of a second card was measured");
 }
 
+// (Stage 1798, the Judge's points 1 and 2) over every puzzle's opening bench, every vessel with a layers bar hovered and rested on: the bar stands
+// beside its own vessel (its near edge within 200 px of the vessel's middle: its half width, and 90 px clear of it), the bar and its titles lie wholly
+// on the screen clear of the side tabs (44 px), and no word the bench drew at rest before the pointer came (a tag, a title, a plate; figures alone
+// are left out) stands drawn again at the same place inside the bar's or its titles' rectangle
+TEST_CASE("the hover bar stands beside its own vessel, whole on the screen, and no neighbour's word lies in it or its titles, over every puzzle's vessels (Stage 1798)") {
+	constexpr float SCREEN_W = 1920.0f, TABS = 44.0f, BAR_FULL_W = 112.0f, COL_HALF = 26.0f;
+	size_t bars = 0, words = 0, layered = 0;
+	const auto drawn_words = [](lab::Ui &ui) {
+		std::vector<std::tuple<std::string, float, float>> out;
+		const lab::DrawList &d = ui.draw();
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type != lab::DrawCommand::Text || (c.color & 0xffu) < 16u) { // (a word eased to nothing is not there)
+				continue;
+			}
+			const std::string w(&d.text[static_cast<size_t>(c.first)]);
+			if (w.find_first_not_of("0123456789. ") != std::string::npos) {
+				out.emplace_back(w, c.x, c.y);
+			}
+		}
+		return out;
+	};
+	for (const auto &f : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		std::ifstream in(f.path());
+		std::stringstream text;
+		text << in.rdbuf();
+		std::string why;
+		auto ui = lab::Ui::open(text.str(), why);
+		auto lab_ = lab::Lab::open(text.str(), why);
+		if (ui == nullptr || lab_ == nullptr) {
+			continue;
+		}
+		ui->set_card_facts(false);
+		ui->whole_view();
+		std::string adv;
+		lab_->advance(60, adv); // (a fresh view tells no layers before the lab has stepped)
+		const lab::LabView lv = lab_->view();
+		for (const lab::ItemView &iv : lv.items) {
+			float vx = 0.0f, vy = 0.0f;
+			if (iv.kind != "vessel" || iv.place != "bench" || !ui->locate("item:" + iv.id, vx, vy)) {
+				continue;
+			}
+			float hx = 5.0f, hy = 5.0f;
+			const auto rest = [&](float x, float y, int n) {
+				const float fx = hx, fy = hy;
+				for (int k = 1; k <= 30; ++k) {
+					hx = fx + (x - fx) * static_cast<float>(k) / 30.0f;
+					hy = fy + (y - fy) * static_cast<float>(k) / 30.0f;
+					ui->pointer(hx, hy, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+				for (int k = 0; k < n; ++k) {
+					ui->pointer(x, y, false);
+					ui->frame(1.0 / 60.0);
+					ui->draw();
+				}
+			};
+			rest(5.0f, 5.0f, 40);
+			const auto at_rest = drawn_words(*ui);
+			rest(vx, vy, 80);
+			float bx = 0.0f, foot = 0.0f, bar_top = 0.0f;
+			if (!ui->locate("card-bar:" + iv.id + "@0", bx, foot) || !ui->locate("card-bar:" + iv.id + "@1", bx, bar_top)) {
+				continue;
+			}
+			++bars;
+			const float left = bx - COL_HALF, right = left + BAR_FULL_W;
+			const std::string where = f.path().filename().string() + ": " + iv.id;
+			CHECK_MESSAGE(std::min(std::fabs(left - vx), std::fabs(right - vx)) <= 200.0f, where << ": the bar stands at " << left << ".." << right << ", its vessel's middle at " << vx);
+			float zl = 0.0f, zr = 0.0f;
+			REQUIRE(ui->locate("card-zone:" + iv.id, zl, zr)); // (what the bar and its titles really cover)
+			CHECK_MESSAGE((zl >= TABS && zr <= SCREEN_W - TABS), where << ": the bar " << left << ".." << right << " and its titles do not lie on the screen clear of the side tabs");
+			const float zx = zl, zw = zr - zl;
+			for (const auto &[w, x, y] : drawn_words(*ui)) {
+				if (x < zx || x > zx + zw || y < bar_top - 8.0f || y > foot - 14.0f || w.size() < 2) { // (a plate stands under the foot, its top a few px into the band; a single letter is the bench's own marker)
+					continue;
+				}
+				const bool was = std::any_of(at_rest.begin(), at_rest.end(), [&](const auto &r) { return std::get<0>(r) == w && std::fabs(std::get<1>(r) - x) < 1.5f && std::fabs(std::get<2>(r) - y) < 1.5f; });
+				++words;
+				CHECK_MESSAGE(!was, where << ": \"" << w << "\" stands where it did at rest (" << x << "," << y << "), inside the bar's rectangle " << zx << ".." << zx + zw << ", y " << bar_top << ".." << foot);
+			}
+			// (the Judge 01-01, fault 1) each layer's tag and title are its own: the volumes the titles' tags tell are the lab's own layers' (a bed's
+			// solids and the liquid over it each told apart), and they sum to the vessel's within a mL each
+			const lab::LabView fresh = ui->lab().view(); // (the bench as the screen's own lab holds it now)
+			const auto jf = std::find_if(fresh.items.begin(), fresh.items.end(), [&](const lab::ItemView &o) { return o.id == iv.id; });
+			const lab::ItemView *jvp = jf == fresh.items.end() ? nullptr : &*jf;
+			if (jvp != nullptr && !jvp->contents.empty()) {
+				const lab::ItemView &jv = *jvp;
+				std::vector<double> told, own;
+				const lab::DrawList &dl = ui->draw();
+				for (const lab::DrawCommand &c : dl.commands) {
+					if (c.type != lab::DrawCommand::Text || c.x < zx || c.x > zx + zw || c.y < bar_top - 40.0f || c.y > foot) {
+						continue;
+					}
+					const std::string w(&dl.text[static_cast<size_t>(c.first)]);
+					double ml = 0.0;
+					if (w.find(" mL  ") != std::string::npos && w.find("\xC2\xB0" "C") != std::string::npos && std::sscanf(w.c_str(), "%lf mL", &ml) == 1) {
+						told.push_back(ml);
+					}
+				}
+				double sum = 0.0;
+				const double ps = jv.print_scale > 0.0 ? jv.print_scale : 1.0; // (its marks' print scale: a tag tells mL by the marks)
+				for (const lab::LayerView &l : jv.layers) {
+					if (l.liquid_ml > 0.0) {
+						own.push_back(l.liquid_ml * ps);
+					}
+					if (l.solid_ml > 0.0) {
+						own.push_back(l.solid_ml * ps);
+					}
+					own.push_back((l.liquid_ml + l.solid_ml) * ps); // (a layer whose solids are not the bed's: told whole)
+				}
+				if (jv.layers.empty()) { // (one liquid: the vessel's own)
+					own.push_back(jv.liquid_ml * ps);
+					own.push_back(jv.solid_ml * ps);
+					own.push_back(jv.held_ml() * ps);
+					own.push_back(jv.bed_ml() * ps);
+					own.push_back((jv.held_ml() - jv.bed_ml()) * ps);
+					if (told.size() >= 2 && jv.bed_ml() > 0.0 && jv.bed_ml() * ps >= 1.5 && jv.held_ml() - jv.bed_ml() >= 1.5) { // (a bed under its liquid: the bed's own extent is told as well)
+						CHECK_MESSAGE(std::any_of(told.begin(), told.end(), [&](double t) { return std::fabs(t - jv.bed_ml() * ps) <= 1.01; }), where << ": the bed (" << jv.bed_ml() * ps << " mL) is told by no layer's tag");
+					}
+				}
+				for (const double t : told) { // (the Judge 01-01, point 1) a layer that is drawn never reads nought
+					if (t < 0.005) {
+						CHECK_MESSAGE(std::any_of(own.begin(), own.end(), [](double o) { return o < 0.005; }), where << ": a layer's tag reads 0 mL where no layer of it holds none");
+					}
+				}
+				if (!told.empty()) {
+					for (const double t : told) {
+						sum += t;
+						CHECK_MESSAGE(std::any_of(own.begin(), own.end(), [&](double o) { return std::fabs(o - t) <= 1.01; }), where << ": a layer's tag tells " << t << " mL, which no liquid or solid of the vessel's layers holds");
+					}
+					CHECK_MESSAGE((jv.off_ml > 0.0 || std::fabs(sum - jv.held_ml() * ps) <= static_cast<double>(told.size()) + 1.0), where << ": the layers' tags sum to " << sum << " mL, the vessel holds " << jv.held_ml());
+					++layered;
+				}
+			}
+		}
+	}
+	CHECK_MESSAGE(bars > 0, "no bar was reached: the test checked nothing");
+	CHECK_MESSAGE(words > 0, "no word lay in a bar's rectangle");
+	CHECK_MESSAGE(layered > 0, "no layer tag was read");
+}
+
 // (Stage 1773) the secret bench's two halves: unsolved, the cards name no compound of the cup (and the title is none); solved (its
 // game goal met, `solved`), the second card names them: where `hides` alone was read, the solved bench stayed hidden
 TEST_CASE("a secret bench: its vessel's cards name no compound while unsolved, and name them once solved (Stage 1773)") {
@@ -2421,7 +2683,7 @@ TEST_CASE("a secret bench: its vessel's cards name no compound while unsolved, a
 		float bx = 0.0f, foot = 0.0f, top = 0.0f;
 		REQUIRE_MESSAGE(ui->locate("card-bar:cup@0", bx, foot), "the cup's card stands");
 		REQUIRE(ui->locate("card-bar:cup@1", bx, top));
-		step(bx + 36.0f, foot - (foot - top) / 6.0f, 30, 40); // (a slot of the layers' column, rested on)
+		step(bx + HOVER_LAYERS_DX, foot - (foot - top) / 6.0f, 30, 40); // (a slot of the layers' column, rested on)
 		float sx = 0.0f, sy = 0.0f;
 		said += ui->locate("slot-card:card", sx, sy) ? "[second card]|" : "[no second card]|";
 		const lab::DrawList &d = ui->draw();
@@ -2528,9 +2790,9 @@ TEST_CASE("a secret bench: a kept vessel's slot opens by the slots as drawn, wha
 	REQUIRE(ui->locate("card-bar:cup@1", bx, top));
 	// (a column's slots: the bed's and the air's, of one height: the lower half is water's, the upper the air's)
 	float sx = 0.0f, sy = 0.0f;
-	walk(bx + 36.0f, foot - (foot - top) * 0.2f);
+	walk(bx + HOVER_LAYERS_DX, foot - (foot - top) * 0.2f);
 	CHECK_MESSAGE(ui->locate("slot-card:card", sx, sy), "no second card over the water's slot");
-	walk(bx + 36.0f, foot - (foot - top) * 0.9f);
+	walk(bx + HOVER_LAYERS_DX, foot - (foot - top) * 0.9f);
 	CHECK_MESSAGE(!ui->locate("slot-card:card", sx, sy), "a second card over the air's slot");
 }
 
@@ -2558,7 +2820,7 @@ TEST_CASE("bar boundaries: a beaker of sulfuric acid in water is titled by what 
 	REQUIRE(ui->locate("card-bar:v@0", bx, foot));
 	REQUIRE(ui->locate("card-bar:v@1", bx, top));
 	REQUIRE(ui->locate("item:v", px, py));
-	const float tx = bx + 36.0f, ty = foot - (foot - top) / 6.0f;
+	const float tx = bx + HOVER_LAYERS_DX, ty = foot - (foot - top) / 6.0f;
 	for (int k = 1; k <= 70; ++k) {
 		const float s = static_cast<float>(std::min(k, 30)) / 30.0f;
 		ui->pointer(px + (tx - px) * s, py + (ty - py) * s, false);
@@ -2598,8 +2860,7 @@ TEST_CASE("bar boundaries: the vessel's title stands above a goal's label where 
 	REQUIRE(ui->locate("item:cup", x, y));
 	float px = 5.0f, py = 5.0f;
 	for (int k = 1; k <= 120; ++k) {
-		const float s = static_cast<float>(std::min(k, 30)) / 30.0f;
-		ui->pointer(px + (x - px) * s, py + (y - py) * s, false);
+		ui->pointer(px, py, false); // (Stage 1798: at rest; a hovered vessel's bar eases the label away where it lies)
 		ui->frame(1.0 / 60.0);
 		ui->draw();
 	}
@@ -2753,4 +3014,165 @@ TEST_CASE("bar boundaries: a title is its share, its name and its formula; 100 %
 	CHECK_MESSAGE(title(R"({"water": {"g": 100}, "copper_nitrate_aq": {"mol": 1.0}})").find("Cu(NO3)2") != std::string::npos, title(R"({"water": {"g": 100}, "copper_nitrate_aq": {"mol": 1.0}})"));
 	CHECK_MESSAGE(title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})").find(" %") != std::string::npos, title(R"({"ethanol": {"g": 100}, "acetone": {"g": 100}})"));
 	CHECK(title(R"({"water": {"g": 100}, "ethanol": {"g": 300}})") == "75 % alcohol C2H6O");
+}
+
+// (Stage 1812, the user 01-01) a vessel's title rested on opens every part of the whole, each with its share, largest first: the shares sum to 100
+// within rounding, a trace says "< 0.1 %", and the list is the title's own (its first row is what the title names)
+TEST_CASE("at a person's pace, a title rested on opens the whole list of parts with their shares, largest first (Stage 1812)") {
+	Person p("layers");
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
+	float cx = 0.0f, cy = 0.0f;
+	p.reach(tx, ty, 0.15, 0.1);
+	CHECK_FALSE_MESSAGE(p.ui->locate("parts-card:card", cx, cy), "not yet: the rest is 0.5 s");
+	p.reach(tx, ty, 0.01, 0.6);
+	REQUIRE_MESSAGE(p.ui->locate("parts-card:card", cx, cy), "resting on the title opens the list");
+	double sum = 0.0, last = 1e9;
+	int rows = 0;
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		if (e.name.rfind("parts-card:", 0) != 0 || e.name == "parts-card:card") {
+			continue;
+		}
+		++rows;
+		const std::string &w = e.label; // "97 %  water  H2O", "< 0.1 %  ..."
+		double pct = 0.0;
+		if (w.rfind("< 0.1", 0) == 0) {
+			pct = 0.05;
+		} else {
+			pct = std::atof(w.c_str());
+		}
+		CHECK_MESSAGE(pct <= last + 1e-9, "largest first: " << w);
+		last = pct;
+		sum += pct;
+	}
+	CHECK_MESSAGE(rows >= 2, "a beaker of layers has more than one part");
+	bool trace = false;
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		trace = trace || (e.name.rfind("parts-card:", 0) == 0 && e.label.rfind("< 0.1 %", 0) == 0);
+	}
+	CHECK_MESSAGE(trace, "a part under a tenth of a percent reads \"< 0.1 %\"");
+	CHECK_MESSAGE(std::fabs(sum - 100.0) <= 0.5 * rows + 0.5, "the shares sum to 100 within rounding: " << sum);
+	p.reach(1700.0f, 900.0f, 0.5, 0.3);
+	CHECK_FALSE_MESSAGE(p.ui->locate("parts-card:card", cx, cy), "the pointer leaves: the list goes");
+}
+
+// (Stage 1812) at a person's pace: take a vessel, carry it, put it down: its title is there in every frame and moves with it, nothing jumps
+TEST_CASE("at a person's pace, a vessel carried keeps its title in every frame, and it moves with the vessel (Stage 1812)") {
+	Person p("layers");
+	float vx = 0.0f, vy = 0.0f, tx = 0.0f, ty = 0.0f;
+	REQUIRE(p.ui->locate("item:beaker", vx, vy));
+	p.reach(vx, vy, 0.7, 0.3);
+	REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
+	(void)ty;
+	p.ui->pointer(p.x, p.y, true);
+	p.ui->frame(1.0 / 60.0);
+	p.ui->draw();
+	float last_x = tx, last_y = ty, pstep_x = 0.0f, pstep_y = 0.0f;
+	for (int k = 1; k <= 60; ++k) {
+		p.x = vx + 3.0f * static_cast<float>(k);
+		p.y = vy + 1.0f * static_cast<float>(k);
+		p.ui->pointer(p.x, p.y, true);
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("vessel-title:beaker", nx, ny), "the title is there in frame " << k << " of the carry");
+		const float sx = nx - last_x, sy = ny - last_y; // (this frame's step: the hand's 3,1 and the vessel's own lift and glide into the hand, as the vessel itself moves: the title is never left behind or out)
+		CHECK_MESSAGE(std::max(std::fabs(sx - pstep_x), std::fabs(sy - pstep_y)) < 30.0f, "the title jumped in frame " << k << ": " << sx << "," << sy << " after " << pstep_x << "," << pstep_y);
+		pstep_x = sx;
+		pstep_y = sy;
+		last_x = nx;
+		last_y = ny;
+	}
+	CHECK_MESSAGE(last_x > tx + 100.0f, "the title went with the vessel");
+	p.ui->pointer(p.x, p.y, false);
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		p.ui->draw();
+		float nx = 0.0f, ny = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("vessel-title:beaker", nx, ny), "the title is there after the set-down, frame " << k);
+	}
+}
+
+// (Stage 1812, the inbox q2209) the title is held to the SEEN vessel in every frame, whichever way it is taken: pressed and dragged, or clicked, carried and clicked
+TEST_CASE("at a person's pace, a title stays over the vessel seen, in every frame, taken by a drag or by a click (Stage 1812)") {
+	for (const bool by_click : {false, true}) {
+		const std::string way = by_click ? "click: " : "drag: ";
+		Person p("layers");
+		float vx = 0.0f, vy = 0.0f, tx = 0.0f, ty = 0.0f;
+		REQUIRE(p.ui->locate("item:beaker", vx, vy));
+		p.reach(vx, vy, 0.7, 0.3);
+		REQUIRE(p.ui->locate("vessel-title:beaker", tx, ty));
+		const float dx0 = tx - vx;
+		auto step = [&](bool down) {
+			p.ui->pointer(p.x, p.y, down);
+			p.ui->frame(1.0 / 60.0);
+			p.ui->draw();
+		};
+		auto follows = [&](int k, const char *where) {
+			float nx = 0.0f, ny = 0.0f, ix = 0.0f, iy = 0.0f;
+			REQUIRE_MESSAGE(p.ui->locate("vessel-title:beaker", nx, ny), way << where << " frame " << k << ": no title");
+			REQUIRE(p.ui->locate("seen:beaker", ix, iy));
+			CHECK_MESSAGE(std::fabs((nx - ix) - dx0) < 8.0f, way << where << " frame " << k << ": the title's middle is " << (nx - ix) << " px from the vessel's axis, it began at " << dx0);
+			CHECK_MESSAGE(std::fabs(ny - iy) < std::fabs(ty - vy) + 40.0f, way << where << " frame " << k << ": the title is " << (ny - iy) << " px under the vessel's middle");
+		};
+		if (by_click) {
+			step(true);
+			step(false);
+		} else {
+			step(true);
+		}
+		for (int k = 1; k <= 60; ++k) {
+			p.x = vx + 3.0f * static_cast<float>(k);
+			p.y = vy + 1.5f * static_cast<float>(k);
+			step(!by_click);
+			follows(k, "carry");
+			if (k == 60) { // (Stage 1832, owed from 1812) the vessel MOVED: a take that failed would keep the title over a vessel that stayed, and pass
+				float sx = 0.0f, sy = 0.0f;
+				REQUIRE(p.ui->locate("seen:beaker", sx, sy));
+				CHECK_MESSAGE(std::hypot(sx - vx, sy - vy) > 100.0f, way << "the vessel seen did not move with the hand: " << (sx - vx) << "," << (sy - vy) << " from its start");
+			}
+		}
+		if (by_click) {
+			step(true);
+		}
+		step(false);
+		for (int k = 0; k < 40; ++k) {
+			step(false);
+			follows(k, "set-down");
+		}
+	}
+}
+
+// (Stage 1812, the inbox q2209) a bench that hides the mass: each share reads "? %" and the rows are by name, so that the order tells nothing of the mass
+TEST_CASE("at a person's pace, a bench hiding the mass lists its parts as '? %', by name (Stage 1812)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "limits": {"secret": [{"hides": ["mass"]}]}, "items": [
+		{"id": "cup", "at": [8, 2], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 20,
+			"contents": {"water": {"g": 100}, "sodium_chloride": {"g": 10}, "ethanol": {"g": 5}}}],
+		"goals": [{"id": "wet", "name": "hand it in", "slot": 1, "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 10}]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	ui->whole_view();
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	float tx = 0.0f, ty = 0.0f;
+	REQUIRE(ui->locate("vessel-title:cup", tx, ty));
+	for (int k = 0; k < 90; ++k) {
+		ui->pointer(tx, ty, false);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	std::vector<std::string> words;
+	for (const lab::a11y::Element &e : ui->elements()) {
+		if (e.name.rfind("parts-card:", 0) == 0 && e.name != "parts-card:card") {
+			words.push_back(e.label);
+		}
+	}
+	REQUIRE_MESSAGE(words.size() >= 3, "the parts listed: " << words.size());
+	for (const std::string &w : words) {
+		CHECK_MESSAGE(w.rfind("? %", 0) == 0, "no share told: " << w);
+	}
+	CHECK_MESSAGE(words[0].find("  water  ") == std::string::npos, "by name, not by mass: the heaviest part (water) does not lead: " << words[0]);
 }

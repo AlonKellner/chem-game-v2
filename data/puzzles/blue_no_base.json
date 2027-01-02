@@ -18,10 +18,10 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [
-				8,
+				9,
 				22
 			],
-			"label": "vinegar with the dye: yellow below pH 6, green between, blue above 7.6",
+			"label": "vinegar with dye, blue in base",
 			"contents": {
 				"water": {
 					"g": 30

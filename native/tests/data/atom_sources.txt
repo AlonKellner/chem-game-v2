@@ -1,0 +1,376 @@
+Cu2CO3(OH)2(s) -> 2 CuO(s) + CO2(g) + H2O(g)
+    CuO[Cu: Cu2CO3(OH)2; O: Cu2CO3(OH)2]  CO2[C: Cu2CO3(OH)2; O: Cu2CO3(OH)2]  H2O[H: Cu2CO3(OH)2; O: Cu2CO3(OH)2]
+CuO(s) + 2 H+1(aq) -> Cu+2(aq) + H2O(l)
+    Cu+2[Cu: CuO]  H2O[H: H+1; O: CuO]
+Cu+2(aq) + SO4-2(aq) + 5 H2O(l) -> CuSO4.5H2O(s)
+    CuSO4.5H2O[Cu: Cu+2; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+Cu+2(aq) + SO4-2(aq) + 3 H2O(l) -> CuSO4.3H2O(s)
+    CuSO4.3H2O[Cu: Cu+2; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+Cu+2(aq) + SO4-2(aq) + H2O(l) -> CuSO4.H2O(s)
+    CuSO4.H2O[Cu: Cu+2; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+Cu+2(aq) + SO4-2(aq) -> CuSO4(s)
+    CuSO4[Cu: Cu+2; S: SO4-2; O: SO4-2]
+CuSO4.5H2O(s) -> CuSO4.3H2O(s) + 2 H2O(g)
+    CuSO4.3H2O[Cu: CuSO4.5H2O; S: CuSO4.5H2O; O: CuSO4.5H2O; H: CuSO4.5H2O; O: CuSO4.5H2O]  H2O[H: CuSO4.5H2O; O: CuSO4.5H2O]
+CuSO4.3H2O(s) -> CuSO4.H2O(s) + 2 H2O(g)
+    CuSO4.H2O[Cu: CuSO4.3H2O; S: CuSO4.3H2O; O: CuSO4.3H2O; H: CuSO4.3H2O; O: CuSO4.3H2O]  H2O[H: CuSO4.3H2O; O: CuSO4.3H2O]
+CuSO4.H2O(s) -> CuSO4(s) + H2O(g)
+    CuSO4[Cu: CuSO4.H2O; S: CuSO4.H2O; O: CuSO4.H2O]  H2O[H: CuSO4.H2O; O: CuSO4.H2O]
+H+1(aq) + OH-1(aq) -> H2O(l)
+    H2O[H: 0.500 H+1, 0.500 OH-1; O: OH-1]
+Cu+2(aq) + 2 OH-1(aq) -> Cu(OH)2(s)
+    Cu(OH)2[Cu: Cu+2; O: OH-1; H: OH-1]
+Cu(OH)2(s) + 2 H+1(aq) -> Cu+2(aq) + 2 H2O(l)
+    Cu+2[Cu: Cu(OH)2]  H2O[H: 0.500 Cu(OH)2, 0.500 H+1; O: Cu(OH)2]
+Cu(OH)2(s) -> CuO(s) + H2O(g)
+    CuO[Cu: Cu(OH)2; O: Cu(OH)2]  H2O[H: Cu(OH)2; O: Cu(OH)2]
+Cu2CO3(OH)2(s) + 4 H+1(aq) -> 2 Cu+2(aq) + CO2(g) + 3 H2O(l)
+    Cu+2[Cu: Cu2CO3(OH)2]  CO2[C: Cu2CO3(OH)2; O: Cu2CO3(OH)2]  H2O[H: 0.333 Cu2CO3(OH)2, 0.667 H+1; O: Cu2CO3(OH)2]
+HSO4-1(aq) -> H+1(aq) + SO4-2(aq)
+    H+1[H: HSO4-1]  SO4-2[S: HSO4-1; O: HSO4-1]
+Cu+2(aq) + H2O(l) -> CuOH+1(aq) + H+1(aq)
+    CuOH+1[Cu: Cu+2; O: H2O; H: H2O]  H+1[H: H2O]
+CH3COOH(aq) -> CH3COO-1(aq) + H+1(aq)
+    CH3COO-1[C: CH3COOH; H: CH3COOH; C: CH3COOH; O: CH3COOH; O: CH3COOH]  H+1[H: CH3COOH]
+NH4+1(aq) + OH-1(aq) -> NH3(aq) + H2O(l)
+    NH3[N: NH4+1; H: NH4+1]  H2O[H: 0.500 NH4+1, 0.500 OH-1; O: OH-1]
+CO2(aq) + H2O(l) -> HCO3-1(aq) + H+1(aq)
+    HCO3-1[H: H2O; C: CO2; O: 0.667 CO2, 0.333 H2O]  H+1[H: H2O]
+HCO3-1(aq) + OH-1(aq) -> CO3-2(aq) + H2O(l)
+    CO3-2[C: HCO3-1; O: HCO3-1]  H2O[H: 0.500 HCO3-1, 0.500 OH-1; O: OH-1]
+H3PO4(aq) -> H2PO4-1(aq) + H+1(aq)
+    H2PO4-1[H: H3PO4; P: H3PO4; O: H3PO4]  H+1[H: H3PO4]
+H2PO4-1(aq) + OH-1(aq) -> HPO4-2(aq) + H2O(l)
+    HPO4-2[H: H2PO4-1; P: H2PO4-1; O: H2PO4-1]  H2O[H: 0.500 H2PO4-1, 0.500 OH-1; O: OH-1]
+HPO4-2(aq) + OH-1(aq) -> PO4-3(aq) + H2O(l)
+    PO4-3[P: HPO4-2; O: HPO4-2]  H2O[H: 0.500 HPO4-2, 0.500 OH-1; O: OH-1]
+C20H14O4(aq) + OH-1(aq) -> C20H13O4-1(aq) + H2O(l)
+    C20H13O4-1[C: C20H14O4; H: C20H14O4; O: C20H14O4]  H2O[H: 0.500 C20H14O4, 0.500 OH-1; O: OH-1]
+C20H13O4-1(aq) + OH-1(aq) -> C20H12O4-2(aq) + H2O(l)
+    C20H12O4-2[C: C20H13O4-1; H: C20H13O4-1; O: C20H13O4-1]  H2O[H: 0.500 C20H13O4-1, 0.500 OH-1; O: OH-1]
+C27H27Br2O5S-1(aq) + OH-1(aq) -> C27H26Br2O5S-2(aq) + H2O(l)
+    C27H26Br2O5S-2[C: C27H27Br2O5S-1; H: C27H27Br2O5S-1; Br: C27H27Br2O5S-1; O: C27H27Br2O5S-1; S: C27H27Br2O5S-1]  H2O[H: 0.500 C27H27Br2O5S-1, 0.500 OH-1; O: OH-1]
+C15H15N3O2(aq) -> C15H14N3O2-1(aq) + H+1(aq)
+    C15H14N3O2-1[C: C15H15N3O2; H: C15H15N3O2; N: C15H15N3O2; O: C15H15N3O2]  H+1[H: C15H15N3O2]
+C14H15N3O3S(aq) -> C14H14N3O3S-1(aq) + H+1(aq)
+    C14H14N3O3S-1[C: C14H15N3O3S; H: C14H15N3O3S; N: C14H15N3O3S; O: C14H15N3O3S; S: C14H15N3O3S]  H+1[H: C14H15N3O3S]
+C8H6O4(aq) -> C8H5O4-1(aq) + H+1(aq)
+    C8H5O4-1[C: C8H6O4; H: C8H6O4; O: C8H6O4]  H+1[H: C8H6O4]
+C8H5O4-1(aq) -> C8H4O4-2(aq) + H+1(aq)
+    C8H4O4-2[C: C8H5O4-1; H: C8H5O4-1; O: C8H5O4-1]  H+1[H: C8H5O4-1]
+Na+1(aq) + Cl-1(aq) -> NaCl(s)
+    NaCl[Na: Na+1; Cl: Cl-1]
+12000 Na+1(aq) + 12000 Cl-1(aq) + Fe2O3(s) -> Na12000Cl12000Fe2O3(s)
+    Na12000Cl12000Fe2O3[Na: Na+1; Cl: Cl-1; Fe: Fe2O3; O: Fe2O3]
+K+1(aq) + Cl-1(aq) -> KCl(s)
+    KCl[K: K+1; Cl: Cl-1]
+NH4+1(aq) + Cl-1(aq) -> NH4Cl(s)
+    NH4Cl[N: NH4+1; H: NH4+1; Cl: Cl-1]
+Na+1(aq) + HCO3-1(aq) -> NaHCO3(s)
+    NaHCO3[Na: Na+1; H: HCO3-1; C: HCO3-1; O: HCO3-1]
+2 Na+1(aq) + CO3-2(aq) -> Na2CO3(s)
+    Na2CO3[Na: Na+1; C: CO3-2; O: CO3-2]
+2 Na+1(aq) + CO3-2(aq) + 10 H2O(l) -> Na2CO3.10H2O(s)
+    Na2CO3.10H2O[Na: Na+1; C: CO3-2; O: CO3-2; H: H2O; O: H2O]
+Na+1(aq) + CH3COO-1(aq) -> CH3COONa(s)
+    CH3COONa[C: CH3COO-1; H: CH3COO-1; C: CH3COO-1; O: CH3COO-1; O: CH3COO-1; Na: Na+1]
+K+1(aq) + C8H5O4-1(aq) -> KHC8H4O4(s)
+    KHC8H4O4[K: K+1; H: C8H5O4-1; C: C8H5O4-1; H: C8H5O4-1; O: C8H5O4-1]
+Fe+3(aq) + H2O(l) -> FeOH+2(aq) + H+1(aq)
+    FeOH+2[Fe: Fe+3; O: H2O; H: H2O]  H+1[H: H2O]
+Al+3(aq) + H2O(l) -> AlOH+2(aq) + H+1(aq)
+    AlOH+2[Al: Al+3; O: H2O; H: H2O]  H+1[H: H2O]
+Ca+2(aq) + 2 OH-1(aq) -> Ca(OH)2(s)
+    Ca(OH)2[Ca: Ca+2; O: OH-1; H: OH-1]
+Ca(OH)2(s) + 2 H+1(aq) -> Ca+2(aq) + 2 H2O(l)
+    Ca+2[Ca: Ca(OH)2]  H2O[H: 0.500 Ca(OH)2, 0.500 H+1; O: Ca(OH)2]
+Mg+2(aq) + 2 OH-1(aq) -> Mg(OH)2(s)
+    Mg(OH)2[Mg: Mg+2; O: OH-1; H: OH-1]
+MgO(s) + 2 H+1(aq) -> Mg+2(aq) + H2O(l)
+    Mg+2[Mg: MgO]  H2O[H: H+1; O: MgO]
+Mg(OH)2(s) + 2 H+1(aq) -> Mg+2(aq) + 2 H2O(l)
+    Mg+2[Mg: Mg(OH)2]  H2O[H: 0.500 Mg(OH)2, 0.500 H+1; O: Mg(OH)2]
+Fe+2(aq) + 2 OH-1(aq) -> Fe(OH)2(s)
+    Fe(OH)2[Fe: Fe+2; O: OH-1; H: OH-1]
+Fe(OH)2(s) + 2 H+1(aq) -> Fe+2(aq) + 2 H2O(l)
+    Fe+2[Fe: Fe(OH)2]  H2O[H: 0.500 Fe(OH)2, 0.500 H+1; O: Fe(OH)2]
+Fe+3(aq) + 3 OH-1(aq) -> Fe(OH)3(s)
+    Fe(OH)3[Fe: Fe+3; O: OH-1; H: OH-1]
+Fe(OH)3(s) + 3 H+1(aq) -> Fe+3(aq) + 3 H2O(l)
+    Fe+3[Fe: Fe(OH)3]  H2O[H: 0.500 Fe(OH)3, 0.500 H+1; O: Fe(OH)3]
+Zn+2(aq) + 2 OH-1(aq) -> Zn(OH)2(s)
+    Zn(OH)2[Zn: Zn+2; O: OH-1; H: OH-1]
+Zn(OH)2(s) + 2 H+1(aq) -> Zn+2(aq) + 2 H2O(l)
+    Zn+2[Zn: Zn(OH)2]  H2O[H: 0.500 Zn(OH)2, 0.500 H+1; O: Zn(OH)2]
+Al+3(aq) + 3 OH-1(aq) -> Al(OH)3(s)
+    Al(OH)3[Al: Al+3; O: OH-1; H: OH-1]
+Al(OH)3(s) + 3 H+1(aq) -> Al+3(aq) + 3 H2O(l)
+    Al+3[Al: Al(OH)3]  H2O[H: 0.500 Al(OH)3, 0.500 H+1; O: Al(OH)3]
+Co+2(aq) + 2 OH-1(aq) -> Co(OH)2(s)
+    Co(OH)2[Co: Co+2; O: OH-1; H: OH-1]
+Co(OH)2(s) + 2 H+1(aq) -> Co+2(aq) + 2 H2O(l)
+    Co+2[Co: Co(OH)2]  H2O[H: 0.500 Co(OH)2, 0.500 H+1; O: Co(OH)2]
+2 Ag+1(aq) + 2 OH-1(aq) -> Ag2O(s) + H2O(l)
+    Ag2O[Ag: Ag+1; O: OH-1]  H2O[H: OH-1; O: OH-1]
+Ag2O(s) + 2 H+1(aq) -> 2 Ag+1(aq) + H2O(l)
+    Ag+1[Ag: Ag2O]  H2O[H: H+1; O: Ag2O]
+Ag+1(aq) + Cl-1(aq) -> AgCl(s)
+    AgCl[Ag: Ag+1; Cl: Cl-1]
+Ba+2(aq) + SO4-2(aq) -> BaSO4(s)
+    BaSO4[Ba: Ba+2; S: SO4-2; O: SO4-2]
+Ba+2(aq) + CO3-2(aq) -> BaCO3(s)
+    BaCO3[Ba: Ba+2; C: CO3-2; O: CO3-2]
+BaCO3(s) + H+1(aq) -> Ba+2(aq) + HCO3-1(aq)
+    Ba+2[Ba: BaCO3]  HCO3-1[H: H+1; C: BaCO3; O: BaCO3]
+Ca+2(aq) + CO3-2(aq) -> CaCO3(s)
+    CaCO3[Ca: Ca+2; C: CO3-2; O: CO3-2]
+CaCO3(s) + H+1(aq) -> Ca+2(aq) + HCO3-1(aq)
+    Ca+2[Ca: CaCO3]  HCO3-1[H: H+1; C: CaCO3; O: CaCO3]
+Ca+2(aq) + SO4-2(aq) + 2 H2O(l) -> CaSO4.2H2O(s)
+    CaSO4.2H2O[Ca: Ca+2; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+Cu+2(aq) + NH3(aq) -> CuNH3+2(aq)
+    CuNH3+2[Cu: Cu+2; N: NH3; H: NH3]
+CuNH3+2(aq) + NH3(aq) -> Cu(NH3)2+2(aq)
+    Cu(NH3)2+2[Cu: CuNH3+2; N: 0.500 CuNH3+2, 0.500 NH3; H: 0.500 CuNH3+2, 0.500 NH3]
+Cu(NH3)2+2(aq) + NH3(aq) -> Cu(NH3)3+2(aq)
+    Cu(NH3)3+2[Cu: Cu(NH3)2+2; N: 0.667 Cu(NH3)2+2, 0.333 NH3; H: 0.667 Cu(NH3)2+2, 0.333 NH3]
+Cu(NH3)3+2(aq) + NH3(aq) -> Cu(NH3)4+2(aq)
+    Cu(NH3)4+2[Cu: Cu(NH3)3+2; N: 0.750 Cu(NH3)3+2, 0.250 NH3; H: 0.750 Cu(NH3)3+2, 0.250 NH3]
+Ag+1(aq) + NH3(aq) -> AgNH3+1(aq)
+    AgNH3+1[Ag: Ag+1; N: NH3; H: NH3]
+AgNH3+1(aq) + NH3(aq) -> Ag(NH3)2+1(aq)
+    Ag(NH3)2+1[Ag: AgNH3+1; N: 0.500 AgNH3+1, 0.500 NH3; H: 0.500 AgNH3+1, 0.500 NH3]
+Zn+2(aq) + 3 H2O(l) -> Zn(OH)3-1(aq) + 3 H+1(aq)
+    Zn(OH)3-1[Zn: Zn+2; O: H2O; H: H2O]  H+1[H: H2O]
+Zn(OH)3-1(aq) + H2O(l) -> Zn(OH)4-2(aq) + H+1(aq)
+    Zn(OH)4-2[Zn: Zn(OH)3-1; O: 0.750 Zn(OH)3-1, 0.250 H2O; H: 0.750 Zn(OH)3-1, 0.250 H2O]  H+1[H: H2O]
+Al+3(aq) + 4 H2O(l) -> Al(OH)4-1(aq) + 4 H+1(aq)
+    Al(OH)4-1[Al: Al+3; O: H2O; H: H2O]  H+1[H: H2O]
+Fe+3(aq) + SCN-1(aq) -> FeSCN+2(aq)
+    FeSCN+2[Fe: Fe+3; S: SCN-1; C: SCN-1; N: SCN-1]
+FeSCN+2(aq) + SCN-1(aq) -> Fe(SCN)2+1(aq)
+    Fe(SCN)2+1[Fe: FeSCN+2; S: 0.500 FeSCN+2, 0.500 SCN-1; C: 0.500 FeSCN+2, 0.500 SCN-1; N: 0.500 FeSCN+2, 0.500 SCN-1]
+Co+2(aq) + 4 Cl-1(aq) -> CoCl4-2(aq)
+    CoCl4-2[Co: Co+2; Cl: Cl-1]
+CrO4-2(aq) + H+1(aq) -> HCrO4-1(aq)
+    HCrO4-1[H: H+1; Cr: CrO4-2; O: CrO4-2]
+2 CrO4-2(aq) + 2 H+1(aq) -> Cr2O7-2(aq) + H2O(l)
+    Cr2O7-2[Cr: CrO4-2; O: CrO4-2]  H2O[H: H+1; O: CrO4-2]
+Cu(OH)2(s) + 4 NH3(aq) -> Cu(NH3)4+2(aq) + 2 OH-1(aq)
+    Cu(NH3)4+2[Cu: Cu(OH)2; N: NH3; H: NH3]  OH-1[O: Cu(OH)2; H: Cu(OH)2]
+AgCl(s) + 2 NH3(aq) -> Ag(NH3)2+1(aq) + Cl-1(aq)
+    Ag(NH3)2+1[Ag: AgCl; N: NH3; H: NH3]  Cl-1[Cl: AgCl]
+Ag2O(s) + 4 NH3(aq) + H2O(l) -> 2 Ag(NH3)2+1(aq) + 2 OH-1(aq)
+    Ag(NH3)2+1[Ag: Ag2O; N: NH3; H: NH3]  OH-1[O: 0.500 Ag2O, 0.500 H2O; H: H2O]
+Zn(OH)2(s) + OH-1(aq) -> Zn(OH)3-1(aq)
+    Zn(OH)3-1[Zn: Zn(OH)2; O: 0.667 Zn(OH)2, 0.333 OH-1; H: 0.667 Zn(OH)2, 0.333 OH-1]
+Al(OH)3(s) + OH-1(aq) -> Al(OH)4-1(aq)
+    Al(OH)4-1[Al: Al(OH)3; O: 0.750 Al(OH)3, 0.250 OH-1; H: 0.750 Al(OH)3, 0.250 OH-1]
+2 HCrO4-1(aq) -> Cr2O7-2(aq) + H2O(l)
+    Cr2O7-2[Cr: HCrO4-1; O: HCrO4-1]  H2O[H: HCrO4-1; O: HCrO4-1]
+C10H12N2O8-4(aq) + H+1(aq) -> C10H13N2O8-3(aq)
+    C10H13N2O8-3[C: C10H12N2O8-4; H: 0.923 C10H12N2O8-4, 0.077 H+1; N: C10H12N2O8-4; O: C10H12N2O8-4]
+C10H13N2O8-3(aq) + H+1(aq) -> C10H14N2O8-2(aq)
+    C10H14N2O8-2[C: C10H13N2O8-3; H: 0.929 C10H13N2O8-3, 0.071 H+1; N: C10H13N2O8-3; O: C10H13N2O8-3]
+C10H14N2O8-2(aq) + H+1(aq) -> C10H15N2O8-1(aq)
+    C10H15N2O8-1[C: C10H14N2O8-2; H: 0.933 C10H14N2O8-2, 0.067 H+1; N: C10H14N2O8-2; O: C10H14N2O8-2]
+C10H15N2O8-1(aq) + H+1(aq) -> C10H16N2O8(aq)
+    C10H16N2O8[C: C10H15N2O8-1; H: 0.938 C10H15N2O8-1, 0.062 H+1; N: C10H15N2O8-1; O: C10H15N2O8-1]
+Ca+2(aq) + C10H12N2O8-4(aq) -> CaC10H12N2O8-2(aq)
+    CaC10H12N2O8-2[Ca: Ca+2; C: C10H12N2O8-4; H: C10H12N2O8-4; N: C10H12N2O8-4; O: C10H12N2O8-4]
+Mg+2(aq) + C10H12N2O8-4(aq) -> MgC10H12N2O8-2(aq)
+    MgC10H12N2O8-2[Mg: Mg+2; C: C10H12N2O8-4; H: C10H12N2O8-4; N: C10H12N2O8-4; O: C10H12N2O8-4]
+Cu+2(aq) + C10H12N2O8-4(aq) -> CuC10H12N2O8-2(aq)
+    CuC10H12N2O8-2[Cu: Cu+2; C: C10H12N2O8-4; H: C10H12N2O8-4; N: C10H12N2O8-4; O: C10H12N2O8-4]
+Zn+2(aq) + C10H12N2O8-4(aq) -> ZnC10H12N2O8-2(aq)
+    ZnC10H12N2O8-2[Zn: Zn+2; C: C10H12N2O8-4; H: C10H12N2O8-4; N: C10H12N2O8-4; O: C10H12N2O8-4]
+Fe+3(aq) + C10H12N2O8-4(aq) -> FeC10H12N2O8-1(aq)
+    FeC10H12N2O8-1[Fe: Fe+3; C: C10H12N2O8-4; H: C10H12N2O8-4; N: C10H12N2O8-4; O: C10H12N2O8-4]
+C20H10N3O7S-3(aq) + H+1(aq) -> C20H11N3O7S-2(aq)
+    C20H11N3O7S-2[C: C20H10N3O7S-3; H: 0.909 C20H10N3O7S-3, 0.091 H+1; N: C20H10N3O7S-3; O: C20H10N3O7S-3; S: C20H10N3O7S-3]
+C20H11N3O7S-2(aq) + H+1(aq) -> C20H12N3O7S-1(aq)
+    C20H12N3O7S-1[C: C20H11N3O7S-2; H: 0.917 C20H11N3O7S-2, 0.083 H+1; N: C20H11N3O7S-2; O: C20H11N3O7S-2; S: C20H11N3O7S-2]
+Mg+2(aq) + C20H10N3O7S-3(aq) -> MgC20H10N3O7S-1(aq)
+    MgC20H10N3O7S-1[Mg: Mg+2; C: C20H10N3O7S-3; H: C20H10N3O7S-3; N: C20H10N3O7S-3; O: C20H10N3O7S-3; S: C20H10N3O7S-3]
+Ca+2(aq) + C20H10N3O7S-3(aq) -> CaC20H10N3O7S-1(aq)
+    CaC20H10N3O7S-1[Ca: Ca+2; C: C20H10N3O7S-3; H: C20H10N3O7S-3; N: C20H10N3O7S-3; O: C20H10N3O7S-3; S: C20H10N3O7S-3]
+C25H30N3+1(aq) + OH-1(aq) -> C25H31N3O(aq)
+    C25H31N3O[C: C25H30N3+1; H: 0.968 C25H30N3+1, 0.032 OH-1; N: C25H30N3+1; O: OH-1]
+2 H2O2(aq) -> 2 H2O(l) + O2(g)
+    H2O[H: H2O2; O: H2O2]  O2[O: H2O2]
+S2O8-2(aq) + 2 I-1(aq) -> 2 SO4-2(aq) + I2(aq)
+    SO4-2[S: S2O8-2; O: S2O8-2]  I2[I: I-1]
+I2(aq) + I-1(aq) -> I3-1(aq)
+    I3-1[I: 0.667 I2, 0.333 I-1]
+C48H80O40(aq) + I2(aq) -> C48H80O40I2(aq)
+    C48H80O40I2[C: C48H80O40; H: C48H80O40; O: C48H80O40; I: I2]
+I2(aq) + 2 S2O3-2(aq) -> 2 I-1(aq) + S4O6-2(aq)
+    I-1[I: I2]  S4O6-2[S: S2O3-2; O: S2O3-2]
+MnO4-1(aq) + 5 Fe+2(aq) + 8 H+1(aq) -> Mn+2(aq) + 5 Fe+3(aq) + 4 H2O(l)
+    Mn+2[Mn: MnO4-1]  Fe+3[Fe: Fe+2]  H2O[H: H+1; O: MnO4-1]
+Mg(s) + Zn+2(aq) -> Mg+2(aq) + Zn(s)
+    Mg+2[Mg: Mg]  Zn[Zn: Zn+2]
+Mg(s) + Fe+2(aq) -> Mg+2(aq) + Fe(s)
+    Mg+2[Mg: Mg]  Fe[Fe: Fe+2]
+Mg(s) + Cu+2(aq) -> Mg+2(aq) + Cu(s)
+    Mg+2[Mg: Mg]  Cu[Cu: Cu+2]
+Mg(s) + 2 Ag+1(aq) -> Mg+2(aq) + 2 Ag(s)
+    Mg+2[Mg: Mg]  Ag[Ag: Ag+1]
+Zn(s) + Fe+2(aq) -> Zn+2(aq) + Fe(s)
+    Zn+2[Zn: Zn]  Fe[Fe: Fe+2]
+Zn(s) + Cu+2(aq) -> Zn+2(aq) + Cu(s)
+    Zn+2[Zn: Zn]  Cu[Cu: Cu+2]
+Zn(s) + 2 Ag+1(aq) -> Zn+2(aq) + 2 Ag(s)
+    Zn+2[Zn: Zn]  Ag[Ag: Ag+1]
+Fe(s) + Cu+2(aq) -> Fe+2(aq) + Cu(s)
+    Fe+2[Fe: Fe]  Cu[Cu: Cu+2]
+Fe(s) + 2 Ag+1(aq) -> Fe+2(aq) + 2 Ag(s)
+    Fe+2[Fe: Fe]  Ag[Ag: Ag+1]
+Cu(s) + 2 Ag+1(aq) -> Cu+2(aq) + 2 Ag(s)
+    Cu+2[Cu: Cu]  Ag[Ag: Ag+1]
+Mg(s) + 2 H+1(aq) -> Mg+2(aq) + H2(g)
+    Mg+2[Mg: Mg]  H2[H: H+1]
+Zn(s) + 2 H+1(aq) -> Zn+2(aq) + H2(g)
+    Zn+2[Zn: Zn]  H2[H: H+1]
+Fe(s) + 2 H+1(aq) -> Fe+2(aq) + H2(g)
+    Fe+2[Fe: Fe]  H2[H: H+1]
+Cu+2(aq) + 3 H2O(l) -> Cu(OH)3-1(aq) + 3 H+1(aq)
+    Cu(OH)3-1[Cu: Cu+2; O: H2O; H: H2O]  H+1[H: H2O]
+Cu(OH)3-1(aq) + H2O(l) -> Cu(OH)4-2(aq) + H+1(aq)
+    Cu(OH)4-2[Cu: Cu(OH)3-1; O: 0.750 Cu(OH)3-1, 0.250 H2O; H: 0.750 Cu(OH)3-1, 0.250 H2O]  H+1[H: H2O]
+Cu(OH)2(s) + OH-1(aq) -> Cu(OH)3-1(aq)
+    Cu(OH)3-1[Cu: Cu(OH)2; O: 0.667 Cu(OH)2, 0.333 OH-1; H: 0.667 Cu(OH)2, 0.333 OH-1]
+Cu(OH)4-2(aq) -> CuO(s) + 2 OH-1(aq) + H2O(l)
+    CuO[Cu: Cu(OH)4-2; O: Cu(OH)4-2]  OH-1[O: Cu(OH)4-2; H: Cu(OH)4-2]  H2O[H: Cu(OH)4-2; O: Cu(OH)4-2]
+C2H6O(g) + 3 O2(g) -> 2 CO2(g) + 3 H2O(g)
+    CO2[C: C2H6O; O: 0.250 C2H6O, 0.750 O2]  H2O[H: C2H6O; O: O2]
+2 Mg(s) + O2(g) -> 2 MgO(s)
+    MgO[Mg: Mg; O: O2]
+3 Mg(s) + N2(g) -> Mg3N2(s)
+    Mg3N2[Mg: Mg; N: N2]
+2 Mg3N2(s) + 3 O2(g) -> 6 MgO(s) + 2 N2(g)
+    MgO[Mg: Mg3N2; O: O2]  N2[N: Mg3N2]
+Mg3N2(s) + 6 H2O(l) -> 3 Mg(OH)2(s) + 2 NH3(aq)
+    Mg(OH)2[Mg: Mg3N2; O: H2O; H: H2O]  NH3[N: Mg3N2; H: H2O]
+Mg(OH)2(s) -> MgO(s) + H2O(g)
+    MgO[Mg: Mg(OH)2; O: Mg(OH)2]  H2O[H: Mg(OH)2; O: Mg(OH)2]
+2 Al(s) + 2 OH-1(aq) + 6 H2O(l) -> 2 Al(OH)4-1(aq) + 3 H2(g)
+    Al(OH)4-1[Al: Al; O: 0.250 OH-1, 0.750 H2O; H: 0.250 OH-1, 0.750 H2O]  H2[H: H2O]
+K+1(aq) + Al+3(aq) + 2 SO4-2(aq) + 12 H2O(l) -> KAl(SO4)2.12H2O(s)
+    KAl(SO4)2.12H2O[K: K+1; Al: Al+3; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+Cu(NH3)4+2(aq) + SO4-2(aq) + H2O(l) -> Cu(NH3)4SO4.H2O(s)
+    Cu(NH3)4SO4.H2O[Cu: Cu(NH3)4+2; N: Cu(NH3)4+2; H: Cu(NH3)4+2; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+2 NH4+1(aq) + SO4-2(aq) -> (NH4)2SO4(s)
+    (NH4)2SO4[N: NH4+1; H: NH4+1; S: SO4-2; O: SO4-2]
+2 K+1(aq) + SO4-2(aq) -> K2SO4(s)
+    K2SO4[K: K+1; S: SO4-2; O: SO4-2]
+K+1(aq) + NO3-1(aq) -> potassium_nitrate
+    KNO3[K: K+1; N: NO3-1; O: NO3-1]
+K+1(aq) + HSO4-1(aq) -> KHSO4(s)
+    KHSO4[K: K+1; H: HSO4-1; S: HSO4-1; O: HSO4-1]
+4 Cu+2(aq) + SO4-2(aq) + 6 OH-1(aq) -> Cu4SO4(OH)6(s)
+    Cu4SO4(OH)6[Cu: Cu+2; S: SO4-2; O: SO4-2; O: OH-1; H: OH-1]
+Al(OH)4-1(aq) + H+1(aq) -> Al(OH)3(s) + H2O(l)
+    Al(OH)3[Al: Al(OH)4-1; O: Al(OH)4-1; H: Al(OH)4-1]  H2O[H: 0.500 Al(OH)4-1, 0.500 H+1; O: Al(OH)4-1]
+KAl(SO4)2.12H2O(s) -> KAl(SO4)2.3H2O(s) + 9 H2O(g)
+    KAl(SO4)2.3H2O[K: KAl(SO4)2.12H2O; Al: KAl(SO4)2.12H2O; S: KAl(SO4)2.12H2O; O: KAl(SO4)2.12H2O; H: KAl(SO4)2.12H2O; O: KAl(SO4)2.12H2O]  H2O[H: KAl(SO4)2.12H2O; O: KAl(SO4)2.12H2O]
+KAl(SO4)2.3H2O(s) -> KAl(SO4)2(s) + 3 H2O(g)
+    KAl(SO4)2[K: KAl(SO4)2.3H2O; Al: KAl(SO4)2.3H2O; S: KAl(SO4)2.3H2O; O: KAl(SO4)2.3H2O]  H2O[H: KAl(SO4)2.3H2O; O: KAl(SO4)2.3H2O]
+Cs+1(aq) + Cl-1(aq) -> CsCl(s)
+    CsCl[Cs: Cs+1; Cl: Cl-1]
+CH4(g) + 2 O2(g) -> CO2(g) + 2 H2O(g)
+    CO2[C: CH4; O: O2]  H2O[H: CH4; O: O2]
+CH4(g) + O2(g) -> C(s) + 2 H2O(g)
+    C[C: CH4]  H2O[H: CH4; O: O2]
+C(s) + O2(g) -> CO2(g)
+    CO2[C: C; O: O2]
+C3H8(g) + 5 O2(g) -> 3 CO2(g) + 4 H2O(g)
+    CO2[C: C3H8; O: O2]  H2O[H: C3H8; O: O2]
+2 C4H10(g) + 13 O2(g) -> 8 CO2(g) + 10 H2O(g)
+    CO2[C: C4H10; O: O2]  H2O[H: C4H10; O: O2]
+2 CH4O(g) + 3 O2(g) -> 2 CO2(g) + 4 H2O(g)
+    CO2[C: CH4O; O: 0.500 CH4O, 0.500 O2]  H2O[H: CH4O; O: O2]
+2 C3H8O(g) + 9 O2(g) -> 6 CO2(g) + 8 H2O(g)
+    CO2[C: C3H8O; O: 0.167 C3H8O, 0.833 O2]  H2O[H: C3H8O; O: O2]
+Na+1(aq) + C12H25SO4-1(aq) -> NaC12H25SO4(s)
+    NaC12H25SO4[Na: Na+1; C: C12H25SO4-1; H: C12H25SO4-1; S: C12H25SO4-1; O: C12H25SO4-1]
+Cl2(aq) + H2O(l) -> HClO(aq) + H+1(aq) + Cl-1(aq)
+    HClO[H: H2O; Cl: Cl2; O: H2O]  H+1[H: H2O]  Cl-1[Cl: Cl2]
+HClO(aq) -> ClO-1(aq) + H+1(aq)
+    ClO-1[Cl: HClO; O: HClO]  H+1[H: HClO]
+Br2(aq) + H2O(l) -> HBrO(aq) + H+1(aq) + Br-1(aq)
+    HBrO[H: H2O; Br: Br2; O: H2O]  H+1[H: H2O]  Br-1[Br: Br2]
+HBrO(aq) -> BrO-1(aq) + H+1(aq)
+    BrO-1[Br: HBrO; O: HBrO]  H+1[H: HBrO]
+Br2(aq) + Br-1(aq) -> Br3-1(aq)
+    Br3-1[Br: 0.667 Br2, 0.333 Br-1]
+Cl2(aq) + 2 Br-1(aq) -> Br2(aq) + 2 Cl-1(aq)
+    Br2[Br: Br-1]  Cl-1[Cl: Cl2]
+Br2(aq) + 2 I-1(aq) -> I2(aq) + 2 Br-1(aq)
+    I2[I: I-1]  Br-1[Br: Br2]
+Cl2(aq) + 2 I-1(aq) -> I2(aq) + 2 Cl-1(aq)
+    I2[I: I-1]  Cl-1[Cl: Cl2]
+Br3-1(aq) + Br2(aq) -> Br5-1(aq)
+    Br5-1[Br: 0.600 Br3-1, 0.400 Br2]
+HClO(aq) + 2 I-1(aq) + H+1(aq) -> I2(aq) + Cl-1(aq) + H2O(l)
+    I2[I: I-1]  Cl-1[Cl: HClO]  H2O[H: 0.500 HClO, 0.500 H+1; O: HClO]
+Pb+2(aq) + Cl-1(aq) -> PbCl+1(aq)
+    PbCl+1[Pb: Pb+2; Cl: Cl-1]
+PbCl+1(aq) + Cl-1(aq) -> PbCl2(aq)
+    PbCl2[Pb: PbCl+1; Cl: 0.500 PbCl+1, 0.500 Cl-1]
+PbCl2(aq) + Cl-1(aq) -> PbCl3-1(aq)
+    PbCl3-1[Pb: PbCl2; Cl: 0.667 PbCl2, 0.333 Cl-1]
+PbCl3-1(aq) + Cl-1(aq) -> PbCl4-2(aq)
+    PbCl4-2[Pb: PbCl3-1; Cl: 0.750 PbCl3-1, 0.250 Cl-1]
+H2C4H4O6(aq) -> HC4H4O6-1(aq) + H+1(aq)
+    HC4H4O6-1[H: H2C4H4O6; C: H2C4H4O6; H: H2C4H4O6; O: H2C4H4O6]  H+1[H: H2C4H4O6]
+HC4H4O6-1(aq) -> C4H4O6-2(aq) + H+1(aq)
+    C4H4O6-2[C: HC4H4O6-1; H: HC4H4O6-1; O: HC4H4O6-1]  H+1[H: HC4H4O6-1]
+2 Cu(s) + O2(g) -> 2 CuO(s)
+    CuO[Cu: Cu; O: O2]
+CuO(s) + H2(g) -> Cu(s) + H2O(g)
+    Cu[Cu: CuO]  H2O[H: H2; O: CuO]
+K+1(aq) + HC4H4O6-1(aq) -> KHC4H4O6(s)
+    KHC4H4O6[K: K+1; H: HC4H4O6-1; C: HC4H4O6-1; H: HC4H4O6-1; O: HC4H4O6-1]
+SO2(aq) + H2O(l) -> HSO3-1(aq) + H+1(aq)
+    HSO3-1[H: H2O; S: SO2; O: 0.667 SO2, 0.333 H2O]  H+1[H: H2O]
+HSO3-1(aq) + OH-1(aq) -> SO3-2(aq) + H2O(l)
+    SO3-2[S: HSO3-1; O: HSO3-1]  H2O[H: 0.500 HSO3-1, 0.500 OH-1; O: OH-1]
+2 Al+3(aq) + 3 SO4-2(aq) -> Al2(SO4)3(s)
+    Al2(SO4)3[Al: Al+3; S: SO4-2; O: SO4-2]
+K+1(aq) + Al+3(aq) + 2 SO4-2(aq) -> KAl(SO4)2(s)
+    KAl(SO4)2[K: K+1; Al: Al+3; S: SO4-2; O: SO4-2]
+2 KClO3(s) -> 2 KCl(s) + 3 O2(g)
+    KCl[K: KClO3; Cl: KClO3]  O2[O: KClO3]
+2 KClO3(s) -> KCl(s) + KClO4(s) + O2(g)
+    KCl[K: KClO3; Cl: KClO3]  KClO4[K: KClO3; Cl: KClO3; O: KClO3]  O2[O: KClO3]
+NiSO4.6H2O(s) -> NiSO4.4H2O(s) + 2 H2O(g)
+    NiSO4.4H2O[Ni: NiSO4.6H2O; S: NiSO4.6H2O; O: NiSO4.6H2O; H: NiSO4.6H2O; O: NiSO4.6H2O]  H2O[H: NiSO4.6H2O; O: NiSO4.6H2O]
+NiSO4.4H2O(s) -> NiSO4.H2O(s) + 3 H2O(g)
+    NiSO4.H2O[Ni: NiSO4.4H2O; S: NiSO4.4H2O; O: NiSO4.4H2O; H: NiSO4.4H2O; O: NiSO4.4H2O]  H2O[H: NiSO4.4H2O; O: NiSO4.4H2O]
+NiSO4.H2O(s) -> NiSO4(s) + H2O(g)
+    NiSO4[Ni: NiSO4.H2O; S: NiSO4.H2O; O: NiSO4.H2O]  H2O[H: NiSO4.H2O; O: NiSO4.H2O]
+Ni+2(aq) + SO4-2(aq) + 4 H2O(l) -> NiSO4.4H2O(s)
+    NiSO4.4H2O[Ni: Ni+2; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+Ni+2(aq) + SO4-2(aq) + H2O(l) -> NiSO4.H2O(s)
+    NiSO4.H2O[Ni: Ni+2; S: SO4-2; O: SO4-2; H: H2O; O: H2O]
+Ni+2(aq) + SO4-2(aq) -> NiSO4(s)
+    NiSO4[Ni: Ni+2; S: SO4-2; O: SO4-2]
+NH4Cl(s) -> NH3(g) + HCl(g)
+    NH3[N: NH4Cl; H: NH4Cl]  HCl[H: NH4Cl; Cl: NH4Cl]
+HCl(g) -> H+1(aq) + Cl-1(aq)
+    H+1[H: HCl]  Cl-1[Cl: HCl]
+HIO3(aq) -> IO3-1(aq) + H+1(aq)
+    IO3-1[I: HIO3; O: HIO3]  H+1[H: HIO3]
+2 Fe(s) + O2(aq) + 2 H2O(l) -> 2 Fe+2(aq) + 4 OH-1(aq)
+    Fe+2[Fe: Fe]  OH-1[O: 0.500 O2, 0.500 H2O; H: H2O]
+4 Fe+2(aq) + O2(aq) + 10 H2O(l) -> 4 Fe(OH)3(s) + 8 H+1(aq)
+    Fe(OH)3[Fe: Fe+2; O: 0.167 O2, 0.833 H2O; H: H2O]  H+1[H: H2O]
+4 FeOH+1(aq) + O2(aq) + 6 H2O(l) -> 4 Fe(OH)3(s) + 4 H+1(aq)
+    Fe(OH)3[Fe: FeOH+1; O: 0.333 FeOH+1, 0.167 O2, 0.500 H2O; H: 0.333 FeOH+1, 0.667 H2O]  H+1[H: H2O]
+4 Fe+2(aq) + O2(aq) + 8 OH-1(aq) + 2 H2O(l) -> 4 Fe(OH)3(s)
+    Fe(OH)3[Fe: Fe+2; O: 0.167 O2, 0.667 OH-1, 0.167 H2O; H: 0.667 OH-1, 0.333 H2O]
+4 Fe+2(aq) + O2(aq) + 8 CO3-2(aq) + 10 H2O(l) -> 4 Fe(OH)3(s) + 8 HCO3-1(aq)
+    Fe(OH)3[Fe: Fe+2; O: 0.167 O2, 0.833 H2O; H: H2O]  HCO3-1[H: H2O; C: CO3-2; O: CO3-2]
+4 Fe+2(aq) + O2(aq) + 4 CO3-2(aq) + 4 OH-1(aq) + 6 H2O(l) -> 4 Fe(OH)3(s) + 4 HCO3-1(aq)
+    Fe(OH)3[Fe: Fe+2; O: 0.167 O2, 0.333 OH-1, 0.500 H2O; H: 0.333 OH-1, 0.667 H2O]  HCO3-1[H: H2O; C: CO3-2; O: CO3-2]

@@ -1,9 +1,6 @@
-// (Stage 1634) The goals review (PZ1): an exploit is claimed only after it is run. Puzzle 25's goal (at least 2 g of saltpetre,
-// solid, on the funnel) against the roads that skip its seed. Run on the OLD goal, the cold cup stirred a long while with no seed
-// DOES meet it (2.2 g at 25 min, 2.5 at 30; 0 g to 15 min): that is physics, not an exploit (the ruling of puzzle 7's two hours: no
-// spoils rule, no named clock), so the test holds its numbers and the explanation says it. What stays out of reach: the cold alone
-// (clear an hour), a stirred cup in the room (nothing), and a stirred cup under 15 minutes. Should the shared law's start move, this
-// test fails and the goal and the words are judged anew.
+// (Stage 1634) The goals review (PZ1): an exploit is claimed only after it is run. Puzzle 25's goal against the roads that skip its
+// seed: the cold alone (clear an hour), a stirred cup in the room (nothing), the cold cup stirred 15 and 30 minutes with no seed or with
+// the salt's pinch (nothing since Stage 1806; before it the 30 minutes met the goals). Two hours of it: test_puzzle_first_crystal_1806.cpp.
 #include "lab/lab.hpp"
 #include "pupil.hpp"
 
@@ -57,7 +54,7 @@ void filter(lab::Lab &l) {
 
 } // namespace
 
-TEST_CASE("puzzle 25's goal: the unseeded cup: cold alone stays clear an hour; stirred, it is clear at 15 min and starts by itself by 30 (physics, said true), and the room's stirred cup does nothing (Stage 1634)") {
+TEST_CASE("puzzle 25's goal: the unseeded cup: cold alone stays clear an hour; stirred, it is clear at 15 min and at 30 (Stage 1806: its water is thinner), and the room's stirred cup does nothing (Stage 1634)") {
 	{ // the cold alone, an hour
 		auto l = bench();
 		run(*l, nlohmann::json{ { "do", "stand" }, { "item", "cup" }, { "in", "bath" } });
@@ -82,16 +79,13 @@ TEST_CASE("puzzle 25's goal: the unseeded cup: cold alone stays clear an hour; s
 		filter(*l);
 		CHECK_FALSE(all_met(*l));
 	}
-	{ // 30 minutes stirred, no seed: a stirred cold cup that is full of what it cannot hold starts by itself, measured 2.5 g at 30 min
-		// (and 0.006 g at 20 min, 2.2 g at 25): physics, not an exploit (the same ruling as puzzle 7's two hours); the seed gives the same grams
-		// in about ten. The explanation says it.
+	{ // 30 minutes stirred, no seed: it met the goals before Stage 1806 (4.8 g); now the water is thinner and nothing comes
 		auto l = stirred_for(30.0);
-		MESSAGE("stirred 30 min, no seed: " << grams_in(*l, "cup", "potassium_nitrate") << " g solid");
-		CHECK(grams_in(*l, "cup", "potassium_nitrate") > 2.0);
+		CHECK(grams_in(*l, "cup", "potassium_nitrate") < 0.01);
 		filter(*l);
-		CHECK(all_met(*l));
+		CHECK_FALSE(all_met(*l));
 	}
-	{ // the salt's pinch tipped in, stirred 30 minutes: the pinch is no seed for saltpetre, and the cup starts as the unseeded one does
+	{ // the salt's pinch tipped in, stirred 30 minutes: the pinch is no seed for saltpetre
 		auto l = bench();
 		run(*l, nlohmann::json{ { "do", "stand" }, { "item", "cup" }, { "in", "bath" } });
 		run(*l, wait_s(600));
@@ -99,10 +93,9 @@ TEST_CASE("puzzle 25's goal: the unseeded cup: cold alone stays clear an hour; s
 		run(*l, stir(true));
 		run(*l, wait_s(1800));
 		run(*l, stir(false));
-		MESSAGE("the salt's pinch, stirred 30 min: " << grams_in(*l, "cup", "potassium_nitrate") << " g of saltpetre solid");
-		CHECK(grams_in(*l, "cup", "potassium_nitrate") > 2.0);
+		CHECK(grams_in(*l, "cup", "potassium_nitrate") < 0.01);
 		filter(*l);
-		CHECK(all_met(*l));
+		CHECK_FALSE(all_met(*l));
 	}
 	{ // in the room, stirred, no bath, no seed
 		auto l = bench();
