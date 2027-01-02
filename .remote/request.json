@@ -1,0 +1,25 @@
+{
+ "branch": "stage-1863",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "native/build-core/chem_tool smooth {item} --shots $OUT --pictures 8 > $OUT/report.txt 2>&1; true",
+ "items": [
+  "separate",
+  "copper_cycle",
+  "yield",
+  "hydrate",
+  "gravimetric",
+  "sulfate",
+  "demo",
+  "spectra"
+ ],
+ "kind": "cmd",
+ "made": 1798855871,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool smooth {item} --shots $OUT --pictures 8 > $OUT/report.txt 2>&1; true",
+ "worktree": "stage-1863"
+}
