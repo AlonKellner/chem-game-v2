@@ -492,6 +492,37 @@ REFUSED = ("check_pace: !! {0}: dearer than its record: {1}. Make it cheaper; a 
 	"to accept (ask the inbox): then make pace-work ONLY={0} WHY='Stage N: ... (the user, DATE)'")
 
 
+def parts_within(parts, before):
+	"""(Stage 1938) For each of PARTS, which of BEFORE's (another cut of the same play) it lies within, by their samples; None:
+	none. Its ceilings are an upper limit for it then; one that lies across a border of theirs is held by the whole's alone."""
+	def spans(of):
+		at, out = 0, []
+		for p in of:
+			out.append((at, at + p.get('samples', 0)))
+			at += p.get('samples', 0)
+		return out
+	now, was = spans(parts), spans(before)
+	# (the last reaches the play's end in both, whatever few samples the play gained or lost)
+	return [next((j for j, (c, d) in enumerate(was) if c <= a and (b <= d or k == len(now) - 1 and j == len(was) - 1)), None)
+		for k, (a, b) in enumerate(now)]
+
+
+def debts_over_cut(name, parts, before, rules):
+	"""(Stage 1938) PARTS, made on another cut than BEFORE: each that lies within an old part that owes keeps that one's ceilings,
+	its own figures what is owed, and its why. Before, a play cut anew lost every part's debt: alum's last part, 155 steps in a
+	sample to reach, stood at 1691 as if that were its goal. What is said of those that do not."""
+	said, within = [], parts_within(parts, before)
+	for k, j in enumerate(within):
+		owes = before[j].get('owed') if j is not None else None
+		if owes:
+			lowered_row(parts[k], {x: v for x, v in before[j].items() if x not in ('owed', 'paid')}, rules, owed=owes['why'])
+			said.append(f"{name} part {k}: still owed on the new cut" if parts[k].get('owed') else f"{name} part {k}: no longer over what part {j} of the old cut was held to")
+	for j, p in enumerate(before):
+		if p.get('owed') and j not in within:
+			said.append(f"{name}: part {j} of the old cut owed, and no part of the new one lies within it: held by the whole's alone ({p['owed']['why'][:120]})")
+	return said
+
+
 def parts_runs(run_paths):
 	"""(Stage 299) The parts' runs of RUN_PATHS (chem_tool pace --part's JSON): {id: {part: run}}."""
 	runs = {}
@@ -555,37 +586,6 @@ def recut_over(part, mains, over):
 			if a.get(key) and m.get(key) and a[key] > m[key] * (1.0 + over):
 				out.append(f"{'' if cap is None else 'at 100x: '}{key} {a[key] / m[key]:.2f} of main's")
 	return out
-
-
-def parts_within(parts, before):
-	"""(Stage 1938) For each of PARTS, which of BEFORE's (another cut of the same play) it lies within, by their samples; None:
-	none. Its ceilings are an upper limit for it then; one that lies across a border of theirs is held by the whole's alone."""
-	def spans(of):
-		at, out = 0, []
-		for p in of:
-			out.append((at, at + p.get('samples', 0)))
-			at += p.get('samples', 0)
-		return out
-	now, was = spans(parts), spans(before)
-	# (the last reaches the play's end in both, whatever few samples the play gained or lost)
-	return [next((j for j, (c, d) in enumerate(was) if c <= a and (b <= d or k == len(now) - 1 and j == len(was) - 1)), None)
-		for k, (a, b) in enumerate(now)]
-
-
-def debts_over_cut(name, parts, before, rules):
-	"""(Stage 1938) PARTS, made on another cut than BEFORE: each that lies within an old part that owes keeps that one's ceilings,
-	its own figures what is owed, and its why. Before, a play cut anew lost every part's debt: alum's last part, 155 steps in a
-	sample to reach, stood at 1691 as if that were its goal. What is said of those that do not."""
-	said, within = [], parts_within(parts, before)
-	for k, j in enumerate(within):
-		owes = before[j].get('owed') if j is not None else None
-		if owes:
-			lowered_row(parts[k], {x: v for x, v in before[j].items() if x not in ('owed', 'paid')}, rules, owed=owes['why'])
-			said.append(f"{name} part {k}: still owed on the new cut" if parts[k].get('owed') else f"{name} part {k}: no longer over what part {j} of the old cut was held to")
-	for j, p in enumerate(before):
-		if p.get('owed') and j not in within:
-			said.append(f"{name}: part {j} of the old cut owed, and no part of the new one lies within it: held by the whole's alone ({p['owed']['why'][:120]})")
-	return said
 
 
 def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=()):
