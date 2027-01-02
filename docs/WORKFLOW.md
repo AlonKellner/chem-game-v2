@@ -836,6 +836,9 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   goes past, for a fix of main's red alone. A newer run of the same command on the branch cancels the older
   (`REMOTE_KEEP=1` keeps both, to compare two trees). `python3 -I tools/ci.py waits 2026-12-21T09:00Z [UNTIL]`: how
   long whose jobs waited.
+- **A gate that waits goes before wide checks and commands** (Stage 1884, `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`): while any branch's own gate waits for
+  a runner with no job of its on one, a wide check (`AREA=`, `RE=`, no filter by file or case) and every `make remote CMD=` wait on this Mac, 15 minutes at
+  most. A check by file (`LSF=`) or by case (`TC=`, `LTC=`) is pushed at once, so ask that way where the files are known.
 
 | Command | What runs remotely |
 |---|---|

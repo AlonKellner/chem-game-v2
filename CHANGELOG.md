@@ -285,6 +285,22 @@
   A wall in the flame's gas loses no heat to the room's air there. Hot porcelain radiates less, as its glaze does (a stand-in).
   The chlorate lesson's first flame is a tenth, and "Copper, there and back" burns its dust for half an hour.
 
+## 0.1884.0 (2027-01-02, Stage 1884; gates before wide checks)
+
+- `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`. Tools alone. While a branch's own gate waits for a runner, wide remote checks and commands
+  wait on this Mac, 15 minutes at most. Checks by file or by case go at once.
+
+## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
+
+- `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after
+  3 s, where each goes, fading from one to the other. A letter with atoms of two molecules is half and half. In the notebook's
+  log and on a substance's page, the row under the pointer does the same.
+
+## 0.1866.0 (2027-01-02, Stage 1866; the meter fits each side of 2027-01-04 apart)
+
+- `docs/TDD_1866_THE_METER_SPLIT.md`. Tools only: what 1 % of the week costs is fitted before and after 2027-01-04 apart; until then's readings
+  are enough, the old weights count twice and it says so. Opus 5 has its own list price.
+
 ## 0.1848.1 (2027-01-01, Stage 1803; the hand is a place of its own)
 
 - `docs/TDD_1803_THE_HAND_IS_A_PLACE.md`. A vessel standing in another -- a cup in an ice bath, a tube in a rack -- is a
