@@ -418,7 +418,7 @@ TEST_CASE("sound: a heated beaker is heard once its steam bubbles leave the floo
 		return std::any_of(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "beaker" && i.steam_per_s > 0.0; });
 	};
 	int waited = 60;
-	for (int k = 0; k < 12 && !steams(); ++k, waited += 5) { // (Stage 1839: its floor no longer takes the whole flame, and its first steam comes a little after the minute)
+	for (int k = 0; k < 12 && !steams(); ++k, waited += 5) { // (Stage 1839: its floor no longer takes the whole flame, and its first steam comes by 100 s)
 		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 5})", why), why);
 	}
 	for (const lab::ItemView &v : ui->lab().view().items) {

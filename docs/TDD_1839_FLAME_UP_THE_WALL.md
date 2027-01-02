@@ -230,14 +230,15 @@ flame, and, ten minutes after the flame is off, cooler than it again. That secon
 
 **A trace is no news.** The demo told of 0.3 mg of pale blue crystals growing, and warned that they lose water. The lab had a least amount for a solid's appearing, a milligram, and none for
 the reaction that makes it. It is one now, for every solid (`SEEN_G`, GAME_SPEC §13.4): a reaction that makes a solid is told of once a milligram of one it makes is there, or is made in one
-reading. One that makes none is told as before. In one reading what goes on is told before what came of it ("the malachite is breaking down", then "CuO(s) appeared"). Main's lines on the demo's notices stand as they were. The sentence the demo's step had for that warning is taken out again.
+reading. One that makes none is told as before, and so is one that gives off a gas that harms (the Judge: nothing that hurts is told later): the gases of `data/breath.json`, the lungs' bar's own
+list, or the same gas dissolved. Of the lab's reactions that is the magnesium nitride's in water, which makes a hydroxide and ammonia; its test tips half a milligram in hot water. In one reading what goes on is told before what came of it ("the malachite is breaking down", then "CuO(s) appeared"). Main's lines on the demo's notices stand as they were. The sentence the demo's step had for that warning is taken out again.
 
 **Lines of main's tests changed** (ruled by the Judge, 2027-01-02):
 
 | case | was | now | why |
 |---|---|---|---|
 | `notices: what the signals did` | the alarm rings, and the malachite has begun | the alarm rings; waited on until the malachite begins | its flask, heated dry for six minutes, is warned of as strained first, and rings it |
-| `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before |
+| `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before, when it steamed at 15 s |
 | `shimmer: in the game, a beaker of water over a Bunsen is a source` | over the flame its outside gives the air what the walls' law has for all of it, within a tenth | what the law has for the part the flame's gas does not wash, within a tenth; the flame shut, for all of it, within a tenth | where the flame's gas washes a wall the room's air does not (the inbox, 2290) |
 
 Four lessons' reading times and `boiling`'s time are made again: their cards have a sentence more. `boiling` takes a person 7 min, 8 before, and `oxygen_chlorate` 9, 8 before.

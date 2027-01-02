@@ -2,6 +2,7 @@
 #include "lab_impl.hpp"
 #include "chem/builtin_ids.hpp"
 #include "kinds.hpp"
+#include "lab/breath.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 #include "lab/shock.hpp"
@@ -178,8 +179,20 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			const size_t slot = static_cast<size_t>(cell.index) * sim->rated().size() + r;
 			return slot < carried.size() && carried[slot] <= -1.0;
 		};
-		const auto enough_made = [&](const Reaction &reaction, double mol) { // (no solid made: always; one: a milligram of one there, or made in this reading alone)
+		// (a gas that harms, or the same dissolved: what the lungs' bar reckons with, data/breath.json. It is told of from its first trace)
+		const auto harms = [&](const SpeciesDef &def) {
+			return def.phase != Phase::Solid && def.charge == 0 && std::any_of(breath::gases().begin(), breath::gases().end(), [&](const breath::Limits &g) {
+				const SpeciesId s = t.find(g.id);
+				return s.index >= 0 && t.species(s).formula == def.formula;
+			});
+		};
+		const auto enough_made = [&](const Reaction &reaction, double mol) { // (no solid made, or a gas that harms: always; a solid: a milligram of one there, or made in this reading alone)
 			bool makes = false;
+			for (const chem::Term &term : reaction.terms()) {
+				if (term.nu > 0 && harms(t.species(term.species))) {
+					return true;
+				}
+			}
 			for (const chem::Term &term : reaction.terms()) {
 				const SpeciesDef &def = t.species(term.species);
 				if (term.nu > 0 && def.phase == Phase::Solid) {

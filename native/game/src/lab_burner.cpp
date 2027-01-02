@@ -184,7 +184,8 @@ double Lab::Impl::wash_walls(Item &v, CellId from, const flame::Flame *f, double
 	if (drawn_w != nullptr) {
 		*drawn_w = f != nullptr ? into * (f->kelvin - floor_k) : 0.0;
 	}
-	if (walls_heat && (v.flame_faces.size() != v.rings.size() || !(v.flame_from == from))) {
+	// (lit or not: a lab saved over a flame and loaded knows them no more, and a flame shut before its next step left them open)
+	if (v.rings.size() > 1 && (v.flame_faces.size() != v.rings.size() || !(v.flame_from == from))) {
 		for (const EdgeId e : v.flame_faces) { // (another flame's: nothing more through them)
 			if (e.index >= 0) {
 				w.set_conductance(e, 0.0);
@@ -200,9 +201,11 @@ double Lab::Impl::wash_walls(Item &v, CellId from, const flame::Flame *f, double
 					break;
 				}
 			}
-			if (v.flame_faces[r].index < 0) {
-				w.connect(v.rings[r], from, PHASES_NONE, &v.flame_faces[r], 0.0);
-			}
+		}
+	}
+	for (size_t r = 1; walls_heat && r < v.flame_faces.size(); ++r) {
+		if (v.flame_faces[r].index < 0) {
+			w.connect(v.rings[r], from, PHASES_NONE, &v.flame_faces[r], 0.0);
 		}
 	}
 	std::vector<double> share;
