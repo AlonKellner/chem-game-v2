@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1907; a supply's copy grows into the hand)
+
+- `docs/TDD_1907_SUPPLY_GROWS.md`. A vessel taken from Supplies grows from its tile into the hand over 0.15 s from nothing, and
+  not from its picture's size, at which it came into the scene at once (SM1, demo by up to 36.3).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
