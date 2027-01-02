@@ -369,7 +369,7 @@ within two hours, leaving 1.4 mg of hematite specks; whole for two hours in full
 funnel, a flask.*
 **First:** the acid, for the chalk. It takes all three.
 **Solved:** stir white salt into the acid until some is left over, and filter. The powder in: the full acid takes the chalk and the saltpetre and
-refuses the salt. Filter: 5.6 of 6 g.
+refuses the salt. Filter: 6.1 of 6.5 g.
 *Uses 4, 7 and 13.*
 
 **Run:** both, with plain salt (iteration 2's B). Only written: the last filtering.
@@ -702,7 +702,7 @@ cups' tags tick, the others' cross with what they held.
 1. Heat until all of it is dissolved (65 °C). Cool, put in the grain and stir. Filter: 9.5 g of saltpetre, no salt in it.
 2. Boil the water that came through until only about 7 mL are left. Hot water still has room for all of the saltpetre, but not for the salt:
    the salt falls out while the cup boils.
-3. Filter it hot (23): 6.9 g of salt, no saltpetre in it.
+3. Filter it hot (23): about 5 g of salt, no saltpetre in it.
 
 *Uses 21 to 26: the saltpetre leaves in the cold, the salt in the heat.*
 
@@ -710,14 +710,15 @@ cups' tags tick, the others' cross with what they held.
 12.6 g in 150 s and 14.5 g in 15 minutes, with no salt in it. Flow's Stage 1353 (2026-12-25, on 1294): dissolved at 67 °C,
 cooled in ice, seeded and stirred 15 minutes, 14.5 g of saltpetre with no salt. Boiled to 10 g of water only 4.0 g of salt came out (the
 flask boils at 128 °C with 7.5 g of saltpetre still in it, and that keeps more salt dissolved); boiled to 7 g (120 °C), 7.35 g of salt and
-no saltpetre, filtered hot 7.39 g: hence "about 7 mL"
+no saltpetre, filtered hot 7.39 g: hence "about 7 mL". Since Stage 1785 its written solution gives 5.05 g of salt at 7 g of water, 3.86 g at 8 g.
+
+**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
+what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 **Section summary:** a full liquid gives back what it has no room for. Cold takes room from saltpetre; boiling takes the water from salt. A
 crystal starts far sooner on a first crystal of its own kind. A few drops tell about a whole cup.
 
 ## Cold from salt
-**A second way** (Stage 1785; the Judge: fair, kept): no ice. The powder stirred in the 40 mL at the room's warmth; what stays undissolved filtered off, 11.8 g of clean saltpetre;
-what came through boiled down to about 7 mL and filtered hot, 6.1 g of salt.
 
 ### 29. Ice that melts to freeze (R)
 **Asked:** freeze the water in the tube. *Bench: a tube of 10 mL of water, a bowl of crushed ice with a little meltwater, a jar of table salt.*
@@ -1182,7 +1183,7 @@ dissolved in water; a burner; the cold bath; a funnel, a flask, an empty beaker.
 no chalk.
 **Then:** it is not in there as chalk any more: part of it left as gas (35). Something has to bring that part back. Nobody has yet poured one
 clear water into another and expected a solid.
-**Solved:** pour in the soda water. The cup goes white at once: 0.92 g. Filter: 1.03 g of chalk, no sand.
+**Solved:** pour in the soda water. The cup goes white at once: 1.02 g. Filter: 1.03 g of chalk, no sand.
 *What an acid has changed does not come back by itself. Two clear waters can make a solid.*
 
 **Run:** both (`a24`, barium sulfate in sand's place; Flow's Stage 1309, 2026-12-25, with real quartz for the sand, one funnel).
