@@ -1,0 +1,307 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 42 (Stage 1903; PUZZLE_WALKTHROUGHS.md): 20 g of sand (a million grains) that 10 g of water with 20 mmol of sulfuric acid was spilled on; 60 g of water, the only water; 8 g of magnesium carbonate (the trihydrate, 58 mmol: the acid needs 20, and the spare must be there to filter off); a funnel with paper over a flask, a second funnel with paper, an empty 250 mL beaker of quartz glass, a burner. Acid left in the sand: three rinses of 20 mL 0.042 g, two of 30 mL 0.077 g, one of 60 mL 0.19 g.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"spoils": [
+		{
+			"id": "water_used",
+			"name": "the clean water is used up",
+			"hint": "The sand still holds acid, and no clean water is left to wash it out. Would the same water do more a little at a time?",
+			"for_s": 60,
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g",
+						"item": "water"
+					},
+					"compare": "below",
+					"value": 3
+				},
+				{
+					"quantity": {
+						"what": "sulfuric_acid_aq",
+						"measure": "g",
+						"item": "funnel"
+					},
+					"compare": "at_least",
+					"value": 0.065
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "spill",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				4,
+				22
+			],
+			"label": "sand with acid",
+			"contents": {
+				"quartz": {
+					"g": 20,
+					"particles": 1000000
+				},
+				"water": {
+					"g": 10
+				},
+				"sulfuric_acid_aq": {
+					"mol": 0.02
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "sand with acid"
+				}
+			]
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				10,
+				22
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 60
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
+		},
+		{
+			"id": "powder",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				15,
+				23
+			],
+			"label": "powder",
+			"contents": {
+				"magnesium_carbonate": {
+					"g": 8,
+					"particles": 8000000
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "powder"
+				}
+			]
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				15
+			],
+			"label": "funnel",
+			"labels": [
+				{
+					"type": "given",
+					"text": "funnel"
+				}
+			]
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				20,
+				22
+			],
+			"label": "flask",
+			"labels": [
+				{
+					"type": "given",
+					"text": "flask"
+				}
+			]
+		},
+		{
+			"id": "funnel_2",
+			"kind": "vessel",
+			"glassware": "filter_funnel",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				27,
+				15
+			],
+			"label": "funnel",
+			"labels": [
+				{
+					"type": "given",
+					"text": "funnel"
+				}
+			]
+		},
+		{
+			"id": "dish",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "fused_silica",
+			"wall_g": 80,
+			"at": [
+				27,
+				22
+			],
+			"label": "dish",
+			"labels": [
+				{
+					"type": "given",
+					"text": "dish"
+				}
+			]
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25,
+			"at": [
+				33,
+				26
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "sand",
+			"name": "the sand, with no acid left in it",
+			"label": "15 g sand, clean",
+			"slot": 1,
+			"item": "funnel",
+			"terms": [
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 15
+				},
+				{
+					"quantity": {
+						"what": "sulfuric_acid_aq",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.065
+				},
+				{
+					"quantity": {
+						"what": "magnesium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				}
+			]
+		},
+		{
+			"id": "salt",
+			"name": "the acid's salt, dry",
+			"label": "2.3 g salt, dry and clean",
+			"slot": 2,
+			"item": "dish",
+			"terms": [
+				{
+					"quantity": {
+						"what": "magnesium_sulfate_monohydrate",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 2.3
+				},
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "magnesium_carbonate",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.7
+				},
+				{
+					"quantity": {
+						"what": "magnesium_hydroxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.52
+				},
+				{
+					"quantity": {
+						"what": "magnesium_oxide",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.365
+				},
+				{
+					"quantity": {
+						"what": "sulfuric_acid_aq",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				},
+				{
+					"quantity": {
+						"what": "quartz",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.05
+				}
+			]
+		}
+	]
+}
