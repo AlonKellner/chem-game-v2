@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1919.10 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1919.11 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2639,6 +2639,9 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   entropy fell.) (Stage 130) A rated reaction is bound the same way: none takes a solution past the edge, and none
   strengthens one already past it (a dried crystal of the ammine salt dissolved into the last milligram of its wash,
   its own water of crystallisation keeping the film alive at tens of mol/kg, and lost its ammonia to the air).
+  (Stage 1853) L is the liquids that dissolve, each by its weight against water's, as a molality is: an oil beside the
+  water holds none of its ions. And a trace of solvent whose dissolved traces, made whole quanta, would move it off its
+  vapour by more than half of what P1 allows is not answered by the joint solve: the rounds finish it.
 - **A solution dried out** (Stage 256; the user, 2026-12-06: as a solution's last solvent leaves past the range, its
   ions come out as the most stable solids they can form, never ions without water). A solution the solve leaves at
   the range's edge (an ionic strength of 0.999 of 20 or more) is solved again with its crystallizations at their
