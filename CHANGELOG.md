@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1909; two things at one foot, both names whole)
+
+- `docs/TDD_1909_TWO_AT_ONE_FOOT.md`. A jar in its rectangle, or a cup under a tap, has its name beside the other's, and neither is cut: "table salt", not "table...".
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
