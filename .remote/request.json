@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1923",
+ "kind": "check",
+ "made": 1798880858,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(lab_tests\\.sign_truth\\.[0-9]+|lab_tests\\.signals\\.(9|12))$",
+ "reuse": {
+  "branch": "stage-1923",
+  "gate": "174e1282be0fd7b747a7b893d3952a911c42e59f",
+  "main": "",
+  "run": 53270971301
+ },
+ "sparse": 1,
+ "version": 1,
+ "what": "check regex=^(lab_tests\\.sign_truth\\.[0-9]+|lab_tests\\.signals\\.(9|12))$ sparse=1",
+ "worktree": "stage-1923"
+}
