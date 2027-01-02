@@ -1795,6 +1795,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   from the frame it is first shown, the lab running ahead of the screen; one in a lab opened or loaded so, whole); it holds the rest,
   its other uses its own. Saved (`cracked`, where, when, at what share). With W3 off its glass does not crack (a
   stopper still pops). CR1 (§18).
+  (Stage 1839, `docs/TDD_1839_FLAME_UP_THE_WALL.md`) A burner's or a spirit lamp's gas washes the floor and the wall: each of
+  them takes its part of what the flame gives, along the way the gas goes and cooling as it gives (`e^(−n)` to its foot less
+  `e^(−n)` to its top, `n = h m² / C`; `flame::reached_shares`, their sum `taken_share`), where the floor alone took it all.
+  The profile of a heat through the glass (a) comes in over the same `τ` as an onset's goes. Empty glass on a flame is warned
+  of and stands; it cracks when something cold meets it.
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
   Zehner and Schlünder's stagnant conductivity (broken grains, C = 1.40; the porosity a heap's, or its own where some of it
   grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'

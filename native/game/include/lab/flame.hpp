@@ -249,6 +249,9 @@ double stagnation_w_m2_k(const Flame &f, double wall_k);
 // (1 + s / D)^-fall, s its distance along the wall. A piece of glassware's outside; a cylinder's, its radius and height (m)
 double reached_m2(const Flame &f, const glass::Vessel &g);
 double reached_m2(const Flame &f, double radius_m, double height_m);
+// (Stage 1839) that area's share on its base and on each length of its wall up to `heights` (cm over its base, rising; the last
+// takes what is over it too): 1 in all; `left`: of the heat the gas came with, what it has left along each, in the mean. What the flame gives goes where its gas washes, not to the floor alone
+std::vector<double> reached_shares(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights, double wall_k, std::vector<double> *left = nullptr);
 // of the heat its burnt gas carries over the wall's temperature, the share the wall takes: 1 - exp(-UA / C)
 double taken_share(const Flame &f, double reached_m2, double wall_k);
 // (Stage 538, GAME_SPEC §11 "Soot") the soot a flame lays on a piece of glassware over it, kg/s, on its base and then each

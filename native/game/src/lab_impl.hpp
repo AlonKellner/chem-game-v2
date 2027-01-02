@@ -357,6 +357,11 @@ struct Item : Air {
 	// air is what its outsides lose to, not the room's (found or made as it is first put in one; none in no oven)
 	std::vector<EdgeId> oven_faces;
 	CellId oven_cell;
+	// (Stage 1839) its wall's rings' edges to the flame under it (`flame_from`'s; its floor's is the burner's `heats`): each
+	// takes what of the flame's gas washes it (found or made as it is first over one; nothing through them once it is not)
+	std::vector<EdgeId> flame_faces;
+	CellId flame_from;
+	std::vector<double> flame_cover; // how much of each ring's outside that gas covers, not the room's air (none: no flame)
 	// (Stage 589) its contents' edge to the room: what their top radiates out of its mouth (found or made at its first step)
 	EdgeId sky;
 	bool sky_sought = false;
@@ -366,7 +371,7 @@ struct Item : Air {
 	// a lab loaded sets them again at its first step, to the same values)
 	std::vector<int64_t> walls_were;
 	// (Stage 80) each ring's outside as last worked out: {its temperature on the grid, the room's, its conductance}
-	std::vector<std::array<double, 5>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
+	std::vector<std::array<double, 6>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
 	// (Stage 768, GAME_SPEC §11 Boiling over) the room its boiling liquid's own vapour takes in it, m^3: worked out at a
@@ -926,11 +931,12 @@ inline double gridded(double v, double step) {
 }
 
 // (Stage 271, H3 off: `glass` false) the glass of no resistance, its film outside alone
-inline double outside_of(const walls::Ring &r, const glass::Vessel &v, const SpeciesDef &wall, double wall_k, double room_k, bool glass = true) {
+// (Stage 1839) `covered` by a flame's gas, the room's air does not touch it there: it loses no heat by it, and radiates as it did
+inline double outside_of(const walls::Ring &r, const glass::Vessel &v, const SpeciesDef &wall, double wall_k, double room_k, bool glass = true, double covered = 0.0) {
 	const double half = glass ? half_glass(r, wall) : 0.0, rad = walls::radiation(walls::emittance(wall.id, wall_k), wall_k, room_k);
 	const auto across = [&](double area_cm2, double h) { return area_cm2 > 0.0 && h > 0.0 ? area_cm2 * 1e-4 / (half + 1.0 / h) : 0.0; };
 	const double base_m = 2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2;
-	return across(r.outside_cm2 - r.base_cm2, walls::into_air(v.height * 1e-2, wall_k, room_k) + rad) + across(r.base_cm2, walls::under_disc(base_m, wall_k, room_k) + rad);
+	return across(r.outside_cm2 - r.base_cm2, (1.0 - covered) * walls::into_air(v.height * 1e-2, wall_k, room_k) + rad) + across(r.base_cm2, (1.0 - covered) * walls::under_disc(base_m, wall_k, room_k) + rad);
 }
 
 // (Stage 53) the conductance along a vessel's glass between ring k-1's middle and ring k's, W/K
@@ -1979,6 +1985,9 @@ struct Lab::Impl {
 	// its saturation there, else down its outside (the vessel it stands in or rests on, the floor)
 	void find_room_faces(Item &x);
 	void find_oven_faces(Item &x, CellId oven);
+	// (Stage 1839) what a flame gives the vessel over it (W/K in all, `into`), a part to each ring its gas washes: the floor's
+	// part returned (the burner's `heats` carries it), the wall's set; `drawn_w` what they all draw (W)
+	double wash_walls(Item &v, CellId from, const flame::Flame *f, double into, double floor_k, double *drawn_w = nullptr);
 	void find_sky(Item &x, bool make);
 	int oven_around(const Item &x) const;
 	void set_holds();

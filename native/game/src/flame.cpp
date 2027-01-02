@@ -1419,6 +1419,49 @@ double reached_m2(const Flame &f, const glass::Vessel &g) {
 	return reach.m2;
 }
 
+std::vector<double> reached_shares(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights, double wall_k, std::vector<double> *left) {
+	std::vector<double> out(heights.size() + 1, 0.0);
+	if (!(f.across > 0.0)) {
+		out.front() = 1.0;
+		return out;
+	}
+	Reach reach{ f.across, bunsen().fall };
+	const double foot = g.radius_outside(0.0) * 1e-2;
+	for (int k = 0; k < RINGS; ++k) {
+		reach.ring(foot * k / RINGS, foot * (k + 1) / RINGS, 0.0);
+	}
+	out.front() = reach.m2;
+	double r = foot, z = 0.0;
+	for (size_t h = 0; h < heights.size(); ++h) { // (each length cut as finely as the whole wall is: the same sum)
+		const double to = h + 1 == heights.size() ? g.height : std::clamp(heights[h], z, g.height), before = reach.m2;
+		const int cuts = std::max(1, static_cast<int>(std::ceil(2 * RINGS * (to - z) / g.height)));
+		for (int k = 1; k <= cuts && to > z; ++k) {
+			const double next = g.radius_outside(std::min(g.height, z + (to - z) * k / cuts)) * 1e-2;
+			reach.ring(r, next, (to - z) * 1e-2 / cuts);
+			r = next;
+		}
+		out[h + 1] = reach.m2 - before;
+		z = std::max(z, to);
+	}
+	// (taken_share's own law, along the way the gas goes: it has cooled by what it gave below, so a length takes
+	// e^-n(to its foot) - e^-n(to its top) of it, n = h m2 / C; they sum to taken_share)
+	const double per_m2 = f.carries_w_k > 0.0 ? stagnation_w_m2_k(f, wall_k) / f.carries_w_k : 0.0, whole = 1.0 - chem::portable::exp(-per_m2 * reach.m2);
+	double washed = 0.0;
+	if (left != nullptr) {
+		left->clear();
+	}
+	for (double &m2 : out) {
+		const double before = chem::portable::exp(-per_m2 * washed), n = per_m2 * m2;
+		washed += m2;
+		const double gives = before - chem::portable::exp(-per_m2 * washed);
+		if (left != nullptr) {
+			left->push_back(n > 1e-9 ? gives / n : before);
+		}
+		m2 = whole > 0.0 ? gives / whole : m2 / reach.m2;
+	}
+	return out;
+}
+
 double reached_m2(const Flame &f, double radius_m, double height_m) {
 	if (!(f.across > 0.0)) {
 		return 0.0;

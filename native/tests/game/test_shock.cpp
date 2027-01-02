@@ -3,6 +3,8 @@
 #include "chem/builtin_ids.hpp"
 #include "chem/optics.hpp"
 #include "chem/species.hpp"
+#include "lab/flame.hpp"
+#include "lab/glassware.hpp"
 #include "lab/shock.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -301,29 +303,32 @@ TEST_CASE("shock: a cracked beaker saved and loaded is cracked still, and goes o
 	CHECK(item(*back, "hot").liquid_ml == item(*l, "hot").liquid_ml);
 }
 
-TEST_CASE("shock: a dry beaker heated on a full flame is warned of, then cracks: never heat glass empty (Stage 714)") {
+TEST_CASE("shock: a dry beaker on a full flame is warned of within seconds and stands it; cold water poured in then cracks it: never heat glass empty (Stage 714; Stage 1839)") {
+	// (Stage 1839, the inbox's 2274) it cracked in the flame alone, at 48 s, while the whole flame went into its floor
 	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "hot", "at": [8, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80},
+		{"id": "jug", "at": [24, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 100, "contents": {"water": {"g": 150}}},
 		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "hot"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
 	std::string why;
-	double warned_s = -1.0, cracked_s = -1.0;
-	for (int s = 1; s <= 180 && cracked_s < 0.0; ++s) {
+	double warned_s = -1.0;
+	for (int s = 1; s <= 180; ++s) {
 		REQUIRE(l->advance(60, why));
 		if (warned_s < 0.0 && said(*l, "hot", "glass is strained", lab::Notice::Warning)) {
 			warned_s = s;
 		}
-		if (item(*l, "hot").cracked) {
-			cracked_s = s;
-		}
+		REQUIRE_FALSE(item(*l, "hot").cracked);
 	}
 	const lab::ItemView v = item(*l, "hot");
-	MESSAGE("warned at " << warned_s << " s, cracked at " << cracked_s << " s, its floor " << v.wall_c[0] << " C, its wall " << v.wall_c[1] << " C, at "
-					   << v.crack_cm << " cm");
+	MESSAGE("warned at " << warned_s << " s; at 180 s its floor " << v.wall_c[0] << " C, its wall " << v.wall_c[1] << " C");
 	REQUIRE(warned_s > 0.0);
-	REQUIRE(cracked_s > 0.0);
-	CHECK(warned_s < cracked_s);
+	CHECK(warned_s <= 10.0);
+	CHECK(said(*l, "hot", "glass is strained", lab::Notice::Warning)); // (it stands)
+	ok(*l, R"({"do": "unheat", "burner": "burner"})");
+	ok(*l, R"({"do": "pour", "from": "jug", "to": "hot", "ml": 100})");
+	REQUIRE(l->advance(60 * 5, why));
+	CHECK(item(*l, "hot").cracked);
 	CHECK(said(*l, "hot", "cracked at", lab::Notice::Danger));
 	CHECK(l->view().conserved);
 }
@@ -409,4 +414,63 @@ TEST_CASE("shock: the optics' glass is as dense as the walls' glass, its one hom
 	REQUIRE(glass != nullptr);
 	CHECK(glass->density == 2230.0);
 	CHECK(chem::optics::index_density(chem::builtin::glass) * 1000.0 == glass->density);
+}
+
+TEST_CASE("shock: a flame's heat is shared over the floor and the wall it washes, all of it, falling up the wall; a narrow tube's wall takes most of it, a wide beaker's floor (Stage 1839)") {
+	const lab::flame::Gas gas{ 400.0 / 890.6e3, 0.5 }; // (400 W of methane, half its air drawn in)
+	const lab::flame::Flame f = lab::flame::burnt(gas, lab::flame::methane_j_mol(lab::builtin_table()), 0.05, 293.15, 0.011, 0.050);
+	REQUIRE(f.across > 0.0);
+	std::vector<double> floors;
+	for (const auto &[glass, ml] : { std::pair<const char *, double>{ "test_tube", 18.0 }, { "beaker", 250.0 } }) {
+		const lab::glass::Vessel *g = lab::glass::find(glass, ml);
+		REQUIRE(g != nullptr);
+		const std::vector<double> all = lab::flame::reached_shares(f, *g, { g->floor, 0.5 * g->height, g->height }, 323.0);
+		const std::vector<double> finer = lab::flame::reached_shares(f, *g, { g->floor, 0.25 * g->height, 0.5 * g->height, g->height }, 323.0);
+		double sum = 0.0;
+		for (const double s : all) {
+			CHECK(s >= 0.0);
+			sum += s;
+		}
+		CHECK(sum == doctest::Approx(1.0).epsilon(1e-9));
+		CHECK(finer[2] + finer[3] == doctest::Approx(all[2]).epsilon(0.01)); // (cut elsewhere, the same share)
+		CHECK(finer[2] > finer[3]); // (it falls as it climbs)
+		floors.push_back(all[0] + all[1]);
+		MESSAGE(glass << ": its floor takes " << floors.back());
+	}
+	CHECK(floors[0] < 0.5);
+	CHECK(floors[1] > floors[0]);
+}
+
+TEST_CASE("shock: a test tube with water in it, heated and its flame taken off, is whole, at a low flame and a full one; empty in the flame and cold water poured in, it cracks (Stage 1839)") {
+	for (const double wall_g : { 25.0, 45.0 }) {
+		for (const double valve : { 0.2, 1.0 }) {
+			CAPTURE(wall_g);
+			CAPTURE(valve);
+			auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+				{"id": "tube", "at": [8, 7], "kind": "vessel", "volume_ml": 18, "wall": "glass", "glassware": "test_tube", "wall_g": )" +
+				std::to_string(wall_g) + R"(, "contents": {"water": {"g": 8}}},
+				{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+			ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "tube"})");
+			ok(*l, R"({"do": "valve", "burner": "burner", "to": )" + std::to_string(valve) + "}");
+			ok(*l, R"({"do": "wait_until", "item": "tube", "above_c": 90, "timeout": 300})");
+			ok(*l, R"({"do": "unheat", "burner": "burner"})");
+			std::string why;
+			REQUIRE(l->advance(60 * 30, why));
+			CHECK_FALSE(item(*l, "tube").cracked);
+			CHECK(l->view().conserved);
+		}
+	}
+	auto dry = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tube", "at": [8, 7], "kind": "vessel", "volume_ml": 18, "wall": "glass", "glassware": "test_tube", "wall_g": 25},
+		{"id": "jug", "at": [20, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 100, "contents": {"water": {"g": 100}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+	ok(*dry, R"({"do": "heat", "burner": "burner", "vessel": "tube"})");
+	ok(*dry, R"({"do": "valve", "burner": "burner", "to": 1.0})");
+	std::string why;
+	REQUIRE(dry->advance(60 * 120, why));
+	CHECK(said(*dry, "tube", "glass is strained", lab::Notice::Warning));
+	ok(*dry, R"({"do": "unheat", "burner": "burner"})");
+	ok(*dry, R"({"do": "pour", "from": "jug", "to": "tube", "ml": 8})");
+	REQUIRE(dry->advance(60 * 5, why));
+	CHECK(item(*dry, "tube").cracked);
 }

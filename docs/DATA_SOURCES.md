@@ -3459,7 +3459,11 @@ Mathewson and Myers' 0.66. Held by `measured: aluminium and lead reflect their m
 (ASTM C408) (measured, the maker's). Its heat capacity (calibrated): none read for porcelain (unsourced tables give 0.6 to
 1.07 J/g K); CoorsTek's mullite's, 950 J/kg K at 100 C (ASTM E1269), taken per mole of mullite, Al6Si2O13. Its emittance
 (calibrated): glazed porcelain's 0.92 at 20 C, as the infrared thermometry tables give it (Mikron, Calex, Fluke, Omega;
-none names a measurement), held at a burner's temperatures. The crucible (measured, a maker's listing): CoorsTek's 66136,
+none names a measurement; McAdams, *Heat Transmission*, Table A-23, has the same 0.92 at 22 C), falling over 260 to 540 C to
+0.74 as Lienhard's Pyrex does, and held above (Stage 1839; a stand-in: porcelain's skin is a glaze, and no measurement of it hot
+was found; a total emittance of glazed porcelain at 300 to 900 C would replace it. A silicate glaze is black in the far infrared
+and less so in the near, where a hot wall radiates). For scale, McAdams' alumina-silica refractories, unglazed, 1010 to 1566 C: 0.61 to 0.43, with iron 0.78 to 0.68 (read
+in a scan's text, its table's page not seen). The crucible (measured, a maker's listing): CoorsTek's 66136,
 30 mL, 50 mm across its top, 31 mm high; its base, wall and corner design (none read). Held by `measured: a porcelain
 crucible is CoorsTek's 66136, ...`.
 

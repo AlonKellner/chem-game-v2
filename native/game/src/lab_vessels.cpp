@@ -1536,7 +1536,7 @@ auto Lab::Impl::set_walls() -> void {
 		bool nucleating = false; // (its floor's, decided below as it is set)
 		// (Stage 53) each ring's own loss to the room, by its own temperature (before the world's first step: the room's)
 		if (x.outside_read.size() != x.rings.size()) {
-			x.outside_read.assign(x.rings.size(), { -1.0, -1.0, -1.0, -1.0, 0.0 });
+			x.outside_read.assign(x.rings.size(), { -1.0, -1.0, -1.0, -1.0, 0.0, 0.0 });
 		}
 		// (Stage 441) in a lit oven, its outsides lose to the oven's air, at its temperature (its own edges to it), and none to
 		// the room's: a crucible drying at 110 C has no cold rim its steam condenses on
@@ -1547,9 +1547,10 @@ auto Lab::Impl::set_walls() -> void {
 		const bool in_vacuum = x.place == Place::Held && x.held_by >= 0 && x.held_by < static_cast<int>(items.size()) && rotor_of(items[static_cast<size_t>(x.held_by)].kind).chamber_w_k > 0.0;
 		for (size_t k = 0; own && k < x.rings.size(); ++k) {
 			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : around_k;
-			std::array<double, 5> &read = x.outside_read[k];
-			if (!(read[0] == wall_k && read[1] == around_k && read[2] == rings[k].from && read[3] == rings[k].to)) {
-				read = { wall_k, around_k, rings[k].from, rings[k].to, outside_of(rings[k], *g, *wall, wall_k, around_k, !(wk & WALL_GLASS)) };
+			std::array<double, 6> &read = x.outside_read[k];
+			const double covered = k < x.flame_cover.size() ? gridded(x.flame_cover[k], WALL_GRID_SHARE) : 0.0; // (Stage 1839)
+			if (!(read[0] == wall_k && read[1] == around_k && read[2] == rings[k].from && read[3] == rings[k].to && read[5] == covered)) {
+				read = { wall_k, around_k, rings[k].from, rings[k].to, outside_of(rings[k], *g, *wall, wall_k, around_k, !(wk & WALL_GLASS), covered), covered };
 			}
 			const double conductance = oven >= 0 || in_vacuum ? 0.0 : read[4];
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance && world().set_conductance(x.outside[k], conductance) != Refusal::None) {

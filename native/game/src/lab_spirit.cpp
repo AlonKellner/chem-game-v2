@@ -314,7 +314,7 @@ auto Lab::Impl::spirit_starved(const Item &x) const -> bool {
 
 auto Lab::Impl::set_spirits() -> void {
 	const double room_k = world().meta(room).reservoir_temperature;
-	const std::span<const Edge> edges = world().edges();
+	std::span<const Edge> edges = world().edges(); // (read again after wash_walls: it may add an edge, and they move)
 	const auto set_if = [&](EdgeId e, double conductance) {
 		if (e.index >= 0 && edges[static_cast<size_t>(e.index)].open && edges[static_cast<size_t>(e.index)].conductance != conductance) {
 			world().set_conductance(e, conductance);
@@ -355,9 +355,19 @@ auto Lab::Impl::set_spirits() -> void {
 			const flame::Flame f = flame::burnt(s, kg_s / kg_mol, flame::burnt_j_mol(table(), flame::fuel_gas(table(), s.fuel)), x.spirit.radiant_fraction, air_k);
 			if (f.kelvin > wall_k) {
 				const double share = knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, reached_m2(f, items[static_cast<size_t>(x.under)]), wall_k) : 1.0;
-				into = share * f.carries_w_k;
-				plume *= std::max(1.0 - share * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
+				double drawn_w = 0.0;
+				into = wash_walls(items[static_cast<size_t>(x.under)], x.cell, &f, share * f.carries_w_k, wall_k, &drawn_w); // (Stage 1839)
+				edges = world().edges();
+				plume *= std::max(1.0 - drawn_w / (f.carries_w_k * (f.kelvin - air_k)), 0.0);
 			}
+			if (!(f.kelvin > wall_k)) {
+				wash_walls(items[static_cast<size_t>(x.under)], x.cell, nullptr, 0.0, 0.0);
+				edges = world().edges();
+			}
+		}
+		if (over && !(kg_s > 0.0)) {
+			wash_walls(items[static_cast<size_t>(x.under)], x.cell, nullptr, 0.0, 0.0);
+			edges = world().edges();
 		}
 		set_if(x.spirit.plume, plume);
 		if (over) {
