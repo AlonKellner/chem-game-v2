@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1865; the list and its menus in look B)
-
-- `docs/TDD_1865_MENUS_LOOK_B.md`. The puzzles and experiments stand on a white card under one row of tabs; the puzzles under their
-  sections' blue headings, with how many are solved. A row's two links show where the pointer or the keys are.
-
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -281,6 +276,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1919.4 (2027-01-02, Stage 1865; the list and its menus in look B)
+
+- `docs/TDD_1865_MENUS_LOOK_B.md`. The puzzles and experiments stand on a white card under one row of tabs; the puzzles under their
+  sections' blue headings, with how many are solved. A row's two links show where the pointer or the keys are.
 
 ## 0.1919.3 (2027-01-02, Stage 1849; water over a bed poured in the plan's 1.5 s)
 
