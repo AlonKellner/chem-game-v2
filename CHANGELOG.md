@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1913; the copper-ammonia lesson throws its ice bath out)
+
+- `docs/TDD_1913_THE_BATH_THROWN_OUT.md`. In the copper-ammonia salt's lesson the ice bath, done with once the crystals are grown, is carried to the
+  trash. It stood on the bench to the end, melting, and its ice was the one reading of the lesson's record that a ten-thousandth of a degree could
+  move. A tutorial's step may ask for a thing in the trash, and check that it is there.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
