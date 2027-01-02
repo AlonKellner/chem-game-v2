@@ -1,6 +1,7 @@
 #include "lab/buffering.hpp"
 
 #include "chem/components.hpp"
+#include "chem/math.hpp"
 #include "chem/quantity.hpp"
 
 #include <algorithm>
@@ -95,7 +96,7 @@ std::optional<double> Buffering::ph_per_second(std::span<const std::pair<int32_t
 		}
 		up += weight_[a] * added;
 	}
-	return -up / std::log(10.0);
+	return -up / chem::portable::log(10.0);
 }
 
 } // namespace lab
