@@ -780,7 +780,11 @@ auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 		}
 		const float h = goal_chip_rect(k).h;
 		const auto plate_w = [&](const Goal &o) { return 48.0f + static_cast<float>(typeset::width(goal_words(o), 13.0f)) + 64.0f; }; // (its words whole, as the row: the tab, the share)
-		if (g.slot > 0) { // handed in to Storage: its short form (the tab, as a label's that has no room) beside the Storage tab, pointing at it; the words stay in the row
+		if (g.slot > 0) { // handed in to Storage (open, the drawer's own rows stand there: the storage stage's place, 01-06)
+			if (drawer_shown(Drawer::Storage)) {
+				continue;
+			}
+			// its short form (the tab, as a label's that has no room) beside the Storage tab, pointing at it; the words stay in the row
 			out.push_back(GoalPlate{ &g, k, Rect{ tab.x + tab.w + 10.0f, tab.y + static_cast<float>(storage) * (h + 6.0f), 54.0f, h }, tab, GoalPlate::Storage });
 			++storage;
 			continue;
