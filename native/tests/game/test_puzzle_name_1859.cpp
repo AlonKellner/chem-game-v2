@@ -161,8 +161,8 @@ TEST_CASE("puzzle name: of every puzzle, pointed at, it is drawn grown with its 
 		CHECK_MESSAGE(right < 1920.0f, p.title);
 		CHECK_MESSAGE(top >= 0.0f, p.title);
 		for (const lab::a11y::Element &e : ui->elements()) {
-			if (e.actions.empty() || e.name == "puzzle:name" || e.name.rfind("goal:", 0) == 0) {
-				continue; // (what is pressed)
+			if (e.actions.empty() || e.name == "puzzle:name" || e.name.rfind("goal:", 0) == 0 || e.name == "square:") {
+				continue; // (what is pressed; "square:" is the whole bench's grid, under everything)
 			}
 			const bool over_it = e.x < right && e.x + e.w > title->x && e.y < foot && e.y + e.h > top;
 			CHECK_MESSAGE(!over_it, "\"" << p.title << "\", grown, lies on " << e.name);
