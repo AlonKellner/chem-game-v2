@@ -37,6 +37,11 @@ After 240 s the powder is almost white and not done: the trap, and the second hi
 The Judge asked that the hints say what it does to the powder. Here it does nothing: the crucible comes to rest at 567 C at a full flame, and the tables have no reaction that
 breaks anhydrous copper sulfate down. So no hint speaks of it. The crucible is porcelain, as in puzzle 63; the tests heat it for 40 minutes at a full flame.
 
+The real powder, heated in flowing air at 6 C/min, begins to break down at about 600 C, into the oxysulfate CuO.CuSO4, and that into black copper oxide from about 690 to 700 C
+(Shah and Khalafalla 1972, US Bureau of Mines Report of Investigations 7638, pp. 5-7 and its oxysulfate part, read: stacks.cdc.gov/view/cdc/237848). At 560 C their pellets had
+lost nothing. Their fitted rate (equation 10), carried down to 567 C, below where they measured, is 0.16 % a minute: 1.6 % in the ten minutes the solution heats, about 6 % in
+40 minutes. The lab leaves that out.
+
 ## Mistake told
 
 "Too few blue crystals are left": under 8.8 g anywhere, for 5 s. Nothing on the bench turns them blue again.
