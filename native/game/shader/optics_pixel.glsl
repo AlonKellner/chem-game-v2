@@ -540,8 +540,7 @@ float bubbles_told(int body) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 b = scene_vec(at + 6);
 	vec4 plume = scene_vec(at + 8);
-	float held = scene_vec(at + 1).x < 0.5 ? scene_vec(at + 2).x : 0.0;
-	return (held > 0.0 ? 0.19 + 0.011 * log(held) : 0.0) + (b.x > 0.0 ? 0.1 + 0.01 * log(b.x) : 0.0) + (b.w > 0.0 ? 0.07 + 0.007 * log(b.w) : 0.0) + 0.13 * b.y + 0.0011 * b.z +
+	return (scene_vec(at + 1).x < 0.5 && scene_vec(at + 2).x > 0.0 ? 0.19 + 0.011 * log(scene_vec(at + 2).x) : 0.0) + (b.x > 0.0 ? 0.1 + 0.01 * log(b.x) : 0.0) + (b.w > 0.0 ? 0.07 + 0.007 * log(b.w) : 0.0) + 0.13 * b.y + 0.0011 * b.z +
 			(plume.x > 0.0 ? 0.05 + 0.005 * log(plume.x) : 0.0) + 0.00029 * plume.y + 0.00017 * plume.z + 0.0023 * plume.w;
 }
 
