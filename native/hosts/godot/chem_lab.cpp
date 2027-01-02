@@ -1516,13 +1516,15 @@ void ChemLab::keep_report() {
 		lacks += "no journal is written by this game\n";
 	}
 	write(FILES[3], godot::String::utf8(cg_build_name()) + "\nbench: " + bench_path_ + "\n" + godot::OS::get_singleton()->get_name() + "\n" + lacks);
-	godot::PackedStringArray all = godot::DirAccess::get_directories_at(reports_folder_);
+	godot::PackedStringArray all;
+	for (const godot::String &name : godot::DirAccess::get_directories_at(reports_folder_)) {
+		if (godot::FileAccess::file_exists(reports_folder_.path_join(name).path_join(FILES[3]))) { // (else it is not one of these: neither counted nor touched)
+			all.push_back(name);
+		}
+	}
 	all.sort(); // (their names are their times)
 	for (int64_t k = 0; k + REPORTS_KEPT < all.size(); ++k) {
 		const godot::String old = reports_folder_.path_join(all[k]);
-		if (!godot::FileAccess::file_exists(old.path_join(FILES[3]))) {
-			continue; // (not one of these)
-		}
 		for (const char *name : FILES) {
 			if (godot::FileAccess::file_exists(old.path_join(name))) {
 				godot::DirAccess::remove_absolute(old.path_join(name));

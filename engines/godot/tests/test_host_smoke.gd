@@ -445,9 +445,10 @@ func test_f5_writes_the_situation_into_a_folder_of_its_own_and_the_last_ten_stay
 	var folder := "user://journals-report-test"
 	var reports := "user://reports-test"
 	_clear(folder)
-	for name in DirAccess.get_directories_at(reports):
-		_clear(reports.path_join(name))
-	DirAccess.make_dir_recursive_absolute(reports.path_join("mine")) # (no report: it stays)
+	DirAccess.make_dir_recursive_absolute(reports.path_join("mine")) # (no report: it stays, and is none of the ten)
+	for name in DirAccess.get_directories_at(reports): # (what a run before left)
+		if name != "mine":
+			_clear(reports.path_join(name))
 	for k in 11:
 		DirAccess.make_dir_recursive_absolute(reports.path_join("2026-01-%02d_00-00-00.000" % (k + 1)))
 		FileAccess.open(reports.path_join("2026-01-%02d_00-00-00.000/about.txt" % (k + 1)), FileAccess.WRITE).store_string("old")
