@@ -1,0 +1,103 @@
+{
+	"format": "chem-play/1",
+	"whole_room": true,
+	"note": "Stage 1874 (GAME_SPEC §13.24): \"Carry it safely\": the acid lifted bare-handed, caution falling under the air; put down, the gloves, coat and goggles put on; lifted again, it stands.",
+	"steps": [
+		{
+			"frames": 20
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "menu:puzzles",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "experiment:carry_safely",
+			"frames": 10,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"rest": true,
+			"frames": 120,
+			"mark": "settled",
+			"shot": "caution-1-whole"
+		},
+		{
+			"to": "item:acid",
+			"frames": 20,
+			"button": "down",
+			"mark": "lift"
+		},
+		{
+			"to": "square:12,6",
+			"frames": 30,
+			"mark": "lift"
+		},
+		{
+			"frames": 180,
+			"mark": "lift",
+			"shot": "caution-2-acid-held-bare"
+		},
+		{
+			"frames": 480,
+			"mark": "lift",
+			"shot": "caution-3-acid-held-bare-longer"
+		},
+		{
+			"to": "square:8,11",
+			"frames": 30,
+			"button": "up"
+		},
+		{
+			"frames": 60
+		},
+		{
+			"to": "gear:gloves",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "gear:lab_coat",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"to": "gear:goggles",
+			"frames": 20,
+			"button": "click"
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "item:acid",
+			"frames": 20,
+			"button": "down",
+			"mark": "lift"
+		},
+		{
+			"to": "square:12,6",
+			"frames": 30,
+			"mark": "lift"
+		},
+		{
+			"frames": 300,
+			"mark": "lift",
+			"shot": "caution-4-held-again-with-all-it-asks"
+		}
+	]
+}

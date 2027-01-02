@@ -362,9 +362,23 @@ bool Lab::Impl::cmd_place(const json &c, std::string &why) {
 			why = refuse("cannot_moved_depends_where_stands", "\"{id}\" cannot be moved as it is: \"{id2}\" depends on where it stands", { { "id", x.id }, { "id2", items[static_cast<size_t>(fixed)].id } });
 			return false;
 		}
-		// (Stage 85) out of a drying oven: the oven stays, the vessel taken out
-		if (!run(json{ { "do", "unheat" }, { "burner", items[static_cast<size_t>(fixed)].id } }, why)) {
+		// (Stage 85) out of a drying oven: the oven stays, the vessel taken out. (Stage 1863) On its own squares, the vessel
+		// standing on them too: not set down on them again, and the oven not moved beside it for the vessel it has lost
+		const auto at = c.contains("at") && c.at("at").is_array() && c.at("at").size() == 2 ? std::optional<std::pair<int, int>>({ c.at("at").at(0).get<int>(), c.at("at").at(1).get<int>() }) : std::nullopt;
+		Item &oven = items[static_cast<size_t>(fixed)];
+		const int col = oven.home_col, row = oven.home_row;
+		const bool on_its_own = col >= 0 && on_grid(col, row, oven.w, oven.h) && standing_in(col, row, oven.w, oven.h, thing) < 0;
+		if (at && on_its_own && at->first < col + oven.w && col < at->first + x.w && at->second < row + oven.h && row < at->second + x.h) {
+			why = refuse("stands", "\"{value}\" stands there", { { "value", name_of(fixed) } });
 			return false;
+		}
+		if (!run(json{ { "do", "unheat" }, { "burner", oven.id } }, why)) {
+			return false;
+		}
+		if (on_its_own) {
+			oven.place = Place::Bench;
+			oven.col = col;
+			oven.row = row;
 		}
 	}
 	if (!c.contains("at") || !c.at("at").is_array() || c.at("at").size() != 2) {
@@ -1264,6 +1278,18 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 		flame.home_col = flame.col;
 		flame.home_row = flame.row;
 	}
+	// (Stage 1863, Stage 557's rule) the vessel put onto an oven or a burner that stands on the bench goes to it, its foot on
+	// that one's and centred on it, as one set on a balance does. Where it cannot (joined to something, or no room for it
+	// there) the burner goes under it where it stands, as without `onto`
+	if (Item &x = items[static_cast<size_t>(vessel)]; c.value("onto", false) && flame.place == Place::Bench && !joined(x) && x.drains_to < 0 && x.pours_into < 0 && fixed_under(vessel) < 0 &&
+			std::none_of(items.begin(), items.end(), [&](const Item &o) { return o.drains_to == vessel || o.pours_into == vessel; })) {
+		const int col = flame.col + (flame.w - x.w) / 2, row = flame.row + flame.h - x.h;
+		flame.place = Place::Under; // (its squares are the vessel's now)
+		if (on_grid(col, row, x.w, x.h) && standing_in(col, row, x.w, x.h, vessel) < 0) {
+			x.col = col;
+			x.row = row;
+		}
+	}
 	flame.under = vessel;
 	flame.place = Place::Under;
 	if (Item &given = items[static_cast<size_t>(vessel)]; given.in_hand && given.was_under == burner) {
@@ -1295,12 +1321,11 @@ bool Lab::Impl::cmd_unheat(const json &c, std::string &why) {
 	}
 	// it goes back beside the vessel if there is room, else to the cabinet
 	const Item v = items[static_cast<size_t>(flame.under)];
-	const int taken_out = flame.under;
 	to_storage(flame);
 	flame.col = flame.row = -1;
 	flame.under = -1; // (its square's own, below)
 	const int there = flame.oven && flame.home_col >= 0 ? standing_in(flame.home_col, flame.home_row, flame.w, flame.h) : -1;
-	if (flame.oven && flame.home_col >= 0 && on_grid(flame.home_col, flame.home_row, flame.w, flame.h) && (there < 0 || there == taken_out)) { // (the vessel taken out moves off it)
+	if (flame.oven && flame.home_col >= 0 && on_grid(flame.home_col, flame.home_row, flame.w, flame.h) && there < 0) {
 		flame.place = Place::Bench; // (Stage 85) an oven back on its own square
 		flame.col = flame.home_col;
 		flame.row = flame.home_row;
