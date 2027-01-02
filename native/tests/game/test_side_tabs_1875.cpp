@@ -144,3 +144,43 @@ TEST_CASE("side tabs: Supplies under each of its tabs, its search typed in, and 
 	panel_at("search:storage");
 	edged("search:storage");
 }
+
+TEST_CASE("side tabs: on a substance's page each bond of its structure can be seen: 4.5 to 1 against what it stands on, by a hand at a person's pace (Stage 1875)") {
+	refbody::Hand h;
+	h.remember(R"({"format": "chem-progress/1", "done": [], "met": ["phenolphthalein_aq"]})");
+	h.press("booknote:tables");
+	h.pause(0.8);
+	h.press("tables:compounds");
+	h.pause(0.8);
+	h.press("compendium:phenolphthalein_aq");
+	h.glide(700.0f, 900.0f, 0.5); // (off it: no card over the page)
+	h.pause(1.0);
+	lab::a11y::Element at{};
+	for (const lab::a11y::Element &e : h.ui->elements()) {
+		at = e.name == "page:structure:phenolphthalein_aq" ? e : at;
+	}
+	REQUIRE(at.w > 0.0f);
+	const lab::DrawList &d = h.ui->draw();
+	int bonds = 0;
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		const float x = (c.x + c.w) / 2.0f, y = (c.y + c.h) / 2.0f; // (a line: from x, y to w, h)
+		if (c.type != lab::DrawCommand::Line || x < at.x || x > at.x + at.w || y < at.y || y > at.y + at.h) {
+			continue;
+		}
+		uint32_t ground = 0;
+		for (size_t g = 0; g < k; ++g) {
+			const lab::DrawCommand &r = d.commands[g];
+			if (r.type == lab::DrawCommand::Rect && (r.color & 0xffu) == 0xffu && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) {
+				ground = r.color;
+			}
+		}
+		if (ground == 0) {
+			continue; // (the room's own lines, under the panel)
+		}
+		const double one = look_b_read::luminance(c.color), two = look_b_read::luminance(ground);
+		CHECK_MESSAGE((std::max(one, two) + 0.05) / (std::min(one, two) + 0.05) >= 4.5, "a bond of colour " << c.color << " on " << ground);
+		++bonds;
+	}
+	CHECK(bonds >= 20);
+}
