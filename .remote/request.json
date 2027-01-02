@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1905",
+ "kind": "check",
+ "made": 1798862017,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "lab_tests\\.(parts_1905|signals|notices|trash|goals|sensing|debug|a11y_spectra|a11y_twins|tables|tables_round3|controller|centrifuge|clock|view|wall_pixels|cabinet_tabs|balance_lab|gestures|guided|copy|held_lines|text_panels|marks)",
+ "version": 1,
+ "what": "check regex=lab_tests\\.(parts_1905|signals|notices|trash|goals|sensing|debug|a11y_spectra|a11y_twins|tables|tables_round3|controller|centrifuge|clock|view|wall_pixels|cabinet_tabs|balance_lab|gestures|guided|copy|held_lines|text_panels|marks)",
+ "worktree": "mishap-parts"
+}
