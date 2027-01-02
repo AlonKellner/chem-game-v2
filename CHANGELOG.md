@@ -4,6 +4,8 @@
 
 - `docs/TDD_1927_TRAINS_FIRST.md`. Tools alone. The conductor holds a gate 90 min at most while a train's jobs wait, a session's ask 45 (10 before),
   main's walk and samples 5 h. Priority 1 and `REMOTE_PRIORITY=1` are not held.
+  A tooling branch that changes a file the gating game train changes waits for it; a passed train whose tool main changed too lands once the scripts
+  that read it pass on the merge.
 
 ## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and false refusals of the ruling tools)
 

@@ -6288,6 +6288,15 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
         moved, own = moved - regs, own - regs
         if not moved:
             return True, "main moved by the append-only registries alone (merged again, their checks run here)"
+    # (Stage 1927; the Judge, 2027-01-02) a tool of ours that both changed, main by the tooling lane alone: what reads it is run again here on the merge
+    # (remade_on; a conflict there is made again as before), as Stage 771 has it for a tooling train. One that a test of the game reads: gated again
+    tool = [f for f in both if TOOLS_BOTH == "1" and f.startswith("tools/") and f.endswith(".py")]
+    if tool and tool == both and lane_of(main_tip, new_main) == "tools":
+        scripts, binaries = (gated_of or gated_reached)(tip, tool, tool) or (None, None)
+        if scripts is not None and not binaries and max((script_cost(n) for n in scripts), default=0) <= RECHECK_MOST_S:
+            RECHECK[tip] = sorted(set(RECHECK.get(tip) or ()) | set(scripts))
+            return True, (f"main moved by the tooling lane's {len(moved)} files alone, {', '.join(tool[:3])} the train's too: "
+                          f"the {len(scripts)} scripts that read it run again here on the new main")
     if both:
         RECHECK.pop(tip, None)
         return False, f"main and the train both changed {', '.join(both[:5])}"
@@ -6971,12 +6980,23 @@ DIRECT_SAID = {}
 VOID_SAID = {}
 
 
-def not_voiding(tried, theirs, main, apart_of=None):
+def both_change(e, theirs, main, files_of=None):
+    """(Stage 1927) The files that E's branch and those of THEIRS (a game train's entries) both change, where one alone voids the train's verdict:
+    not the documents, the version's and the changelog's lines, nor a registry every stage adds to."""
+    files_of = files_of or (lambda x: changed(L.out("merge-base", main, x["tip"]), x["tip"]))
+    add_to = set(VERSION_FILES) | set(ADDED_FILES) | set(REGISTRIES) | {SELF_TEST_CMAKE}
+    own = {f for f in files_of(e) if f not in add_to and not soft_file(f)}
+    return sorted(own & {f for x in theirs for f in files_of(x)}) if own else []
+
+
+def not_voiding(tried, theirs, main, apart_of=None, files_of=None):
     """(Stage 840, docs/TDD_840_DIRECT_WAITS_FOR_THE_TRAIN.md; Gate, 2026-12-22 23:20) TRIED's game branches apart from
     THEIRS (the game trains gating now: their entries), as a second lane's (apart_from): one that is not would land
-    alone and void the train's verdict ("made again on it"). 123541c1f passed at 23:02 (188 runner-minutes) and was made
-    again for 797, landed alone at 22:51; f76fcb28d, the first game train at the commit tier, for 820 at 23:18. Tooling
-    branches pass: they void no game train."""
+    alone and void the train's verdict ("made again on it"). (Stage 1927) A tooling branch that changes a file the train
+    changes waits too: 1919 landed alone at 07:26 on 2027-01-02 beside 74e1b827c, both with lines in tools/train.py, and the
+    train, passed at 08:16, was made again: two hours of the runners. 123541c1f passed at 23:02 (188 runner-minutes) and was made
+    again for 797, landed alone at 22:51; f76fcb28d, the first game train at the commit tier, for 820 at 23:18. Every other
+    tooling branch passes: it voids no game train."""
     if not theirs:
         return tried
     game = [e for e, kind in tried if kind == "game"]
@@ -6986,7 +7006,18 @@ def not_voiding(tried, theirs, main, apart_of=None):
         ok = set()
     out = []
     for e, kind in tried:
-        if kind != "game" or e["branch"] in ok:
+        if kind != "game":
+            try:
+                both = both_change(e, theirs, main, files_of)
+            except (ValueError, OSError, RuntimeError):
+                both = ["what it changes, which could not be read"]
+            if not both:
+                out.append((e, kind))
+            elif VOID_SAID.get(e["branch"]) != e["tip"]:
+                VOID_SAID[e["branch"]] = e["tip"]
+                log(f"{e['branch']}: not alone while the game train of {', '.join(x['branch'] for x in theirs)} gates: both change "
+                    f"{', '.join(both[:4])}, and landed now it could void that train's verdict; it waits for it (Stage 1927)")
+        elif e["branch"] in ok:
             out.append((e, kind))
         elif VOID_SAID.get(e["branch"]) != e["tip"]:
             VOID_SAID[e["branch"]] = e["tip"]
@@ -8205,6 +8236,7 @@ def self_tests():
     self_test_796()
     self_test_807()
     self_test_1927()
+    self_test_1927_beside()
     self_test_811()
     self_test_845()
     self_test_854()
@@ -8788,7 +8820,7 @@ def self_test_840():
     a, b, c = ({"branch": f"stage-{n}", "tip": n} for n in "abc")
     train_ = [{"branch": "stage-t", "tip": "t"}]
     apart_of = lambda game, theirs, main: [x for x in game if x["branch"] != "stage-a"]
-    got = not_voiding([(a, "game"), (b, "game"), (c, "tools")], train_, "M", apart_of)
+    got = not_voiding([(a, "game"), (b, "game"), (c, "tools")], train_, "M", apart_of, files_of=lambda x: [x["branch"]])
     assert [e["branch"] for e, _ in got] == ["stage-b", "stage-c"], got
     assert not_voiding([(a, "game")], [], "M", apart_of) == [(a, "game")], "no train gating: tried"
     assert not_voiding([(a, "game")], train_, "M", lambda *x: 1 / 0 if False else (_ for _ in ()).throw(ValueError())) == [], \
@@ -10338,6 +10370,33 @@ def self_test_796():
     order = [e["branch"] for e in sorted(q, key=lambda e: rank[e["branch"]])]
     assert order == ["stage-5", "stage-2", "stage-3", "stage-4", "stage-1"], order
     assert inherited(q, under=lambda e: set())["stage-2"] == (0, 2.0)
+
+
+def self_test_1927_beside():
+    """(Stage 1927) 1919 beside 74e1b827c: a tooling branch waits for the game train whose file it changes; a passed game train lands over a tool both
+    changed where the scripts that read it pass on the merge, and is made again where a test of the game reads it."""
+    global log
+    live, said = log, []
+    log = said.append
+    try:
+        files = {"t": ["tools/train.py", "docs/x.md", "CHANGELOG.md"], "d": ["docs/x.md", "CHANGELOG.md"], "w": [".github/workflows/gate.yml"], "g": ["native/game/src/lab.cpp", "tools/train.py", "docs/x.md", ".github/workflows/gate.yml"]}
+        e = lambda b: {"branch": b, "tip": f"{b}-1927"}
+        go = lambda *bs: [x["branch"] for x, _ in not_voiding([(e(b), "tools") for b in bs], [e("g")], "M", files_of=lambda x: files[x["branch"]])]
+        assert go("t", "d", "w") == ["d"] and "both change tools/train.py" in said[0] and len(said) == 2, said
+        assert go("t") == [] and len(said) == 2, "said once"
+        assert [x["branch"] for x, _ in not_voiding([(e("t"), "tools")], [], "M")] == ["t"], "no game train gates: at once"
+    finally:
+        log = live
+        for b in "tdw":
+            VOID_SAID.pop(b, None)
+    ch = lambda a, b: {"T": ["native/game/src/lab.cpp", "tools/train.py"], "N": ["tools/train.py", "tools/inbox.py"], "W": ["tools/train.py", "tools/x.sh"]}[b]
+    carry = lambda gated, new="N", lane="tools", own="T": carried_over("game", own, "M", new, ch, lambda a, b: lane, gated_of=lambda tip, o, m: gated, same_of=lambda *a: False, reached_of=lambda o, m: None)
+    RECHECK.pop("T", None)
+    held, why = carry((["train_self_test"], []))
+    assert held and RECHECK.pop("T") == ["train_self_test"] and "run again here" in why, (held, why)
+    for gated, lane, what in (((["train_self_test"], ["lab_tests.x"]), "tools", "a test of the game reads it"), (None, "tools", "not listed"), ((["train_self_test"], []), "game", "the game lane moved main")):
+        held, why = carry(gated, lane=lane)
+        assert not held and "T" not in RECHECK, (what, held, why)
 
 
 def self_test_1927():

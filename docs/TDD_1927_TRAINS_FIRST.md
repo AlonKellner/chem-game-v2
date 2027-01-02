@@ -20,9 +20,24 @@ Gates that run already are not stopped, and there is no cap on all gates at once
 
 Off: `LAND_GIVE_WAY_S=0` (the conductor's), `CI_ASK_HOLD_S=600` (a session's, as before).
 
+## A passed train made again (the Judge, 2027-01-02)
+
+The game train 74e1b827c (1910, 1864, 1903, 1909, 1901) passed at 08:16:56Z and was made again a second later: two hours of the runners. 1919, a tooling
+branch, had landed alone beside it at 07:26Z, and both had lines in `tools/train.py`. Two rules let that happen, and both change:
+
+- **(a) The land alone waits.** Stage 840 holds a game branch that would void the train that gates, and let every tooling branch pass. One that changes a file the
+  train changes now waits for it and says which file. Not counted: the documents, the version's and the changelog's lines, the registries every stage adds to.
+- **(b) The train lands over a tool both changed.** Where main moved by the tooling lane alone and all that both changed is `tools/*.py`, the train is merged again on
+  the new main, and the scripts that read those tools run there before it lands. This is Stage 771's rule for tooling trains, for a game train. It is made again as before where
+  the merge conflicts, where a script fails or cannot be listed, where a test of the game reads the tool, or where main moved by a game stage too.
+
+On today's own commits: (a) holds 1919 for `tools/train.py`; (b) lands 74e1b827c after 48 scripts, 143 s of them by their measured costs, no test of the game among them.
+
+(b) does not hold for `.github/`, a shell script or `native/`: what those do to a gate cannot be told by running scripts here.
+
 ## To be measured
 
 For a day after the land, the same way (runs and jobs of GitHub's API): a train's wait for a runner, median and most, and its whole time, beside 22, 55
 and 80 min. If a train still takes over 40 min, the cap is proposed.
 
-Tests: `train.py --self-test` (`self_test_1927`), `commit_gate.py --self-test`.
+Tests: `train.py --self-test` (`self_test_1927`, `self_test_1927_beside`), `commit_gate.py --self-test`.
