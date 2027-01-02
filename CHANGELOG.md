@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1895; puzzle 62c, what a balloon weighs)
+
+- `docs/TDD_1895_WHAT_A_BALLOON_WEIGHS.md`. A mystery puzzle: a shut balloon of an unnamed gas, and acid to make one of two. On the flask, on the scale, it is heavier than an
+  empty one, so it is heavier than air.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

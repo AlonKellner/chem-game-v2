@@ -52,27 +52,12 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "M36-replicate-the-gas": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M42-identify-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M54-identify-the-acid": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
   },
   "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M62-replicate-the-gas": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
    "until": "2027-01-12"
@@ -507,6 +492,12 @@
    "says": "differs",
    "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
    "allowed": "the Judge, 2026-12-30"
+  },
+  "62c": {
+   "id": "what_a_balloon_weighs",
+   "text": "ff0c4bb8c8ffcd9d",
+   "bench": "3cf06f35a6c23eaa",
+   "says": "same"
   },
   "63": {
    "id": "blue_from_red",
