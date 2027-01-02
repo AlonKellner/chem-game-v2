@@ -1,11 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
+
+- `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
+  cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
+  test opens every puzzle of the list as a player does, not 33 written by hand.
+
 ## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
 
 - `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
   rest away" and "Every form of a metal". Nothing else moves.
 
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
+
+- `docs/TDD_1916_SOONER_OR_LATER.md`. A mystery puzzle: three yellow waters alike, with zinc, magnesium and aluminium in them, told apart by the colour the
+  dye has when the white first comes.
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
 

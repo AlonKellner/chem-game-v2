@@ -165,7 +165,13 @@
 				"water": {
 					"g": 50
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "water"
+				}
+			]
 		},
 		{
 			"id": "tray_al",
