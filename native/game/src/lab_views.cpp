@@ -625,6 +625,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.slot = item.slot;
 	v.clamped = item.clamped; // (Stage 1199)
 	v.in_hand = item.in_hand; // (Stage 1559)
+	v.burns_bare = m.carry_burns_bare(item); // (Stage 1888)
 	v.lifted_from = item.in_hand && item.was_in >= 0 && item.place == Place::Bench ? m.items[static_cast<size_t>(item.was_in)].id : std::string();
 	v.hazard_hold = item.hazard_hold; // (Stage 1708) its last hazardous hold, and what was not worn through it
 	v.hold_unguarded.assign(item.unguarded.begin(), item.unguarded.end());
@@ -1190,6 +1191,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		signs_into(item, v);
 		const std::string rs1 = check_RS1(v); // (§18 RS1)
 		CHEM_ASSERT(rs1.empty(), rs1.c_str());
+		const std::string rs4 = check_RS4(v); // (§18 RS4)
+		CHEM_ASSERT(rs4.empty(), rs4.c_str());
 	}
 	return v;
 }

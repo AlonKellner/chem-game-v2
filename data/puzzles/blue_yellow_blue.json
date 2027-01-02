@@ -1,7 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"tools": ["reference:dyes"],
-	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. (Stage 1829) Three goals in the written order, each counted only once the one before it has been reached: the dye nearly all in its blue form, nearly none of it, nearly all again. The cup opens yellow, which counts for nothing before the first blue, and acid poured first does no harm.",
+	"note": "Puzzle 43 (Stage 1305; PUZZLE_WALKTHROUGHS.md, iteration 3): blue, yellow, blue. A cup of 30 g of water with 5 umol of bromothymol blue (yellow at the room's pH, about 5.5 with the air's carbon dioxide); 20 mL each of 1 M hydrochloric acid and 1 M caustic soda to drop from. (Stage 1829) Three goals in the written order, each counted only once the one before it has been reached: the dye nearly all in its blue form, nearly none of it, nearly all again. The cup opens yellow, which counts for nothing before the first blue, and acid poured first does no harm. (Stage 1929) Yellow asks for the yellow form in the cup too: an emptied cup had counted.",
 	"grid": [
 		56,
 		30
@@ -109,6 +109,14 @@
 					},
 					"compare": "at_most",
 					"value": 5e-07
+				},
+				{
+					"quantity": {
+						"what": "bromothymol_blue_ion",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 4.5e-06
 				}
 			]
 		},
