@@ -80,10 +80,6 @@ TEST_CASE("mouse outline: at a person's pace, resting 0.5 s on the gas burner sh
 	float px = 0.0f, py = 0.0f, sx = 0.0f, sy = 0.0f;
 	REQUIRE_MESSAGE(h.ui->locate("hand:plate", px, py), "at rest on the burner the mouse outline stands");
 	REQUIRE(h.ui->locate("hand:settings", sx, sy));
-	for (const lab::a11y::Element &e : h.ui->elements()) {
-		if (e.name == "hand:plate" || e.name.starts_with("item:")) {
-		}
-	}
 	// it keeps clear of every label the screen draws, and of the bench's other things
 	for (const lab::a11y::Element &e : h.ui->elements()) {
 		if (e.name.starts_with("label:") && !e.name.ends_with(":edit") && !e.name.ends_with(":remove") && !e.name.ends_with(":counts") && !e.name.ends_with(":progress")) {
