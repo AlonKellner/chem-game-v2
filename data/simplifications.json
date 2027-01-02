@@ -2280,6 +2280,15 @@
 			"error": "A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid of extreme pH but a low reserve asks the gloves, coat and goggles though the GHS may class it lower; a liquid between the limits asks nothing, and one the GHS classes corrosive on other evidence than its pH asks no gear here."
 		},
 		{
+			"id": "caution_bar",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "(Stage 1874) Caution is a bar of the game and no property of a person: it falls while what the hand holds asks a piece of gear that is not worn, whole in 30 s for a corrosive, a hot wall by its burn and no faster, and fills again as the other bars do. It is read of a hold alone: stirring or pouring an open vessel without goggles, a flame, a pressure do not count yet",
+			"error": "None to put a number on: 30 s is a declared choice. Too kind to what is dangerous and not held."
+		},
+		{
 			"id": "gloves_stop_the_burn",
 			"about": "model",
 			"touches": [

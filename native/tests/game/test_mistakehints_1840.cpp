@@ -1,4 +1,4 @@
-// (Stage 1840, GAME_SPEC §13.5 "A spoilt bench") ten puzzles say when a mistake has lost them for good: each mistake played brings its card, the
+// (Stage 1840, GAME_SPEC §13.5 "A spoilt bench") puzzles say when a mistake has lost them for good: each mistake played brings its card, the
 // puzzle's own solution never does, nor does a bench that a further move can still win.
 #include "lab/a11y.hpp"
 #include "lab/lab.hpp"
@@ -69,8 +69,6 @@ TEST_CASE("mistake hints: the mistake each puzzle's own explanation tells first,
 	CHECK(after("pink_washed", { pour("water", "powder"), stir("powder"), wait(900) }) == Ids{ "pink_gone" });
 	CHECK(after("pink_saved", { pour("acid", "powder"), stir("powder"), wait(900) }) == Ids{ "pink_gone" });
 	CHECK(after("chalk_with_acid", { pour("acid", "pile"), stir("pile"), wait(120) }) == Ids{ "chalk_gone" });
-	CHECK(after("spend_the_acid", { pour_ml("acid", "pile_2", 15), pour("acid", "pile_1"), stir("pile_2"), wait(600) }) == Ids{ "chalk_gone" });
-	CHECK(after("balloon_full", { pour("acid", "flask"), tip("chalk", "flask", "calcium_carbonate"), wait(120) }) == Ids{ "gas_gone" });
 	CHECK(after("rust_clean", { pour("acid", "powder"), stir("powder"), wait(900) }) == Ids{ "rust_gone" });
 	CHECK(after("salt_from_two", { pour("acid", "dish"), { { "do", "heat" }, { "burner", "burner" }, { "vessel", "dish" } }, { { "do", "valve" }, { "burner", "burner" }, { "to", 0.2 } }, wait(900) }) == Ids{ "acid_gone" });
 }
@@ -125,26 +123,26 @@ TEST_CASE("mistake hints: what is put in Storage is not lost, what is thrown awa
 	must(*thrown, { { "do", "trash" }, { "item", "powder" } });
 	must(*thrown, wait(60));
 	CHECK(spoilt(*thrown) == Ids{ "pink_gone" });
-	auto l = bench("spend_the_acid");
+	auto l = bench("what_a_balloon_weighs"); // (Stage 1929: its mistakes name their own things)
 	std::string why;
 	auto again = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->view().spoils == l->view().spoils);
-	CHECK(again->view().spoils.at(0).terms.at(0).quantity.item == "pile_2");
-	for (const json &m : { pour_ml("acid", "pile_2", 15), pour("acid", "pile_1"), stir("pile_2"), wait(600) }) {
+	CHECK(again->view().spoils.at(0).terms.at(0).quantity.item == "empty");
+	for (const json &m : { tip("chalk", "acid", "calcium_carbonate"), stir("acid"), wait(600) }) {
 		must(*again, m);
 	}
-	CHECK(spoilt(*again) == Ids{ "chalk_gone" });
+	CHECK(spoilt(*again) == Ids{ "gas_gone_acid" });
 }
 
 TEST_CASE("mistake hints: only a spoil's term names its own thing, and that thing is on the bench (Stage 1840)") {
-	json b = json::parse(pupil::read("data/puzzles/spend_the_acid.json"));
+	json b = json::parse(pupil::read("data/puzzles/chalk_with_acid.json"));
 	std::string why;
 	b["spoils"][0]["terms"][0]["quantity"]["item"] = "pile_9";
 	CHECK(lab::Lab::open(b.dump(), why) == nullptr);
 	CHECK(why.find("chalk_gone") != std::string::npos);
-	b = json::parse(pupil::read("data/puzzles/spend_the_acid.json"));
-	b["goals"][0]["terms"][0]["quantity"]["item"] = "pile_2";
+	b = json::parse(pupil::read("data/puzzles/chalk_with_acid.json"));
+	b["goals"][0]["terms"][0]["quantity"]["item"] = "pile";
 	CHECK(lab::Lab::open(b.dump(), why) == nullptr);
 	CHECK(why.find("only a spoil") != std::string::npos);
 }
