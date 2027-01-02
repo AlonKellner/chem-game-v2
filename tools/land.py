@@ -3222,7 +3222,7 @@ def self_test_1970():
     answer = lambda rc: types.SimpleNamespace(returncode=rc, stdout="")
     here = globals()
     saved = {k: here[k] for k in ("git", "out", "worktrees", "queue_conflicts")}
-    fakes = [(inbox, "not_signed", lambda *a: ""), (review_gate, "lock", lambda *a: ""), (records_scope, "check", lambda **k: ""),
+    fakes = [(inbox, "load", lambda n: {}), (inbox, "not_signed", lambda *a: ""), (review_gate, "lock", lambda *a: ""), (records_scope, "check", lambda **k: ""),
              (train, "own_gate", lambda tip: (gate[0],)), (train, "own_gate_said", lambda b, got: "its gate failed"), (train, "Queue", Held),
              (train, "outcome", lambda *a, **k: None), (train, "start_conductor", lambda: False)]
     were = [(m, k, getattr(m, k)) for m, k, _ in fakes]
