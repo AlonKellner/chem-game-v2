@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1974; puzzle 47a, not yet, not yet, now)
+
+- `docs/TDD_1974_NOT_YET_NOW.md`. A puzzle of a wait that is set by an amount: two clear liquids make a blue, and a third eats it as it is made, until it is used up.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

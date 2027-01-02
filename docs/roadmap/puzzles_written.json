@@ -222,6 +222,12 @@
    "bench": "4625f02cba4aed1d",
    "says": "same"
   },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
+   "says": "same"
+  },
   "24": {
    "id": "cold_back",
    "text": "ac01767b36f300a7",
@@ -269,6 +275,14 @@
    "text": "13dd88353e7ee45a",
    "bench": "54439f3725b6cdda",
    "says": "same"
+  },
+  "31": {
+   "id": "salt_from_beach",
+   "text": "cd3fc8c99cbc4ea2",
+   "bench": "8a5a5dbda25e79f6",
+   "says": "differs",
+   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
+   "allowed": "the Judge, 2027-01-02, request 2295"
   },
   "32": {
    "id": "chalk_with_acid",
@@ -334,6 +348,12 @@
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
   },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
+  },
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
@@ -367,6 +387,12 @@
    "says": "differs",
    "differs": "the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
    "allowed": "the Judge, 2026-12-30"
+  },
+  "47a": {
+   "id": "not_yet_now",
+   "text": "2ff7ef6f936f34e1",
+   "bench": "dc5c61eede8ff2e2",
+   "says": "same"
   },
   "48": {
    "id": "green",
@@ -586,26 +612,6 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
-   "says": "same"
-  },
-  "42": {
-   "id": "clean_up_the_spill",
-   "text": "8493bc693c8be42f",
-   "bench": "aad8937bc73d26d7",
-   "says": "same"
-  },
-  "31": {
-   "id": "salt_from_beach",
-   "text": "cd3fc8c99cbc4ea2",
-   "bench": "8a5a5dbda25e79f6",
-   "says": "differs",
-   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
-   "allowed": "the Judge, 2027-01-02, request 2295"
-  },
-  "23a": {
-   "id": "white_and_white",
-   "text": "6fa4817a24998197",
-   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }
