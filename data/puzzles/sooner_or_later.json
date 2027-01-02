@@ -244,11 +244,11 @@
 			"id": "place_aluminium",
 			"kind": "mark",
 			"at": [
-				3,
+				4,
 				17
 			],
 			"size": [
-				5,
+				6,
 				6
 			],
 			"label": "aluminium"
@@ -257,11 +257,11 @@
 			"id": "place_zinc",
 			"kind": "mark",
 			"at": [
-				10,
+				11,
 				17
 			],
 			"size": [
-				5,
+				6,
 				6
 			],
 			"label": "zinc"
@@ -270,11 +270,11 @@
 			"id": "place_magnesium",
 			"kind": "mark",
 			"at": [
-				17,
+				18,
 				17
 			],
 			"size": [
-				5,
+				6,
 				6
 			],
 			"label": "magnesium"
