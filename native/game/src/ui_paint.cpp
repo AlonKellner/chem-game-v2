@@ -1681,7 +1681,7 @@ auto Ui::Impl::paint_speed() -> void {
 	outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
 	const std::string shown = speed_text(speed_now()) + (hand_working() && pouring && drag >= 0 ? "  (its pour: " + speed_text(clock_speed()) + ")" : hand_working() && speed_now() > 1.0 ? "  (hand: 1x)" : "") + // (Stage 1673: the one speed a hand's pour runs the lab at)
 			(most < SPEED_MOST ? "  (" + speed_text(most) + " at most: the file's)" : "");
-	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
+	text(r.x + 12, r.y + r.h + 14, shown, paused ? DIM : INK, 14); // (Stage 1918: in line with the buttons)
 }
 
 // (Stage 1220, GAME_SPEC §13.24) the person at the bench: their lungs' health and the room's air, each a bar that

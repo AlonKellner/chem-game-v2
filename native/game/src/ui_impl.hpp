@@ -247,7 +247,7 @@ constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the
 // within a few pixels of it (each power of ten, 60x and 600x)
 constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
 constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
-constexpr Rect SPEED_TRACK{ MENU_X + 16, 172, 288, 36 }; // (Stage 779: in the clock's menu)
+constexpr Rect SPEED_TRACK{ MENU_X + 4, 172, 312, 36 }; // (Stage 779: in the clock's menu; as long as it was: its stops are aimed at)
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
 // (Stage 1421, the user's yes to q1415) The keys step the clock 1, 2, 5 a decade (1x, 2x, 5x, 10x, 20x ...; 0.5x,
 // 0.2x, 0.1x ...), so the sound's tape is heard between 1x and 10x without the slider: the next of them above
