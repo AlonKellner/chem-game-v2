@@ -42,3 +42,7 @@ is made once a vessel.
 With the address put back in the tag and nothing else changed (run 53295028720), `scene_every_run` fails, the scene another in
 each of the four processes from the first mark, and so does `shape_key_1953.1` (189550 and 546832 for one vessel at two places).
 With the mend both pass, and `pass_limits` too (run 53295065097).
+
+The colours do not move. One build that takes the old tag or the new by a switch (run 53300857367; the switch is not on main) played every
+sample play: at all 114 marks, each in double and in single precision, no pixel is apart in any bit, and every digest is the same. So
+the chance difference of `pass_limits` does not show at that sampling (`--step 16 --every 6`).
