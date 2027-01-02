@@ -3988,7 +3988,7 @@ auto Ui::Impl::compose() -> void {
 			if (!tipped) {
 				return tubing::Point{ bench_cm_x(x), bench_cm_z(y) };
 			}
-			const float dx = x - pivot_x, dy = y - pivot_y, c = std::cos(angle), sn = std::sin(angle);
+			const float dx = x - pivot_x, dy = y - pivot_y, c = static_cast<float>(chem::portable::cos(angle)), sn = static_cast<float>(chem::portable::sin(angle));
 			return tubing::Point{ bench_cm_x(pivot_x + dx * c - dy * sn), bench_cm_z(pivot_y + dx * sn + dy * c) };
 		};
 		const tubing::Point points[2] = { place(whole), place(0.0) };
