@@ -134,6 +134,31 @@ TEST_CASE("prepare: a stirred flask filled to its mark at once, and its stirring
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 }
 
+TEST_CASE("separate: the oven stays on its squares as the dish is put into it and taken out (Stage 1863)") {
+	// main's walk (run 53114484005): steps 13 and 14, by 78.1: the oven on its own squares in one frame and across the bench
+	// under the dish in the next, and back. copper_cycle's steps 20 and 21 and yield's 21 and 22 are the same. Walked from step 13's first
+	// frame, the dish just let go, for a tenth of a second of the lab's (the
+	// frame it jumped in and two more); and step 14, the dish taken out
+	for (const int step : { 13, 14 }) {
+		CAPTURE(step);
+		const sm1::Walked w = sm1::walked("data/benches/separate.json", "data/tutorials/separate.json", step, 0.0, step + 1, 0.0, step == 13 ? 0.1 : 3.0, false);
+		CHECK(w.report.shown > 0);
+		CHECK(w.report.unresolved == 0);
+		CHECK(w.failure.empty());
+		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+	}
+}
+
+TEST_CASE("henry: a syringe's plunger goes out on its gas through each of the lab's steps, not at their ends at once (Stage 1892)") {
+	// main's walk (run 53114484005): its gas, over its own pressure, flings it out by 35 px in the lab's first step and more in the
+	// next two, each at once, by 10.5. effusion's step 8 and syringes' 3 and 4 were the same
+	const sm1::Walked w = sm1::walked("data/benches/henry.json", "data/tutorials/henry.json", 2, 0.0, 2, 1.0e9, 0.05, false);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
 TEST_CASE("solution_heat: two beakers stirred up at ten times the clock: their vortices deepen smoothly (Stage 1906)") {
 	// main's walks since Stage 1738: 0.228, 0.370 and 2.270 s of the lab's clock, by 9.3, 58.5 and 12.8: each a step of the lab
 	const sm1::Walked w = sm1::walked("data/benches/solution_heat.json", "data/tutorials/solution_heat.json", 10, 0.0, 12, 2.5);
@@ -151,4 +176,18 @@ TEST_CASE("yield: the powder tipped out of the beaker goes as it lay, though a t
 	CHECK(w.report.unresolved == 0);
 	CHECK(w.failure.empty());
 	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
+
+TEST_CASE("hydrate, heating_curve: what still falls as its vessel is set down stays before the glass it falls into (Stage 1897)") {
+	// main's walk (run 53114484005): hydrate's step 4 by 61.6 (the blue salt's stream, behind the beaker's marks at once as its jar
+	// stood) and heating_curve's step 4 by 10.5 (an ice cube behind the foam cup's wall)
+	for (const char *id : { "hydrate", "heating_curve" }) {
+		CAPTURE(id);
+		const std::string file = std::string(id) + ".json";
+		const sm1::Walked w = sm1::walked("data/benches/" + file, "data/tutorials/" + file, 4, 0.0, 4, 1.0e9, 0.02, false);
+		CHECK(w.report.shown > 0);
+		CHECK(w.report.unresolved == 0);
+		CHECK(w.failure.empty());
+		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+	}
 }

@@ -28,8 +28,9 @@ struct Walked {
 
 // The tutorial played as a person plays it; walked from the first frame of step `step` (1 its first) at or past
 // `from_lab_s` of the lab's clock, the hand at rest, until step `last` stands at `to_lab_s`, or for
-// `for_lab_s` of the lab's clock, then the play stopped
-inline Walked walked(const std::string &bench_file, const std::string &tutorial_file, int step, double from_lab_s, int last, double to_lab_s, double for_lab_s = 1.0e9) {
+// `for_lab_s` of the lab's clock, then the play stopped. (Stage 1863) `hand_rests` false: from that frame whatever the hand
+// does, as `chem_tool smooth ID@STEP` walks it
+inline Walked walked(const std::string &bench_file, const std::string &tutorial_file, int step, double from_lab_s, int last, double to_lab_s, double for_lab_s = 1.0e9, bool hand_rests = true) {
 	std::vector<lab::SmoothExcluded> declared;
 	std::vector<std::string> excluded;
 	std::string refused;
@@ -51,7 +52,7 @@ inline Walked walked(const std::string &bench_file, const std::string &tutorial_
 	Walked out;
 	const auto lab_s = [&] { return static_cast<double>(pupil->ui->lab().ticks()) / lab::TICKS_PER_SECOND; };
 	pupil->on_frame = [&](double seconds) {
-		if (!walk && pupil->tutorial().step + 1 == step && lab_s() >= from_lab_s && !pupil->ui->hand_busy()) {
+		const auto open_screen = [&] {
 			screen = std::make_unique<lab::SmoothScreen>(*pupil->ui, [&] {
 				std::string no;
 				std::unique_ptr<lab::Pupil> other = lab::Pupil::open(bench, tutorial, true, no);
@@ -61,6 +62,15 @@ inline Walked walked(const std::string &bench_file, const std::string &tutorial_
 				}
 				return fresh;
 			});
+		};
+		const bool stands = pupil->tutorial().step + 1 == step && lab_s() >= from_lab_s;
+		if (!hand_rests && !screen) {
+			open_screen(); // (from the play's first frame: each frame before the walk a place to be put back at, the hand's work with it)
+		}
+		if (!walk && stands && !(hand_rests && pupil->ui->hand_busy())) {
+			if (!screen) {
+				open_screen();
+			}
 			walk = std::make_unique<lab::SmoothWalk>(*screen, lab::SmoothMeasure{}, excluded);
 			walk->keep_scenes(true);
 			out.began_lab_s = lab_s();
@@ -70,6 +80,9 @@ inline Walked walked(const std::string &bench_file, const std::string &tutorial_
 			if (pupil->tutorial().step + 1 > last || (pupil->tutorial().step + 1 == last && lab_s() >= to_lab_s) || lab_s() >= out.began_lab_s + for_lab_s) {
 				stop.store(true);
 			}
+		} else if (!walk && screen) {
+			screen->drop(screen->keep());
+			screen->frame(seconds);
 		} else {
 			pupil->ui->frame(seconds);
 		}

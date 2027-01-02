@@ -331,6 +331,16 @@ auto Ui::Impl::spin_left(const Flowing &f) const -> double {
 	return gap_left(f.spin.from - f.spin.to, clock - f.spin.since, ARRIVE_S);
 }
 
+// (Stage 1892) evenly, so that one moved again at each of the lab's steps is never slowed to a stand between them
+double Ui::Impl::plunger_shown(const ItemView &v) const {
+	const auto f = flowing.find(v.id);
+	if (f == flowing.end() || !f->second.plunger) {
+		return v.plunger_ml;
+	}
+	const Flowing::Plunger &p = *f->second.plunger;
+	return p.from_ml + (p.to_ml - p.from_ml) * std::clamp((clock - p.since) / PLUNGER_S, 0.0, 1.0);
+}
+
 // (Stage 1857) where the liquid in its stem is: from its tip up to the first, and from the second up to the stem's top
 auto Ui::Impl::stem_at(const Flowing::Stem &s) const -> std::array<double, 2> {
 	const double u = smooth_share(std::clamp(eased_s(s.at) / (s.fills ? STEM_FILLS_S : STEM_EMPTIES_S), 0.0, 1.0));
@@ -446,6 +456,13 @@ auto Ui::Impl::note_flows() -> void {
 			if (!v.going.empty()) {
 				f.sink.of = v.going;
 				f.sink.strata = v.solid_ml > 1e-6 ? std::vector<ItemView::Stratum>{} : v.strata; // (with more of it there its lay is its own)
+			}
+		}
+		if (const glass::Vessel *g = glass_of(v); g != nullptr && g->syringe) { // (Stage 1892)
+			if (!shown || !f.plunger) {
+				f.plunger = Flowing::Plunger{ v.plunger_ml, v.plunger_ml, -1.0e9 };
+			} else if (f.plunger->to_ml != v.plunger_ml) {
+				f.plunger = Flowing::Plunger{ plunger_shown(v), v.plunger_ml, clock };
 			}
 		}
 		note_stem(v, f, shown && f.ticks >= 0);
@@ -1826,7 +1843,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return f.second.streaks() || f.second.cloud_theta > 0.0 || spin_left(f.second) != 0.0 || sink_left(f.second) > 0.0 || (!f.second.profile.from.empty() && clock - f.second.profile.since < ARRIVE_S) || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+			return f.second.streaks() || f.second.cloud_theta > 0.0 ||
+				(f.second.plunger && f.second.plunger->from_ml != f.second.plunger->to_ml && clock - f.second.plunger->since < 2.0 * PLUNGER_S) || // (Stage 1892: and its end drawn)
+				spin_left(f.second) != 0.0 || sink_left(f.second) > 0.0 || (!f.second.profile.from.empty() && clock - f.second.profile.since < ARRIVE_S) || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || eased_u(f.second.span.at) < 1.0 || // (Stage 764; Stage 1752)
 				eased_s(f.second.stem.at) < (f.second.stem.fills ? STEM_FILLS_S : STEM_EMPTIES_S) || // (Stage 1857)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
@@ -2287,6 +2306,19 @@ auto Ui::Impl::hand_follow() -> void {
 			nearness.erase(at); // (Stage 1616: not while it lands on the hand's layer: there it stands as far back as the bench)
 		}
 	}
+	// (Stage 1897, SM1) poured or tipped out and its vessel set down: as that stood, what was still in the air went behind the
+	// glass it falls into, at once. Not one that stands dripping from its tip: that has no end, and is its vessel's
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const auto f = flowing.find(v.id);
+		const bool in_air = v.drains_to < 0 && v.pours_into < 0 && (!v.aloft.empty() ||
+				(f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [this](const Flowing::Heaped &h) { return !h.gained && eased_s(h.at) < TIP_S; })));
+		if (nearer_eye(i, seen(i))) {
+			falls_near.insert(v.id);
+		} else if (!in_air) {
+			falls_near.erase(v.id);
+		}
+	}
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (stand_kind(v.kind) == nullptr && v.kind != "burner") { // (Stage 1803: a burner too, as what stood over it is put down elsewhere)
@@ -2366,7 +2398,6 @@ auto Ui::Impl::supports_follow() -> void {
 		s.under = held_still(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
-		s.bath = in_bath;
 		if (in_bath) { // over the bath's brim, never through its glass
 			s.grip = std::min(s.held.y + s.held.h * 0.1f, s.under.y - 8.0f);
 			s.hangs = std::max(s.held.y + 4.0f - s.grip, 0.0f);
@@ -2712,6 +2743,7 @@ auto Ui::Impl::compose() -> void {
 	};
 	const KindBody::Thing thing_of = thing; // (Stage 183) what a kind's entry makes its body with
 	const KindBody::Bar bar_of = bar;
+	bool behind_alone = false; // (Stage 1901) what of an item is behind the vessels, given before them
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		// (Stage 134) what is drawn on it at its own scale: the bench's, and the share of its size it is drawn at (in
@@ -2860,7 +2892,7 @@ auto Ui::Impl::compose() -> void {
 				// drawn (Stage 33): riding its gas as it warms (Charles' law), it crept 1/400 of a pixel at every step of the
 				// lab, and every pixel through it was traced again at every step
 				const double grain = 64.0 * static_cast<double>(px_cm) / made->plunger_area();
-				const double ml = grain > 0.0 ? std::round(v.plunger_ml * grain) / grain : v.plunger_ml;
+				const double ml = grain > 0.0 ? std::round(plunger_shown(v) * grain) / grain : plunger_shown(v); // (Stage 1892)
 				const float face = plunger_face(r, *made, ml), bore = static_cast<float>(0.5 * made->diameter - made->wall) * 2.0f * px_cm;
 				const Rect handle = handle_of(r, *made, ml);
 				thing(who, "plunger", OpticsBody::Slab, Rect{ r.cx() - bore / 2 + 0.5f, handle.y + handle.h, bore - 1.0f, face - handle.y - handle.h }, 3.0f * ks, "ground_glass", nullptr, in_hand);
@@ -3097,7 +3129,14 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
-			kind->body(*this, KindBody{ thing_of, bar_of, bodies, who, v, r, ks, in_hand, i }); // (Stage 183) its entry's; (Stage 185) an instrument's
+			const KindBody made{ thing_of, bar_of, bodies, who, v, r, ks, in_hand, i };
+			if (kind->behind != nullptr && (behind_alone || i >= supply_base)) { // (a supply's box: all of it at once)
+				kind->behind(*this, made);
+			}
+			if (behind_alone) {
+				return;
+			}
+			kind->body(*this, made); // (Stage 183) its entry's; (Stage 185) an instrument's
 		} else if (v.kind == "burner" && v.oven) {
 			// (Stage 85) a drying oven: its box, no flame (what stands in it is drawn over it)
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
@@ -3320,9 +3359,11 @@ auto Ui::Impl::compose() -> void {
 
 	// (Stage 1752, SM1) a bath's stands come before the vessels, so behind them on the bench's layer: a tube on its way in comes
 	// after all of them, and passed before a clamp that was over it once it stood
-	const auto stands_of = [&](bool in_baths) {
+	// (Stage 1901, SM1) and every retort stand, as it stands on a bench, behind the glass: a beaker put down beside a funnel's
+	// stand went behind its clamp as its foot came to the bench. A tripod stays before what it is under: its gauze
+	const auto stands_of = [&](bool standing) {
 		for (const auto &[who, s] : supports) {
-			if (s.bath != in_baths) {
+			if (s.stand != standing) {
 				continue;
 			}
 			const double share = s.share(clock);
@@ -3364,10 +3405,19 @@ auto Ui::Impl::compose() -> void {
 	std::vector<int> order(view.items.size());
 	std::iota(order.begin(), order.end(), 0);
 	std::stable_partition(order.begin(), order.end(), [&](int i) { return view.items[static_cast<size_t>(i)].kind == "black_card"; });
+	std::vector<int> backs; // (Stage 1901: as -1 - its index)
+	for (const int i : order) {
+		if (const UiKind *kind = i < supply_base ? ui_kind(view.items[static_cast<size_t>(i)].kind) : nullptr; kind != nullptr && kind->behind != nullptr) {
+			backs.push_back(-1 - i);
+		}
+	}
+	order.insert(order.begin(), backs.begin(), backs.end());
 	if (drag_backs) {
 		add_apart();
 	}
-	for (const int i : order) {
+	for (const int given : order) {
+		behind_alone = given < 0;
+		const int i = behind_alone ? -1 - given : given;
 		Rect rotor_at;
 		bool rotor_hand = false;
 		float rotor_off = 0.0f;
@@ -3425,6 +3475,7 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 	}
+	behind_alone = false;
 	// (Stage 644) a tube risen out of a rotor goes to its place on the bench's own layer, given after all that stands there,
 	// so in front of it as a hand's would be: the hand's layer is a gap nearer the eye, and a tube of clear liquid that
 	// stood there showed the wall behind it bent otherwise, changed at once as it came down to the bench's
@@ -4203,7 +4254,7 @@ auto Ui::Impl::compose() -> void {
 		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
 		// hand's and its stream the bench's, behind that glass, until the hand let go)
 		const Rect from_r = seen(i), to_r = into < 0 ? from_r : !tap && view.items[static_cast<size_t>(into)].kind == "water_tap" ? tap_sink(seen(into)) : seen(into); // (Stage 1844: a sink's rim)
-		const int layer = nearer_eye(i, from_r) ? 1 : 0;
+		const int layer = nearer_eye(i, from_r) || falls_near.contains(id(i)) ? 1 : 0; // (Stage 1897)
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the
