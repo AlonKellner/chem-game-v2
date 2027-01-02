@@ -213,7 +213,8 @@ auto Lab::Impl::forget_ways(Item &x) -> void {
 
 auto Lab::Impl::stop_seep(Item &x) -> void {
 	if (x.seeps.index >= 0 && world().edges()[static_cast<size_t>(x.seeps.index)].open) {
-		world().disconnect(x.seeps);
+		const Refusal parted = world().disconnect(x.seeps);
+		CHEM_ASSERT(parted == Refusal::None, refusal_text(parted));
 	}
 	x.seeps = EdgeId{};
 }
@@ -221,6 +222,9 @@ auto Lab::Impl::stop_seep(Item &x) -> void {
 // a paper cone on its own: what stands over what it keeps wet seeps through it, by the funnel's own law with no stem's
 // column hanging under it, onto what is under it
 auto Lab::Impl::set_seeps() -> void {
+	if (world().mid_step()) { // (what a command moved in this step is not settled yet: a drain made now could be given no rate and be closed
+		return; // by none, and one with no rate lets all through. Its seep begins with the next step)
+	}
 	for (Item &x : items) {
 		const glass::Vessel *g = glass_of(x);
 		if (g == nullptr || !g->is_paper() || x.retired || x.place == Place::Lining || x.place == Place::Trash || world().meta(x.cell).frozen) {
@@ -244,7 +248,8 @@ auto Lab::Impl::set_seeps() -> void {
 		const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
 		const double a = g->cone_half_angle;
 		const double rate = k * 2.0 * PI * chem::portable::tan(a) / chem::portable::cos(a) * h * h * h / 6.0 * 1e-6;
-		world().set_drain(x.seeps, std::min(rate, over / sim->step_seconds()), 0.0, 0.0);
+		const Refusal set = world().set_drain(x.seeps, std::min(rate, over / sim->step_seconds()), 0.0, 0.0);
+		CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 	}
 }
 

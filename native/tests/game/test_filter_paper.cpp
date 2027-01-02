@@ -207,6 +207,27 @@ TEST_CASE("paper: liquid poured into a paper on its own seeps through it, all bu
 	conserves(*l);
 }
 
+TEST_CASE("paper: taken out into the hand and then set down, it keeps what wets it and seeps no faster for it (Stage 1858)") {
+	// by hand it comes out to Storage and is placed from there, moved within a step: its seep, begun within that step, had no rate
+	auto l = open(bench("filter_funnel"));
+	pour_mix(*l);
+	must(*l, R"({"do": "wait", "seconds": 600})");
+	const double wet = grams(*l, "funnel", "water");
+	REQUIRE(wet > 1.0);
+	must(*l, R"({"do": "unline", "item": "funnel"})");
+	must(*l, R"({"do": "wait", "seconds": 1})");
+	CHECK(grams(*l, "paper", "water") == doctest::Approx(wet).epsilon(0.1));
+	must(*l, R"({"do": "place", "item": "paper", "at": [6, 12]})");
+	must(*l, R"({"do": "wait", "seconds": 1})");
+	CHECK(grams(*l, "paper", "water") == doctest::Approx(wet).epsilon(0.1));
+	const double in_flask = grams(*l, "flask", "water");
+	must(*l, R"({"do": "pour", "from": "flask", "to": "paper", "ml": 15})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
+	CHECK(grams(*l, "paper", "water") > 12.0);
+	CHECK(grams(*l, "flask", "water") == doctest::Approx(in_flask - 15.0).epsilon(0.05)); // (and no more than was poured has left the flask)
+	conserves(*l);
+}
+
 TEST_CASE("paper: a paper in a funnel is in its save, and is weighed with it (Stage 1858)") {
 	auto l = open(bench("funnel"));
 	must(*l, R"({"do": "line", "item": "paper", "in": "funnel"})");
