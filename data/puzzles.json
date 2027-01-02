@@ -359,6 +359,22 @@
 			"explain": "First: the thin acid on the powder, for the chalk. It takes all three, the pink salt too. Solved: stir white salt into the acid until some stays, and pour it through the funnel into the flask. Tip the powder into the flask and stir: the full acid takes the chalk, fizzing, and the saltpetre, but refuses the salt. Move the funnel over the empty acid cup, pour the flask through it and tip the pink crystals onto the paper. Fill the liquid with what you want to keep, and let it take the rest."
 		},
 		{
+			"id": "pinch_of_each",
+			"title": "A pinch of each",
+			"number": "14a",
+			"summary": "Three white powders: put each jar in the rectangle it belongs to. Each is judged once.",
+			"kind": "I",
+			"section": "full",
+			"bench": "puzzles/pinch_of_each.json",
+			"tutorial": null,
+			"hints": [
+				"To look at, they are the same. What does each do in water? You need the jars themselves later, so use a little.",
+				"Stir about 1 g of each into its own cup of water. One of them stays white and cloudy however long you stir: what does water not take?",
+				"The other two both vanish in the water. Point at the two cups and read how warm they are: one powder makes its water colder than the other does."
+			],
+			"explain": "First: look. Three white powders, 4 g each, and nothing to tell them by. Then: water treats them differently. Solved: tip about 1 g of each into its own cup of water and stir. Chalk stays as a white cloud, for water hardly takes it. Table salt and saltpetre both vanish, but saltpetre takes much more heat from the water as it goes: its cup falls by more than 3 C, the salt's by less than 1. Put each jar in its rectangle. What a thing does tells you what it is."
+		},
+		{
 			"id": "water_three_ways",
 			"title": "Where the number waits",
 			"number": 15,

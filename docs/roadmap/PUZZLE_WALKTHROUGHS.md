@@ -371,6 +371,16 @@ refuses the salt. Filter: 6.1 of 6.5 g.
 
 **Run:** both, with plain salt (iteration 2's B). Only written: the last filtering.
 
+### 14a. A pinch of each (I) (new, the user's round 3)
+**Asked:** each jar in its rectangle: table salt, saltpetre, chalk. *Bench: three jars of 4 g of white powder, alike; three cups of 20 mL of water. Nothing
+on the bench tells what a jar holds.* A rectangle is judged once, as its jar is put down; a jar with under half of its powder left is wrong there.
+**First:** look at them. They are the same.
+**Then:** water treats them differently, and a little is enough to see it.
+**Solved:** 1 g of each stirred into its own cup. One stays cloudy: chalk. Two vanish, and one of those makes its water much colder: saltpetre.
+*Uses 3 and 5. What a thing does tells what it is.*
+
+**Run** (Stage 1864): 1 g in 20 mL after a minute: 19.3 °C (salt), 16.7 °C (saltpetre), 20 °C and white (chalk).
+
 **Section summary:** a liquid gets full. Full of one thing, it still has room for another. Fill it with what you want to keep.
 
 ## Ice, water and steam
@@ -1679,11 +1689,10 @@ and bring nothing in, give it more than it can eat of what you want. Plan with t
 
 The user: puzzles of the forms "Identify the mysterious powder", "Isolate X from the mysterious liquid", "Replicate this mysterious gas",
 which ask for open testing, as real chemistry does. Each is a test (T) placed where its tools are known; the unknown wears a mystery tag
-("?"), and the answer is written on its label or handed in. Proposed:
+("?"), and the answer is written on its label or handed in. Built: "Identify the powder", as 14a (Stage 1864). Proposed:
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
-| 14 | Identify the powder | a white powder: salt, saltpetre, chalk or sand? (Stage 1753: sand is tan, so its colour gives it away: a white quartz powder, or another white powder, before this is built) | water (3), the cold (3), acid (4), nothing takes it (5) |
 | 23 | Isolate from the liquid | the sand out of a cloudy, salty, warm liquid | waiting (6), paper (7), filter warm (23) |
 | 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
