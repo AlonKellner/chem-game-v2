@@ -1325,7 +1325,7 @@ auto Ui::Impl::nearest_own(int item, const Rect &square, const Rect &body, float
 	}
 }
 
-auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, int &item) const -> bool {
+auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, int &item, bool item_alone) const -> bool {
 	Rect r;
 	item = -1;
 	if (!starts(square, "square:") || !kb_rect(square, r)) {
@@ -1345,6 +1345,9 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 			y = kb_took_y;
 		}
 		return true; // (what is in hand goes down on the square itself)
+	}
+	if (item >= 0 && item_alone) {
+		return true;
 	}
 	if (item >= 0) {
 		// where a press takes the item itself, as the screen names it there: its own point (a handle near the square's
@@ -1379,7 +1382,7 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 			if (item < 0) {
 				x = r.cx();
 				y = r.cy();
-			} else if (name_at(x, y, "") != "item:" + id(item)) {
+			} else if (!item_alone && name_at(x, y, "") != "item:" + id(item)) {
 				nearest_own(item, r, b, x, y);
 			}
 			return true;

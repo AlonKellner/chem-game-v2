@@ -206,6 +206,7 @@ public:
 	// and waits for none of them: the picture stands as the lab stood. The same steps (D1). Off as opened.
 	void set_unwaited(bool on);
 	int64_t frames_kept() const; // how many frames kept their time so
+	int64_t names_sought() const; // (Stage 1978) how often the name of a place was sought so far, each time through every name there is: a test's count of a frame's cost
 	// (Stage 1861) a test's: a batch with the thread counts as running however fast this machine ran it, so unwaited frames are kept
 	// short on any machine, as on one whose steps outlast a frame (a quarter second at most; what waits for the steps still has them)
 	void hold_steps(bool on);

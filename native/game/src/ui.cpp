@@ -610,6 +610,10 @@ void Ui::hold_steps(bool on) {
 	impl_->steps_held = on;
 }
 
+int64_t Ui::names_sought() const {
+	return impl_->names_sought;
+}
+
 int64_t Ui::frames_kept() const {
 	return impl_->kept_frames;
 }

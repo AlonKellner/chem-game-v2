@@ -341,6 +341,7 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 }
 
 auto Ui::Impl::name_through(float x, float y, std::string_view begun, bool through_right) const -> std::string {
+	++names_sought;
 	// (Stage 679) a booknote's own; over an open panel, its space's (nothing of the room under it)
 	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu, Drawer::Tables }) {
 		if (booknote_rect(d).has(x, y)) {

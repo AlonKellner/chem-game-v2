@@ -2135,7 +2135,7 @@ int Ui::Impl::keys_item() const {
 			keys = item_index(kb_focus.substr(5));
 		} else if (kb_focus.rfind("square:", 0) == 0) {
 			float x = 0.0f, y = 0.0f;
-			kb_square_point(kb_focus, x, y, keys);
+			kb_square_point(kb_focus, x, y, keys, true);
 		}
 		keys = keys >= 0 && keys < supply_base && keys < static_cast<int>(view.items.size()) && visible(keys) ? keys : -1;
 	}

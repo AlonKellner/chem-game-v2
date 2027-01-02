@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1978; the vessel the keys point at is found once a frame)
+
+- `docs/TDD_1978_POINTED_ONCE.md`. Since Stage 1838 the vessel pointed at was found anew for every vessel on the bench in every frame, which was slow while the
+  keyboard was in use. It is found once. Nothing drawn and nothing said changes.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

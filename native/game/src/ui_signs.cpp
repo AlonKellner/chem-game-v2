@@ -64,6 +64,7 @@ auto Ui::Impl::follow_signs() -> void {
 	constexpr float D = signs::BADGE_PX, GAP = signs::BADGE_GAP;
 	std::vector<bool> met(sign_badges.size(), false);
 	std::vector<SignMore> more;
+	const int hovered = hovered_item(); // (Stage 1978: once a frame; once for each vessel, the keys' runs took 2.7 times as long)
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (v.kind != "vessel") {
@@ -73,7 +74,7 @@ auto Ui::Impl::follow_signs() -> void {
 		const bool standing = (v.place == "bench" || v.place == "under") && visible(i) && !hidden(i);
 		// (Stage 1838, the user 2027-01-01: "only the title should be visible by default ... hovering should open the full info") a vessel's signs stand
 		// only while it is pointed at (or the pointer is on one of its badges, as last placed), in a pour, or in the hand
-		bool pointed = hovered_item() == i || i == drag || v.pours_into >= 0;
+		bool pointed = hovered == i || i == drag || v.pours_into >= 0;
 		for (const ItemView &o : view.items) {
 			pointed = pointed || o.pours_into == i;
 		}

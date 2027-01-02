@@ -1065,6 +1065,7 @@ struct Ui::Impl {
 	std::atomic<int> more_frames{ 0 };
 	void keep_frame(double seconds); // a frame's time given to the batch in flight
 	int64_t kept_frames = 0; // how many frames kept theirs (Ui::frames_kept)
+	mutable int64_t names_sought = 0; // (Stage 1978) how often a place's name was sought (Ui::names_sought)
 	static constexpr double KEPT_MOST_S = 0.25; // past it a frame waits: the lab's clock behind the screen's by no more
 	bool batch_done(); // (the screen's thread's) whether the batch in flight has ended: asked, not waited for
 	bool steps_held = false; // (Ui::hold_steps)
@@ -3578,7 +3579,7 @@ struct Ui::Impl {
 	bool kb_rect(const std::string &name, Rect &r) const; // where the focus is, on the screen
 	// (Stage 288) the point a square stands for: its middle, or, where nothing is drawn there and the hand is empty, the
 	// body of the item whose footprint holds it (a burette 3 px wide at its square's edge); -1 its item, if any
-	bool kb_square_point(const std::string &square, float &x, float &y, int &item) const;
+	bool kb_square_point(const std::string &square, float &x, float &y, int &item, bool item_alone = false) const; // (Stage 1978: item_alone, what stands on it, with no point sought: asked each frame)
 	void nearest_own(int item, const Rect &square, const Rect &body, float &x, float &y) const; // (Stage 779) a body's own point
 	std::string kb_took; // (Stage 288) the square a key took up what is in hand from, and where: Enter there puts it back
 	// (Stage 288) glass tubing laid by keys: on the bench, the arrows move a point a quarter of a square at a time (the
