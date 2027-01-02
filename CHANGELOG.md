@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1932; calcium chloride dries)
+
+- `docs/TDD_1932_CALCIUM_CHLORIDE_DRIES.md`. A solution of calcium chloride boiled dry ends as the white dry salt; it stayed a tetrahydrate at 636 °C. Its dihydrate gives up its two waters one after
+  another at measured rates, and past 6.5 mol/kg the solution keeps its osmotic coefficient (Staples and Nuttall 1977), where its fit went on rising. The monohydrate's heat is an estimate.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

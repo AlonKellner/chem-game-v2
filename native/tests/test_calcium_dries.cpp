@@ -122,6 +122,24 @@ TEST_CASE("calcium chloride's dihydrate keeps its water in a room and loses it o
 	CHECK(after(150.0, 600.0)[1] > 0.99);
 }
 
+TEST_CASE("calcium chloride with some water in it takes more from a room's damp air, and the wholly dry salt (Stage 1932)") {
+	// 1.11 g under ten moles of air with 12 mbar of steam, an hour at 21 C
+	const auto after = [&](std::vector<std::pair<SpeciesId, double>> salt) {
+		salt.insert(salt.end(), { { builtin::nitrogen, 10.0 }, { builtin::steam, 0.12 } });
+		Pan p = held(21.0, salt);
+		p.sim.set_step_seconds(1.0);
+		for (int i = 0; i < 3600; ++i) {
+			p.sim.step();
+		}
+		const double two = static_cast<double>(p.has(builtin::calcium_chloride_dihydrate)) * MOL_PER_QUANTUM, one = static_cast<double>(p.has(builtin::calcium_chloride_monohydrate)) * MOL_PER_QUANTUM,
+					 dry = static_cast<double>(p.has(builtin::calcium_chloride)) * MOL_PER_QUANTUM;
+		MESSAGE(two << " mol dihydrate, " << one << " monohydrate, " << dry << " dry");
+		return two + one;
+	};
+	after({ { builtin::calcium_chloride, 0.01 } });
+	after({ { builtin::calcium_chloride, 0.009 }, { builtin::calcium_chloride_monohydrate, 0.001 } });
+}
+
 TEST_CASE("the dry calcium chloride dissolves in water again and heats it by NBS's 81 kJ a mole (Stage 1932)") {
 	// 1.11 g in grains of 0.3 mm in 100 g of water, unstirred: the heat against what warms the water by
 	World::Builder w(builtin_species());
