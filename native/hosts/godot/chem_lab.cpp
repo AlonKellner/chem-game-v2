@@ -1275,6 +1275,11 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 			cg_ui_key(ui_, CG_KEY_VIEW, 0); // the whole room again (Stage 42)
 		} else if ((key->is_ctrl_pressed() || key->is_meta_pressed()) && code == godot::KEY_Z) {
 			cg_ui_key(ui_, CG_KEY_UNDO, 0); // (Stage 34: what was last put in the trash comes back)
+		} else if ((key->is_ctrl_pressed() || key->is_meta_pressed()) && !key->is_alt_pressed() && code == godot::KEY_V) {
+			if (!key->is_echo()) { // (Stage 1861: the clipboard, into the field being typed in; once a press)
+				godot::DisplayServer *screen = godot::DisplayServer::get_singleton();
+				cg_ui_paste(ui_, screen->has_feature(godot::DisplayServer::FEATURE_CLIPBOARD) ? screen->clipboard_get().utf8().get_data() : "");
+			}
 		} else if (code == godot::KEY_F5) {
 			if (!key->is_echo()) {
 				cg_ui_key(ui_, CG_KEY_REPORT, 0); // (Stage 1870: the situation, for a report)

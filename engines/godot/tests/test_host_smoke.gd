@@ -679,6 +679,14 @@ func _click(what: String) -> void:
 func test_a_timer_typed_in_rings_an_alarm_and_pauses_the_clock() -> void:
 	_drag("drawer:timer", "square:15,16")
 	_click("edit:value")
+	# (Stage 1861) Ctrl+V asks for the clipboard (none, headless) and types no "v"
+	var ask := InputEventKey.new()
+	ask.pressed = true
+	ask.ctrl_pressed = true
+	ask.keycode = KEY_V
+	ask.unicode = "v".unicode_at(0)
+	get_viewport().push_input(ask, true)
+	assert_eq(_lab.message(), "the clipboard holds no text")
 	# the engine's own key events reach the editor's field
 	for c in "3":
 		var press := InputEventKey.new()

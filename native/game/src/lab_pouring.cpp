@@ -202,11 +202,16 @@ auto Lab::Impl::free_vortex(const Item &x) const -> double {
 	if (!(x.swirl > 0.0)) {
 		return 0.0;
 	}
-	if (!(x.share_energy > 0.0) || std::fabs(x.swirl - x.share_energy) > 1e-2 * x.share_energy || x.swirl_for != x.share_for || !(std::fabs(x.suspended - x.share_held_up) <= 1e-3)) {
+	// (Stage 1906, SM1) `swirl_for` is the last step's: a flask filled to its mark by a command was drawn, until its next step,
+	// with the vortex of the half it had held. Within a step it is the finer of the two (a part in two hundred)
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	if (!(x.share_energy > 0.0) || std::fabs(mixture - x.share_cm3) > 2e-2 * x.share_cm3 || std::fabs(x.swirl - x.share_energy) > 1e-2 * x.share_energy || x.swirl_for != x.share_for || !(std::fabs(x.suspended - x.share_held_up) <= 1e-3)) {
 		x.share = swirl_of(x).share;
 		x.share_energy = x.swirl;
 		x.share_for = x.swirl_for;
 		x.share_held_up = x.suspended;
+		x.share_cm3 = mixture;
 	}
 	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
 }

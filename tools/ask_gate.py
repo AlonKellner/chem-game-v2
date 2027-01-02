@@ -25,7 +25,8 @@ CLAIM = re.compile(r"\bgates?\b(?!-)[^\n]{0,80}?\b(pass(?:ed|es)?|green|ok)\b|\b
 # (Stage 1748) the hand's, the pour's and the frame's rounds
 HAND = re.compile(r"native/game/src/(ui|ui_controls|hand|hand_player|lab_pouring)\.cpp$")
 DENIED = re.compile(r"\b(no|not|none|never|without|before|until|when|once|where|if)\b|\breview gate", re.I)
-RUN, SHA = re.compile(r"\b\d{9,}\b"), re.compile(r"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
+# (Stage 1947) a commit cut to nine letters is digits alone once in 70: a word git knows as a commit is one, whatever its letters
+RUN, SHA = re.compile(r"\b\d{9,}\b"), re.compile(r"\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
 
 
 def git(*a, root):
@@ -277,6 +278,10 @@ def self_test():
         for true in (f"The gate passed on {code[:9]}; since then the data changed.", "The gate on it (run 123456789) is green.", "No gate passed yet.",
                      "Asked before its gate passed.", "The review gate passed.", "The gated tests are ok.", "The flood gate is open."):
             assert lie(true) == "", (true, lie(true))
+        # (Stage 1947) a commit whose first seven letters are digits alone is a commit all the same; digits git knows nothing of are none
+        digits = next(c for c in (run("commit-tree", "stage-1^{tree}", "-p", "stage-1", "-m", str(k)) for k in range(2000)) if c[:7].isdigit())
+        passed = lambda c: ("passed", c, "", "")
+        assert false_claim(f"The gate passed on {digits[:7]}.", d, passed, ran) == "" and false_claim("The gate passed on 1234567.", d, passed, ran)
         # (Stage 1748) the hand's files changed: what the gate left out for its time is said; other files, no gate or nothing left: no word
         limit = lambda r: {"limit": ["lab_tests.kept.1", "lab_tests.kept.2"], "cover": ["x"]}
         run("checkout", "-q", "-B", "stage-5", "origin/main")

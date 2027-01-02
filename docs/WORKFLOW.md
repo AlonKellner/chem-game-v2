@@ -267,6 +267,7 @@ that the stage changes or takes out (`tools/changed_tests.py`, no model), and it
 `reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
 (Stage 1871) A place that the program calls a skip, a test put aside or a way out is the user's own words alone, even where the word only stands in a new tool's own text: word a text without it.
 (Stage 1915) A ruling is asked from the worktree that has the branch checked out.
+(Stage 1924) A place ruled on already, letter for letter, takes that ruling where the branch holds the commit that was ruled on ("carried from request N"); a refusal is carried as a refusal. The user's own permission, a record and a ruling taken back (`review_rulings.WITHDRAWN`) are not carried, and the daily audit reads three carried ones again. The drawing code's two budgets (`tools/shader_budget.json`, `tools/pass_budget.json`) the Judge may raise (`reasonable`) where the drawing was measured no slower, both figures in WHY. A return that leaves only a lambda is no way out, and a new case put in under a changed line is not compared with it.
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
@@ -310,6 +311,9 @@ the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, 
 
 (Stage 1627, `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`.) `make ask` looks for the gate that passed on what is asked (`tools/ask_gate.py`):
 none, and it is not asked, or INCOMPLETE; words that claim one that did not pass are refused.
+(Stage 1947, `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`.) It then reads which tests that gate left out for their time, and names
+those the stage is about (`tools/left_tests.py`): a test file the change touches or its document names, and a test of a stage that the
+changed places of the code name. They run by name first: it prints the one command. `python3 -I tools/left_tests.py` says it beforehand.
 (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`.) `make ask-wait ID=n COMMIT=1 && make land` in the background: the wait
 makes the sign-off commit itself, only where the request is signed. Put no pipe after the wait: it hides a rejection.
 `make land` looks every sign-off's request up, the user's too, and refuses one that names none.

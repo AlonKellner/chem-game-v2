@@ -365,7 +365,8 @@ TEST_CASE("shadow: where one lab refuses a gesture's command, it is said on that
 	p.frames(2);
 	MESSAGE("the ideal lab's screen says \"" << p.ui->message() << "\"");
 	CHECK(item(*l.ideal(), "bottle").col != 16);
-	CHECK(p.ui->message().empty());
+	// (Stage 1883) this hand took a bottle straight off the flame, in free play: that, and no refusal, is what it says
+	CHECK(p.ui->message().find("is hot and burns your bare hands") != std::string::npos);
 	REQUIRE_MESSAGE(p.click("shadow:real", why), why);
 	p.frames(2);
 	MESSAGE("the real lab's screen says \"" << p.ui->message() << "\"");
