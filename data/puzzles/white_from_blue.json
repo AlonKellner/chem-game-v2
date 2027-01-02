@@ -60,7 +60,7 @@
 			"wall": "porcelain",
 			"wall_g": 22,
 			"at": [
-				20,
+				22,
 				23
 			],
 			"label": "crucible",
@@ -77,7 +77,7 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				26,
+				25,
 				26
 			]
 		},
@@ -86,7 +86,7 @@
 			"kind": "balance",
 			"model": "top_loading",
 			"at": [
-				34,
+				17,
 				28
 			]
 		}
