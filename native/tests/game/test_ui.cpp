@@ -4208,6 +4208,25 @@ TEST_CASE("ui: at a person's pace, beds of chalk, sand and iron(III) hydroxide u
 	}
 }
 
+// (Stage 1849 B) the other beds, under water: a line in the bed (half of it, and 0.8 of it) and a pour of all of it, at 60 a second: the plan's time and the line, whatever the grain
+TEST_CASE("ui: at a person's pace, chalk, quartz and the hydroxide under water are poured by hand to a line in their bed and all of it, in the plan's time (Stage 1849 B)") {
+	struct Bed {
+		const char *species;
+		double g, particles, limit_s;
+	};
+	for (const Bed &b : { Bed{ "calcium_carbonate", 60.0, 1.0e10, 3.3 }, Bed{ "quartz", 60.0, 6.0e6, 1.7 }, Bed{ "iron_iii_hydroxide", 10.0, 1.0e10, 1.7 } }) {
+		for (const double share : { 0.5, 0.8, 0.0 }) {
+			const BedRun r = pour_bed_to(b.species, b.g, b.particles, false, 60.0, 120.0, share);
+			const std::string at = std::string(b.species) + (share > 0.0 ? " a line at " + std::to_string(share) + " of its bed" : std::string(" all of it"));
+			CHECK_MESSAGE(r.first >= 0, at, ": it poured");
+			MESSAGE(at << ": " << r.seconds << " s, held " << r.held << " of " << r.line << " mL");
+			CHECK_MESSAGE(r.seconds < b.limit_s, at, ": ", r.seconds, " s of the lab's");
+			CHECK_MESSAGE(r.held <= r.line + 1.0, at, ": held ", r.held, " mL, the line ", r.line);
+			CHECK_MESSAGE(r.held >= r.line - 1.0, at, ": held ", r.held, " mL, the line ", r.line);
+		}
+	}
+}
+
 // (Stage 1849 B; the user, 2026-12-29: "everything that's pourable ... poured from a vessel in the duration of the pour itself") the old pour is gone: a line in the bed and a
 // dry heap are the plan's too: solid and liquid leave inside its second and a half, at the lab's own clock, and what is left is the line
 TEST_CASE("ui: at a person's pace, a line in the bed and a dry heap are poured by hand in the plan's time, at 30, 60 and 120 frames a second, and the line is kept (Stage 1849 B)") {
