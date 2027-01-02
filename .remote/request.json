@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1853",
+ "command": "cd diag; timeout 400 ../native/build-core/chem_tool run one.json > $OUT/one.txt 2>&1; grep -m2 P1 $OUT/one.txt",
+ "kind": "cmd",
+ "made": 1798853818,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "cd diag; timeout 400 ../native/build-core/chem_tool run one.json > $OUT/one.txt 2>&1; grep -m2 P1 $OUT/one.txt",
+ "worktree": "stage-1853"
+}

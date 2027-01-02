@@ -1056,7 +1056,7 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (Stage 1852) a layer under others settles at its own pressure, its head with its top's, as the solve and every
 				// affinity read it: what the change gives the head's share of its potentials is not its to gain. Read without it,
 				// water boiling under oil stood 1.4e-7 J/K short
-				const double head = (head_potential(table, after, is.temperature, meta_at(from)) - head_potential(table, replay.cells[from], is.temperature, meta_at(from))) / is.temperature;
+				const double head = head_potential(table, replay.cells[from], after, is.temperature, meta_at(from)) / is.temperature;
 				if (s1 - head < s0 - (1e-9 + 4e-16 * (std::fabs(s0) + std::fabs(s1))) && out.size() < MAX_MESSAGES) {
 					char buffer[200];
 					std::snprintf(buffer, sizeof buffer, "T1: step %lld: transform %lld settles a cell to less entropy, by %.6g J/K", static_cast<long long>(trace.step),
@@ -1558,6 +1558,11 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 				char buffer[240];
 				std::snprintf(buffer, sizeof buffer, "P1: step %lld: cell %lld is not at the equilibrium of %s: affinity %.6g J/mol, still %.6g after %lld quanta",
 						static_cast<long long>(trace.step), static_cast<long long>(c), std::string(reaction.id()).c_str(), a, beyond, static_cast<long long>(ahead));
+				std::fprintf(stderr, "%s\nT %.12g layer %d head %.17g pressed %d\n", buffer, thermal->temperature, (int)trace.meta[c].layer, trace.meta[c].head, (int)trace.meta[c].pressed);
+				for (size_t s = 0; s < cell.amount.size(); ++s) if (cell.amount[s] || trace.before.cells[c].amount[s]) std::fprintf(stderr, "  %-24s %lld was %lld\n", std::string(table.species(SpeciesId{ (int32_t)s }).id).c_str(), (long long)cell.amount[s], (long long)trace.before.cells[c].amount[s]);
+				for (size_t i = 0; i < trace.ledger.size(); ++i) { const LedgerEntry &L = trace.ledger[i]; if (L.from.index != (int)c && L.to.index != (int)c) continue;
+					std::fprintf(stderr, " #%zu kind %d edge %d %d->%d E %lld tag %lld:", i, (int)L.kind, L.edge.index, L.from.index, L.to.index, (long long)L.energy.quanta, (long long)0);
+					for (const auto &d : L.delta) std::fprintf(stderr, " %s %lld", std::string(table.species(d.species).id).c_str(), (long long)d.amount.quanta); std::fprintf(stderr, "\n"); }
 				out.push_back(buffer);
 			}
 		}
