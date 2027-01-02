@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1853; a thin oil on boiling water no longer stops the lab)
-
-- `docs/TDD_1853_THIN_OIL.md`. 3 g of dodecane on a cup of water over a flame stopped the lab within minutes, by two faults in what lies over
-  the water. The oil's trace of water, 0.2 mg with 15 quanta of oxygen in it, was solved in fractions of a quantum whose rounding moved it off its balance
-  (P1): such a cell is finished by the step's own settling now. And the last of the mist was held to the activity model's range by all its
-  liquid, the oil with the water (X3): by the water alone now. T1's head is read from what a settling changes.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -288,6 +281,13 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1919.11 (2027-01-02, Stage 1853; a thin oil on boiling water no longer stops the lab)
+
+- `docs/TDD_1853_THIN_OIL.md`. 3 g of dodecane on a cup of water over a flame stopped the lab within minutes, by two faults in what lies over
+  the water. The oil's trace of water, 0.2 mg with 15 quanta of oxygen in it, was solved in fractions of a quantum whose rounding moved it off its balance
+  (P1): such a cell is finished by the step's own settling now. And the last of the mist was held to the activity model's range by all its
+  liquid, the oil with the water (X3): by the water alone now. T1's head is read from what a settling changes.
 
 ## 0.1919.10 (2027-01-02, Stage 1863; the oven stays where it stands)
 
