@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1925.0 (2027-01-02, Stage 1925; saving the situation has its gesture rows)
+
+- `docs/TDD_1925_SITUATION_GESTURES.md`. Main was red: Stage 1870's line in the clock's menu stood in no row of the gestures' list. The line and
+  F5 have a row and a script each, and the player by hand knows the key (`key report`) and is told that the situation was handed over.
+
 ## 0.1919.12 (2027-01-02, Stage 1907; a supply's copy grows into the hand)
 
 - `docs/TDD_1907_SUPPLY_GROWS.md`. A vessel taken from Supplies grows from its tile into the hand over 0.15 s from nothing, and
