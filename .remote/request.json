@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1873",
+ "kind": "check",
+ "lsf": "test_reaction_page_1873.cpp,test_reaction_log.cpp,test_secret_log.cpp,test_reactions_seen.cpp,test_a11y.cpp,test_compendium.cpp,test_compendium_pages.cpp,test_tables_tab.cpp,test_tables_front.cpp,test_tables_round3.cpp,test_mixtures_view.cpp,test_reference_pages.cpp,test_reaction_names_1867.cpp,test_reaction_signs_screen.cpp,test_atom_tints_1846.cpp",
+ "made": 1798866533,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_reaction_page_1873.cpp,test_reaction_log.cpp,test_secret_log.cpp,test_reactions_seen.cpp,test_a11y.cpp,test_compendium.cpp,test_compendium_pages.cpp,test_tables_tab.cpp,test_tables_front.cpp,test_tables_round3.cpp,test_mixtures_view.cpp,test_reference_pages.cpp,test_reaction_names_1867.cpp,test_reaction_signs_screen.cpp,test_atom_tints_1846.cpp",
+ "worktree": "stage-1873"
+}
