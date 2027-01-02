@@ -680,6 +680,94 @@ TEST_CASE("equilibrium: a flask of copper sulfate boiled down to the activity mo
 	CHECK(held > 300); // (it stands at the edge all the way)
 }
 
+TEST_CASE("equilibrium: an oil beside the water holds none of its ions: no reaction carries the solution past the activity model's range (Stage 1853)") {
+	// the air over a beaker of boiling water under dodecane (test_thin_oil_1853.cpp), its mist's last water: 23 quanta, an ion of
+	// each sign, a quantum of dodecane. Its range counted the dodecane with the water (3 quanta for the ions of 2), and X3, by the
+	// solvent alone as molality is, found 27.75 mol/kg
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	const SpeciesId an_oil = table.find("dodecane"), a_solvent = table.find("ethanol");
+	REQUIRE(table.has(an_oil));
+	REQUIRE(table.has(a_solvent));
+	const Reaction *boils = nullptr;
+	for (const Reaction &r : fast_reactions()) {
+		boils = r.id() == "water_vaporization" ? &r : boils;
+	}
+	REQUIRE(boils != nullptr);
+	int held = 0;
+	for (const SpeciesId beside : { an_oil, a_solvent }) {
+		for (const int64_t oil : { INT64_C(0), INT64_C(1), INT64_C(7), INT64_C(100000) }) {
+			for (const int64_t ions : { INT64_C(1), INT64_C(40), INT64_C(3000) }) {
+				const auto with = [&](int64_t waters) {
+					World::Builder b(table);
+					const CellId cup = b.add_rigid_cell("cup", 250e-6);
+					b.set_amount(cup, water, Amount{ waters }).set_amount(cup, hydrogen_ion, Amount{ ions }).set_amount(cup, hydroxide_ion, Amount{ ions });
+					b.set_amount(cup, beside, Amount{ oil }).set_temperature(cup, 373.0);
+					std::string why;
+					const std::optional<World> world = b.build(&why);
+					REQUIRE_MESSAGE(world, why);
+					return world->snapshot_cell(cup);
+				};
+				const CellState cell = with(23 * ions);
+				CAPTURE(std::string(table.species(beside).id));
+				CAPTURE(oil);
+				CAPTURE(ions);
+				REQUIRE(ionic_strength(table, cell) <= MOST_IONIC_STRENGTH);
+				const int64_t most = 23 * ions - 1;
+				const int64_t goes = within_range(table, cell_mixtures(table, cell), boils->terms(), true, most);
+				CHECK(ionic_strength(table, with(23 * ions - goes)) <= MOST_IONIC_STRENGTH * (1.0 + 1e-9));
+				if (goes < most) { // and no sooner than it must: one more is past it
+					++held;
+					CHECK(ionic_strength(table, with(23 * ions - goes - 1)) > MOST_IONIC_STRENGTH * (1.0 - 1e-9));
+				}
+			}
+		}
+	}
+	CHECK(held >= 12); // (every one beside dodecane, which holds none of the ions)
+}
+
+TEST_CASE("equilibrium: a trace of water in an oil, a few quanta of oxygen in it, ends each step at its balance with its steam (Stage 1853)") {
+	// the cell over a beaker's boiling water (test_thin_oil_1853.cpp): its air and steam, its oil, and 12 umol of water with 15
+	// quanta of oxygen in it. The joint solve's oxygen, made whole quanta, moved the water off its steam by more than P1 allows
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	const SpeciesId an_oil = table.find("dodecane"), its_vapour = table.find("dodecane_vapour");
+	REQUIRE(table.has(an_oil));
+	REQUIRE(table.has(its_vapour));
+	const std::vector<Reaction> all(builtin_reactions().begin(), builtin_reactions().end());
+	int traces = 0;
+	size_t off = 0;
+	std::string first;
+	for (int k = 0; k < 24; ++k) {
+		World::Builder b(table);
+		const CellId room = b.add_cell("room");
+		const CellId over = b.add_rigid_cell("over", 281.5e-6);
+		b.add_edge(over, room, PHASES_GAS);
+		b.set_amount(room, nitrogen, Amount{ 40000000000000 }).set_temperature(room, 293.15);
+		b.set_amount(over, water, Amount{ 12078576 + 137911 * k }).set_amount(over, steam, Amount{ 5521479564 });
+		b.set_amount(over, nitrogen, Amount{ 3025109248 }).set_amount(over, oxygen, Amount{ 808502176 }).set_amount(over, carbon_dioxide, Amount{ 1736141 });
+		b.set_amount(over, an_oil, Amount{ 17429489030 }).set_amount(over, its_vapour, Amount{ 93493330 }).set_amount(over, oxygen_aq, Amount{ 15 });
+		b.set_temperature(over, 359.025190418);
+		std::string why;
+		std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		Simulation sim(*world, all);
+		for (int step = 0; step < 8; ++step) {
+			const StepTrace trace = sim.step();
+			const Violations found = check_P1(table, trace, sim.equilibria());
+			if (!found.empty() && first.empty()) {
+				first = found[0];
+			}
+			off += found.size();
+			const int64_t left = sim.world().amount(over, water).quanta;
+			traces += left > 0 && left < 100000000 && sim.world().amount(over, oxygen_aq).quanta > 0;
+		}
+	}
+	MESSAGE(traces << " steps ended with a trace of water and oxygen in it; off its balance " << off << " " << first);
+	CHECK(traces > 20);
+	CHECK(off == 0);
+}
+
 TEST_CASE("speciation: a film of water in air has its ions by shares of a quantum, and reads the pH and the conductivity a litre of the same water reads (Stage 161)") {
 	using namespace builtin;
 	const SpeciesTable &table = builtin_species();

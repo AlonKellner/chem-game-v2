@@ -250,6 +250,9 @@ std::string TextPlayer::changed() {
 		out += said_ + "\n";
 		said_.clear();
 	}
+	if (!ui_->take_report().empty()) { // (Stage 1925: the host's part in F5, Stage 1870; no file is kept here)
+		out += "The situation is handed over to be saved for a report.\n";
+	}
 	std::vector<a11y::Element> now = ui_->elements();
 	const auto carrying = [](const std::vector<a11y::Element> &tree) { return std::any_of(tree.begin(), tree.end(), [](const a11y::Element &e) { return (e.state & a11y::Held) != 0; }); };
 	if (ui_->message() != message_) {
@@ -393,7 +396,7 @@ std::string TextPlayer::act(std::string_view line) {
 		return "Noted. Play on.\n";
 	}
 	static const std::map<std::string_view, Ui::Key> KEYS = { { "enter", Ui::KeyEnter }, { "escape", Ui::KeyEscape }, { "backspace", Ui::KeyBackspace }, { "tab", Ui::KeyTab },
-		{ "back-tab", Ui::KeyBackTab }, { "up", Ui::KeyUp }, { "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "undo", Ui::KeyUndo }, { "menu", Ui::KeyMenu }, { "view", Ui::KeyView } };
+		{ "back-tab", Ui::KeyBackTab }, { "up", Ui::KeyUp }, { "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "undo", Ui::KeyUndo }, { "menu", Ui::KeyMenu }, { "view", Ui::KeyView }, { "report", Ui::KeyReport } };
 	std::string why, first;
 	bool done = false;
 	if (verb == "click" || verb == "right") {
@@ -453,7 +456,7 @@ std::string TextPlayer::act(std::string_view line) {
 	} else if (verb == "key") {
 		const auto it = KEYS.find(rest);
 		done = it != KEYS.end();
-		why = "The keys are enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view and undo.";
+		why = "The keys are enter, escape, backspace, tab, back-tab, up, down, left, right, menu, view, undo and report (F5).";
 		if (done) {
 			ui_->key(it->second);
 			frames(12);

@@ -4,6 +4,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -103,16 +104,27 @@ def tested(d, repo, box):
     ended("verify-main.yml", five)
     assert "at most" in go() and len(asked) == 3
     now = time.time()
-    plan += [{"is_error": True}, []]
+    plan += [{"is_error": True, "total_cost_usd": 1.0}, []]
     go(now + 7 * H)
     assert [r["stages"] for r in A.lines(L.at(L.READS))][3:] == [[4], [5]] and len(told) == 1
     later = A.lines(L.at(L.READS))
-    plan += [{"is_error": True, "subtype": "x"}]
+    plan += [{"is_error": True, "subtype": "x", "total_cost_usd": 1.0}]
     go(now + 14 * H)
     assert [w for w, _ in told] == ["Flow", "Watch"] and "Stage 4" in told[1][1] and L.unread(L.start(), five, A.lines(L.at(L.READS)))[0] == [], (told, len(later))
     n = len(asked)
     go(now + 21 * H)
     assert len(asked) == n and len(told) == 2, "read past its tries"
+    # (Stage 1871) the model not reached is no try: nothing is told, the round ends, and the stage is read by the next; one left unread is read once Watch says so
+    reads = A.lines(L.at(L.READS))
+    fails = [{"at": now + k, "stages": [5], "shas": ["five"], "cost_usd": 0, "failed": "limit"} for k in range(9)]
+    held_lands, A.landings = A.landings, lambda since: [{"n": 5, "sha": "five", "at": since + 1}]
+    held_under, G.under = G.under, lambda a, b: True
+    try:
+        assert [x["n"] for x in L.unread(0, five, fails)[0]] == [5], "a model not reached counted as a try"
+        assert [x["n"] for x in L.unread(0, five, [{**f, "cost_usd": 1} for f in fails])[1]] == [5] and [x["n"] for x in L.unread(0, five, [{**f, "slow": True} for f in fails])[1]] == [5]
+    finally:
+        A.landings, G.under = held_lands, held_under
+    assert reads == A.lines(L.at(L.READS))
     # no new stage for an owner with an open blocker: by the name given or the session's own; a repair passes, and tools
     with open(os.path.join(box, "sessions.tsv"), "w") as f:
         f.write("Flow\ts-flow\nYear1\ts-year1\nWatch\ts-watch\n")
@@ -155,8 +167,18 @@ def tested(d, repo, box):
                 return L.main(list(a)), err.getvalue()
         assert by("s-flow", "refute", "F4", "it is no fault at all, read again")[0] == 1 and by("s-watch", "refute", "F4", "no")[0] == 1 and by("s-watch", "refute", "F9", "it is no fault at all, read")[0] == 1
         assert by("s-watch", "refute", "F4", "it is no fault: the drop is counted above")[0] == 0 and claim("--topic", "a lid")[0] == 0
+        # (Stage 1871) said by Watch or the Judge alone; a stage that landed before a finding mends nothing of it
+        assert by("s-flow", "own", "F3", "Year1")[0] == 1 and by("s-flow", "mended", "F3", "8")[0] == 1 and by("s-flow", "again", "4")[0] == 1 and L.is_open(L.ledger()["F3"])
+        code, said = by("s-watch", "mended", "F3", "3")
+        assert code == 1 and "landed before" in said and L.is_open(L.ledger()["F3"]), said
         assert by("s-watch", "own", "F3", "Year1")[0] == 0 and L.ledger()["F3"]["owner"] == "Year1" and by("s-watch", "mended", "F3", "77")[0] == 1
         assert by("s-watch", "mended", "F3", "8")[0] == 0 and L.ledger()["F3"]["mended_by"] == 8
+        # (Stage 1871) as make runs it, with -I: the ledger is asked, of the test's own repository (a runner's checkout has no origin/main); the
+        # second line finds review_gate by what peers.py put on the path, or fails
+        asks = "\n".join([f"import runpy; m = runpy.run_path({peers.__file__!r})", f"import review_gate as G; G.MAIN, G.REPO = {G.MAIN!r}, {str(G.REPO)!r}",
+                          "print(repr(m['blocked']('Nobody')))"])
+        r = subprocess.run([sys.executable, "-I", "-c", asks], capture_output=True, text=True, cwd=d)
+        assert r.returncode == 0 and "was not asked" not in r.stderr, r.stderr
     finally:
         peers.taken_in_repo, peers.own_stage = held, landed_there
     # a look stage (SHOW_FIRST.md): a crash holds its session, called minor or not; any other blocker is kept and holds nobody, nor is it told; one
