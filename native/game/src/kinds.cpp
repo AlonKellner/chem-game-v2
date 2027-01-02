@@ -686,7 +686,7 @@ void drain_sink(Lab::Impl &m, Item &x) {
 	// what stands over the film its floor keeps wet (which dries as a puddle does)
 	const double over = std::max(m.liquid_m3(x.sink) - floor_m2 * 1e-3 * t.sink_film_mm, 0.0), bore_m = 1e-3 * t.drain_mm;
 	const double rate = ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * over / floor_m2);
-	m.world().set_drain(edge, std::min(rate, over / m.sim->step_seconds()), 0.0, 0.0);
+	drain_set(m.world().set_drain(edge, std::min(rate, over / m.sim->step_seconds()), 0.0, 0.0));
 }
 
 // (Stage 1378, GAME_SPEC §13 water tap: filling to a volume) as a hand does it: full open (or as far as asked) while far

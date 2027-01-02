@@ -452,3 +452,26 @@ TEST_CASE("phase: a drain fills a rigid cell and no further (Stage 5)") {
 	CHECK(world.edges()[static_cast<size_t>(made.index)].drain);
 	CHECK(world.connect_drain(x, x) == Refusal::SameCell);
 }
+
+TEST_CASE("phase: a drain joined in a step under way is refused its rate and stays shut until it is given one, never all there is (Stage 1939)") {
+	World::Builder b(builtin_species());
+	const CellId main = b.add_cell("main");
+	const CellId sink = b.add_cell("sink");
+	const EdgeId wall = b.add_edge(main, sink, PHASES_GAS, 1.0);
+	b.set_amount(main, builtin::water, mol(5000.0)).set_amount(main, builtin::nitrogen, mol(0.01)).set_temperature(main, 293.15);
+	b.set_amount(sink, builtin::nitrogen, mol(10.0)).set_temperature(sink, 293.15);
+	Simulation sim(build(b), shipped());
+	sim.set_checking(true);
+	REQUIRE(sim.world().transfer(wall, main, {}, Energy{ 1000 }) == Refusal::None); // (a command's: the next step is under way)
+	REQUIRE(sim.world().mid_step());
+	EdgeId drain;
+	REQUIRE(sim.world().connect_drain(main, sink, &drain) == Refusal::None);
+	CHECK(sim.world().set_drain(drain, 1e-4, 0.0) == Refusal::MidStep);
+	CHECK(sim.world().edges()[static_cast<size_t>(drain.index)].rate == 0.0);
+	sim.step();
+	CHECK(sim.world().amount(sink, builtin::water).mol() < 1e-3); // (it was all 90 L)
+	REQUIRE(sim.world().set_drain(drain, 1e-4, 0.0) == Refusal::None);
+	const double before = sim.world().amount(main, builtin::water).mol();
+	sim.step();
+	CHECK((before - sim.world().amount(main, builtin::water).mol()) * molar_volume_at(builtin_species(), water(), 293.15) == doctest::Approx(1e-4 * sim.step_seconds()).epsilon(1e-3));
+}

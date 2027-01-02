@@ -5,7 +5,8 @@ data/names_cases.json: rows of {id, kind, name, also, g, source}. g is grams of 
 shares count. name is the right title, "also" the others that are right too. kind: sourced (a label, a handbook, a safety
 sheet), near_miss (beside a name's edge: its right name is a neighbour's, or a general one), reasoned (a plain case of a
 name), game (what a bench holds), end (Stage 1821: what a puzzle's written solution leaves in a vessel).
-data/names_cases_held.json: a quarter of every kind, drawn by SEED. Whoever tunes the names does not open it: this tool
+An end with "of" was taken before its bench changed, and says so (Stage 1893).
+data/names_cases_held.json: a quarter of every kind, drawn by SEED; all the ends of one vessel on one side. Whoever tunes the names does not open it: this tool
 gives its totals alone.
 
     names_cases.py                        # the rows' rules (ctest names_cases)
@@ -158,7 +159,60 @@ def split(rows):
         out = set(random.Random("%d/%s" % (SEED, kind)).sample([r["id"] for r in of], round(len(of) / 4)))
         kept += [r for r in of if r["id"] not in out]
         held += [r for r in of if r["id"] in out]
-    return kept, held
+    # (Stage 1893) two ends of one vessel are near copies: one drawn of a vessel the open rows have is open too (none the other way:
+    # a row once open has been seen)
+    seen = ends_of(kept)
+    near = {r["id"] for r in held if seen & ends_of([r])}
+    return sorted(kept + [r for r in held if r["id"] in near], key=lambda r: (KINDS.index(r["kind"]), r["id"])), [r for r in held if r["id"] not in near]
+
+
+def ends_of(rows):
+    return {w for r in rows if r.get("kind") == "end" for w in r.get("where", [])}
+
+
+def elements(formula):
+    import re
+    return set(re.findall(r"[A-Z][a-z]?", formula))
+
+
+AIR = {"N", "O", "C", "Ar", "H"}  # what the room brings to any bench
+
+
+def bench_elements():
+    """Each bench's elements: of every species its file names, and the air's."""
+    known, out = species(), {}
+
+    def walk(j, got):
+        if isinstance(j, dict):
+            for k, v in j.items():
+                walk(k, got)
+                walk(v, got)
+        elif isinstance(j, list):
+            for v in j:
+                walk(v, got)
+        elif isinstance(j, str) and j in known:
+            got |= elements(known[j].get("formula", ""))
+    for path in glob.glob(os.path.join(DATA, "puzzles", "*.json")) + glob.glob(os.path.join(DATA, "benches", "*.json")):
+        got = set(AIR)
+        walk(read(path), got)
+        out.setdefault(os.path.splitext(os.path.basename(path))[0], set()).update(got)
+    return out
+
+
+def stale(rows, benches, holds, known):
+    """(Stage 1893) a `game` row is what its bench holds now; an `end` has no element its bench has not, or says "of" when it was taken."""
+    said = []
+    for r in rows:
+        for w in r.get("where", []):
+            if r.get("kind") == "game" and w not in benches:
+                said.append("%s: no vessel %s with anything in it" % (r["id"], w))
+            elif r.get("kind") == "game" and key(benches[w]) != key(r["g"]):
+                said.append("%s: %s holds something else now" % (r["id"], w))
+            elif r.get("kind") == "end" and not r.get("of"):
+                more = set().union(*(elements(known[s].get("formula", "")) for s in r["g"] if s in known)) - holds.get(w.split("/")[0], set())
+                if more:
+                    said.append("%s: an end of %s with %s, which its bench has not" % (r["id"], w, ", ".join(sorted(more))))
+    return said
 
 
 def faults(kept, held, names, known, secret=frozenset()):
@@ -190,6 +244,7 @@ def faults(kept, held, names, known, secret=frozenset()):
         if VAGUE in r.get("also", []) and not r.get("taste"):
             said.append('%s: "%s" is right only as a first name or as a taste: it says nothing' % (i, VAGUE))
         said += ["%s: stands on a bench with a secret (%s)" % (i, w) for w in r.get("where", []) if w.split("/")[0] in secret]
+    said += ["%s: an end held of a vessel whose other end is open" % r["id"] for r in held if ends_of([r]) & ends_of(kept)]
     for name in sorted(names):
         if own[name] < LEAST_ROWS:
             said.append('"%s": %d rows of its own, at least %d' % (name, own[name], LEAST_ROWS))
@@ -295,6 +350,17 @@ def self_test():
         ("open", "a", {"water": 7.0, "sodium_chloride_aq": 0.123, "nitrogen": 0.5}), ("open", "b", start["g"]),
         ("open", "c", {"water": 14.0, "sodium_chloride_aq": 0.2461}), (hidden, "a", {"water": 1.0, "sodium_chloride_aq": 0.9}))]
     assert "nitrogen" in species() and end_rows(log) == [{"g": {"water": 7.0, "sodium_chloride_aq": 0.123}, "where": ["open/a", "open/c"]}], end_rows(log)
+    # two ends of one vessel fall on one side, and are told where they do not; a bench changed since its row is told
+    ends = [{"id": "s%02d" % i, "kind": "end", "name": "brine", "g": {"water": 50.0 + i, "salt": 1.0}, "where": ["open/v%d" % (i // 2 if i < 20 else i)]} for i in range(40)]
+    kept, held = split(ends)
+    assert held and not ends_of(kept) & ends_of(held) and len(kept) + len(held) == 40
+    assert any("other end is open" in w for w in faults(ends[:1], ends[1:2], set(), known))
+    made = {"water": {"formula": "H2O"}, "salt": {"formula": "NaCl"}}
+    row = {"id": "g1", "kind": "game", "g": {"water": 9.0, "salt": 1.0}, "where": ["open/cup"]}
+    assert stale([row], {"open/cup": {"water": 90.0, "salt": 10.0}}, {}, made) == []
+    assert "something else" in stale([row], {"open/cup": {"water": 9.0, "salt": 2.0}}, {}, made)[0] and "no vessel" in stale([row], {}, {}, made)[0]
+    assert stale(ends[:1], {}, {"open": {"H", "O", "Na", "Cl"}}, made) == [] and "with Cl, Na" in stale(ends[:1], {}, {"open": {"H", "O"}}, made)[0]
+    assert stale([dict(ends[0], of="before")], {}, {"open": set()}, made) == []
     print("names_cases: self-test passed")
 
 
@@ -335,6 +401,8 @@ def main():
         print("\n".join(words))
         return 1 if a.gate and not ok else 0
     said = faults(kept["rows"], held["rows"], set(kept["names"]), species(), secrets())
+    benches = {w: r["g"] for r in bench_rows()[0] for w in r["where"]}
+    said += stale(kept["rows"] + held["rows"], benches, bench_elements(), species())
     print("\n".join(said) if said else "names_cases: %d rows, %d held, %d names" % (len(kept["rows"]), len(held["rows"]), len({r["name"] for r in kept["rows"] + held["rows"]})))
     return 1 if said else 0
 

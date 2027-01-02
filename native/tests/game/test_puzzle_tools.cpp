@@ -41,6 +41,7 @@ const std::map<std::string, std::vector<std::pair<std::string, Table>>> &promise
 		{ "who_goes_first", { { "63a", Table::metals } } },
 		{ "copper_from_blue", { { "64", Table::metals } } },
 		{ "weak_base", { { "69", Table::metals } } },
+		{ "sooner_or_later", { { "69a", Table::dyes }, { "69a", Table::metals } } },
 		{ "ammonia_keeps_copper", { { "72", Table::metals } } },
 		{ "not_that_one", { { "75", Table::metals } } },
 		{ "three_metals", { { "76", Table::metals } } },

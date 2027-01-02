@@ -1304,7 +1304,10 @@ auto Ui::Impl::tell_hand() -> void {
 		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel" && lifted);
 		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
-			const json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
+			json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
+			if (in && running() && !puzzle_shown()) { // (strict or free; a puzzle's own steps are no lesson)
+				hand_says["led"] = true; // (Stage 1883) the lesson's own lift is not told off
+			}
 			if (lab->command(hand_says.dump(), why)) {
 				told = true;
 			} else {
