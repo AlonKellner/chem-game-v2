@@ -1,5 +1,9 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
+
+- `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
+
 ## Unreleased (2027-01-02, Stage 1865; the list and its menus in look B)
 
 - `docs/TDD_1865_MENUS_LOOK_B.md`. The puzzles and experiments stand on a white card under one row of tabs; the puzzles under their

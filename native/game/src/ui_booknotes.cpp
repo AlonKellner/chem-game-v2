@@ -16,6 +16,8 @@
 #include "lab/text_metrics.hpp"
 #include "ui_impl.hpp"
 
+#include "lab/look_b.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -445,12 +447,14 @@ auto Ui::Impl::paint_booknotes() -> void {
 				paint_clock_pill();
 				continue;
 			}
-			// (Stage 779, the mockup) a rounded tab from the edge, its shadow soft; its name upright, bold
-			card(r, drawer_shown(d) ? BUTTON_ON : PANEL_FILL, 10.0f, 6); // (the tree reads it so: on)
+			// (Stage 1875, look B) a white tab from the edge, blue while its panel is open (the tree reads it so: on); its name upright, bold
+			const bool on = drawer_shown(d);
+			card(r, on ? look_b::HEADING : look_b::CARD, look_b::corner_of(r.h), 6);
+			const uint32_t ink = on ? look_b::HEADING_INK : look_b::LINK;
 			const std::string label = booknote_label(d);
-			bold(r.cx() + 6.0f, r.cy() + 4.3f * static_cast<float>(label.size()), label, INK, 16, true);
+			bold(r.cx() + 6.0f, r.cy() + 4.3f * static_cast<float>(label.size()), label, ink, 16, true);
 			if (side_of(d).pinned == d) {
-				circle(left ? r.x + r.w - 14.0f : r.x + 14.0f, r.y + 10.0f, 3.0f, INK); // (pinned open)
+				circle(left ? r.x + r.w - 14.0f : r.x + 14.0f, r.y + 10.0f, 3.0f, ink); // (pinned open)
 			}
 		}
 	}
