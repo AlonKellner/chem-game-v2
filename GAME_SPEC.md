@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1899.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1899.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -782,7 +782,10 @@ reactions to the step, gas activities, affinity and the affinity factor.
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
-  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short).
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short; Stage 1876: the
+  extremes are its own part's, what its edges join, with its vapours' dew points: the walls' vapour joins vessels in one
+  network that no edge joins, and the air of a flask under a funnel, its mist foretold to hide the heat it drew, was let
+  to the dew point of another vessel's air, 0.1 K past the room: T1's bound, now the solve's).
   (Stage 1016) It begins from each cell as the step's circuits left it, their heat and matter in it.
   (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
