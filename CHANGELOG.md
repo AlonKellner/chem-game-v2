@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1963; no run of a tool takes the focus)
-
-- `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`. Tools alone. A Godot that a tool or a session starts on this Mac no longer comes to the front, whichever way it is
-  started; one that does is told in the error ledger by the run it was in. `make run` is as it was.
-  A branch's gate no longer stops for a test that main fails while main's own run is still under way.
-
 ## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
 
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
@@ -299,6 +293,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1974.1 (2027-01-02, Stage 1963; no run of a tool takes the focus)
+
+- `docs/TDD_1963_NO_RUN_TAKES_THE_FOCUS.md`. Tools alone. A Godot that a tool or a session starts on this Mac no longer comes to the front, whichever way it is
+  started; one that does is told in the error ledger by the run it was in. `make run` is as it was.
+  A branch's gate no longer stops for a test that main fails while main's own run is still under way.
 
 ## 0.1974.0 (2027-01-02, Stage 1974; puzzle 47a, not yet, not yet, now)
 
