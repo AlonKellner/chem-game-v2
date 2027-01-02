@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1876; the filter paper's flask is no warmer than what warms it)
+
+- `docs/TDD_1876_PART_EXTREMES.md`. A cup filtered and left ("Where a crystal starts", without its seed) broke T1: the air of
+  the flask under the funnel was warmed in one step 0.1 K past the room. The heat solve now holds each vessel to the
+  temperatures of what its own edges join, as the check always read it. The check is unchanged.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
