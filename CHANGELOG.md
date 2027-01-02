@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
+
+- `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
+  judged once. A sorting goal's "too little left" now goes by all a vessel holds, by mass, so that it holds for a jar of powder too.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
@@ -276,6 +281,10 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1919.6 (2027-01-02, Stage 1903; puzzle 42, clean up the spill)
+
+- `docs/TDD_1903_CLEAN_UP_THE_SPILL.md`. The sand rinsed clean of the acid spilled on it, a little water at a time, and the acid made into a dry white salt.
 
 ## 0.1919.5 (2027-01-02, Stage 1867; a simple name for each reaction)
 
