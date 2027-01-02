@@ -15,11 +15,6 @@
 
 namespace {
 
-constexpr const char *BENCHES[] = { "pour_apart", "one_cup_short", "two_in_one", "nothing_takes", "one_burner", "wait_pour", "cloud", "swap", "wrong_kept", "too_much_salt",
-	"two_small_cups", "pink_washed", "pink_saved", "pinch_of_each", "water_three_ways", "too_little_water", "clean_up_the_spill", "white_and_white", "no_cold_bath", "cold_without_ice",
-	"salt_from_beach", "ten_times", "ten_thousand_times", "rust_tells", "only_red", "what_a_balloon_weighs", "sooner_or_later", "blue_from_red", "who_goes_first", "up_to_the_mark",
-	"empty_flask", "small_jug", "saltpetre_from_two" };
-
 std::string read(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
 	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
@@ -52,6 +47,20 @@ std::map<std::string, std::string> labels_from(const std::string &text, const st
 			out[e.name] = e.value;
 		}
 	}
+	return out;
+}
+
+// (Stage 1921) every puzzle of the catalogue, by its id: a list written here had 28 of 81, and two stages that each added
+// one met in it
+std::vector<std::string> benches() {
+	std::vector<std::string> out;
+	const nlohmann::json catalogue = nlohmann::json::parse(read("data/puzzles.json"));
+	for (const nlohmann::json &e : catalogue.at("experiments")) {
+		const std::string bench = e.at("bench").get<std::string>(); // "puzzles/ID.json"
+		REQUIRE(bench == "puzzles/" + e.at("id").get<std::string>() + ".json");
+		out.push_back(e.at("id").get<std::string>());
+	}
+	REQUIRE(out.size() > 80);
 	return out;
 }
 
@@ -98,13 +107,13 @@ std::vector<std::string> unlabelled(const std::map<std::string, std::string> &l,
 TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that holds anything wears a label (Stage 1247, Stage 1508)") {
 	// (Stage 1508) each vessel its own: a goal's label alone had passed the bench. A vessel that holds nothing (an empty
 	// cup, a funnel with paper, a flask) is told by its name (Puzzle, ledger Q-23)
-	for (const char *bench : BENCHES) {
+	for (const std::string &bench : benches()) {
 		std::vector<std::string> vessels;
 		const auto l = labels_of(bench, &vessels);
-		CHECK_MESSAGE(!l.empty(), std::string(bench));
-		CHECK_MESSAGE(!vessels.empty(), std::string(bench));
+		CHECK_MESSAGE(!l.empty(), bench);
+		CHECK_MESSAGE(!vessels.empty(), bench);
 		for (const std::string &v : unlabelled(l, vessels)) {
-			FAIL_CHECK(std::string(bench) << ": " << v << " holds something and wears no label");
+			FAIL_CHECK(bench << ": " << v << " holds something and wears no label");
 		}
 	}
 	// it fires: cloud's cloudy water, its labels taken off, is named
@@ -122,8 +131,8 @@ TEST_CASE("puzzle labels: every puzzle bench opens, and each of its vessels that
 }
 
 TEST_CASE("puzzle labels: no declared label on any puzzle bench says what is wanted (Stage 1292)") {
-	for (const char *bench : BENCHES) {
-		const nlohmann::json j = nlohmann::json::parse(read(std::string("data/puzzles/") + bench + ".json"));
+	for (const std::string &bench : benches()) {
+		const nlohmann::json j = nlohmann::json::parse(read("data/puzzles/" + bench + ".json"));
 		for (const nlohmann::json &item : j.at("items")) {
 			for (const nlohmann::json &l : item.value("labels", nlohmann::json::array())) {
 				const std::string text = l.at("text").get<std::string>();
