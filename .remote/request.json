@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1863",
+ "kind": "check",
+ "lsf": "test_oven_stays.cpp,test_sm1_rows.cpp,test_in_hand.cpp,test_hand.cpp,test_schema.cpp,test_author.cpp,test_actions.cpp,test_spirit.cpp,test_spirit_heat.cpp,test_guided.cpp,test_held_target.cpp",
+ "made": 1798858173,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_oven_stays.cpp,test_sm1_rows.cpp,test_in_hand.cpp,test_hand.cpp,test_schema.cpp,test_author.cpp,test_actions.cpp,test_spirit.cpp,test_spirit_heat.cpp,test_guided.cpp,test_held_target.cpp",
+ "worktree": "stage-1863"
+}
