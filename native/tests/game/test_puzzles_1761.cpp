@@ -48,6 +48,12 @@ void wait_s(lab::Lab &l, double s) {
 void pour(lab::Lab &l, const char *from, const char *to, double ml) {
 	must(l, { { "do", "pour" }, { "from", from }, { "to", to }, { "ml", ml } });
 }
+// (Stage 1868: a tap in place of the jug) the vessel under it, and `ml` more of water from it
+void water(lab::Lab &l, const char *to, int col, int row, double ml) {
+	must(l, { { "do", "place" }, { "item", to }, { "at", { col, row } } });
+	must(l, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", item(l, to).liquid_ml + ml } });
+	wait_s(l, 10);
+}
 void pour_all(lab::Lab &l, const char *from, const char *to) {
 	must(l, { { "do", "pour" }, { "from", from }, { "to", to }, { "all", true } });
 }
@@ -63,15 +69,15 @@ void pinch(lab::Lab &l, const char *from, const char *to, const char *species, d
 } // namespace
 
 TEST_CASE("puzzles: 46, ten times thinner: one part of acid in ten is pH 2, a rough measure too; half and half is not (Stage 1761)") {
-	for (const auto &[acid, water, won] : { std::tuple{ 10.0, 90.0, true }, std::tuple{ 8.0, 92.0, true }, std::tuple{ 13.0, 87.0, true }, std::tuple{ 50.0, 50.0, false } }) {
+	for (const auto &[acid, pure, won] : { std::tuple{ 10.0, 90.0, true }, std::tuple{ 8.0, 92.0, true }, std::tuple{ 13.0, 87.0, true }, std::tuple{ 50.0, 50.0, false } }) {
 		CAPTURE(acid);
 		auto l = bench("ten_times");
 		CHECK_FALSE(all_met(*l));
 		pour(*l, "acid", "cup", acid);
 		CHECK_FALSE(all_met(*l));
-		pour(*l, "jug", "cup", water);
+		water(*l, "cup", 26, 22, pure);
 		mixed(*l, "cup");
-		MESSAGE(acid << " mL of acid and " << water << " mL of water: pH " << ph(*l, "cup"));
+		MESSAGE(acid << " mL of acid and " << pure << " mL of water: pH " << ph(*l, "cup"));
 		CHECK(all_met(*l) == won);
 	}
 }
