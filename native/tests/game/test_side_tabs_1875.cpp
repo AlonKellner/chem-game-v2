@@ -54,7 +54,7 @@ TEST_CASE("side tabs: white at rest, blue and told as on while their panel is op
 		CHECK_MESSAGE(tab_colour(h, tab) == b::HEADING, tab);
 		CHECK_MESSAGE(on(*h.ui, tab), tab);
 		h.press(tab);
-		h.glide(960.0f, 1000.0f, 0.5);
+		h.glide(960.0f, 500.0f, 0.5); // (to the bench: off every panel, the storage's wide and low one too)
 		h.pause(1.5);
 		CHECK_MESSAGE(tab_colour(h, tab) == b::CARD, tab);
 		CHECK_MESSAGE(!on(*h.ui, tab), tab);
