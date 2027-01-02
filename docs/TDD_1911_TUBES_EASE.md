@@ -23,3 +23,5 @@ from its first movement, the tubes behind it (`lift_need`).
 
 Tests: `test_tube_eases_1911.cpp`: the 1 mm tube's column by the truth's pixels, a sixtieth at a time, as it drains; the finest
 tube's column over the water in the first frames of the lift; `capillary` walked from step 2 into 3.
+
+passes on base: tubes: with the beaker taken from under it at a person's pace, a tube's liquid goes down over many frames to where the lab has it (Stage 1911): at 60 frames a second the lab's own steps in the 1 mm tube are 0.24 cm at most, about 6 px by its scale here, and the stage's 5 px, both under the case's limit (a fifth of the way). It holds that the easing neither stops short nor jumps at a person's pace; what fails on main is the walk's case (steps 2 and 3, by 63.3 and 103.1) and the lift's.
