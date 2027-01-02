@@ -35,6 +35,19 @@ Not matched: Saturday and Hieftje's richest flame (2.1 times its air's fuel), wh
 - Calcium's, strontium's, barium's and copper's bands are set against sodium's light (calibrated, Stage 82), so they dim with it by 0.71.
 - Calcium's 423 nm and strontium's 461 nm lines were a visible part of a faint flame's colour; they are now a trace beside the bands.
 - Hues at 1 umol: none moves by more than 0.015 in x or y.
+- **Strontium's name changes, "red" to "reddish orange"** (`light_name`, Kelly's areas), at 2200 K:
+
+| Light | x, y | Named |
+|---|---|---|
+| SrOH's bands, measured | 0.679, 0.321 | reddish orange |
+| SrCl's bands, measured | 0.720, 0.280 | red |
+| between the two, where "red" begins | 0.692, 0.308 | red |
+| 1e-8 mol, before this stage | 0.606, 0.273 | red |
+| 1e-6 mol, before | 0.677, 0.310 | red |
+| 1e-6 mol, now | 0.684, 0.314 | reddish orange |
+
+  Before, the 461 nm line, with too many free atoms, drew the colour off its bands toward violet, and the name "red" came of that. Now it
+  lies between the two measured lights at every load. The flames tutorial's card calls it "a crimson red": for the inbox's ruling.
 
 ## Tests
 
