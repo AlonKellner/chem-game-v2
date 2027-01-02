@@ -517,7 +517,7 @@ auto Ui::Impl::look_b_from(size_t at) -> void {
 			}
 			continue;
 		}
-		c.color = turned(c.color, { { PANEL_FILL, b::CARD }, { BACKGROUND, b::CARD }, { CARD_SURFACE, b::CARD }, { CARD_BORDER, b::LINE }, { BUTTON, b::TAB_REST }, { BUTTON_ON, b::HEADING }, { GRID, b::LINE }, { GUIDE, b::HEADING }, { INK, b::LINK }, { DIM, b::INK_QUIET }, { GOOD, b::GOOD_INK },
+		c.color = turned(c.color, { { PANEL_FILL, b::CARD }, { BACKGROUND, b::CARD }, { CARD_SURFACE, b::CARD }, { CARD_BORDER, b::LINE }, { INSET_FILL, b::TAB_REST }, { INSET_EDGE, b::SECTION }, { BUTTON, b::TAB_REST }, { BUTTON_ON, b::HEADING }, { GRID, b::LINE }, { GUIDE, b::HEADING }, { INK, b::LINK }, { DIM, b::INK_QUIET }, { GOOD, b::GOOD_INK },
 									  { PAGE_ROW, b::ROW_POINTED }, { PAGE_FIELD, b::icon_tint(b::Property::Mass) }, { TILE, b::TAB_REST }, { TILE_EDGE, b::SECTION }, { TILE_SHUT, b::LINE }, { SOLID_MARK, b::INK_QUIET }, { cards::ACCENT, b::LINK } });
 		if (c.type == DrawCommand::Outline && c.count > 0) {
 			c.count = static_cast<int32_t>(b::corner_of(c.h));

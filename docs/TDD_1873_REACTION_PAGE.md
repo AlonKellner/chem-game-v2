@@ -42,7 +42,8 @@ a row pressed opens it with the row's equation and heat, and "back" goes to the 
 heats have no source; a row's page is of every term of the row, the way it ran; products hidden name none; a secret bench opens none; the log's file both ways.
 
 On look B's white card (Stages 1875 and 1878, merged): the last case reads every word of a reaction's page, and of the reactions met it goes back to, against what it
-stands on, at least 4.5 to 1. `ui_aids.cpp` was the one file both changed: two includes, both kept.
+stands on, at least 4.5 to 1. A row that opens a substance's page was a dark slab there still: its
+two colours (`INSET_FILL`, `INSET_EDGE`) are look B's now, on every page with such rows. `ui_aids.cpp` was the one file both changed: two includes, both kept.
 
 ## Left for later
 
