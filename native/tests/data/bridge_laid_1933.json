@@ -1,0 +1,101 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "Stage 1933's test on data/benches/nernst.json: a salt bridge laid between two blue beakers, and taken off again.",
+	"title": "A bridge laid and taken off",
+	"bench": "../../../data/benches/nernst.json",
+	"steps": [
+		{
+			"title": "A second",
+			"text": "The bench as it stands.",
+			"checks": [
+				{
+					"text": "a second later",
+					"wait": true,
+					"when": {
+						"step_s": 1
+					}
+				}
+			]
+		},
+		{
+			"title": "Lay it",
+			"text": "Lay a salt bridge between the 1 mol/kg copper sulfate and the 0.1 mol/kg copper.",
+			"checks": [
+				{
+					"text": "a bridge",
+					"when": {
+						"quantity": {
+							"item": "c1",
+							"what": "tubes"
+						},
+						"compare": "above",
+						"value": 0.5
+					}
+				},
+				{
+					"text": "a second later",
+					"wait": true,
+					"when": {
+						"step_s": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:strong",
+						"item:c1"
+					]
+				},
+				{
+					"click": "panel:bridge"
+				}
+			]
+		},
+		{
+			"title": "Take it off",
+			"text": "Click the bridge's glass and \"take off\".",
+			"checks": [
+				{
+					"text": "no bridge",
+					"when": {
+						"quantity": {
+							"item": "c1",
+							"what": "tubes"
+						},
+						"compare": "below",
+						"value": 0.5
+					}
+				},
+				{
+					"text": "a second later",
+					"wait": true,
+					"when": {
+						"step_s": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "tubing:bridge"
+				},
+				{
+					"click": "tubing:bridge:off"
+				}
+			]
+		},
+		{
+			"title": "Wait",
+			"text": "The bench as it stands.",
+			"checks": [
+				{
+					"text": "two seconds later",
+					"wait": true,
+					"when": {
+						"step_s": 2
+					}
+				}
+			]
+		}
+	]
+}

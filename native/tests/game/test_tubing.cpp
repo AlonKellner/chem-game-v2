@@ -541,6 +541,9 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 	const Point a = stands(l, "high");
 	const double over = a.z + g.height + 1.7;
 	ok(l, R"({"do":"tubing","id":"bar","path":[[)" + std::to_string(a.x - 8.0) + ", " + std::to_string(over) + "], [" + std::to_string(a.x + 8.0) + ", " + std::to_string(over) + "]]}");
+	for (int k = 0; k < 24; ++k) { // (Stage 1933: it runs out from its first end, and the siphon comes to its layer, in 0.3 s)
+		ui->frame(1.0 / 60.0);
+	}
 	ui->frame(1.0 / 60.0);
 	{
 		const OpticsScene &scene = ui->optics();

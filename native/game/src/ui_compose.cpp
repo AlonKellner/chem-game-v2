@@ -413,7 +413,69 @@ auto Ui::Impl::note_stem(const ItemView &v, Flowing &f, bool seen_before) -> voi
 	}
 }
 
+// (Stage 1933)
+auto Ui::Impl::tubing_out(const Flowing::Laid &t) const -> double {
+	const double out = smooth_share(std::clamp((clock - t.since) / ARRIVE_S, 0.0, 1.0));
+	return t.going ? 1.0 - out : out;
+}
+
+auto Ui::Impl::tubing_depth(const Flowing::Laid &t) const -> double {
+	return t.depth_was + (static_cast<double>(t.layer) - t.depth_was) * smooth_share(std::clamp((clock - t.raised) / ARRIVE_S, 0.0, 1.0));
+}
+
+auto Ui::Impl::tubing_layer(const Flowing::Laid &t) const -> int {
+	return clock - t.raised < ARRIVE_S ? std::max(t.layer_was, t.layer) : t.layer;
+}
+
+// (Stage 1933; a thermometer's stem is no tubing of the bench's: it goes with its bulb)
+auto Ui::Impl::note_tubings() -> void {
+	const std::string key = TUBING_KEY;
+	Flowing &all = flowing[key];
+	const bool seen = all.framed && view.ticks >= all.ticks; // (a lab opened, loaded or rolled back: as it is)
+	all.framed = frames_made > 0;
+	all.ticks = view.ticks;
+	const auto name = [&](int k) { return k >= 0 && k < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(k)].id : std::string(); };
+	const bool handled = drag >= 0 || alongside.on || std::any_of(landings.begin(), landings.end(), [](const auto &l) { return l.second.by_hand; });
+	for (const TubingView &t : view.tubings) {
+		if (t.stem) {
+			continue;
+		}
+		const auto had = flowing.find(key + t.id);
+		Flowing::Laid &l = (had != flowing.end() ? had->second : flowing[key + t.id]).laid;
+		if (had == flowing.end() || l.going) {
+			l.since = seen ? clock : -1.0e9;
+			l.going = false;
+		}
+		if (had == flowing.end() || !seen) {
+			l.layer = t.layer;
+			l.raised = -1.0e9;
+		} else if (t.layer != l.layer && !handled) {
+			l.depth_was = tubing_depth(l);
+			l.layer_was = tubing_layer(l);
+			l.layer = t.layer;
+			l.raised = clock;
+		}
+		l.last = t;
+		l.ends = { name(t.a.item), name(t.b.item) };
+	}
+	for (auto at = flowing.upper_bound(key); at != flowing.end() && at->first.rfind(key, 0) == 0;) {
+		Flowing::Laid &l = at->second.laid;
+		if (std::none_of(view.tubings.begin(), view.tubings.end(), [&](const TubingView &t) { return !t.stem && t.id == l.last.id; })) {
+			if (!l.going) {
+				l.going = true;
+				l.since = seen ? clock : -1.0e9;
+			}
+			if (clock - l.since >= ARRIVE_S) {
+				at = flowing.erase(at);
+				continue;
+			}
+		}
+		++at;
+	}
+}
+
 auto Ui::Impl::note_flows() -> void {
+	note_tubings();
 	exchanging = false;
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
@@ -1886,7 +1948,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 bool Ui::Impl::arriving() const {
 	const auto any = [this](const std::map<std::string, Flowing> &of) {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
-			return f.second.streaks() || f.second.cloud_theta > 0.0 || spin_left(f.second) != 0.0 || sink_left(f.second) > 0.0 || (!f.second.profile.from.empty() && clock - f.second.profile.since < ARRIVE_S) || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+			return (f.second.bubbling.on && clock - f.second.bubbling.since < ARRIVE_S) || clock - std::max(f.second.laid.since, f.second.laid.raised) < ARRIVE_S || f.second.streaks() || f.second.cloud_theta > 0.0 || spin_left(f.second) != 0.0 || sink_left(f.second) > 0.0 || (!f.second.profile.from.empty() && clock - f.second.profile.since < ARRIVE_S) || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || eased_u(f.second.span.at) < 1.0 || // (Stage 764; Stage 1752)
 				eased_s(f.second.stem.at) < (f.second.stem.fills ? STEM_FILLS_S : STEM_EMPTIES_S) || // (Stage 1857)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
@@ -4993,6 +5055,13 @@ auto Ui::Impl::compose() -> void {
 	for (const TubingView &t : view.tubings) {
 		laid.push_back(&t);
 	}
+	for (auto at = flowing.upper_bound(TUBING_KEY); at != flowing.end() && at->first.rfind(TUBING_KEY, 0) == 0; ++at) { // (Stage 1933) those on their way off
+		const Flowing::Laid &l = at->second.laid;
+		const auto stands = [&](int k, const std::string &name) { return k < 0 || (k < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(k)].id == name); };
+		if (l.going && tubing_out(l) > 0.0 && stands(l.last.a.item, l.ends[0]) && stands(l.last.b.item, l.ends[1])) {
+			laid.push_back(&l.last);
+		}
+	}
 	TubingView stock;
 	if (const std::optional<Rect> box = tubing_boxed) {
 		const double bore = glass::glass_tubing().bore; // (the stock's: being laid, its box says the bore chosen)
@@ -5017,6 +5086,11 @@ auto Ui::Impl::compose() -> void {
 		}
 		int layer = t.layer, carried = -1, stem_within = -1;
 		double lift = 1.0; // (the share of its layer's lift it has: its stem on its way into what it stands in)
+		const auto way = t.stem || cabinet ? flowing.end() : flowing.find(TUBING_KEY + t.id);
+		if (way != flowing.end()) { // (Stage 1933)
+			layer = tubing_layer(way->second.laid);
+			lift = layer > 0 ? tubing_depth(way->second.laid) / static_cast<double>(layer) : 1.0;
+		}
 		if (t.stem && t.from >= 0 && t.from < static_cast<int>(view.items.size())) {
 			// (Stage 100) a thermometer's stem is of its glass: in hand it is carried with its bulb (the lab lays it where
 			// the bulb is put down), from where the bulb is drawn, in no vessel, on the hand's layer; put away, with it
@@ -5105,7 +5179,9 @@ auto Ui::Impl::compose() -> void {
 		section.x = BENCH.x; // (where the bench's own origin stands: its left edge, its lowest row's foot)
 		section.y = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 		const float behind = carried == 1 ? behind_hand(t.from) : 0.0f; // (as far behind the hand's plane as its bulb)
+		const double drawn_to = way != flowing.end() ? p.path.length() * tubing_out(way->second.laid) : p.path.length(); // (Stage 1933)
 		const auto stretch = [&](double from, double to, int host) {
+			to = std::min(to, drawn_to);
 			if (!(to - from > 1e-6)) {
 				return static_cast<OpticsBody *>(nullptr);
 			}

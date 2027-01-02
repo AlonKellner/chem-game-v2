@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1933; a boiling's bubbles, and a tubing laid by hand, drawn smoothly)
+
+- `docs/TDD_1933_BUBBLES_AND_TUBING.md`. At a fast clock the bubbles of boiling water climb to its surface, where they were there from one frame to the
+  next. Glass tubing and a salt bridge run out from one end to the other as they are laid, and back as they are taken off.
+
 ## Unreleased (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
 
 - `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that

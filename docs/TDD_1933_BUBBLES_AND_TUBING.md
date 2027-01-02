@@ -1,0 +1,30 @@
+# Stage 1933: a boiling's bubbles, and a tubing laid by hand, drawn smoothly
+
+The rows `vacuum` step 4 and `nernst` steps 7 and 11 of main's SM1 walks (GAME_SPEC §12.8: nothing on the bench changes at once), in every walk since
+2026-12-27. On Stage 1906, whose way of following the lab's steps it uses.
+
+## What was found
+
+| Row | Before | Cause |
+|---|---|---|
+| `vacuum` 4, boiling at 60 times the clock | 12.9 over 12 tiles | the bubbles are reckoned anew at each step of the lab, half a second of its time: in one the bubbles that ended below the surface reached it, and the upper water turned white in a frame |
+| `nernst` 11, a salt bridge laid | 24.2 over 20 tiles | a tubing laid was there whole in one frame, before the blue of the 0.1 mol/kg copper and its rod |
+| `nernst` 11, the same moment, seen once that was mended | 31.1 over 9 tiles | the first bridge, which the second is laid across, goes to a tubing layer (GAME_SPEC §12.3), nearer the eye than the hand's: it stood in front of the beaker on its way down from the hand at once |
+| `nernst` 7 | none any more | on Stage 1906 its whole step walks clean |
+
+## What is done
+
+- **Bubbles** (`ui_impl.hpp` `Flowing::Bubbling`; `ui_compose.cpp` `bubbling_now`): how thick they are, where they end and how they thin out on the way up follow
+  the lab's by the screen's clock: what is left of the way goes by the same share in each moment, to an e^-6 in 0.3 s. Bubbles that begin come where the lab
+  has them; those that end thin out where they were. A reaction's gas bubbles the same.
+- **Tubing** (`Flowing::Laid`; `note_tubings`, `tubing_out`): laid by hand it runs out from its first end to its second in 0.3 s; taken off, it goes back. What a lab
+  opened, loaded or rolled back has laid is there as it is. A thermometer's stem goes with its bulb, as before.
+- **Its layer** (`tubing_layer`, `tubing_depth`): which layer each tubing has is as it was. One that another is laid across waits in the layer it has while a hand carries a thing or one is on its way down; then it
+  comes the depth between, toward the eye, in 0.3 s, and goes back the same way.
+
+Nothing of the lab's state, its readings or its records changes; what is drawn alone.
+
+## Left out
+
+- `nernst` step 11, 7.3 s into its play: a meter's lead taken off its jack is gone in one frame (131.6 over 15 tiles). Leads are Artifact's row in the error
+  ledger (reported:1798472319), by 2027-01-12.

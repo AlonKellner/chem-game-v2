@@ -2145,6 +2145,19 @@ struct Ui::Impl {
 			double radius_cm = 0.0, rise_cm_s = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0;
 		};
 		Bubbling bubbling;
+		// (Stage 1933, SM1) a tubing's own (under TUBING_KEY and its id): laid by hand, or taken off, it is drawn running out from its
+		// first end, or back to it, over ARRIVE_S. `last`: as it was; `ends`: the items it joins, by name
+		struct Laid {
+			double since = -1.0e9;
+			bool going = false;
+			TubingView last;
+			std::array<std::string, 2> ends;
+			// its tubing layer as drawn (GAME_SPEC §12.3): another laid across it raises it before the hand's layer, so it waits
+			// until nothing is in a hand or on its way down from one, then comes the depth between over ARRIVE_S
+			int layer_was = 0, layer = 0;
+			double depth_was = 0.0, raised = -1.0e9;
+		};
+		Laid laid;
 		struct Held { double since = -1.0e9; ItemView from; double drawn_ml = 0.0; }; // (drawn_ml: its liquid as it was last drawn)
 		Held held;
 		struct Heaped {
@@ -2218,6 +2231,11 @@ struct Ui::Impl {
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
+	static constexpr const char *TUBING_KEY = "tubing/"; // (Stage 1933; the key alone: that the tubings were seen at all, and when)
+	void note_tubings(); // (Stage 1933) which were laid, and which taken off
+	double tubing_out(const Flowing::Laid &t) const; // (Stage 1933) how much of its length is drawn
+	double tubing_depth(const Flowing::Laid &t) const; // (Stage 1933) how far toward the eye it is drawn, in layers
+	int tubing_layer(const Flowing::Laid &t) const; // (Stage 1933) and on which, the nearer of two while it goes between them
 	void note_grown(const ItemView &v, Flowing &f, bool seen_before); // (Stage 758)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
 	std::deque<ItemView> drawn_items; // (each frame's: a vessel as drawn at the frame's time, where that is not its step's)
