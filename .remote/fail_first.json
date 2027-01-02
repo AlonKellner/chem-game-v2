@@ -1,0 +1,9 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_bubbles_swell_1989.cpp",
+   "name": "precipitate: as its boil's bubbles come to the surface, the top of the liquid does not whiten at once (Stage 1989)",
+   "key": "740100acd5c082175ca4684512ffa3ae0502eec3962c1d4a4c7ca12cba4cfa29"
+  }
+ ]
+}
