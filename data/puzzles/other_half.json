@@ -229,7 +229,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				29,
+				28,
 				23
 			],
 			"label": "dye, blue in base",
@@ -256,7 +256,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				34,
+				33,
 				23
 			],
 			"label": "barium water",
