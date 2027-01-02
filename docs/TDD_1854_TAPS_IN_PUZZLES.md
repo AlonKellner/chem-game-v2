@@ -22,6 +22,16 @@ of salt", the goal "closer to 45g dissolved salt", down the sink. The first of t
   and label read "45 g dissolved salt, down the sink".
 - **The lab:** a bench's spoil may name a water tap, as a goal does since Stage 1682 (`lab.cpp`).
 
+## Played by hand
+
+Both from start to win with the pointer, by text at a person's pace (`tools/play.py --hand`, 2027-01-02, Stage 1894 in):
+
+- **Too much salt:** filled to the brim by the bar, stirred 40 s, settled 30 s, poured down to the bed's line on the pour's bar: won in four fills (6, 41, 88 %, met). Tipped out salt and all, the goal
+  stands at 20 to 44 % with the cup empty; the salt lies in the sink, which only the details tell, and the tap run for a minute wins. No card: nothing is lost.
+- **Rinse, and rinse again:** stopped just over the sand, seven rinses, 67 mL. Stopped at its very edge, a few grams of sand go with the water and the sink does not give them back (the waste beaker did): the
+  puzzle could not be won, and nothing said so. Card `sand_gone` now does: less than 15 g left in the dish.
+- Seen, and main's own: a cup two squares wide, taken hold of exactly at its middle, may be put down one square to the side.
+
 ## Tests
 
 - `test_puzzles_1854.cpp`: the fills counted, a longer stir dissolves no more, solid salt stays behind and does not count; rinses by 1, 4, 5, 6 and 7; the tap left running at three openings spends its
