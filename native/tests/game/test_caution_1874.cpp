@@ -39,6 +39,22 @@ void wear(lab::Lab &l, const std::vector<std::string> &pieces) {
 	}
 }
 
+// the thing taken as a person takes it: the pointer walked to it in 0.4 s, pressed, and carried some way up and held there
+void carried_off(lab::Ui &ui, const std::string &name) {
+	float x = 0, y = 0;
+	REQUIRE_MESSAGE(ui.locate(name, x, y), name);
+	for (int f = 1; f <= 24; ++f) {
+		ui.pointer(960.0f + (x - 960.0f) * static_cast<float>(f) / 24.0f, 540.0f + (y - 540.0f) * static_cast<float>(f) / 24.0f, false, 0);
+		ui.frame(1.0 / 60.0);
+	}
+	ui.pointer(x, y, true, 0);
+	ui.frame(1.0 / 60.0);
+	for (int f = 1; f <= 30; ++f) {
+		ui.pointer(x + 3.0f * static_cast<float>(f), y - 4.0f * static_cast<float>(f), true, 0);
+		ui.frame(1.0 / 60.0);
+	}
+}
+
 } // namespace
 
 TEST_CASE("caution: acid held bare-handed takes a tenth of it in three seconds and nobody is hurt; put down it fills again, as the other bars do (Stage 1874)") {
@@ -103,7 +119,7 @@ TEST_CASE("caution: half fallen it lives through a save, and the two go on alike
 	ok(*l, R"({"do": "lift", "item": "acid"})");
 	run(*l, 6.0);
 	std::string why;
-	auto again = lab::Lab::open(l->save(), why);
+	auto again = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(bar(*again, "caution") == bar(*l, "caution"));
 	run(*l, 4.0);
@@ -131,8 +147,8 @@ TEST_CASE("caution: on screen it is a bar under the air's, of its size, told in 
 		return "";
 	};
 	CHECK(said() == "your caution: 100 % of itself");
-	REQUIRE(ui->lab().command(R"({"do": "lift", "item": "acid"})", why));
-	double was = 1.0, most = 0.0;
+	carried_off(*ui, "item:acid");
+	double was = ui->lab().view().caution, most = 0.0;
 	for (int f = 0; f < 360; ++f) {
 		ui->frame(1.0 / 60.0);
 		const double now = ui->lab().view().caution;
