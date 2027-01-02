@@ -9,7 +9,17 @@
 		"celsius": 20
 	},
 	"limits": {
-		"secret": true,
+		"secret": [
+			{
+				"hides": [
+					"contents",
+					"ph",
+					"pressure",
+					"conductivity",
+					"mass"
+				]
+			}
+		],
 		"instruments": {
 			"ph": false
 		}

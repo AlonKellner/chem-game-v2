@@ -111,3 +111,17 @@ TEST_CASE("one for the dye: the cup as it stands, or with too much soda, is not 
 	wait(*l, 5);
 	CHECK_FALSE(met(*l));
 }
+
+TEST_CASE("one for the dye: the burette's volume is told, and what would stand in for the dye is not (Stage 1961)") {
+	auto l = bench(1);
+	const lab::LabView v = l->view();
+	REQUIRE(v.secret);
+	for (const char *id : { "acid", "flask", "burette", "base" }) {
+		CAPTURE(id);
+		CHECK_FALSE(v.limits.hides(id, "volume"));
+		for (const char *what : { "contents", "ph", "conductivity", "mass", "pressure" }) {
+			CAPTURE(what);
+			CHECK(v.limits.hides(id, what));
+		}
+	}
+}

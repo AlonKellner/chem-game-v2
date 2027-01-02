@@ -1100,6 +1100,7 @@ the first dye; a measuring glass; cups; a burner.*
 **Solved:** measure out a glass of acid, dye it, and count the base that turns it green. Throw it away. A fresh glass of the same acid, no dye,
 and the counted base. Boil dry: white, 98 % pure. One millilitre off, and it is 88 % and stays damp.
 *Measure once with a witness, then do it again without one.*
+*(Stage 1961: the witness-then-repeat lesson is taught by 48a. This one, on hold, is retired or designed again with a different new thing, sulfuric acid for one.)*
 
 **Constraints** (the user's 33). There is enough acid for three glasses and enough base for two counts, so trial and error runs out. Mixed
 into a secret vessel, a liquid stays secret, so the pH cannot be read in place of the dye.
