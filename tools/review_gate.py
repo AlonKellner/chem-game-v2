@@ -975,6 +975,8 @@ def ask_changed(branch, tip):
     import review_rulings
     if not live():
         return None
+    if why := inbox.unnumbered(git("symbolic-ref", "--short", "-q", "HEAD", ok=(0, 1)), "judge"):  # (Stage 1915: before a place is kept as pending)
+        raise Unknown(why)
     now = changed_tests_of(tip)
     places = review_rulings.load(branch) if now else []
     if gone := {p["n"] for p in lost(places, tip)}:

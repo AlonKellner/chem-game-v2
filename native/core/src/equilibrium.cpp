@@ -383,11 +383,11 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 					plan->why = "a dissolved species of several particles reacts: " + std::string(def.id);
 				}
 			}
-			// The activity model's range (GAME_SPEC §10; within_range): the ionic strength by every liquid, at most
-			// MOST_IONIC_STRENGTH: 0.5 S_K sum z^2 n_ion <= MOST sum n_liquid. A species' weight in what must stay
+			// The activity model's range (GAME_SPEC §10; within_range): the ionic strength by the liquids that dissolve (Stage 1853),
+			// at most MOST_IONIC_STRENGTH: 0.5 S_K sum z^2 n_ion <= MOST sum w n_liquid. A species' weight in what must stay
 			// under nought: an ion's 0.5 S_K z^2, a liquid's -MOST.
 			if (def.phase == Phase::Liquid) {
-				plan->range[r] = -MOST_IONIC_STRENGTH;
+				plan->range[r] = def.dissolves ? -MOST_IONIC_STRENGTH * def.solvent_weight : 0.0;
 			} else if (def.phase == Phase::Aqueous) {
 				for (const IonCount &ion : def.ions) {
 					if (ion.count > 0) {
@@ -653,7 +653,7 @@ Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellSt
 			continue;
 		}
 		if (d.phase == Phase::Liquid) {
-			range_apart -= MOST_IONIC_STRENGTH * out.quanta[s] * MOL_PER_QUANTUM;
+			range_apart -= d.dissolves ? MOST_IONIC_STRENGTH * d.solvent_weight * out.quanta[s] * MOL_PER_QUANTUM : 0.0;
 		} else if (d.phase == Phase::Aqueous) {
 			for (const IonCount &ion : d.ions) {
 				if (ion.count > 0) {
