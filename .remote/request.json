@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1949",
+ "kind": "check",
+ "lsf": "test_label_pairs_1909.cpp,test_puzzle_fit_1725.cpp,test_pinch_of_each_1864.cpp,test_sooner_or_later_1916.cpp,test_puzzle_solutions.cpp,test_puzzle_labels.cpp,test_labelwords_1815.cpp,test_goal_labels_seen.cpp,test_secret_log.cpp,test_puzzle_mysteries.cpp,test_bar_boundaries.cpp",
+ "made": 1798890735,
+ "os_split": {
+  "linux": null
+ },
+ "thorough": true,
+ "version": 1,
+ "what": "check lsf=test_label_pairs_1909.cpp,test_puzzle_fit_1725.cpp,test_pinch_of_each_1864.cpp,test_sooner_or_later_1916.cpp,test_puzzle_solutions.cpp,test_puzzle_labels.cpp,test_labelwords_1815.cpp,test_goal_labels_seen.cpp,test_secret_log.cpp,test_puzzle_mysteries.cpp,test_bar_boundaries.cpp",
+ "worktree": "stage-1949"
+}
