@@ -285,12 +285,11 @@ def report(kept, held, said, before=None):
     first = sum(said.get(r["id"]) == r["name"] for r in kept + held)
     every = a[1] + b[1]
     out.append("all rows: %.1f %% by their first name, %.1f %% by any accepted one (the limit is on the second)" % (100 * first / max(every, 1), 100 * (a[0] + b[0]) / max(every, 1)))
-    fp, fn = a[2], a[3]  # (Stage 1893: the open rows' alone; with the held ones' in, what they missed could be told by subtraction)
+    fp, fn = a[2] + b[2], a[3] + b[3]
     old = (collections.Counter(), collections.Counter())
     if before is not None:
         c, d = measure(kept, before), measure(held, before)
-        old = (c[2], c[3])
-        out.append("held rows before: %d of %d" % (d[0], d[1]))
+        old = (c[2] + d[2], c[3] + d[3])
     for name in sorted(set(fp) | set(fn) | set(old[0]) | set(old[1])):
         was = " (before: %d, %d)" % (old[0][name], old[1][name]) if before is not None else ""
         out.append("  %s: said wrongly %d, missed %d%s" % (name, fp[name], fn[name], was))
@@ -339,9 +338,8 @@ def self_test():
     for side in (kept, held):  # one sourced row named wrongly, open or held, fails; a held row's id is not told
         r = next(r for r in side if r["kind"] == "sourced")
         words, ok = report(kept, held, dict(truth, **{r["id"]: "mixture"}), truth)
-        assert not ok and any("LIMIT" in w for w in words) and any("before: 0, 0" in w for w in words) == (side is kept)
+        assert not ok and any("LIMIT" in w for w in words) and any("before: 0, 0" in w for w in words)
         assert any(r["id"] in w for w in words) == (side is kept)
-        assert any("  brine: " in w for w in words) == (side is kept), words  # (nor is the name a held row missed)
     r = next(r for r in held if r["kind"] == "near_miss")  # one of three held near misses: under 95 %
     assert not report(kept, held, dict(truth, **{r["id"]: "brine"}))[1]
     assert not report(kept, held, {})[1]

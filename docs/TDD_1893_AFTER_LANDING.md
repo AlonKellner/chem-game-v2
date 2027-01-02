@@ -9,7 +9,7 @@ Found by Watch's review after landing, 2027-01-02. F31 and F33 are Stage 1882's.
 | F25 | the titles' cases wanted "potassium permanganate solution" of a sourced row, where every other row has "permanganate solution" | either is right, in every row |
 | F26 | the cases' check read the benches, and its kept result did not know | labelled `data/puzzles` and `data/benches` |
 | F27 | a row "what this bench holds" was never compared with the bench; two were out of date | compared; the two brought up to date |
-| F28 | the score's counts by name had the held rows' in them: by subtraction they told what the held rows missed | the open rows' alone; of the held, the total |
+| F28 | the score's counts by name have the held rows' in them: by subtraction they tell what the held rows missed | not in this stage (the Judge, requests 2426 and 2428): a row of its own in the ledger, to come back |
 | F34 | four ends were taken before their benches changed | they say so (`"of"`); an end with an element its bench has not fails |
 | F35 | two held ends had near copies among the open ones | all ends of one vessel are on one side: the two are open now. None goes the other way: an open row has been seen |
 | F30 | the sweep of placings passed over any vessel that did not go into the beaker or onto the stand | on the stand all go; into the 2 L beaker all but those with an outlet or no foot, the bell jar and the 2 L beaker itself. One more or fewer fails |
