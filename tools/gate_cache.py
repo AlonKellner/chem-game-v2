@@ -149,6 +149,19 @@ def lessons_must(listing, message, changed):
     return must_names(listing, LESSONS)
 
 
+SCREEN = re.compile(r"native/game/src/ui[^/]*\.(?:cpp|hpp)")
+GESTURES = re.compile(r"^lab_tests\.gestures_\d+\.\d+$")
+
+
+def screen_must(listing, changed, build=""):
+    """(Stage 1915; the Judge, 2027-01-02) The shares of the gestures' scripts in LISTING (ctest's), some two minutes each, which neither a limit nor the cover
+    leaves out of a release gate where CHANGED (changed_since's) has the screen's source: they hold each control to a row of data/gestures.json. Stage 1870
+    added a control, its gate and its train left them out for time, and main was red."""
+    if os.path.basename(build) == "build-asan" or not any(SCREEN.fullmatch(f) for f in changed or ()):
+        return set()
+    return must_names(listing, GESTURES)
+
+
 def left_said(left, run=None):
     """(Stage 1458) What a gate left out of what the change reaches, in one line; "" where nothing. LEFT: {"limit": names,
     "cover": names}; RUN: its workflow run, to list them by."""
@@ -851,6 +864,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     if lessons:
         print(f"gate_cache: a train: {len(lessons)} lessons at a person's pace no limit leaves out (each one its pass holds is a hit)", flush=True)
         must |= lessons
+    screen = screen_must(listing, changed_since(os.environ.get("GATE_BASE")), build) if measured else set()
+    if screen:
+        print(f"gate_cache: the screen's source changed: {len(screen)} shares of the gestures no limit and no cover leaves out", flush=True)
+        must |= screen
     left_out = {"limit": [], "cover": []}  # (Stage 1458)
     too_long = lambda name: name not in must and any(m.get(name, 0.0) > most for m, most in measured)
     left = []
@@ -983,7 +1000,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         if failing:
             print(f"gate_cache: {len(failing)} failed when last run, and run whatever the cover holds: {', '.join(sorted(failing)[:6])}"
                   + (", ..." if len(failing) > 6 else ""), flush=True)
-        pool = cover_pool(run, held, build, failing)
+        pool = [n for n in cover_pool(run, held, build, failing) if n not in screen]
         # (Stage 1340) the cover chooses by the lines run; a test of the data judges what the data says: those that read
         # what the branch changed there run beside it (the sanitizers' tree looks for faults of the lines: as before)
         if COVER_OWN_S > 0 and os.path.basename(build) != "build-asan":

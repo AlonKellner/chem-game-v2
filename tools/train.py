@@ -1270,7 +1270,8 @@ def ask_gate(b, tip, api=None, ask=None, now=None, path=None, cancel=None):
         on = signed_on(b, tip, got[3])  # (Stage 1116)
         if not on:
             ASK_REFUSED[(b, tip)] = now
-        return ask_gate(b, on, api, ask, now, path, cancel) if on else False
+        # (1864's, 2027-01-02: `ask` is set by now, so without a path the tip was not kept on disk, and the next conductor asked it again)
+        return ask_gate(b, on, api, ask, now, path or (asked_path() if kept else None), cancel) if on else False
     OWN_GATE_ASKED[tip] = now
     if kept:
         if got[0] == "asked":
@@ -2805,7 +2806,8 @@ def main_parts_figures(main_tip, ids, run=None, where=None, cut_from=None):
             return None
         tool = os.path.join(where, "native", "build-core", "chem_tool")
         step = "check_pace.py --parts-figures"
-        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool, *sorted(ids)], where)
+        code, said = run([sys.executable, "-I", "tools/check_pace.py", "--parts-figures", tool,
+                          *(["--whole"] if cut_from else []), *sorted(ids)], where)  # (Stage 1910: another build's cut, so main's whole play beside it)
     lines = [l for l in (said or "").splitlines() if l.startswith("{")]
     L.git("checkout", "-q", "--force", "--", "bench", cwd=where, check=False)  # (the cut put back)
     if code != 0 or not lines:
@@ -8842,6 +8844,16 @@ def self_test_852():
                 assert asked_on_disk(None, 1001.0) == {"t1": 1000.0}, asked_on_disk(None, 1001.0)
                 assert ask_gate("stage-1", "t2", api=object(), now=1010.0, cancel=cancel)
                 assert gone == [("stage-1", "t2", {"t1"})], gone
+                # and where the branch moved on by its sign-off alone: the tip it is asked at is kept, and a new conductor asks nothing
+                moved, globals()["signed_on"] = globals()["signed_on"], lambda b, tip, said: "t6" if tip == "t5" else None
+                try:
+                    commit_gate.ask = lambda api, b, tip, wait=False: (None, None, None, "is at t6, not t5") if tip == "t5" else fake(api, b, tip)
+                    asked.clear()
+                    assert ask_gate("stage-5", "t5", api=object(), now=1015.0, cancel=lambda b, tip, tips: []) and asked == ["t6"], asked
+                    OWN_GATE_ASKED.clear()
+                    assert ask_gate("stage-5", "t6", api=object(), now=1016.0, cancel=cancel) and asked == ["t6"], asked
+                finally:
+                    globals()["signed_on"] = moved
                 commit_gate.ask = lambda api, b, tip, wait=False: ("running", tip, None, "its gate runs")
                 assert ask_gate("stage-1", "t3", api=object(), now=1020.0, cancel=cancel) and len(gone) == 1, gone
                 globals()["CANCEL_REPLACED"] = "0"
