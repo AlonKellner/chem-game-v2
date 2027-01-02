@@ -373,7 +373,10 @@ auto Ui::Impl::paint_parts() -> void {
 		}
 	}
 	// the parts' boxes, after the supplies' (the drawer's until Stage 241): (Stage 246) each drawn by the pass as the bench
-	// shows it (compose), named under its box as a supply is; the glass tubing's its bore while one is laid, its box lit
+	// shows it (compose), (Stage 1905) named at its tile's foot, inside it: under its box the next row's tile hid it; the glass tubing's its bore while one is laid, its box lit
+	const auto named = [&](const Rect &box, const std::string &says) {
+		text(box.cx() - 0.5f * static_cast<float>(typeset::width(says, 13)), box.y + box.h - 7, says, WALL_INK, 13);
+	};
 	for (size_t j = 0; j < cabinet_parts.size(); ++j) {
 		const std::optional<Rect> box = part_box(static_cast<int>(j));
 		if (!box) {
@@ -385,10 +388,10 @@ auto Ui::Impl::paint_parts() -> void {
 				outline(*box, GOOD, 2.0f);
 			}
 			const std::string says = laying ? text_of("tubing %g mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)) : std::string("glass tubing");
-			text(box->x + 2, box->y + box->h + 16, says, INK, 13);
+			named(*box, says);
 			continue;
 		}
-		text(box->x + 2, box->y + box->h + 16, DRAWN[k], INK, 13);
+		named(*box, DRAWN[k]);
 	}
 	// under the parts in their own tab, where room is left over the trash: how one is wired
 	if (cabinet_tab == themes::Parts && cabinet_from == 0) {

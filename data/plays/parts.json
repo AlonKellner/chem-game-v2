@@ -1,32 +1,213 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 1905 (GAME_SPEC §13.3): the signal parts in the supplies, one in the hand, all six on the bench beside the flask, then a circuit of two and its inside (LAB_SHOTS)",
+	"note": "Stage 1905 (GAME_SPEC §13.3): the signal parts in the supplies, one in the hand, all six on a crowded bench beside the flask they read, whole and at the usual zoom, then a circuit of two, closed and open (LAB_SHOTS)",
 	"steps": [
-		{ "frames": 20 },
-		{ "to": "tab:parts", "frames": 40, "button": "click" },
-		{ "frames": 20, "mark": "supplies", "shot": "parts-1-supplies" },
-		{ "to": "drawer:monitor", "frames": 40, "button": "click" },
-		{ "to": "square:22,15", "frames": 50 },
-		{ "frames": 10, "mark": "hand", "shot": "parts-2-in-the-hand" },
-		{ "frames": 2, "button": "click" },
-		{ "frames": 20, "type": "\u001b" },
-		{ "do": { "do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 60 } },
-		{ "do": { "do": "part", "kind": "timer", "at": [26, 15] } },
-		{ "do": { "do": "set", "part": "timer1", "seconds": 240 } },
-		{ "do": { "do": "part", "kind": "controller", "at": [30, 15] } },
-		{ "do": { "do": "set", "part": "controller1", "item": "flask", "what": "celsius", "target": 80 } },
-		{ "do": { "do": "part", "kind": "alarm", "at": [22, 11] } },
-		{ "do": { "do": "part", "kind": "notice", "at": [26, 11] } },
-		{ "do": { "do": "part", "kind": "writer", "at": [30, 11] } },
-		{ "do": { "do": "wire", "from": "monitor1", "to": "alarm1" } },
-		{ "to": "square:36,8", "frames": 40 },
-		{ "frames": 40, "mark": "bench", "shot": "parts-3-on-the-bench" },
-		{ "do": { "do": "circuit", "parts": ["timer1", "writer1"] } },
-		{ "to": "square:36,8", "frames": 30 },
-		{ "frames": 20, "mark": "closed", "shot": "parts-4-a-circuit-closed" },
-		{ "to": "item:circuit1", "frames": 40, "button": "click" },
-		{ "frames": 20 },
-		{ "to": "part:open", "frames": 40, "button": "click" },
-		{ "frames": 30, "mark": "circuit", "shot": "parts-5-a-circuit-open" }
+		{
+			"do": {
+				"do": "place",
+				"item": "flask",
+				"at": [
+					28,
+					20
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "beaker",
+				"at": [
+					20,
+					20
+				]
+			}
+		},
+		{
+			"frames": 20
+		},
+		{
+			"to": "tab:parts",
+			"frames": 40,
+			"button": "click"
+		},
+		{
+			"frames": 30,
+			"mark": "supplies",
+			"shot": "parts-1-supplies"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "drawer:monitor",
+			"frames": 40,
+			"button": "click"
+		},
+		{
+			"to": "square:34,20",
+			"frames": 50
+		},
+		{
+			"frames": 20,
+			"mark": "hand",
+			"shot": "parts-2-in-the-hand"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"frames": 2,
+			"button": "click"
+		},
+		{
+			"frames": 20,
+			"type": "\u001b"
+		},
+		{
+			"do": {
+				"do": "set",
+				"part": "monitor1",
+				"item": "flask",
+				"what": "celsius",
+				"compare": "above",
+				"value": 60
+			}
+		},
+		{
+			"do": {
+				"do": "part",
+				"kind": "timer",
+				"at": [
+					36,
+					20
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "set",
+				"part": "timer1",
+				"seconds": 240
+			}
+		},
+		{
+			"do": {
+				"do": "part",
+				"kind": "controller",
+				"at": [
+					38,
+					20
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "set",
+				"part": "controller1",
+				"item": "flask",
+				"what": "celsius",
+				"target": 80
+			}
+		},
+		{
+			"do": {
+				"do": "part",
+				"kind": "alarm",
+				"at": [
+					34,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "part",
+				"kind": "notice",
+				"at": [
+					36,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "part",
+				"kind": "writer",
+				"at": [
+					38,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "wire",
+				"from": "monitor1",
+				"to": "alarm1"
+			}
+		},
+		{
+			"to": "square:45,10",
+			"frames": 40
+		},
+		{
+			"frames": 40,
+			"mark": "bench",
+			"shot": "parts-3-on-the-bench"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "view:fit",
+			"frames": 30,
+			"button": "click"
+		},
+		{
+			"frames": 60,
+			"mark": "fit",
+			"shot": "parts-4-at-the-usual-zoom"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"do": {
+				"do": "circuit",
+				"parts": [
+					"timer1",
+					"writer1"
+				]
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "closed",
+			"shot": "parts-5-a-circuit-closed"
+		},
+		{
+			"frames": 10
+		},
+		{
+			"to": "item:circuit1",
+			"frames": 40,
+			"button": "click"
+		},
+		{
+			"frames": 20
+		},
+		{
+			"to": "part:open",
+			"frames": 40,
+			"button": "click"
+		},
+		{
+			"frames": 30,
+			"mark": "circuit",
+			"shot": "parts-6-a-circuit-open"
+		},
+		{
+			"frames": 10
+		}
 	]
 }

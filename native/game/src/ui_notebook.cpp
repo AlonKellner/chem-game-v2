@@ -1009,7 +1009,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	infrared = false; // (Stage 244) a picture is the visible's, whatever the debug view: it was the long-wave's under its key
 	// (Stage 528) and the supply's alone, whatever is in hand: a vessel carried over the first box, where a picture is
 	// composed, was in it (a beaker's picture with a flask over it, kept by the host under the beaker's key)
-	const int in_hand = std::exchange(drag, -1);
+	const int in_hand = std::exchange(drag, -1), part_in_hand = std::exchange(making, -1); // (Stage 1905: and a part, drawn by the pass since)
 	// (Stage 679) Supplies open while it is made: the supply's body where the panel opens on the screen, as it is seen
 	const Side left_was = left_notes;
 	const decltype(drawn_share) drawn_was = drawn_share; // (Stage 1326: and drawn open, not sliding)
@@ -1040,6 +1040,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	pass_scale = pass_was;
 	infrared = long_wave;
 	drag = in_hand;
+	making = part_in_hand;
 	scene = std::move(screen_scene);
 	flat_bodies = screen_flat;
 	composed_at = screen_at;
