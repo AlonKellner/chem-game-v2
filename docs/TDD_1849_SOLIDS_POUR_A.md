@@ -15,7 +15,7 @@ oxide 0 g. Nothing leaves after the stop. The dish's 7 mL all lie in the bed's p
   step's most, `plan_room_m3`, the bed's own cap). Before, with the old route gone, a pour "to 50" left 59.6 mL (9.6 mL, the oxide's grains, too much).
 
 ## Tests
-- New: `ui: water over a bed of oxide poured by hand to a mark over its bed leaves in the plan's second and a half at the lab's own clock, the bed staying (Stage 1849)`.
+- New: `ui: at a person's pace, water over a bed of oxide poured by hand to a mark over its bed leaves in the plan's second and a half at the lab's own clock, the bed staying (Stage 1849)`.
 - Stage 475's `water over a bed ... to a mark` and `... to a target in its bed` and Stage 1754's two powder/bed cases pass unchanged.
 
 ## Not done (B)

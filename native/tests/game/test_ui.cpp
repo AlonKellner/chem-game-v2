@@ -4089,7 +4089,7 @@ TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: 
 
 // (Stage 1849 A) liquid over a bed, poured by hand to a line over the bed's top: the plan's, as any liquid's: a half second to wait, about a second
 // of pouring at the lab's own clock, the line kept as the bar counts it (the bed's grains in it), and not a gram of the bed over
-TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed leaves in the plan's second and a half at the lab's own clock, the bed staying (Stage 1849)") {
+TEST_CASE("ui: at a person's pace, water over a bed of oxide poured by hand to a mark over its bed leaves in the plan's second and a half at the lab's own clock, the bed staying (Stage 1849)") {
 	SolidPour s("muddy");
 	float x = 0, y = 0;
 	REQUIRE(reach::locate(*s.p.ui, "pourbar:mark@50.000000", x, y));
