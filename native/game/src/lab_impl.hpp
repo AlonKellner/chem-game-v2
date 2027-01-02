@@ -1807,6 +1807,8 @@ struct Lab::Impl {
 	double item_x_cm(const Item &x) const;
 	double spout_x_cm(const Item &tap) const; // (Stage 1164)
 	int under_tap(const Item &tap) const; // (Stage 1164) what its water runs into: the highest open vessel its spout stands over, or none
+	// (Stage 1844) where what is poured into a thing goes: a vessel's liquid, a water tap's sink (its own cell is its main)
+	static CellId poured_cell(const Item &t) { return t.kind == Kind::WaterTap ? t.sink : t.cell; }
 	CellId sink_at(double x_cm) const; // (Stage 1373) the sink of a tap on the bench whose span holds the place, or none
 	bool fill_from_tap(const json &c, std::string &why); // (Stage 1378) `fill` from a tap to a volume
 	static double sink_floor_cm2(); // (Stage 1373) a tap's sink's floor
@@ -2752,6 +2754,7 @@ struct Lab::Impl {
 	auto off_burner(int at, const Item &was) -> void; // (Stage 1803) the burner recorded under it lets go of it: it is somewhere else (WAS: where it stood)
 	auto out_of_hand(int at) -> void; // (Stage 1803) let go over nothing valid: back where it was, as it was
 	bool cmd_hold(const json &c, std::string &why);
+	Kind poured_kind(const json &c, const char *key) const;
 	bool cmd_unpour(const json &c, std::string &why);
 	bool cmd_cap(const json &c, std::string &why);
 	bool cmd_pump(const json &c, std::string &why);

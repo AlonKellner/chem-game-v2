@@ -2217,12 +2217,18 @@ bool Lab::Impl::refuse_tied(const Item &x, std::string &why) const {
 	return true;
 }
 
+// (Stage 1844) what a pour names to pour into: a vessel, or a water tap, for its sink
+auto Lab::Impl::poured_kind(const json &c, const char *key) const -> Kind {
+	const int at = c.contains(key) && c.at(key).is_string() ? find(c.at(key).get<std::string>()) : -1;
+	return at >= 0 && items[static_cast<size_t>(at)].kind == Kind::WaterTap ? Kind::WaterTap : Kind::Vessel;
+}
+
 // `hold`, `invert` (GAME_SPEC §13)
 bool Lab::Impl::cmd_hold(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
 	// a vessel in a pouring position over another: held, or upside down with its cap shut (§13, Stage 27)
 	int thing = -1, over = -1;
-	if (!item(c, "item", Kind::Vessel, thing, why) || !item(c, "over", Kind::Vessel, over, why)) {
+	if (!item(c, "item", Kind::Vessel, thing, why) || !item(c, "over", poured_kind(c, "over"), over, why)) {
 		return false;
 	}
 	return start_pour(thing, over, what == "invert", why);
@@ -2348,7 +2354,7 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		bool started = false;
 		if (c.contains("to")) {
 			int to = -1;
-			if (!item(c, "to", Kind::Vessel, to, why)) {
+			if (!item(c, "to", poured_kind(c, "to"), to, why)) {
 				return false;
 			}
 			if (items[static_cast<size_t>(from)].pours_into != to) {

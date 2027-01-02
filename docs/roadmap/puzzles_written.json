@@ -155,7 +155,7 @@
   "9": {
    "id": "small_jug",
    "text": "5d41a695da1f194c",
-   "bench": "7d61bea2654609ad",
+   "bench": "53afff23e5168bda",
    "says": "differs",
    "differs": "a jug of 75 mL and not the tap: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
    "allowed": "the Judge, 2026-12-30"
@@ -457,7 +457,7 @@
   "56": {
    "id": "pure_water",
    "text": "205530691548d23e",
-   "bench": "b1ce9e294bf52aa6",
+   "bench": "90311552c356a654",
    "says": "same"
   },
   "57": {
@@ -469,7 +469,7 @@
   "58": {
    "id": "four_salts",
    "text": "4c56d479f92ef048",
-   "bench": "93efa78b3654464b",
+   "bench": "7a82ce5d2eea3640",
    "says": "differs",
    "differs": "no measuring glasses: the bars show the mL",
    "allowed": "the Judge, 2026-12-29, who tells the user"
@@ -485,7 +485,7 @@
   "60": {
    "id": "without_a_bubble",
    "text": "2c18634b669d80fb",
-   "bench": "739195afc4361cb8",
+   "bench": "a1a844611aa223c0",
    "says": "same"
   },
   "61": {
@@ -497,13 +497,13 @@
   "62": {
    "id": "copper_from_dust",
    "text": "736eeea2079e51d2",
-   "bench": "350a6fbb0d7aa3ce",
+   "bench": "7c0bd7dfb44fad2a",
    "says": "same"
   },
   "62b": {
    "id": "only_red",
    "text": "d1fa374af714c878",
-   "bench": "d73aa5197a3c9447",
+   "bench": "3dd9d1c675b7b2a4",
    "says": "differs",
    "differs": "50 g of water is on the bench too, for the walk-through's own try with water",
    "allowed": "the Judge, 2026-12-30"
@@ -519,7 +519,7 @@
   "63a": {
    "id": "who_goes_first",
    "text": "2b5b35c6e69b8106",
-   "bench": "28df642205fde904",
+   "bench": "af9e95bf4845bb00",
    "says": "differs",
    "differs": "asked: what acid leaves of the mixed powders, on the paper and named, for the red never dissolves; a flask under the funnel",
    "allowed": "the Judge, 2026-12-30 (the table: Asked reworded)"
@@ -545,7 +545,7 @@
   "66": {
    "id": "own_helper",
    "text": "5d16769125200503",
-   "bench": "2ad15234ac3a9219",
+   "bench": "c6ae17d137b69c39",
    "says": "differs",
    "differs": "a jug of water and a second funnel stand on the bench, which the text does not name",
    "allowed": "the Judge, 2026-12-29, who tells the user"
@@ -553,13 +553,13 @@
   "67": {
    "id": "white_vanishes",
    "text": "72d35a07127e26a3",
-   "bench": "08d66034015a1c70",
+   "bench": "1166aaf46905e422",
    "says": "same"
   },
   "68": {
    "id": "too_much",
    "text": "c25442567d9fb0f5",
-   "bench": "93d359f6fb14e47c",
+   "bench": "6c6db45c20a73a14",
    "says": "same"
   },
   "69": {
@@ -580,7 +580,7 @@
   "72": {
    "id": "ammonia_keeps_copper",
    "text": "12176b9515346536",
-   "bench": "796bde127ed7a698",
+   "bench": "e03a7a41fce56176",
    "says": "differs",
    "differs": "the hood is written; the lab has none yet: it waits on the fume hood",
    "owner": "Mishap",
@@ -601,7 +601,7 @@
   "75": {
    "id": "not_that_one",
    "text": "afa04e60d9c136d5",
-   "bench": "724f2fc97e164a42",
+   "bench": "66f54df1488055b1",
    "says": "same"
   },
   "76": {

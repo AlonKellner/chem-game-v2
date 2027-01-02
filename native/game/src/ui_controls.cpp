@@ -1143,6 +1143,54 @@ auto Ui::Impl::chip_hold_frame() -> void {
 	}
 }
 
+auto Ui::Impl::sink_under(float x, float y) const -> int {
+	if (drag < 0 || drag >= static_cast<int>(view.items.size()) || carrying_group() || guided()) {
+		return -1; // (a tutorial's step stands it there)
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const glass::Vessel *g = glass_of(v);
+	if (v.kind != "vessel" || v.place != "bench" || g == nullptr || g->outlet || !(v.held_ml() > 0.0)) {
+		return -1;
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &t = view.items[static_cast<size_t>(i)];
+		if (t.kind != "water_tap" || t.place != "bench" || !visible(i)) {
+			continue;
+		}
+		const Rect hangs = rect(i), rim = tap_sink(hangs);
+		if (x >= rim.x && x <= rim.x + rim.w && y >= hangs.y + hangs.h && y <= rim.y + rim.h + square()) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::sink_hold_frame() -> void {
+	if (sink_press < 0 || !down || !putting_down || !carrying || pouring) {
+		sink_press = -1;
+		return;
+	}
+	if (clock - sink_since < SINK_HOLD_S) {
+		return;
+	}
+	const int tap = std::exchange(sink_press, -1);
+	if (sink_under(px, py) == tap && begin_pour(tap)) {
+		putting_down = false;
+	}
+}
+
+auto Ui::Impl::poured_at(int carried, int target) const -> Rect {
+	const Rect r = rect(target);
+	if (view.items[static_cast<size_t>(target)].kind != "water_tap") {
+		return r;
+	}
+	float w = 0, h = 0;
+	size_of(view.items[static_cast<size_t>(carried)], w, h);
+	Rect rim = tap_sink(r);
+	rim.y -= h; // (its lip its own height over the sink: turned, no part of it is under the bench)
+	return rim;
+}
+
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 	if (from >= 0 && (view.items[static_cast<size_t>(from)].kind == "burner" || has_chip("drop"))) { // (Stage 783: no amount to type; Stage 1664: nor for a dropper's drops)
 		panel = key != Ui::KeyEscape;
@@ -1646,10 +1694,10 @@ auto Ui::Impl::begin_move(Hand goal, double rate, bool soft) -> void {
 	move_long = MOVE_SECONDS * std::sqrt(way);
 	if (from_ease && !soft && goal == Hand::Approach) {
 		// (Stage 1739; Judge: one rule, from the speed at the press) an ordinary press in the let-go's way back: the shortest length for which the turn's and the hand's
-		// worst acceleration is at most a plain press's from rest (the whole way in MOVE_SECONDS) and a twentieth (the frames read a little over the curve's own peak; the bar is a tenth), no longer than POUR_AGAIN_SECONDS less the stream's start
+		// worst acceleration is at most 0.92 of a plain press's from rest (the whole way in MOVE_SECONDS): the turn's and the hand's peaks stand at the press together, so the frames' joint read is a tenth over the curve's own (Stage 1835; the bar is a tenth over a plain press), no longer than POUR_AGAIN_SECONDS less the stream's start
 		const double plain_turn = approach_peak(go_tilt, 0.0, MOVE_SECONDS), plain_hand = approach_peak(1.0, 0.0, MOVE_SECONDS);
 		double len = move_long;
-		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 1.05 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 1.05 * plain_hand)) {
+		while (len < POUR_AGAIN_SECONDS - 0.05 && (approach_peak(move_to - move_tilt, move_tilt_v, len) > 0.92 * plain_turn || approach_peak(eased_to - move_eased, move_eased_v, len) > 0.92 * plain_hand)) {
 			len += 0.01;
 		}
 		move_long = len;
@@ -2036,7 +2084,7 @@ auto Ui::Impl::say_poured(double held, double runs_ml_s) -> void {
 	const double gone = segment_ml - held, reads = bar_scale() > 0.0 ? bar_scale() : 1.0;
 	segment_ml = -1.0;
 	if (gone > BAR_NEAR_ML && drag >= 0 && pour_over >= 0) {
-		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + plain_name(pour_over) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
+		spoken += (spoken.empty() ? "" : ". ") + text_of("The pour has stopped: %.0f mL poured into ", gone * reads) + (view.items[static_cast<size_t>(pour_over)].kind == "water_tap" ? std::string("the sink") : plain_name(pour_over)) + text_of(", %.0f mL left in ", std::max(held, 0.0) * reads) + plain_name(drag);
 	}
 }
 
@@ -2388,7 +2436,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		// coming down on the middle of what it pours into
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (lip_in(index, side_of(index), lx, ly, tx, ty)) {
-			const Rect over = rect(view.items[static_cast<size_t>(index)].pours_into);
+			const Rect over = poured_at(index, view.items[static_cast<size_t>(index)].pours_into);
 			r.x = over.cx() - stream_reach(index) - tx;
 			r.y = over.y - LIP_GAP - ty;
 		}
@@ -2421,7 +2469,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
 			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which
 			// comes down a little past its tip, on the middle)
-			const Rect over = rect(pour_over);
+			const Rect over = poured_at(index, pour_over);
 			const float e = static_cast<float>(eased); // (Stage 174: its move's own share of the way, eased already)
 			r.x += (over.cx() - stream_reach(index) - tx - r.x) * e;
 			r.y += (over.y - LIP_GAP - ty - r.y) * e;
