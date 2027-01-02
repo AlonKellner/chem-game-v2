@@ -6,6 +6,8 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -68,8 +70,11 @@ double number_found(lab::Lab &l) {
 	must(l, { { "do", "detach" }, { "item", "pipette" } });
 	must(l, { { "do", "pour" }, { "from", "dye" }, { "to", "flask" }, { "ml", 1 } });
 	must(l, { { "do", "pour" }, { "from", "base" }, { "to", "burette" }, { "ml", 45 } });
-	run_in(l, "flask", [&] { return acid(l, "flask") - soda(l, "flask"); });
-	CHECK(mmol(l, "flask", "bromothymol_blue_dianion", 622.0) > mmol(l, "flask", "bromothymol_blue_ion", 623.0)); // (it has turned blue)
+	// (stopped as a player stops it: as the dye is more blue than yellow)
+	const auto blue = [&] { return mmol(l, "flask", "bromothymol_blue_dianion", 622.0) > mmol(l, "flask", "bromothymol_blue_ion", 623.0); };
+	run_in(l, "flask", [&] { return blue() ? 0.0 : std::max(acid(l, "flask") - soda(l, "flask"), 1.0e-3); });
+	CHECK(blue());
+	CHECK(std::abs(acid(l, "flask") - soda(l, "flask")) < 0.02); // (0.1 mL: the dye tells the end)
 	return soda(l, "flask");
 }
 

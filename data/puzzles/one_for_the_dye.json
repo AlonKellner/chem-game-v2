@@ -115,11 +115,11 @@
 				21,
 				16
 			],
-			"label": "25 mL pipette",
+			"label": "pipette",
 			"labels": [
 				{
 					"type": "given",
-					"text": "25 mL pipette"
+					"text": "pipette"
 				}
 			]
 		},
