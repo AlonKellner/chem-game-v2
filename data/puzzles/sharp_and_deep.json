@@ -85,7 +85,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				4,
+				1,
 				23
 			],
 			"label": "acid",
@@ -112,7 +112,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				8,
+				4,
 				23
 			],
 			"label": "acid",
@@ -139,7 +139,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				13,
+				7,
 				23
 			],
 			"label": "acid",
@@ -166,7 +166,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				17,
+				10,
 				23
 			],
 			"label": "acid",
@@ -193,7 +193,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				20,
+				13,
 				23
 			],
 			"label": "tube"
@@ -206,7 +206,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				21,
+				14,
 				23
 			],
 			"label": "tube"
@@ -219,7 +219,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				22,
+				15,
 				23
 			],
 			"label": "tube"
@@ -232,7 +232,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				23,
+				16,
 				23
 			],
 			"label": "tube"
@@ -245,7 +245,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				24,
+				17,
 				23
 			],
 			"label": "tube"
@@ -258,7 +258,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				25,
+				18,
 				23
 			],
 			"label": "tube"
@@ -271,7 +271,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				26,
+				19,
 				23
 			],
 			"label": "tube"
@@ -284,7 +284,7 @@
 			"wall": "glass",
 			"wall_g": 25,
 			"at": [
-				27,
+				20,
 				23
 			],
 			"label": "tube"
@@ -297,7 +297,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				31,
+				22,
 				23
 			],
 			"label": "chalk",
@@ -322,7 +322,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				35,
+				25,
 				23
 			],
 			"label": "rust",
@@ -344,11 +344,11 @@
 			"kind": "mark",
 			"at": [
 				1,
-				14
+				17
 			],
 			"size": [
-				8,
-				7
+				5,
+				5
 			],
 			"label": "thin strong acid"
 		},
@@ -356,12 +356,12 @@
 			"id": "place_thick_strong",
 			"kind": "mark",
 			"at": [
-				10,
-				14
+				8,
+				17
 			],
 			"size": [
-				8,
-				7
+				5,
+				5
 			],
 			"label": "thick strong acid"
 		},
@@ -369,12 +369,12 @@
 			"id": "place_thin_vinegar",
 			"kind": "mark",
 			"at": [
-				19,
-				14
+				15,
+				17
 			],
 			"size": [
-				8,
-				7
+				5,
+				5
 			],
 			"label": "thin vinegar"
 		},
@@ -382,12 +382,12 @@
 			"id": "place_thick_vinegar",
 			"kind": "mark",
 			"at": [
-				28,
-				14
+				22,
+				17
 			],
 			"size": [
-				8,
-				7
+				5,
+				5
 			],
 			"label": "thick vinegar"
 		}

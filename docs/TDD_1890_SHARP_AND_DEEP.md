@@ -17,6 +17,9 @@ Four clear cups of 24.4 g, four rectangles, each judged once. A guess wins one t
 rust is under a pixel of it. 4 mL of that thin strong acid takes 26 mg, so it left rust and looked weak (24.6 mg of 50 left), and the leftovers of the right test were specks. At 1.0 and 3.3 to 3.7 mol/kg, 0.1 g of rust goes
 in the thin strong acid, and more than 0.2 g and under 0.6 g of chalk tells thin from thick. A hand's pinch of chalk was 0.2 to 0.3 g, so a small one can go whole in a thin acid: hint 3 says to give each the same again. The thick strong acid stands about a pixel lower than the others at the same weight, as it is denser.
 
+**How close it opens.** At first it opened at 2.3x, for rectangles of 8 by 7 squares, and what is left of the rust and the chalk was hard to see (the Judge, request 2425). The rectangles are 5 by 5 now, two squares apart, and the cups,
+tubes and jars stand in the same 26 squares under them: it opens at 3.1x, and `test_puzzle_fit_1725.cpp` holds it at 3.0.
+
 The two questions are crossed, so each test halves the four. 50 asked the first alone; 52 showed that they differ.
 
 ## Tests
