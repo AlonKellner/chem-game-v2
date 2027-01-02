@@ -27,8 +27,6 @@ namespace {
 constexpr double RATIO = 28.0 / 15.0;
 constexpr double LIMIT = 1.2; // set before the first relayout (Stage 1725): the area against the least these sizes allow
 
-constexpr int TAP_ROWS = 11;
-
 struct Fit {
 	double area = 0.0, least = 0.0;
 	int cols = 0, rows = 0;
@@ -43,9 +41,7 @@ Fit fit_of(const lab::LabView &v, bool visible = false) {
 		if (visible && i.under >= 0) {
 			continue;
 		}
-		if (i.col >= 0 && i.kind == "water_tap") { // (Stage 1854) a tap is what hangs, its pillar down to the bench (11 rows, as data/benches/tap.json stands it) and its sink, 6 squares along it
-			b.push_back({ i.col - 1, i.row, 6, TAP_ROWS });
-		} else if (i.col >= 0) {
+		if (i.col >= 0) {
 			b.push_back({ i.col, i.row, i.w, i.h });
 		}
 	}

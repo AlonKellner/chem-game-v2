@@ -6,8 +6,6 @@
   stage moved in a table of `data/` stays moved when main is merged; it went back without a word. The puzzles' goals are
   counted exactly, by name.
 
-## Unreleased (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
-
 - `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
   conductor does not ask it again. A ruling asked from a folder with no branch is refused.
   The gestures' scripts are never left out of a gate for time where the screen's source changed.

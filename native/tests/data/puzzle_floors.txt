@@ -43,7 +43,7 @@ same_weight 2.6
 sharp_or_deep 3.3
 spend_the_acid 4.0
 too_little_water 4.0
-too_much_salt 3.0
+too_much_salt 4.0
 two_dyes 2.6
 two_in_one 4.0
 two_small_cups 4.0
