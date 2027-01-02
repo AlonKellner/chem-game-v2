@@ -1,11 +1,7 @@
-move <booknote:supplies>
-wait 1
+given {"do": "take", "supply": "funnel", "at": [30, 15]}
 move <item:funnel>
-click
-move <square:24,23>
-click
 click right
 move <paper:funnel>
 click
-move <square:36,23>
+move <square:22,20>
 click

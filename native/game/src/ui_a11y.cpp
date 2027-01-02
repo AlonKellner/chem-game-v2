@@ -681,6 +681,13 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "item:")) {
 			const int i = item_index(name.substr(5));
 			const ItemView &v = view.items[static_cast<size_t>(i)];
+			if (carrying && drag == i && v.place == "outbox") { // (Stage 1858) in hand from off the bench, where it is drawn: not its slot in a shut Storage
+				const Rect at = on_screen(seen_now(i));
+				e.x = at.x;
+				e.y = at.y;
+				e.w = at.w;
+				e.h = at.h;
+			}
 			// (Stage 688) a vessel's glassware, as its shape says it to who sees it: "buffer, volumetric flask"
 			const std::string key = about::key_of(v), made = key.substr(key.find(':') + 1);
 			e.label = a11y::words_of(v.id) + (made == v.id ? std::string() : ", " + a11y::words_of(made));

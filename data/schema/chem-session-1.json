@@ -1602,6 +1602,64 @@
         },
         {
           "type": "object",
+          "description": "line",
+          "properties": {
+            "do": {
+              "const": "line"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 1858) the filter paper, or a supply of them",
+              "type": "string"
+            },
+            "in": {
+              "description": "the funnel it is set in",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "in"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unline",
+          "properties": {
+            "do": {
+              "const": "unline"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 1858) the funnel its paper is taken out of, with the solid on it",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it is set on; none: into Storage",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "wear",
           "properties": {
             "do": {

@@ -299,10 +299,10 @@ TEST_CASE("paper: in a puzzle the right button takes the paper out of its funnel
 	h.click(lab::Ui::ModRight);
 	CHECK(h.item("funnel").glassware == "funnel");
 	CHECK(h.item("paper").glassware == "filter_paper");
-	h.reach("square:40,20");
+	h.reach("square:22,14");
 	h.click();
 	CHECK(h.item("paper").place == "bench");
-	CHECK(h.item("paper").col > 30);
+	CHECK(h.item("paper").col < 26);
 	// and back: a click takes it, a click over the funnel sets it in
 	h.reach("item:paper");
 	h.click();

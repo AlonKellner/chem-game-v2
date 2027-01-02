@@ -871,7 +871,8 @@
             "outbox",
             "trash",
             "in",
-            "held"
+            "held",
+            "lining"
           ]
         },
         "cell": {
@@ -1065,6 +1066,16 @@
         },
         "membrane": {
           "type": "string"
+        },
+        "lining": {
+          "type": "integer"
+        },
+        "more_papers": {
+          "type": "integer"
+        },
+        "seeps": {
+          "type": "integer",
+          "minimum": -1.0
         },
         "lift_cm": {
           "type": "string"
