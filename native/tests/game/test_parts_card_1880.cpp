@@ -120,7 +120,9 @@ TEST_CASE("parts card, person-paced: a title lying under the open notebook opens
 	ui->pointer(5.0f, 5.0f, false);
 	frames(*ui, 30);
 	float tx = 0.0f, ty = 0.0f, bx = 0.0f, by = 0.0f;
-	REQUIRE(reach::locate(*ui, "vessel-title:acid", tx, ty));
+	REQUIRE(travel_to(*ui, "item:acid"));
+	frames(*ui, 60);
+	REQUIRE_MESSAGE(reach::locate(*ui, "vessel-title:acid", tx, ty), "the title stands while the vessel is pointed at");
 	REQUIRE(ui->locate("notebook", bx, by));
 	ui->pointer(bx, by, true);
 	frames(*ui, 2);
@@ -134,7 +136,7 @@ TEST_CASE("parts card, person-paced: a title lying under the open notebook opens
 
 TEST_CASE("parts card, person-paced: a long layer title stays in its box, its characters whole (Stage 1880)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(100.0, "iron_iii_nitrate_aq", 0.2), why);
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(salted_bench(30.0, "iron_iii_nitrate_aq", 0.3), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->pointer(5.0f, 5.0f, false);
 	frames(*ui, 30);
