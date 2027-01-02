@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1920; a trace of oil on water is drawn as a trace)
+
+- `docs/TDD_1920_THIN_LAYER.md`. A layer on top thinner than a pixel is drawn a pixel thick and as faint as it is thin, so a dark
+  oil poured onto water darkens as it comes, no row of the screen at once (SM1, `triiodide` 4 by 24.2).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

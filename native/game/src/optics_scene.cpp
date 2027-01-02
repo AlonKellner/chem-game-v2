@@ -2517,12 +2517,37 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							std::vector<bool> joined(layers, false), even(layers, false); // (a band's colour may run on into the band's under it)
 							std::vector<double> middles;
 							std::vector<double> fronts(layers, 0.0); // (Stage 955) the front under each band, its half-width, mm (0: a step)
+							const double pixel = 64.0 * grain; // (cm)
+							double thin = 1.0; // (Stage 1920: the top layer's thickness, of a pixel)
 							double below = 0.0, under = -1e9, bottom = 0.0; // the layers' liquid under the layer, and its bottom level; its band's
 							for (size_t k = 0; k < layers; ++k) {
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 								const int band_set = band_set_of(layer);
 								below += layer.solution_ml() + layer.off_ml;
-								const double over = k + 1 == layers ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level);
+								double over = 1e9;
+								if (k + 1 < layers) {
+									over = contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level;
+									if (k + 2 == layers) {
+										// (Stage 1920) the top layer, thinner than a pixel: drawn a pixel thick, as what is under it with as much of it
+										// in that as it is of the pixel. As thin as it is, no row of pixels met it until one did, all at once; and
+										// what climbs the glass over its level was all of it at its first trace
+										thin = std::clamp((l.liquid_level - over) / pixel, 0.0, 1.0);
+										over = std::min(over, l.liquid_level - pixel);
+									}
+									over = drawn(over);
+								}
+								if (k + 1 == layers && k > 0 && thin < 1.0) {
+									const int lower = static_cast<int>(table[1 + BAND_STRIDE * (middles.size() - 1)]);
+									const auto dilute = [&](std::vector<float> &of_sets, int row) {
+										for (int n = 0; n < ROWS_PER_SET * row; ++n) {
+											const float is = of_sets[static_cast<size_t>(lower) * static_cast<size_t>(ROWS_PER_SET * row) + static_cast<size_t>(n)];
+											float &own = of_sets[static_cast<size_t>(band_set) * static_cast<size_t>(ROWS_PER_SET * row) + static_cast<size_t>(n)];
+											own = is + (own - is) * static_cast<float>(thin);
+										}
+									};
+									dilute(rows, ROW);
+									dilute(lwir, LWIR_ROW);
+								}
 								// (its middle between its bottom and its top; the lowest's bottom the floor's, or its top where it is tipped
 								// so far that its level lies under the floor's height)
 								const double top = k + 1 == layers ? std::max(drawn(l.liquid_level), under) : std::max(over, under);

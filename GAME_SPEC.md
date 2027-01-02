@@ -1700,6 +1700,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   room at any turn, as the surface does: a band's top is the level that holds the liquid of the layers under it,
   read in the vessel's frame as the surface's is, and (Stage 208) of the surface's own shape (a lip it runs over
   stands its head over a flat surface's level: a top layer thinner than that was drawn under the ones beneath it).
+  (Stage 1920, `docs/TDD_1920_THIN_LAYER.md`) A layer on top thinner than a pixel is drawn a pixel thick, as what is under
+  it with as much of it in that as it is of the pixel.
   What it pours is seen as the layer at its lip (§12.3, The air between).
 - **The wall in rings** (Stage 53; `lab/walls.hpp`, `docs/TDD_53_WALLS.md`). A glassware vessel's glass is its
   floor and rings of about 1 cm up to its brim (4 to 24), each a cell of the glass by its share: each a vessel's
