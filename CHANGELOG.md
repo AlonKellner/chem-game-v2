@@ -283,6 +283,21 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1884.2 (2027-01-02, Stage 1872; four repairs from the review after landing)
+
+- `docs/TDD_1872_REPAIRS.md`. "Two ways back" says about 5 g of salt, as its solution gives, not 7. The amounts Stage 1785 changed stand in their source
+  entries and walk-throughs. The daily pace hold judges nothing when a sleeping game woke beside it, so it raises no false alarm.
+
+## 0.1884.1 (2027-01-02, Stage 1862; the text screen tells a pour's layers)
+
+- `docs/TDD_1862_LAYERS_TOLD.md`. A player by text, and a screen reader, hear which liquid lies over which on a pour's bars, but for what a
+  secret bench keeps.
+
+## 0.1884.0 (2027-01-02, Stage 1884; gates before wide checks)
+
+- `docs/TDD_1884_GATES_BEFORE_WIDE_CHECKS.md`. Tools alone. While a branch's own gate waits for a runner, wide remote checks and commands
+  wait on this Mac, 15 minutes at most. Checks by file or by case go at once.
+
 ## 0.1866.1 (2027-01-01, Stage 1846; an equation's letters coloured by the molecule their atoms came from)
 
 - `docs/TDD_1846_ATOM_COLOURS.md`. In a reaction sign's open panel the letters show which molecule each atom came from, then, after
