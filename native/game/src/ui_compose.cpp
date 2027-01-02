@@ -2169,11 +2169,12 @@ auto Ui::Impl::hand_follow() -> void {
 		}
 	}
 	// (Stage 1897, SM1) poured or tipped out and its vessel set down: as that stood, what was still in the air went behind the
-	// glass it falls into, at once. Not one that stands dripping from its tip: that has no end, and is its vessel's
+	// glass it falls into, at once. Not one that stands dripping from its tip: that has no end, and is its vessel's. (Stage
+	// 1946) Its solids alone: a liquid's stream, joined to the lip it leaves, is on its glass's own layer (Stage 1354)
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const auto f = flowing.find(v.id);
-		const bool in_air = v.drains_to < 0 && v.pours_into < 0 && (!v.aloft.empty() ||
+		const bool in_air = v.drains_to < 0 && v.pours_into < 0 && (std::any_of(v.aloft.begin(), v.aloft.end(), [](const ItemView::Aloft &a) { return a.solid; }) ||
 				(f != flowing.end() && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [this](const Flowing::Heaped &h) { return !h.gained && eased_s(h.at) < TIP_S; })));
 		if (nearer_eye(i, seen(i))) {
 			falls_near.insert(v.id);
@@ -4116,7 +4117,7 @@ auto Ui::Impl::compose() -> void {
 		// Stage 1354: its stream on its glass's own layer, by the one rule: held still over the crucible its glass was the
 		// hand's and its stream the bench's, behind that glass, until the hand let go)
 		const Rect from_r = seen(i), to_r = into < 0 ? from_r : !tap && view.items[static_cast<size_t>(into)].kind == "water_tap" ? tap_sink(seen(into)) : seen(into); // (Stage 1844: a sink's rim)
-		const int layer = nearer_eye(i, from_r) || falls_near.contains(id(i)) ? 1 : 0; // (Stage 1897)
+		const int own_layer = nearer_eye(i, from_r) ? 1 : 0, layer = falls_near.contains(id(i)) ? 1 : own_layer; // (Stage 1897; Stage 1946: the second its solids')
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = tap || v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
 		// a tip's foot on its vessel's axis. A vessel no longer over what its air lands in: where it was (over the
@@ -4226,10 +4227,10 @@ auto Ui::Impl::compose() -> void {
 				const stream::Exit e = stream::lip(*made, side, v.turn, v.head_cm, 0.0);
 				const Way w = way_of(e, true, row_at(v.turn));
 				const double out = v.hangs_ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
-				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, layer, false, leaving);
+				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, own_layer, false, leaving);
 			} else {
 				const double radius = chem::portable::cbrt(0.75 * swelled * v.hangs_ml / STREAM_PI);
-				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, layer, leaving);
+				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, own_layer, leaving);
 			}
 		}
 		// --- what is aloft, the last to leave first
@@ -4438,7 +4439,7 @@ auto Ui::Impl::compose() -> void {
 					const double fallen = stream::fallen(run, std::max(place, 0.0));
 					form.profile[n] = ml_s > 0.0 ? std::min(std::max(rate / ml_s * std::sqrt((run.head + fallen) / (head + fallen)), 0.02), 50.0) : 1.0;
 				}
-				run_of(v, v.id + (leaves_still ? "~stream" : "~tail" + std::to_string(tails++)), w.path, form, from_s, to_s, layer, !leaves_still || !lip, nullptr, &along);
+				run_of(v, v.id + (leaves_still ? "~stream" : "~tail" + std::to_string(tails++)), w.path, form, from_s, to_s, own_layer, !leaves_still || !lip, nullptr, &along);
 			}
 			if (broken && front > breaks) {
 				// (rows by the height fallen along it from where its centre-line leaves, its rise over the lip's edge)
@@ -4448,7 +4449,7 @@ auto Ui::Impl::compose() -> void {
 				for (const Along &part : along) {
 					made_down.emplace_back(static_cast<double>(leaves_row) + stream::fallen(run, std::max(part.to_cm - w.back, 0.0)) * ppc, &part.made);
 				}
-				broken_from(v, axis, row, from_row, to_row, ml_s, std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::fallen(run, breaks))), layer, beads, &made_down);
+				broken_from(v, axis, row, from_row, to_row, ml_s, std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::fallen(run, breaks))), own_layer, beads, &made_down);
 			}
 			k = first; // (those are drawn)
 		}

@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1946; a liquid's stream stays on its glass's layer as the glass is let go)
+
+- `docs/TDD_1946_STREAM_ON_ITS_GLASS.md`. Main's red, `lab_tests.stream.9`: Stage 1897 kept a let-go vessel's liquid stream on the
+  hand's layer, apart from its glass. Its rule is for solids still falling (powder, ice); it is held to those.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
