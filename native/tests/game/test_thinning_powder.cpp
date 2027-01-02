@@ -96,7 +96,7 @@ TEST_CASE("thinning powder: two salts stirred to their last grain in a small cup
 			const double now = 255.0 * c[1];
 			step = std::max(step, drawn > 60 ? std::abs(now - was[static_cast<size_t>(k)]) : 0.0); // (its first frames gather their samples)
 			was[static_cast<size_t>(k)] = now;
-			if (drawn > 60 && drawn % 10 == 0 && (!grains || y0 + k * apart < level)) { // (among single grains: the rows over the surface)
+			if (drawn > 60 && drawn % 10 == 0 && (singly == 0 || y0 + k * apart < level)) { // (from the single grains on: the rows over the surface; the foot's are open, docs/TDD_1887)
 				const double off = std::abs(now - static_cast<double>(lab::optics_picture(scene, x, y0 + k * apart, 1, 1)[1]));
 				most_off = std::max(most_off, off);
 				CHECK_MESSAGE(off <= 8.0, "frame " << f << ", row " << k << ": drawn " << now << ", " << off << " from the truth, " << ml << " mL left");
