@@ -33,7 +33,7 @@ Nothing of the lab's state, its readings or its records changes; what is drawn a
 - `test_sm1_rows.cpp`: vacuum's boiling at 60 times the clock, and a bridge laid on nernst's bench as its step 11 does: before a blue beaker with its rod, across
   another bridge that stands.
 
-passes on base: tubing ui: a laid tubing is in the scene in its sections: it is the older test, which lets 0.4 s more pass before it looks, as the tubing now runs out in 0.3 s; nothing that it checks is changed.
+passes on base: tubing ui: a laid tubing is in the scene in its sections: in the placed layer, each vessel's tube of that vessel's complex and the stretch between by itself; crossed by another, a bridge from each rim through every layer to its own, the rest there; what lies in it drawn; the pass's rays the truth's (O9) (Stage 97): it is the older test, which lets 0.4 s more pass before it looks, as the tubing now runs out in 0.3 s; nothing that it checks is changed.
 
 ## Left out
 
