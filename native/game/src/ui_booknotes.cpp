@@ -976,25 +976,34 @@ void Ui::Impl::paint_title_in(float x, float baseline, float w, const Title &t, 
 		return;
 	}
 	const std::string lead = t.share.empty() ? t.name : t.share + " " + t.name;
-	const auto wide = [&](const std::string &a) { return static_cast<float>(lab::typeset::width(a, LEAST, lab::typeset::Face::Bold)); };
-	std::string first, rest;
-	size_t cut = lead.size();
-	while (cut > 0 && wide(lead.substr(0, cut)) > w) {
-		const size_t sp = lead.rfind(' ', cut - 1);
-		cut = sp == std::string::npos ? 0 : sp;
-	}
-	if (cut == 0) { // (one word wider than the box: by letters)
-		cut = lead.size();
-		while (cut > 1 && wide(lead.substr(0, cut)) > w) {
-			typeset::drop_last(first = lead.substr(0, cut));
-			--cut;
+	const auto wide = [&](const std::string &a, float at) { return static_cast<float>(lab::typeset::width(a, at, lab::typeset::Face::Bold)); };
+	// the first line: the longest head of `lead` that fits, at a space where there is one, else by whole characters (TX2)
+	std::string first = lead;
+	while (!first.empty() && wide(first, LEAST) > w) {
+		const size_t sp = first.rfind(' ');
+		if (sp != std::string::npos && sp > 0) {
+			first.resize(sp);
+		} else {
+			lab::typeset::drop_last(first);
 		}
 	}
-	first = lead.substr(0, cut);
-	rest = cut < lead.size() ? lead.substr(lead.find_first_not_of(' ', cut)) : std::string();
+	std::string rest = lead.substr(first.size());
+	rest.erase(0, rest.find_first_not_of(' ') == std::string::npos ? rest.size() : rest.find_first_not_of(' '));
 	bold(x, baseline - 7.0f, first, colour, LEAST);
-	Title second{ std::string(), rest, wide(rest) + 4.0f + static_cast<float>(lab::typeset::width(t.formula, LEAST * 0.72f, lab::typeset::Face::Regular)) <= w ? t.formula : std::string(), std::string() };
-	paint_title(x, baseline + 4.0f, second, colour, LEAST);
+	// the second line: smaller to fit the box, not below 7 px; what is still wider is cut by whole characters
+	const bool form_fits = wide(rest, LEAST) + 4.0f + static_cast<float>(lab::typeset::width(t.formula, LEAST * 0.72f, lab::typeset::Face::Regular)) <= w;
+	Title second{ std::string(), rest, form_fits ? t.formula : std::string(), std::string() };
+	float low = LEAST;
+	if (title_width(second, low) > w) {
+		low = std::max(7.0f, LEAST * w / title_width(second, LEAST));
+	}
+	while (title_width(second, low) > w && !second.formula.empty()) {
+		second.formula.clear();
+	}
+	while (title_width(second, low) > w && !second.name.empty()) {
+		lab::typeset::drop_last(second.name);
+	}
+	paint_title(x, baseline + 4.0f, second, colour, low);
 }
 
 auto Ui::Impl::layer_title_of(const ItemView &v, int layer, int phases) const -> Title {
