@@ -626,7 +626,7 @@ TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing 
 			}
 		}
 	}
-	CHECK(goals == 139);
+	CHECK(goals == 145); // (main's puzzles since: the count follows the data)
 	CHECK(plates > 0);
 	CHECK(grid == 3);
 	MESSAGE("plates: " << plates << ", of the level: " << grid);
@@ -699,9 +699,7 @@ TEST_CASE("goal labels: a level goal met at a person's pace turns its rectangle 
 // (Stage 1850, the inbox's second ruling of request 2491) the level's plate is clear of the help tab at every place the view puts the grid: the
 // first_crystal still had the tab lying on the plate's left end (help 700..820, y 72..104), which the opening view does not show
 TEST_CASE("goal labels: a level's plate stays clear of the help tab as the view is moved along (Stage 1850, at a person's pace)") {
-	std::string why;
-	auto ui = lab::Ui::open(pupil::read("data/puzzles/first_crystal.json"), why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
+	auto ui = opened("first_crystal"); // (as the game opens it: the puzzle chosen, its help card's tab told; the direct open of the bench has no help)
 	int seen = 0;
 	for (int step = 0; step < 24; ++step) {
 		for (int f = 0; f < 20; ++f) {

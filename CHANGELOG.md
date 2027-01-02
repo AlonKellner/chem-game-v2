@@ -3,7 +3,7 @@
 ## Unreleased (2027-01-02, Stage 1850; goals of the whole grid stand on a rectangle round it)
 
 - `docs/TDD_1850_WHOLE_GRID_GOALS.md`. A goal that hangs on no vessel (of what every vessel holds, of a slot, of the person) has its label: the
-  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 139 goals with no skip.
+  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 145 goals with no skip. The level's plate is also pushed clear of the help tab (request 2491).
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
