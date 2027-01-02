@@ -240,7 +240,7 @@ reading. One that makes none is told as before. In one reading what goes on is t
 | `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before |
 | `shimmer: in the game, a beaker of water over a Bunsen is a source` | over the flame its outside gives the air what the walls' law has for all of it, within a tenth | what the law has for the part the flame's gas does not wash, within a tenth; the flame shut, for all of it, within a tenth | where the flame's gas washes a wall the room's air does not (the inbox, 2290) |
 
-Four lessons' reading times and `boiling`'s time are made again: their cards have a sentence more, and `boiling`'s person run is 7 min, 8 before.
+Four lessons' reading times and `boiling`'s time are made again: their cards have a sentence more. `boiling` takes a person 7 min, 8 before, and `oxygen_chlorate` 9, 8 before.
 
 `mountain`'s shares were measured when "the water boils at" read 89.653 C; it reads 89.767 (the gap it is held to: 0.060). They are measured again on main after the land
 (`bench/verify/shares_pending.txt`, Stage 416). Wall's session found it: this stage's own gate did not name it.
