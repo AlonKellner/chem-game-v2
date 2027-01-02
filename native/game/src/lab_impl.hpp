@@ -96,10 +96,10 @@ inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table,
 	return d;
 }
 
-// (Stage 1939) a drain's rate as the world took it: a refusal is said, never passed over (one joined in a step under way
-// stays shut: World::connect_drain)
+// (Stage 1939) a drain's rate as the world took it. In a step under way (after a command's transfers) it is refused: the
+// drain keeps, that one step, the rate it had, and one just joined is shut. Any other refusal is a fault
 inline void drain_set(chem::Refusal why) {
-	CHEM_ASSERT(why == chem::Refusal::None, chem::refusal_text(why));
+	CHEM_ASSERT(why == chem::Refusal::None || why == chem::Refusal::MidStep, chem::refusal_text(why));
 }
 
 // (Stage 68) Lab::stamp's: one count for the process

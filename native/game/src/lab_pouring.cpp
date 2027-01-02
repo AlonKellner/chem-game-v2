@@ -84,10 +84,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		why = refuse("cannot_pour_into", "\"{id}\" cannot pour into \"{id2}\"", { { "id", x.id }, { "id2", t.id } });
 		return false;
 	}
-	// (shut until step_pours gives it its rate; joined after a command's transfers, in a step under way, it is shut already)
-	if (!world().mid_step()) {
-		drain_set(world().set_drain(edge, 0.0, 0.0));
-	}
+	drain_set(world().set_drain(edge, 0.0, 0.0)); // (joined in a step under way it is shut already: World::connect_drain)
 	x.pours_into = over;
 	x.pour = edge;
 	x.inverted = inverted;
@@ -3661,7 +3658,8 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		const std::span<const Edge> all = world().edges();
 		return e.index >= 0 && all[static_cast<size_t>(e.index)].open && (a.index < 0 || all[static_cast<size_t>(e.index)].a == a) && (b.index < 0 || all[static_cast<size_t>(e.index)].b == b);
 	};
-	const bool waits = into.index >= 0 && world().mid_step() && (x.aloft_cell.index < 0 || !joined_as(x.exits, from, CellId{}) || !joined_as(x.lands, CellId{}, into));
+	// (Stage 1939) and where its last has just landed: that drain stands at "all there is" until the step has closed
+	const bool waits = into.index >= 0 && world().mid_step() && (x.aloft_cell.index < 0 || !joined_as(x.exits, from, CellId{}) || !joined_as(x.lands, CellId{}, into) || world().edges()[static_cast<size_t>(x.lands.index)].rate < 0.0);
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
