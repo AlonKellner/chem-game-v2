@@ -4121,7 +4121,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		}
 		// (Stage 1754, the user: "target line strictly enforced") a hand given a line: the bed gives per step at most what of the
 		// contents stands over it (its liquid first, so that this is the bed's own, down to the line), however quick the flow
-		if (x.plan_keep_m3 > 0.0) {
+		// (Stage 1912: a hand's plan has its line above, in the bar's measure; this one is the grain's own volume against the line, which takes the whole bed of a fine grain to be under it)
+		if (x.plan_keep_m3 > 0.0 && !(x.plan_ml_s > 0.0)) {
 			if (liquid_m3(x) <= std::max(x.plan_keep_m3 - solid_m3(x), 0.0) + x.owed_m3) { // (the liquid is down to the line, as the line counts it: the bed's own volume, its pores' liquid in it)
 				p.solids = std::min(p.solids, std::max(sediment - x.plan_keep_m3 * 1e6, 0.0) * 1e-6 / sim->step_seconds());
 			}
