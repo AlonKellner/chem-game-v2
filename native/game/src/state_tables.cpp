@@ -444,6 +444,7 @@ Record<Item> make_item_record() {
 	f.push_back(whole<Item>("lining", ITEM(lining)).when([](const Item &x) { return x.lining >= 0; }).since(1858)); // (GAME_SPEC §13 The filter paper)
 	f.push_back(whole<Item>("more_papers", ITEM(more_papers)).when([](const Item &x) { return x.more_papers > 0; }).since(1858));
 	f.push_back(ref<Item>("seeps", ITEM(seeps)).when([](const Item &x) { return x.seeps.index >= 0; }).since(1858));
+	f.push_back(truth<Item>("unlined_told", ITEM(unlined_told)).when([](const Item &x) { return x.unlined_told; }).since(1858).not_digested());
 	f.push_back(num<Item>("lift_cm", ITEM(lift_cm)).when([](const Item &x) { return x.lift_cm != 0.0; }).since(900));
 	f.push_back(truth<Item>("bath_held", ITEM(bath_held)).when([](const Item &x) { return x.bath_held; }).since(1752));
 	// (Stage 423, GAME_SPEC §13 rack) what holds it and at which place: a lab with nothing held saves as before

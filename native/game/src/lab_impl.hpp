@@ -416,7 +416,7 @@ struct Item : Air {
 	// it (its index; -1: none, or the one its bench set in it); how many papers it has over its first; and a paper's own seep
 	int lining = -1, more_papers = 0;
 	EdgeId seeps;
-	bool unlined_told = false; // (not saved: said again after a load)
+	bool unlined_told = false; // (its warning said: that no paper is in it)
 	double lift_cm = 0.0;
 	bool bath_held = false; // (Stage 1752) held there by the bath's rule (bath_lift), not by an `at_mm`: raised as the bath rises
 	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
