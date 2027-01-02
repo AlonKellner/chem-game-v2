@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1939; a drain's rate refused is never passed over)
+
+- `docs/TDD_1939_A_RATE_REFUSED.md`. A drain joined in a step under way is shut until it can be given its rate, where it let all there
+  is through in one step; and a rate the world refuses is always read. Nothing a player sees changes.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

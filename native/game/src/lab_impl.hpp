@@ -96,6 +96,12 @@ inline chem::CellMeta::Divider membrane_divider(const chem::SpeciesTable &table,
 	return d;
 }
 
+// (Stage 1939) a drain's rate as the world took it: a refusal is said, never passed over (one joined in a step under way
+// stays shut: World::connect_drain)
+inline void drain_set(chem::Refusal why) {
+	CHEM_ASSERT(why == chem::Refusal::None, chem::refusal_text(why));
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 inline uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };
