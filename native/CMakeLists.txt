@@ -358,6 +358,19 @@ configure_file(game/acid_chart_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/acid
 file(READ "${CHEM_DATA_DIR}/names.json" CHEM_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/names.json")
 configure_file(game/names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/names_data.hpp" @ONLY)
+# (Stage 1867) The reactions' names for a reader (data/reaction_names.json, GAME_SPEC §13.24), embedded the same way, in parts: a
+# compiler takes no string over 16 KB (MSVC).
+file(READ "${CHEM_DATA_DIR}/reaction_names.json" CHEM_REACTION_NAMES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/reaction_names.json")
+string(LENGTH "${CHEM_REACTION_NAMES_JSON}" CHEM_REACTION_NAMES_LENGTH)
+set(CHEM_REACTION_NAMES_PARTS "")
+set(CHEM_REACTION_NAMES_AT 0)
+while(CHEM_REACTION_NAMES_AT LESS CHEM_REACTION_NAMES_LENGTH)
+    string(SUBSTRING "${CHEM_REACTION_NAMES_JSON}" ${CHEM_REACTION_NAMES_AT} 8000 CHEM_REACTION_NAMES_PART)
+    string(APPEND CHEM_REACTION_NAMES_PARTS "R\"names(${CHEM_REACTION_NAMES_PART})names\",\n")
+    math(EXPR CHEM_REACTION_NAMES_AT "${CHEM_REACTION_NAMES_AT} + 8000")
+endwhile()
+configure_file(game/reaction_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/reaction_names_data.hpp" @ONLY)
 # (Stage 1254) The elements' names, atomic numbers and weights for the element's card (data/elements.json, GAME_SPEC §13.26), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/elements.json" CHEM_ELEMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/elements.json")
