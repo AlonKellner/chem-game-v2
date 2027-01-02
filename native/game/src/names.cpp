@@ -210,4 +210,103 @@ std::string made_label(const ItemView &item) {
 	return (what->everyday.empty() ? what->scientific + " (" + written + ")" : what->everyday + " (" + what->scientific + ", " + written + ")") + (in_water ? " in water" : "");
 }
 
+namespace {
+
+// SAID as its everyday name, where it is one substance's scientific or everyday name ("water" is ice's and steam's too: as it is)
+std::string everyday_of(const std::string &said) {
+	static const std::unordered_map<std::string, std::string> first = [] {
+		std::unordered_map<std::string, std::string> out;
+		for (const SubstanceName &n : substance_names()) {
+			const auto [at, fresh] = out.emplace(n.scientific, n.first());
+			if (!fresh && at->second != n.first()) {
+				at->second = n.scientific;
+			}
+		}
+		return out;
+	}();
+	const auto it = first.find(said);
+	return it == first.end() ? said : it->second;
+}
+
+// a label's first words: to its first comma, colon or bracket that stands apart ("iron(III) chloride, 0.1 M": "iron(III) chloride")
+std::string head_of(const std::string &label) {
+	size_t end = label.size();
+	for (const char *stop : { ", ", ": ", " (" }) {
+		end = std::min(end, label.find(stop));
+	}
+	return label.substr(0, end);
+}
+
+// the strength a label tells, its number and unit ("hydrochloric acid, concentrated (about 12 M)": "12 M"); "" for none
+std::string strength_of(const std::string &label) {
+	for (const char *unit : { " M", " g/L", " %" }) {
+		const std::string_view u(unit);
+		for (size_t at = label.find(u); at != std::string::npos; at = label.find(u, at + 1)) {
+			const size_t after = at + u.size();
+			size_t from = at;
+			while (from > 0 && ((label[from - 1] >= '0' && label[from - 1] <= '9') || label[from - 1] == '.')) {
+				--from;
+			}
+			if (from < at && (after == label.size() || label[after] == ')' || label[after] == ',' || label[after] == ' ')) {
+				return label.substr(from, after - from);
+			}
+		}
+	}
+	return "";
+}
+
+// an id in words: "beaker_250ml", "beaker 250 mL"; "lamp_hg", "mercury lamp"; "electrode_zinc", "zinc electrode"
+std::string id_words(const ItemView &item) {
+	if (!item.lamp.empty() && item.id.starts_with("lamp_")) {
+		const ElementFacts *const e = element_of(item.lamp);
+		return (e != nullptr ? e->name : item.lamp) + " lamp";
+	}
+	if (!item.material.empty() && item.id == "electrode_" + item.material) {
+		return item.material + " electrode";
+	}
+	std::string out;
+	for (size_t from = 0; from <= item.id.size();) {
+		const size_t end = std::min(item.id.find('_', from), item.id.size());
+		std::string word = item.id.substr(from, end - from);
+		from = end + 1;
+		const size_t digits = std::min(word.find_first_not_of("0123456789"), word.size());
+		if (digits > 0 && (word.substr(digits) == "ml" || word.substr(digits) == "ul")) {
+			word = word.substr(0, digits) + (word[digits] == 'm' ? " mL" : " uL");
+		} else if (word == "led") {
+			word = "LED";
+		}
+		if (!word.empty()) {
+			out += (out.empty() ? "" : " ") + word;
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+std::vector<std::string> tile_names(const std::vector<ItemView> &supplies, const std::function<bool(const ItemView &)> &told) {
+	std::vector<std::string> out;
+	std::unordered_map<std::string, int> alike;
+	for (const ItemView &v : supplies) {
+		std::string name;
+		if (!v.label.empty()) {
+			name = everyday_of(head_of(v.label));
+		} else if (v.kind == "vessel" && told(v)) {
+			name = head_of(made_label(v));
+			for (const SubstanceView &s : v.contents) { // (a jar of one gas, which a made label does not name)
+				const SubstanceName *const own = name.empty() && !s.wall && s.species == v.id ? name_of(s.species) : nullptr;
+				name = own != nullptr ? own->first() : name;
+			}
+		}
+		out.push_back(name.empty() ? id_words(v) : name);
+		++alike[out.back()];
+	}
+	for (size_t k = 0; k < supplies.size(); ++k) {
+		if (const std::string strong = alike[out[k]] > 1 ? strength_of(supplies[k].label) : ""; !strong.empty()) {
+			out[k] += ", " + strong;
+		}
+	}
+	return out;
+}
+
 } // namespace lab

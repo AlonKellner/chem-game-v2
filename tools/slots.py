@@ -35,7 +35,7 @@ is held or a game's window is open.
       --quiet S: once it holds the GPU, it starts after S seconds with no Godot outside it (a headless one too: a
       train's Godot suite is in no queue), 10 minutes at most. A study of many runs (a script, an A/B) holds the GPU
       once for them all: the runs it makes through the Makefile's GPU targets pass straight through (GPU_HELD).
-      (Stage 516) The Godot it runs opens no window on the screen and takes no focus (tools/quiet_godot.py);
+      (Stage 516; since Stage 1963 `run` too, of every kind) The Godot it runs opens no window on the screen and takes no focus (tools/quiet_godot.py);
       GPU_WINDOW=1: shown, behind every other window and never in focus (Stage 1211); GPU_WINDOW=front: in front. (Stage 1030) and plays no sound on the speakers (`--audio-driver Dummy`); GPU_AUDIO=1: heard.
       (Stage 641) --minutes M (SLOTS_GPU_MINUTES): its expected length, declared; else its name's past runs' median,
       else its class's (short 2, long 30). Its waiters ranked by their minutes, the shortest first (the class no
@@ -820,14 +820,16 @@ def run(argv):
     if not cmd:
         print(__doc__)
         return 2
+    opts["name"] = opts["name"] or " ".join(cmd)[:80]
+    cmd, base = quiet_godot.quieted(cmd, dict(os.environ))  # (Stage 1963) a Godot of any kind of run takes no focus
     if os.environ.get("SLOTS_HELD"):  # nested: the outer run holds them
         if not opts["build"]:
-            return subprocess.run(cmd).returncode
+            return subprocess.run(cmd, env=base).returncode
         name = opts["name"] or " ".join(cmd)[:80]
         fd = tree_lock(opts["build"], name)  # (Stage 432) its parent holds the slots: the tree's lock at once
         try:
             heal_deps(opts["build"], name)
-            return subprocess.run(cmd, env=tree_env(opts["build"])).returncode
+            return subprocess.run(cmd, env=tree_env(opts["build"], base)).returncode
         finally:
             if fd is not None:
                 os.close(fd)
@@ -1028,7 +1030,7 @@ def run(argv):
 
     t1 = time.time()
     try:
-        env = dict(os.environ, SLOTS_HELD=str(got))
+        env = dict(base, SLOTS_HELD=str(got))
         if opts["build"]:
             # (Stage 432) the tree's lock, once the slots are held: whoever holds a tree waits for nothing more
             tree = tree_lock(opts["build"], name)
@@ -2133,6 +2135,32 @@ def self_test_1797():
                     x.wait()
 
 
+def self_test_1963():
+    """Every door (gpu, run --kind gpu, run --kind test, and each inside another) runs an application that asks for the front, as Godot
+    does, and it gets no window, no front and no focus. Where the quiet Godot did not hold, this takes the focus for a third of a second."""
+    if sys.platform != "darwin":
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        godot = quiet_godot.probe(os.path.join(d, "bin"))
+        env = dict(os.environ, SLOTS_DIR=os.path.join(d, "slots"), QUIET_GODOT_DIR=os.path.join(d, "quiet"), PLAYING="0", LOCAL="gpu",
+                   SLOTS_GPU_POLL_S="0.02", PATH=os.path.dirname(godot) + os.pathsep + "/usr/bin:/bin")
+        for k in ("GPU_HELD", "GPU_WINDOW", "GPU_AUDIO", "SLOTS_HELD", "GODOT_BIN", "QUIET_GODOT_REAL", "SLOTS_GPU_CLASS"):
+            env.pop(k, None)
+        me = [sys.executable, "-I", os.path.abspath(__file__)]
+        doors = [["gpu", "--name", "x", "--"], ["run", "--slots", "1", "--kind", "gpu", "--name", "x", "--"],
+                 ["run", "--slots", "1", "--kind", "test", "--name", "x", "--"]]
+        doors.append([*doors[2], *me, *doors[1]])
+        doors.append([*doors[0], *me, *doors[2]])
+        for door in doors:
+            # (which godot it is given, before one is run: a door left open takes no focus to be found)
+            r = subprocess.run(me + door + ["sh", "-c", "command -v godot"], env=env, capture_output=True, text=True, timeout=60)
+            assert os.path.realpath(r.stdout.strip()).startswith(os.path.realpath(env["QUIET_GODOT_DIR"]) + os.sep), (door, r.stdout, r.stderr[-500:])
+            for cmd in (["sh", "-c", "exec godot x"], [godot, "x"]):
+                r = subprocess.run(me + door + cmd, env=env, capture_output=True, text=True, timeout=60)
+                assert r.returncode == 0 and "shown 0 active 0 key 0 " in r.stdout, (door, cmd, r.returncode, r.stdout, r.stderr[-500:])
+
+
 def self_test_1590():
     """While a person plays the hold has six slots and the GPU's lock, which a copy from before 1586 finds taken; a run of
     this copy has its four; the user's GPU run goes at once; the game closed, all is let go."""
@@ -2358,6 +2386,7 @@ def self_test():
         os.environ.pop(k, None)
     os.environ["PLAYING"] = "0"  # (Stage 1586: nor does who plays here, now, matter to them)
     self_test_1590()
+    self_test_1963()
     self_test_1602()
     self_test_1797()
     self_test_1586()

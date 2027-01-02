@@ -1,0 +1,186 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 10a (Stage 1960; the content ideas of 2027-01-02, idea 1): iodine shares itself between water and oil, so one shake never takes all of it. 50 g of water with 60 umol of iodine, 20 mL of oil (cyclohexane) and no more, a separating funnel. All the oil at once leaves 2.2 umol in the water; in two halves, 0.4; the same oil used again takes nothing more. Passed at 1.0 umol. The second goal keeps the iodine: left open for a day the water loses it to the air.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"goals": [
+		{
+			"id": "clean_water",
+			"name": "40 mL of water with less than 2 % of its iodine",
+			"label": "40 mL water, 2 % of its iodine",
+			"slot": 1,
+			"item": "jug",
+			"terms": [
+				{
+					"quantity": {
+						"what": "water",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 40
+				},
+				{
+					"quantity": {
+						"what": "iodine_aq",
+						"measure": "mol"
+					},
+					"compare": "at_most",
+					"value": 1e-06
+				},
+				{
+					"quantity": {
+						"what": "cyclohexane",
+						"measure": "g"
+					},
+					"compare": "at_most",
+					"value": 0.5
+				}
+			]
+		},
+		{
+			"id": "iodine_kept",
+			"name": "11 mg of iodine, in the oil jar",
+			"label": "11 mg iodine, oil jar",
+			"slot": 2,
+			"item": "jar",
+			"terms": [
+				{
+					"quantity": {
+						"what": "iodine_l",
+						"measure": "mol"
+					},
+					"compare": "at_least",
+					"value": 4.5e-05
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				18,
+				22
+			],
+			"label": "iodine water",
+			"contents": {
+				"water": {
+					"g": 50
+				},
+				"iodine_aq": {
+					"mol": 6e-05
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "iodine water"
+				}
+			]
+		},
+		{
+			"id": "oil",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "oil",
+			"contents": {
+				"cyclohexane": {
+					"g": 15.6
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "oil"
+				}
+			]
+		},
+		{
+			"id": "funnel",
+			"kind": "vessel",
+			"glassware": "separating_funnel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 180,
+			"at": [
+				25,
+				18
+			],
+			"label": "separating funnel",
+			"labels": [
+				{
+					"type": "given",
+					"text": "separating funnel"
+				}
+			]
+		},
+		{
+			"id": "stopper",
+			"kind": "stopper",
+			"at": [
+				29,
+				27
+			],
+			"label": "stopper",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1
+		},
+		{
+			"id": "jug",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				31,
+				22
+			],
+			"label": "water jug",
+			"labels": [
+				{
+					"type": "given",
+					"text": "water jug"
+				}
+			]
+		},
+		{
+			"id": "jar",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				35,
+				23
+			],
+			"label": "oil jar",
+			"labels": [
+				{
+					"type": "given",
+					"text": "oil jar"
+				}
+			]
+		}
+	]
+}

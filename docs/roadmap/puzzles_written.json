@@ -27,16 +27,6 @@
    "owner": "Year1",
    "until": "2027-01-19"
   },
-  "M54-identify-the-acid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M72-replicate-the-gas": {
    "reason": "the sharp gas needs the fume hood, as puzzle 70 does (the Judge, request 2318)",
    "owner": "Year1",
@@ -116,6 +106,12 @@
    "id": "wrong_kept",
    "text": "b65cc7266712feb9",
    "bench": "b52aa2f49caff581",
+   "says": "same"
+  },
+  "10a": {
+   "id": "some_for_each",
+   "text": "7601a66e426265c2",
+   "bench": "32bffb9f05aecc81",
    "says": "same"
   },
   "11": {
@@ -222,12 +218,6 @@
    "bench": "4625f02cba4aed1d",
    "says": "same"
   },
-  "23a": {
-   "id": "white_and_white",
-   "text": "6fa4817a24998197",
-   "bench": "d84466dec67b0e77",
-   "says": "same"
-  },
   "24": {
    "id": "cold_back",
    "text": "ac01767b36f300a7",
@@ -275,14 +265,6 @@
    "text": "13dd88353e7ee45a",
    "bench": "54439f3725b6cdda",
    "says": "same"
-  },
-  "31": {
-   "id": "salt_from_beach",
-   "text": "cd3fc8c99cbc4ea2",
-   "bench": "8a5a5dbda25e79f6",
-   "says": "differs",
-   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
-   "allowed": "the Judge, 2027-01-02, request 2295"
   },
   "32": {
    "id": "chalk_with_acid",
@@ -348,12 +330,6 @@
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
   },
-  "42": {
-   "id": "clean_up_the_spill",
-   "text": "8493bc693c8be42f",
-   "bench": "aad8937bc73d26d7",
-   "says": "same"
-  },
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
@@ -372,6 +348,12 @@
    "bench": "8fa1b07d866de8c0",
    "says": "same"
   },
+  "45a": {
+   "id": "pale_together",
+   "text": "14ea03ca848649a2",
+   "bench": "b66302274e4d1dc6",
+   "says": "same"
+  },
   "46": {
    "id": "ten_times",
    "text": "991eb07b18c99396",
@@ -387,6 +369,12 @@
    "says": "differs",
    "differs": "the acid at pH 0, ten thousand times and not a thousand, the title so: a drop of an acid at pH 1 in 80 mL is pH 4 at once; 250 mL cups",
    "allowed": "the Judge, 2026-12-30"
+  },
+  "47a": {
+   "id": "not_yet_now",
+   "text": "2ff7ef6f936f34e1",
+   "bench": "dc5c61eede8ff2e2",
+   "says": "same"
   },
   "48": {
    "id": "green",
@@ -420,6 +408,12 @@
    "id": "chalk_off_rust",
    "text": "1cc56bd4b35629bc",
    "bench": "ab34fad18ede6fb0",
+   "says": "same"
+  },
+  "54a": {
+   "id": "sharp_and_deep",
+   "text": "7b14905c9d4a0489",
+   "bench": "59c1d69ab9697ee5",
    "says": "same"
   },
   "55": {
@@ -473,6 +467,14 @@
    "text": "74109f0fc8a8d9e9",
    "bench": "956e1d510713debc",
    "says": "same"
+  },
+  "61a": {
+   "id": "other_half",
+   "text": "3f3ae9f8b6ee8981",
+   "bench": "4573faa08b9cfac3",
+   "says": "differs",
+   "differs": "the bottle is labelled barium, not barium water: it holds barium chloride, barium water is another thing (its hydroxide), and the short word stands whole on the screen",
+   "allowed": "the Judge, 2027-01-02, request 2372"
   },
   "62": {
    "id": "copper_from_dust",
@@ -545,13 +547,13 @@
   "67": {
    "id": "white_vanishes",
    "text": "72d35a07127e26a3",
-   "bench": "1166aaf46905e422",
+   "bench": "8a62be3426ff9123",
    "says": "same"
   },
   "68": {
    "id": "too_much",
    "text": "c25442567d9fb0f5",
-   "bench": "6c6db45c20a73a14",
+   "bench": "c52adc86a3d1ce12",
    "says": "same"
   },
   "69": {
@@ -612,6 +614,26 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
+   "says": "same"
+  },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
+  },
+  "31": {
+   "id": "salt_from_beach",
+   "text": "cd3fc8c99cbc4ea2",
+   "bench": "8a5a5dbda25e79f6",
+   "says": "differs",
+   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
+   "allowed": "the Judge, 2027-01-02, request 2295"
+  },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }

@@ -253,7 +253,7 @@ auto Ui::Impl::paint_preparing() -> void {
 	if (preparing_ready >= preparing_total) {
 		return;
 	}
-	const Rect c{ 712, 6, 828, 62 }; // (the top bar's free stretch: between the speed's slider and the lights)
+	const Rect c{ 12, 6, 600, 62 }; // (Stage 1941: the top row's left, free: it lay over the help's question mark and the bars for minutes at a cold start)
 	rect_fill(c, PANEL_FILL);
 	outline(c, GUIDE, 2);
 	text(c.x + 20, c.y + 26, text_of("Preparing the optical pass for this GPU: %.0f", static_cast<double>(preparing_ready)) +

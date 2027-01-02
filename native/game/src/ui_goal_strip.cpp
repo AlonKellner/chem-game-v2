@@ -824,6 +824,11 @@ auto Ui::Impl::goal_grid_rect() const -> Rect {
 	return Rect{ x0, y0, std::max(x1 - x0, 0.0f), std::max(y1 - y0, 0.0f) };
 }
 
+// (Stage 1941) how far Supplies stands open as it is drawn, 0 shut to 1: what of the tags beside Storage it takes
+auto Ui::Impl::supplies_over() const -> float {
+	return slides(Drawer::Supplies) ? static_cast<float>(std::clamp(drawn_share[static_cast<size_t>(Drawer::Supplies)], 0.0, 1.0)) : drawer_shown(Drawer::Supplies) ? 1.0f : 0.0f;
+}
+
 // (Stage 1850) where each goal that hangs on no vessel has its label, and what it points at
 auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 	std::vector<GoalPlate> out;
@@ -847,7 +852,7 @@ auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
 		const float h = goal_chip_rect(k).h;
 		const auto plate_w = [&](const Goal &o) { return 48.0f + static_cast<float>(typeset::width(goal_words(o), 13.0f)) + 64.0f; }; // (its words whole, as the row: the tab, the share)
 		if (g.slot > 0) { // handed in to Storage (open, the drawer's own rows stand there: the storage stage's place, 01-06)
-			if (drawer_shown(Drawer::Storage)) {
+			if (drawer_shown(Drawer::Storage) || supplies_over() >= 1.0f) { // (Stage 1941) nor over Supplies' tiles: the goal's row stands beside them
 				continue;
 			}
 			// its short form (the tab, as a label's that has no room) beside the Storage tab, the column growing UP from it (Stage 1850, the inbox: #4 and #5 lay on the first cup's title), pointing at it; the words stay in the row
@@ -1004,10 +1009,11 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	// or standing on the rectangle round the bench's grid; all as every goal's label is drawn
 	for (const GoalPlate &p : goal_plates()) {
 		GoalLook l = look_of_plate(p);
-		l.alpha = a;
+		const float seen = p.kind == GoalPlate::Storage ? a * (1.0f - supplies_over()) : a; // (Stage 1941: gone as Supplies slides over it)
+		l.alpha = seen;
 		l.arrow = p.kind == GoalPlate::Person;
 		paint_goal_look(l);
-		const uint32_t col = faded(goal_colour(*p.g), a);
+		const uint32_t col = faded(goal_colour(*p.g), seen);
 		if (p.kind == GoalPlate::Person) {
 			// (Stage 1804) straight up, foot and tip at one x: the plate's middle clamped into what the target and the plate share;
 			// only where they share no x does it slant
