@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1950.0 (2027-01-02, Stage 1950; what a gate left out is told)
+
+- `docs/TDD_1950_LEFT_OUT_IS_TOLD.md`. Tools alone. A gate that failed and was asked again under its own number is read anew, not as its first attempt; and a gate with no map of what each test
+  reaches lists every test that it left out for its time.
+
 ## 0.1947.0 (2027-01-02, Stage 1947; a test left out of a gate runs by name before the ask)
 
 - `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`. A sign-off names the tests its gate left out for their time that the stage is about, and
