@@ -162,5 +162,31 @@
 				}
 			]
 		}
+	],
+	"spoils": [
+		{
+			"id": "baryta_in_salt",
+			"name": "the baryta water went where the soda had been",
+			"hint": "What the soda left in that cup cannot be filtered out: which cup has the baryta water to itself?",
+			"item": "any",
+			"terms": [
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol"
+					},
+					"compare": "above",
+					"value": 0.001
+				},
+				{
+					"quantity": {
+						"what": "barium_sulfate",
+						"measure": "g"
+					},
+					"compare": "above",
+					"value": 0.75
+				}
+			]
+		}
 	]
 }
