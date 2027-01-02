@@ -11,6 +11,7 @@
 
 #include <doctest/doctest.h>
 
+#include "look_b_read.hpp"
 #include "pupil.hpp"
 
 #include <algorithm>
@@ -377,4 +378,22 @@ TEST_CASE("reaction page: in a puzzle it keeps what its bench keeps, no other li
 		}
 	}
 	CHECK(met > 0);
+}
+
+TEST_CASE("reaction page: every word of it is read on its white card, and of the reactions met it goes back to (Stage 1873, Stage 1875)") {
+	Hand hand(chalk(""));
+	hand.press_row();
+	const auto read = [&](const std::string &where) {
+		const lab::DrawList &d = hand.ui->draw();
+		const auto panel = std::find_if(d.commands.begin(), d.commands.end(), [](const lab::DrawCommand &c) {
+			return c.type == lab::DrawCommand::Rect && c.color == lab::look_b::CARD && c.h > 500.0f && c.x > 1000.0f;
+		});
+		REQUIRE_MESSAGE(panel != d.commands.end(), where);
+		look_b_read::readable(d, panel->x, panel->y, panel->w, where);
+	};
+	REQUIRE(hand.element("page:now") != nullptr);
+	read("the page");
+	REQUIRE(hand.ui->press("page:back"));
+	hand.pause(1.5);
+	read("the reactions met");
 }
