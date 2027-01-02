@@ -1,0 +1,13 @@
+{
+ "branch": "stage-1890-main",
+ "kind": "check",
+ "lsf": "test_puzzle_fit_1725.cpp,test_puzzle_mysteries.cpp,test_goal_labels_seen.cpp,test_puzzle_labels.cpp,test_labelwords_1815.cpp,test_other_half_1889.cpp,test_sharp_and_deep_1890.cpp",
+ "ltc": "*",
+ "made": 1798899984,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=* lsf=test_puzzle_fit_1725.cpp,test_puzzle_mysteries.cpp,test_goal_labels_seen.cpp,test_puzzle_labels.cpp,test_labelwords_1815.cpp,test_other_half_1889.cpp,test_sharp_and_deep_1890.cpp",
+ "worktree": "stage-1890"
+}
