@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1980; the next liquid out of a separating funnel comes down its stem behind the last)
+
+- `docs/TDD_1980_TWO_LIQUIDS_DOWN_A_STEM.md`. The tap opened again on the next layer, the column standing in the stem became that
+  layer from top to tip in one frame. The new liquid now comes down behind it in a quarter of a second.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)

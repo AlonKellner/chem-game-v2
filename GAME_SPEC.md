@@ -5813,6 +5813,8 @@ of every ray through its area, and its colour is their average (a box filter).
     down as that begins (0.25 s, a design number), and no drop nor stream is seen under the tip before it is there; it falls
     out as that ends (0.8 s), to the plug a bore D holds up, `4 l² cos θ / D` (Jurin's height), while a drop hangs there. The
     vessel's level counts none of it (`data/simplifications.json`, `stem_column`).
+    (Stage 1980, SM1) Another liquid than stands there, let on as a tap is opened again or as the layer over it ends, comes down
+    the stem behind the last over the same 0.25 s, the two meeting at a flat face: not one in the other's place from top to tip at once.
   - **What it brings, where it lands** (Stage 716, `SM1`; `docs/TDD_716_STREAK.md`; the inbox's q197 C; the user's
     look, q241: "textures of colored drop plumes slowly mixing, simulated like we simulated the flames"; q257, q273,
     q277). What a drop brings mixes in the lab at once by its own landing (Stage 51), and a stirred vessel's layers

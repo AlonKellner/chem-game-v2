@@ -2201,6 +2201,8 @@ struct Ui::Impl {
 			double from = 0.0, to = 0.0; // where what stood in it stood as it began, and where that goes as it empties
 			Eased at;
 			LayerView of;
+			LayerView was; // (Stage 1980) what stood in it as another liquid began to leave: pushed down and out by it
+			Eased turned;
 		};
 		Stem stem;
 		double across_since = -1.0; // (Stage 758) lab seconds: since when its sides run across (-1: they do not)

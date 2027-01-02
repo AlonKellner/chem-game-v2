@@ -203,3 +203,12 @@ TEST_CASE("entropy: the first crystals a stirring lifts cloud their tube over so
 		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 	}
 }
+
+TEST_CASE("separating_funnel: the tap opened again, the clear liquid comes down the stem behind the last of the blue, not in its place at once (Stage 1980)") {
+	// main's walk: step 14 by 7.6 on its first frame. Its first tenth of a second: the first of it in the dry flask, later, is Stage 1979's
+	const sm1::Walked w = sm1::walked("data/benches/separating_funnel.json", "data/tutorials/separating_funnel.json", 14, 0.0, 14, 1.0e9, 0.1, false);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}

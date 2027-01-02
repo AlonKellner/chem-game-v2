@@ -459,6 +459,25 @@ double Ui::Impl::plunger_shown(const ItemView &v) const {
 	return p.from_ml + (p.to_ml - p.from_ml) * std::clamp((clock - p.since) / PLUNGER_S, 0.0, 1.0);
 }
 
+// (Stage 1980) whether two liquids are seen as two: a species of a hundredth of a mole a litre or more in one, by over a tenth of
+// it another in the other
+static bool other_liquid(const LayerView &a, const LayerView &b) {
+	const auto of = [](const LayerView &x, const SubstanceView &c) {
+		double mol = 0.0;
+		for (const SubstanceView &k : x.contents) {
+			mol += of_liquid(k) && k.species == c.species && k.phase == c.phase ? k.mol : 0.0;
+		}
+		return 1000.0 * mol / x.liquid_ml;
+	};
+	const auto lacks = [&](const LayerView &x, const LayerView &y) {
+		return std::any_of(x.contents.begin(), x.contents.end(), [&](const SubstanceView &c) {
+			const double is = of_liquid(c) ? of(x, c) : 0.0;
+			return is >= 0.01 && is - of(y, c) > 0.1 * is;
+		});
+	};
+	return a.liquid_ml > 0.0 && b.liquid_ml > 0.0 && (lacks(a, b) || lacks(b, a));
+}
+
 // (Stage 1857) where the liquid in its stem is: from its tip up to the first, and from the second up to the stem's top
 auto Ui::Impl::stem_at(const Flowing::Stem &s) const -> std::array<double, 2> {
 	const double u = smooth_share(std::clamp(eased_s(s.at) / (s.fills ? STEM_FILLS_S : STEM_EMPTIES_S), 0.0, 1.0));
@@ -477,12 +496,21 @@ auto Ui::Impl::note_stem(const ItemView &v, Flowing &f, bool seen_before) -> voi
 	}
 	Flowing::Stem &s = f.stem;
 	const bool runs = v.drains_ml_s > 0.0 || v.drips_ml_s > 0.0;
+	LayerView next;
 	if (runs && v.leaving.liquid_ml > 0.0) {
-		s.of = v.leaving;
+		next = v.leaving;
 	} else if (runs && v.liquid_ml > 0.0) { // (a vessel of one liquid names no layer that leaves: all of its liquid, none of its solids)
-		s.of = LayerView{};
-		s.of.liquid_ml = v.liquid_ml;
-		std::copy_if(v.contents.begin(), v.contents.end(), std::back_inserter(s.of.contents), [](const SubstanceView &c) { return !c.wall && (c.phase == 'l' || c.phase == 'a'); });
+		next.liquid_ml = v.liquid_ml;
+		std::copy_if(v.contents.begin(), v.contents.end(), std::back_inserter(next.contents), [](const SubstanceView &c) { return !c.wall && (c.phase == 'l' || c.phase == 'a'); });
+	}
+	if (next.liquid_ml > 0.0) {
+		// (Stage 1980, SM1) another liquid than stands in it (a tap let on again, its next layer come down to it): it comes down the
+		// stem behind the last, which was drawn as it from top to tip at once
+		if (seen_before && s.of.liquid_ml > 0.0 && !(eased_s(s.turned) < STEM_FILLS_S) && other_liquid(s.of, next)) {
+			s.was = std::move(s.of);
+			s.turned = eased_now();
+		}
+		s.of = std::move(next);
 	}
 	const double plug = v.hangs_ml > 0.0 ? std::min(4.0 * v.capillary_cm * v.capillary_cm * std::max(v.wall_cos, 0.0) / (glass_of(v)->tip_bore * tall), 1.0) : 0.0;
 	if (!seen_before) { // (a screen opened, a lab loaded: as it is)
@@ -1968,6 +1996,7 @@ bool Ui::Impl::arriving() const {
 				spin_left(f.second) != 0.0 || sink_left(f.second) > 0.0 || (!f.second.profile.from.empty() && clock - f.second.profile.since < ARRIVE_S) || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || eased_u(f.second.span.at) < 1.0 || // (Stage 764; Stage 1752)
 				eased_s(f.second.stem.at) < (f.second.stem.fills ? STEM_FILLS_S : STEM_EMPTIES_S) || // (Stage 1857)
+				eased_s(f.second.stem.turned) < STEM_FILLS_S || // (Stage 1980)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
 				std::any_of(f.second.columns.begin(), f.second.columns.end(), [](const auto &c) { return !c.ways.empty(); }) || // (Stage 1911)
 			       std::any_of(f.second.grown.begin(), f.second.grown.end(), [this](const auto &g) { return clock - g.since < ARRIVE_S; }); // (Stage 758)
@@ -3815,7 +3844,7 @@ auto Ui::Impl::compose() -> void {
 	// (a body keeps the place of its item and of its path: neither list grows past what is kept for it here)
 	// (Stage 264: and what ran over its brim: its rivulet (Stage 265: one body) and beads, what hangs over its brim, its
 	// foot's drops and streams)
-	constexpr int COAT_BODIES = 1 + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST + 2; // (Stage 1857: and its stem's two)
+	constexpr int COAT_BODIES = 1 + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST + 4; // (Stage 1857: and its stem's two; Stage 1980: of two liquids)
 	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES));
 	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8);
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none);
@@ -4361,9 +4390,18 @@ auto Ui::Impl::compose() -> void {
 		form.head = 1.0e6; // (no thinner on its way down: it fills its bore)
 		form.leaves = 0.0;
 		form.least = 0.55 / ppc;
-		const auto column = [&](const char *part, double from_cm, double to_cm) {
-			if (run_of(v, v.id + part, path, form, from_cm, to_cm, bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(i)])].layer, false, &f->second.stem.of)) {
+		// (Stage 1980) down to where the liquid that leaves now has come, it; under that, what stood there before it
+		const Flowing::Stem &stem = f->second.stem;
+		const double met_cm = stem.was.liquid_ml > 0.0 ? smooth_share(std::clamp(eased_s(stem.turned) / STEM_FILLS_S, 0.0, 1.0)) * whole : whole;
+		const auto length = [&](const std::string &part, double from_cm, double to_cm, const LayerView &of) {
+			if (to_cm > from_cm && run_of(v, v.id + part, path, form, from_cm, to_cm, bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(i)])].layer, false, &of)) {
 				bodies.back().within = vessel_body[static_cast<size_t>(i)];
+			}
+		};
+		const auto column = [&](const std::string &part, double from_cm, double to_cm) {
+			length(part, from_cm, std::min(to_cm, met_cm), stem.of);
+			if (met_cm < whole) {
+				length(part + "_was", std::max(from_cm, met_cm), to_cm, stem.was);
 			}
 		};
 		if (at[1] <= at[0]) {
