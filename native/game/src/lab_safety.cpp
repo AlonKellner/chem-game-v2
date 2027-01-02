@@ -142,19 +142,23 @@ auto Lab::Impl::held_caution() const -> double {
 	return worst;
 }
 
-auto Lab::Impl::hold_asks(const Item &i, bool *corrosive) const -> std::set<std::string> {
-	std::set<std::string> asks;
-	if (gear.empty()) { // a bench that offers nothing to wear asks nothing: no reading is made for it
-		return asks;
-	}
-	// heat: a wall past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (a warm beaker,
-	// whose contact is far below it, asks nothing)
+// heat: a wall past CENELEC Guide 29 Table A.1's one-minute burn threshold for its material's group (a warm beaker,
+// whose contact is far below it, is none). (Stage 1883) Whatever the bench offers to wear
+auto Lab::Impl::burns_to_hold(const Item &i) const -> bool {
 	const shock::Material *m = nullptr;
 	const double wall_c = grip_wall(i, m);
 	// (the group of the wall's material; one with none is held to the lowest threshold, so a hot wall asks the gloves)
 	const std::string group = m != nullptr ? burn::wall_group(m->id) : std::string();
 	const double limit = group.empty() ? burn::lowest_threshold_celsius(60.0) : burn::threshold_celsius(group, 60.0);
-	if (m != nullptr && wall_c > -273.15 && wall_c >= limit) {
+	return m != nullptr && wall_c > -273.15 && wall_c >= limit;
+}
+
+auto Lab::Impl::hold_asks(const Item &i, bool *corrosive) const -> std::set<std::string> {
+	std::set<std::string> asks;
+	if (gear.empty()) { // a bench that offers nothing to wear asks nothing: no reading is made for it
+		return asks;
+	}
+	if (burns_to_hold(i)) {
 		for (const std::string &g : burn::guards("heat")) {
 			asks.insert(g);
 		}
@@ -211,6 +215,13 @@ auto Lab::Impl::track_hold(Item &i, bool lifting) -> void {
 			}
 		}
 		return;
+	}
+	// (Stage 1883) a bench that puts out no gloves asks none, and the hand burns all the same: that is said at the lift, as
+	// what it does and what to do, and no record is opened. No temperature: that is a thermometer's to tell
+	if (lifting && gear.count("gloves") == 0 && burns_to_hold(i)) {
+		person_said = "\"" + (i.label.empty() ? i.id : i.label) + "\" is hot and burns your bare hands: put it down and let it cool.";
+		++person_said_n;
+		note(Notice::Warning, i.id, person_said);
 	}
 	const std::set<std::string> asks = hold_asks(i);
 	if (asks.empty()) {
