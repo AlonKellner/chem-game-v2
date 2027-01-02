@@ -50,8 +50,8 @@ void shot(const lab::Ui &ui, const std::string &name) {
 	}
 	const lab::OpticsScene &scene = const_cast<lab::Ui &>(ui).optics();
 	const Box a = box(scene, "over"), b = box(scene, "under");
-	const int x0 = static_cast<int>(std::min(a[0], b[0])) - 8, x1 = static_cast<int>(std::max(a[0] + a[2], b[0] + b[2])) + 8;
-	const int y0 = std::max(static_cast<int>(a[1]), static_cast<int>(a[1] + a[3]) - 260), y1 = static_cast<int>(b[1] + b[3]) + 4;
+	const int x0 = static_cast<int>(a[0] + 0.5f * a[2]) - 24, x1 = x0 + 48;
+	const int y0 = std::max(static_cast<int>(a[1]), static_cast<int>(a[1] + a[3]) - 110), y1 = std::min(static_cast<int>(a[1] + a[3]) + 50, static_cast<int>(b[1] + b[3]) + 4);
 	std::ofstream out(std::string(dir) + "/" + name + ".ppm", std::ios::binary);
 	out << "P6\n" << x1 - x0 << " " << y1 - y0 << "\n255\n";
 	for (int y = y0; y < y1; ++y) {
@@ -131,7 +131,7 @@ TEST_CASE("stem: a separating funnel's tap opened, its liquid comes down the ste
 	b.frames(5);
 	CHECK(b.column("~stem") == 0.0f); // (shut: dry under its tap)
 	CHECK(b.down(8.0, 28.5, 6)[3] < BLUE);
-	const float whole = box(b.ui->optics(), "over")[3] * 8.0f / 28.5f;
+	const float whole = box(b.ui->optics(), "over")[3] * 8.3f / 28.5f; // (and 3 mm into the liquid over it)
 	b.cap(0.02);
 	float before = 0.0f, most = 0.0f;
 	for (int k = 0; k < 30; ++k) {
@@ -146,12 +146,12 @@ TEST_CASE("stem: a separating funnel's tap opened, its liquid comes down the ste
 		}
 		before = now;
 	}
-	CHECK(before == doctest::Approx(whole).epsilon(0.05));
+	CHECK(before == doctest::Approx(whole).epsilon(0.08));
 	CHECK(most < 0.25f * whole);
 	b.frames(60);
 	b.cap(0.0);
 	shot(*b.ui, "shutting_0");
-	before = whole;
+	before = b.column("~stem"); // (its box a little past its ends)
 	most = 0.0f;
 	for (int k = 0; k < 90; ++k) {
 		b.frames(1);

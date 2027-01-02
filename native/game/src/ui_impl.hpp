@@ -2158,7 +2158,7 @@ struct Ui::Impl {
 	void note_cloud(const ItemView &v, Flowing &f); // (Stage 1162)
 	// (Stage 1857) a stem's liquid: a step's change of it; where it stands now (Stem's `stands` and `front`); how long its way
 	// down the stem takes it, and its way out as it empties (s: design numbers)
-	static constexpr double STEM_FILLS_S = 0.25, STEM_EMPTIES_S = 0.8;
+	static constexpr double STEM_FILLS_S = 0.25, STEM_EMPTIES_S = 0.8, STEM_INTO_CM = 0.3; // (the last: how far its column reaches into the liquid over it)
 	void note_stem(const ItemView &v, Flowing &f, bool seen_before);
 	auto stem_at(const Flowing::Stem &s) const -> std::array<double, 2>;
 	static double stem_cm(const glass::Vessel *g) { return g != nullptr && g->outlet && g->stem > 0.0 && g->tip_bore > 0.0 ? g->floor : 0.0; } // (from its tip to where its liquid stands; 0: it stands at its tip)

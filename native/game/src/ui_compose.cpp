@@ -301,6 +301,10 @@ auto Ui::Impl::note_stem(const ItemView &v, Flowing &f, bool seen_before) -> voi
 	const bool runs = v.drains_ml_s > 0.0 || v.drips_ml_s > 0.0;
 	if (runs && v.leaving.liquid_ml > 0.0) {
 		s.of = v.leaving;
+	} else if (runs && v.liquid_ml > 0.0) { // (a vessel of one liquid names no layer that leaves: all of its liquid, none of its solids)
+		s.of = LayerView{};
+		s.of.liquid_ml = v.liquid_ml;
+		std::copy_if(v.contents.begin(), v.contents.end(), std::back_inserter(s.of.contents), [](const SubstanceView &c) { return !c.wall && (c.phase == 'l' || c.phase == 'a'); });
 	}
 	const double plug = v.hangs_ml > 0.0 ? std::min(4.0 * v.capillary_cm * v.capillary_cm * std::max(v.wall_cos, 0.0) / (glass_of(v)->tip_bore * tall), 1.0) : 0.0;
 	if (!seen_before) { // (a screen opened, a lab loaded: as it is)
@@ -3975,6 +3979,7 @@ auto Ui::Impl::compose() -> void {
 			continue;
 		}
 		const std::array<double, 2> at = stem_at(f->second.stem);
+		const double whole = tall + STEM_INTO_CM; // (from within the liquid over it: its rounded top, and a cone's point, show no gap)
 		const Rect r = seen(i);
 		float angle = 0, pivot_x = 0, pivot_y = 0;
 		const bool tipped = turned(i, r, angle, pivot_x, pivot_y);
@@ -3986,7 +3991,7 @@ auto Ui::Impl::compose() -> void {
 			const float dx = x - pivot_x, dy = y - pivot_y, c = std::cos(angle), sn = std::sin(angle);
 			return tubing::Point{ bench_cm_x(pivot_x + dx * c - dy * sn), bench_cm_z(pivot_y + dx * sn + dy * c) };
 		};
-		const tubing::Point points[2] = { place(tall), place(0.0) };
+		const tubing::Point points[2] = { place(whole), place(0.0) };
 		const chem::Path path = tubing::plane_path(points, 0.0);
 		if (!path.good()) {
 			continue;
@@ -4002,10 +4007,10 @@ auto Ui::Impl::compose() -> void {
 			}
 		};
 		if (at[1] <= at[0]) {
-			column("~stem", 0.0, tall);
+			column("~stem", 0.0, whole);
 		} else {
-			column("~stem", 0.0, (1.0 - at[1]) * tall);
-			column("~plug", (1.0 - at[0]) * tall, tall);
+			column("~stem", 0.0, (1.0 - at[1]) * whole);
+			column("~plug", (1.0 - at[0]) * whole, whole);
 		}
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
