@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1958",
+ "kind": "check",
+ "made": 1798896336,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "lab_tests\\.(stream|sm1_rows|in_hand|emptied_tube|set_down_paused|into_pot_1904|pour|pour_drop|over_brim|drop_body|drop_plume_bench|kept|tear|spill|clean_up_the_spill_1903|stir_near_brim|smooth_screen|mix_tips_whole|tip_slurry_1689|card_hand|hand_player|play|play_person|rest|resting_lab|wet_powders|ui|held_target|flip_1710|smooth)\\.|^pass_limits$",
+ "version": 1,
+ "what": "check regex=lab_tests\\.(stream|sm1_rows|in_hand|emptied_tube|set_down_paused|into_pot_1904|pour|pour_drop|over_brim|drop_body|drop_plume_bench|kept|tear|spill|clean_up_the_spill_1903|stir_near_brim|smooth_screen|mix_tips_whole|tip_slurry_1689|card_hand|hand_player|play|play_person|rest|resting_lab|wet_powders|ui|held_target|flip_1710|smooth)\\.|^pass_limits$",
+ "worktree": "stage-aloft"
+}
