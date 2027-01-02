@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
+
+- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
+  rest away" and "Every form of a metal". Nothing else moves.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

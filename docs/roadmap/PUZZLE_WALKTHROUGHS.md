@@ -1501,13 +1501,13 @@ leaves 0.30 g of magnesium and 14 mg of aluminium.
 
 
 **Section summary:** a base brings metals out of water and acid puts them back. Some solids live only in between, so too much base can be a
-tool. A weak base cannot overshoot.
+tool. A weak base cannot overshoot. A strong base eats some metals too.
 
 ## Gases that hurt, and the hood
 
 **Round 3, the sections' cohesion** (the user's note on 74; approved, q1481): this section keeps 70 to 72, the gases and the hood. 73 and
 74 are in "Too much, then take the rest away"; 75 closes "Bases bring metals out, acids take them back" (a base eats metal too); 76 and 77
-are in "Every form of a metal". Their numbers change in the one renumbering after this round.
+are in "Every form of a metal". Built so by Stage 1914; the screen numbers a puzzle by its place (`PUZZLE_PLACES.md`), and the numbers here stay.
 
 ### 70. Boil it safely (I) (the user's 50)
 **Asked:** boil this ammonia water until it no longer smells, with the room's air and your own health kept above the line. *Bench: 30 mL of
@@ -1562,6 +1562,9 @@ On this bench all of the caustic soda does not leave the flakes blue: within 15 
 20 to 30 mL of it they stay blue, 0.29 g); ammonia leaves 0.32 g of rust alone on the paper and 0.39 g of the copper's ammine, deep blue,
 in the flask. No hood or gear: the lab has none yet.
 
+**Section summary:** a strong base pushes a weak one out of its salt, and a weak base that is a gas boils away. Ammonia holds copper in the
+water. With 70: a gas that hurts goes in the hood, with gloves, goggles and a mask.
+
 ## Too much, then take the rest away (round 3: regrouped from "Gases that hurt")
 
 ### 73. More than it can eat (R)
@@ -1595,11 +1598,14 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 0.48 g of copper and 0.17 g of grey iron; warm acid at 85 °C for 20 min then eats the iron, 0.48 g of clean copper (at 70 °C for 10 min,
 0.05 g of iron stayed).
 
-## Every form of a metal (round 3: regrouped)
-
 **Stage 1823:** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
 the iron for a quarter of an hour; the rest of the acid, near 85 °C for twenty minutes: 0.46 g of clean copper. Without that last acid
 0.08 to 0.18 g of grey iron lies with it, even with all of the acid on the black from the start.
+
+**Section summary:** to use up an acid and bring nothing in, give it more than it can eat of what you want, and filter off the rest. Choose a
+helper whose rest can be taken away afterwards.
+
+## Every form of a metal (round 3: regrouped)
 
 ### 76. Three, and nothing lost (T)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench:
@@ -1643,8 +1649,8 @@ oxide); the black dissolves in 20 mmol of sulfuric acid only hot (near 92 °C, a
 40 mmol of hydrochloric acid takes them back to blue; 1.2 g of iron dust in an hour, 1.00 g of copper with 0.30 g of iron; 40 mmol of
 hydrochloric acid at 85 °C for 20 minutes eats the iron: 1.00 g of copper.
 
-**Section summary:** a gas that hurts goes in the hood, with gloves, goggles and a mask. Ammonia holds copper in the water. To use up acid
-and bring nothing in, give it more than it can eat of what you want. Plan with the notebook and the chart.
+**Section summary:** a metal goes from form to form, into water and out of it, and none of it need be lost. Plan with the notebook and the
+chart.
 
 ---
 
@@ -1732,7 +1738,7 @@ and 77, so no stretch of riddles goes more than a few puzzles without one.
 | 65a | New: blue flakes take the iron out |
 | 70 | Extends 2a: the mask and the hood |
 | 73 | Renamed "More than it can eat"; three measured goals |
-| 74 to 77 | Sections regrouped (proposed); 77's five goals |
+| 73 to 77 | Sections regrouped (Stage 1914); 77's five goals |
 | M | Mystery puzzles: identify, isolate, replicate |
 
 # Iteration 2's numbers and the new ones
