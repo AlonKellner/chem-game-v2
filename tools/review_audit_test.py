@@ -214,6 +214,21 @@ def wider(repo, write, g, land, now):
         assert open(os.path.join(d, "prompts", "fresh_start.sh")).read() == '"ask (an address)"'
 
 
+def drawn(now):
+    """(Stage 1924) Three of the rulings carried since the last audit are given to it, whole, with how many there were."""
+    import review_rulings as W
+    kept = W.carried_since
+    row = lambda k: (f"stage-{k}", {"file": "native/tests/c.cpp", "line": k, "was": ["a"], "now": ["b"], "ruling": "refused", "ruled_why": f"because {k}", "at": now, "carried": {"request": 7, "branch": "stage-1", "n": 1}})
+    try:
+        W.carried_since = lambda since: [row(k) for k in range(5)] if since < now else []
+        many, three = A.carried_today(now - 9, 4)
+        assert many == 5 and len({x["branch"] for x in three}) == A.CARRIED_A_DAY == 3 and A.carried_today(now - 9, 4) == (many, three) and A.carried_today(now, 4) == (0, [])
+        text = lambda carried: A.decide_message(A.card(now), [], [], "", carried=carried)
+        assert three[0]["ruled_why"] in text((many, three)) and "5 rulings of the Judge were carried" in text((many, three)) and "were carried" not in text((0, []))
+    finally:
+        W.carried_since = kept
+
+
 def trended(now):
     head, A.head_of = A.head_of, lambda x: x["subject"]
     try:
@@ -464,6 +479,7 @@ def self_test():
                 assert A.run(ask_one=auditor, put=lambda words: 78, now=now + 86400) == 0
             assert "Stage 1 as it landed" in asked[0][1] and "follow the trains" in asked[-1][1], [a[1][:60] for a in asked]
             wider(repo, write, g, land, now)
+            drawn(now)
             assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")] and len(g("worktree", "list").splitlines()) == 1
             G.load = load
             A.keep("runs.jsonl", {"at": now, "sha": "b" * 40, "branch": "stage-9", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 0, "without_gate": "the pace-hold is the Mac's"})

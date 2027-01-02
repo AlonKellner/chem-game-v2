@@ -813,7 +813,7 @@ struct GoalTerm {
 struct GoalSort {
 	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
 	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
-	double left = 0.0; // a vessel holding under this share of its first liquid does not belong, whatever it was (Stage 1837: it counts, and is wrong)
+	double left = 0.0; // a vessel holding under this share, by mass, of what it first held does not belong, whatever it was (Stage 1837: it counts, and is wrong)
 	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
 	bool judged = false; // for good, until the bench is begun again
 	std::vector<std::string> in{}; // the vessels it was judged by
@@ -973,6 +973,7 @@ struct LabView {
 	// body, their hands. Nothing harms these three yet -- the gloves wait on the burn table (Stage 1551) and the
 	// goggles and coat on the spill -- so they stand at 1 and a goal may already name them.
 	double eyes = 1.0, body = 1.0, hands = 1.0;
+	double caution = 1.0; // (Stage 1874) no injury: falls while what is held asks gear that is not worn, fills as they do
 	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
 	std::vector<std::string> worn;
 	// (Stage 1550) and what this bench OFFERS to wear, so the screen can show a piece the bench lacks as greyed rather

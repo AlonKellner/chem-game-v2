@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 35 (Stage 1327; PUZZLE_WALKTHROUGHS.md, iteration 3): fill the balloon, keep it full. An empty 250 mL flask; a balloon (the demo's); 30 mL of 1 M hydrochloric acid; 1 g of chalk (10 mmol, a million grains); a burner: hot air swells the balloon and leaves it hanging when it cools; the fizz is a gas at room temperature (iteration 2's 26 ran it with baking soda).",
+	"note": "Puzzle 35 (Stage 1327; PUZZLE_WALKTHROUGHS.md, iteration 3): fill the balloon, keep it full. An empty 250 mL flask; a balloon (the demo's); 30 mL of 1 M hydrochloric acid; 1 g of chalk (10 mmol, a million grains); a burner: hot air swells the balloon and leaves it hanging when it cools; (Stage 1929) taken off a flask at 180 °C the balloon keeps 124 mL of air, 0.1 mg of carbon dioxide in it, so the goal asks for 20 mg: a fizz that just fills 100 mL leaves 46; the fizz is a gas at room temperature (iteration 2's 26 ran it with baking soda).",
 	"grid": [
 		56,
 		30
@@ -88,8 +88,8 @@
 	"goals": [
 		{
 			"id": "full",
-			"name": "a balloon still full at room temperature",
-			"label": "balloon holds 100 mL of gas",
+			"name": "a balloon still full at room temperature, not of air alone",
+			"label": "100 mL of gas, not only air",
 			"slot": 1,
 			"item": "balloon",
 			"terms": [
@@ -99,6 +99,14 @@
 					},
 					"compare": "at_least",
 					"value": 100
+				},
+				{
+					"quantity": {
+						"what": "carbon_dioxide",
+						"measure": "g"
+					},
+					"compare": "at_least",
+					"value": 0.02
 				}
 			]
 		},
@@ -117,32 +125,6 @@
 					"value": 25
 				}
 			]
-		}
-	],
-	"spoils": [
-		{
-			"id": "gas_gone",
-			"name": "the gas left before the balloon could catch it",
-			"hint": "The chalk has fizzed away into the room: what has to be in place before the chalk and the acid meet?",
-			"terms": [
-				{
-					"quantity": {
-						"what": "calcium_carbonate",
-						"measure": "g"
-					},
-					"compare": "below",
-					"value": 0.39
-				},
-				{
-					"quantity": {
-						"what": "gas_ml",
-						"item": "balloon"
-					},
-					"compare": "below",
-					"value": 100
-				}
-			],
-			"for_s": 60
 		}
 	]
 }

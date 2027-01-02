@@ -682,6 +682,8 @@ CG_API int cg_ui_asking_minimised(cg_ui *ui);
  * another app it runs on. */
 CG_API void cg_ui_window(cg_ui *ui, int32_t minimised, int32_t drawn);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
+/* (Stage 1861, GAME_SPEC §13.3 Pasting) The host's clipboard (UTF-8, NUL-terminated) typed into the field being typed in. */
+CG_API void cg_ui_paste(cg_ui *ui, const char *utf8);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,
  * an experiment opened fitted to its placed items): zoomed by `factor` about a point of the screen (a wheel's
