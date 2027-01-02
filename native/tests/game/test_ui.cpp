@@ -4129,7 +4129,7 @@ BedRun pour_bed_to(const std::string &solid, double g, double particles, bool ju
 	std::string why;
 	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "bed", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
-			"contents": {"water": {"g": 120}, ")") + "\"" + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
+			"contents": {"water": {"g": 120}, ")") + solid + R"(": {"g": )" + std::to_string(g) + R"(, "particles": )" + std::to_string(particles) + R"(}}},
 		{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})";
 	Player p;
 	p.ui = lab::Ui::open(bench, why);
