@@ -7667,7 +7667,8 @@ like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
 - **Using it.** Equipment is used on the bench, or straight from Storage; a command on an item in the trash is
   refused (but those that take it out).
 - **The bench file** gives each item its square (`at`), or makes it a supply. A
-  `chem-bench/1` file is a grid of cells, one item to a cell: each footprint is one square.
+  `chem-bench/1` file is a grid of cells, one item to a cell: each footprint is one square (Stage 1905: but a signal
+  part's, two by two on any bench, so such a grid needs two rows for one; no bench of the game is such a file).
 
 **Commands** are JSON objects with a `do`. They are everything a player can do; a host maps
 input to them, and a session script is a list of them.

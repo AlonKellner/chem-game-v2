@@ -155,7 +155,7 @@ int main(void) {
 		return 1;
 	}
 	/* Stages 9 and 10: the screen: a draw list in two parts, and the optical pass's table between them */
-	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
+	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [6, 2], \"items\": ["
 			"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
 	if (ui == NULL) {
 		fprintf(stderr, "the screen did not open: %s\n", cg_last_error());
@@ -346,7 +346,7 @@ int main(void) {
 	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
 	float x = 0, y = 0, x1 = 0, y1 = 0;
-	const char *drags[][2] = { { "drawer:timer", "square:2,0" }, { "drawer:alarm", "square:3,0" } }; /* (Stage 779: the two right of the Supplies card, 512 px wide, as a hand reveals it) */
+	const char *drags[][2] = { { "drawer:timer", "square:2,0" }, { "drawer:alarm", "square:4,0" } }; /* (Stage 779: right of the Supplies card, 512 px wide, as a hand reveals it; Stage 1905: a part is two squares by two) */
 	for (int i = 0; i < 2; ++i) {
 		/* (Stage 679) the drawer's box in Supplies, shut behind its booknote: revealed as a hand reaches it */
 		const int revealed = cg_ui_reveal(ui, drags[i][0], &x, &y), to = revealed && cg_ui_locate(ui, drags[i][1], &x1, &y1);

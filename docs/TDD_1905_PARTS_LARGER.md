@@ -58,3 +58,4 @@ Places alone, for a part is two squares by two: signals, trash, notices, sensing
 - `test_wall_pixels` (Stage 26): three rows of two, they were two of three; read at each part's dark strip, for its case is light.
 - `test_cabinet_tabs` (Stage 246): the box's part was asked over twice the bench's 14 px face; it is asked the same 28 px, and larger than on the bench (it is 60 px, the bench's 34).
 - `test_tables_round3` (Stage 1712): a part in the hand is its own bodies, no lines of the screen: three or more about the pointer, none once let go.
+- `tests/capi/smoke.c` (found by the gate, run 53262332020): its screen was a `chem-bench/1` grid of four cells in one row, with no room for a part two squares high. Now six by two, the alarm at column 4. Such a file is read by tests alone; GAME_SPEC §13 says a part is two by two on it too.
