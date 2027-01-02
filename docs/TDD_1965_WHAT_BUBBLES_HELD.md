@@ -22,7 +22,7 @@ forms as soon as there is too much of it. It does not win the puzzle, and it is 
 
 ## Tests
 
-`test_what_bubbles_held_1965.cpp`: the rows above. PZ1 plays the solution. Its name joins the list of `test_puzzle_labels.cpp`.
+`test_what_bubbles_held_1965.cpp`: the rows above. PZ1 plays the solution. Its goal is a row of `native/tests/data/puzzle_goals.txt`.
 
 ## Not covered
 
