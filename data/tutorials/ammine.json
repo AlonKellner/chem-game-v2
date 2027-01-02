@@ -282,7 +282,7 @@
 		},
 		{
 			"title": "Out of the bath",
-			"text": "Pick up the beaker and put it on the bench.",
+			"text": "Pick up the beaker and put it on the bench. The ice bath is done with: carry it to the trash, at the foot of Supplies.",
 			"checks": [
 				{
 					"text": "the beaker out of the bath",
@@ -292,6 +292,13 @@
 							"place": "in"
 						}
 					}
+				},
+				{
+					"text": "the ice bath in the trash",
+					"when": {
+						"item": "bath",
+						"place": "trash"
+					}
 				}
 			],
 			"play": [
@@ -299,6 +306,12 @@
 					"drag": [
 						"item:beaker",
 						"square:18,19"
+					]
+				},
+				{
+					"drag": [
+						"item:bath",
+						"trash"
 					]
 				}
 			]

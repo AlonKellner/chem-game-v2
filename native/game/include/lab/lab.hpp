@@ -425,6 +425,7 @@ struct ItemView {
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool clamped = false; // (Stage 1199) clamped to the bench: never lifted or moved
 	bool in_hand = false; // (Stage 1559) in the person's hand: lifted, not yet set down
+	bool burns_bare = false; // (Stage 1888) no gloves are worn and carrying it three seconds would take a hundredth or more of the hands' bar (the burn law)
 	std::string lifted_from; // (Stage 1803) while it is in the hand: the vessel it was lifted out of, which a step's `place` and `stands_in` go on reading until it is put down
 	bool hazard_hold = false; // (Stage 1708) it has had a hazardous hold (hot or corrosive); hold_unguarded: the worn pieces it asked and missed
 	std::vector<std::string> hold_unguarded;
@@ -824,7 +825,7 @@ struct GoalTerm {
 struct GoalSort {
 	std::string place; // the rectangle, a mark with a "size"; "": the goal is not one of these
 	std::vector<std::string> of, right; // the vessels it counts, and those of them that belong there
-	double left = 0.0; // a vessel holding under this share of its first liquid does not belong, whatever it was (Stage 1837: it counts, and is wrong)
+	double left = 0.0; // a vessel holding under this share, by mass, of what it first held does not belong, whatever it was (Stage 1837: it counts, and is wrong)
 	std::vector<double> first{}; // that liquid, mL, in `of`'s order (history: saved)
 	bool judged = false; // for good, until the bench is begun again
 	std::vector<std::string> in{}; // the vessels it was judged by
@@ -984,6 +985,7 @@ struct LabView {
 	// body, their hands. Nothing harms these three yet -- the gloves wait on the burn table (Stage 1551) and the
 	// goggles and coat on the spill -- so they stand at 1 and a goal may already name them.
 	double eyes = 1.0, body = 1.0, hands = 1.0;
+	double caution = 1.0; // (Stage 1874) no injury: falls while what is held asks gear that is not worn, fills as they do
 	// (Stage 1550) what they are wearing: goggles, lab_coat, gloves, gas_mask
 	std::vector<std::string> worn;
 	// (Stage 1550) and what this bench OFFERS to wear, so the screen can show a piece the bench lacks as greyed rather
