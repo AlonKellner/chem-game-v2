@@ -3247,7 +3247,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
 	if (what == "menu:author:new") {
-		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
+		return m.menu && centre(Impl::author_new_button());
 	}
 	if (after("menu:author:", rest)) {
 		for (int j = 0; m.menu && !m.menu_replays && j < static_cast<int>(m.menu_shown.size()); ++j) {

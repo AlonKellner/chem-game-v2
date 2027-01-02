@@ -8,6 +8,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <memory>
@@ -215,4 +216,37 @@ TEST_CASE("menus: the open tab, a setting that is on and the bench that is open 
 	h.click("menu:experiments");
 	CHECK(on("experiment:pour_apart"));
 	CHECK_FALSE(on("experiment:one_cup_short"));
+}
+
+TEST_CASE("menus: from every panel a hand opens every other by its tab, and only that one; its own tab again is the list; a new bench from any (Stage 1865)") {
+	Hand h;
+	const std::vector<std::string> tabs{ "menu:puzzles", "menu:list", "menu:packs", "menu:replays", "menu:models", "menu:settings" };
+	const auto open = [&]() { // the tabs told as open
+		std::vector<std::string> out;
+		for (const lab::a11y::Element &e : h.ui->elements()) {
+			if ((e.state & lab::a11y::On) != 0 && std::find(tabs.begin(), tabs.end(), e.name) != tabs.end()) {
+				out.push_back(e.name);
+			}
+		}
+		return out;
+	};
+	for (const std::string &from : tabs) {
+		for (const std::string &to : tabs) {
+			h.click(from);
+			if (open() != std::vector<std::string>{ from }) {
+				h.click(from); // (it was open: its own tab had shut it)
+			}
+			REQUIRE_MESSAGE(open() == std::vector<std::string>{ from }, from);
+			if (to != from) {
+				h.click(to);
+				CHECK_MESSAGE(open() == std::vector<std::string>{ to }, from << " to " << to);
+			}
+		}
+	}
+	for (const std::string &from : tabs) {
+		Hand fresh;
+		fresh.click(from);
+		fresh.click("menu:author:new");
+		CHECK_MESSAGE(!fresh.there("menu:puzzles"), "a new bench from " << from);
+	}
 }

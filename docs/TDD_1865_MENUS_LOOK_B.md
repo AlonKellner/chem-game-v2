@@ -14,6 +14,8 @@ experiments with its settings, packs, models and replays. The tabs on the screen
 | "summary" of a finished section | on its first row | in its heading |
 | a search | | rows by nearness, under no headings |
 
+A tab answers from every panel. An open panel took every press first, so from the packs or the settings some of the others were dead.
+
 All colours and the corner are `look_b.hpp`'s. The settings, packs, models and replays are painted by their old code; `look_b_from` turns
 the dark look's colours to look B's, by what each part is and what each word stands on.
 

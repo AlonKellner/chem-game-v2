@@ -335,6 +335,24 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 			return true;
 		}
 	}
+	// (Stage 1865) and its panels' tabs, before the open panel, which takes every other press: one opens, the others shut; its own again: the list
+	const std::pair<Rect, bool *> tabs[] = { { packs_button(), &menu_packs }, { models_button(), &menu_models }, { settings_button(), &menu_settings }, { catalogue.empty() ? Rect{} : replays_button(), &menu_replays } };
+	for (const auto &[at, open] : tabs) {
+		if (at.has(x, y)) {
+			const bool opens = !*open;
+			menu_replays = menu_settings = menu_packs = menu_models = false;
+			settings_naming = pack_naming = library_typing = false;
+			*open = opens;
+			return true;
+		}
+	}
+	if (author_new_button().has(x, y)) {
+		std::string why;
+		if (!author_open(empty_bench(), std::string(), why)) {
+			message = why; // (Stage 220) a new bench authored
+		}
+		return true;
+	}
 	if (models_press(x, y)) {
 		return true; // (Stage 1207)
 	}
@@ -357,13 +375,6 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (menu_most_from() > 0 && Rect{ t.x - 6, t.y, t.w + 12, t.h }.has(x, y)) {
 		menu_scrolling = true; // its bar, held (Stage 78)
 		menu_scroll_to(y);
-		return true;
-	}
-	if (author_new_button().has(x, y)) {
-		std::string why;
-		if (!author_open(empty_bench(), std::string(), why)) {
-			message = why; // (Stage 220) a new bench authored
-		}
 		return true;
 	}
 	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
@@ -466,9 +477,7 @@ auto Ui::Impl::paint_menu_tabs() -> void {
 	tab(packs_button(), text_of("packs (%.0f)", static_cast<double>(packed.size())), menu_packs);
 	tab(replays_button(), text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), menu_replays);
 	tab(models_button(), "models", menu_models);
-	if (!menu_replays) {
-		tab(author_new_button(), "new bench", false);
-	}
+	tab(author_new_button(), "new bench", false);
 	tab(settings_button(), "settings", menu_settings);
 }
 

@@ -309,11 +309,6 @@ auto Ui::Impl::rules_taken(const LevelView &level) -> void {
 }
 
 auto Ui::Impl::settings_press(float x, float y) -> bool {
-	if (settings_button().has(x, y)) {
-		menu_settings = !menu_settings;
-		settings_naming = false;
-		return true;
-	}
 	if (!menu_settings) {
 		return false;
 	}
