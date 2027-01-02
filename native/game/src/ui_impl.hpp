@@ -1022,6 +1022,7 @@ struct Ui::Impl {
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
 	void paint_flat(bool only_rays = false); // (Stage 244; Stage 349: only the bodies read by their own rays, over the pass)
+	void flat_cut(DrawList &drawn, size_t since, const Rect &gap) const; // (Stage 1967) what of them lies within an open panel, cut away
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
@@ -3642,6 +3643,7 @@ struct Ui::Impl {
 	float menu_pan = 0.0f;
 	double clock = 0.0;
 	double paused_s = 0.0; // (Stage 764) the screen's seconds with the lab standing (paused, held by a guided step, failed), all told
+	bool stands_still = false; // (Stage 1958) whether the lab stood in the last frame (paused, failed, held), read before its steps began: painting does not wait for them
 	int selected = -1; // the last item chosen
 	// signals (§13.3): the part editor, a part being made or wired, what rang
 	Draft draft;

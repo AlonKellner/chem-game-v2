@@ -52,8 +52,8 @@ TEST_CASE("mistake hints: all the clean water at once, the baryta water into the
 	// (Stage 1854: a tap and its sink in place of the jug and the waste beaker: left running, it uses more than the puzzle allows)
 	CHECK(after("small_jug", { under_tap("dish"), { { "do", "cap" }, { "item", "tap" }, { "to", 1 } }, wait(5) }) == Ids{ "water_gone" });
 	CHECK(after("pure_water", { pour("soda", "acid_1"), pour("baryta", "acid_1"), stir("acid_1"), wait(300) }) == Ids{ "baryta_in_salt" });
-	CHECK(after("white_vanishes", { pour("soda", "zinc"), stir("zinc"), wait(300), pour("acid", "zinc"), wait(600) }) == Ids{ "white_gone" });
-	CHECK(after("too_much", { pour("soda", "water"), stir("water"), wait(600), pour("acid", "water"), wait(600) }) == Ids{ "white_gone" });
+	CHECK(after("white_vanishes", { pour("soda", "zinc"), stir("zinc"), wait(300), pour("acid", "zinc"), wait(600) }) == Ids{ "white_gone", "white_thinned" });
+	CHECK(after("too_much", { pour("soda", "water"), stir("water"), wait(600), pour("acid", "water"), wait(600) }) == Ids{ "white_gone", "white_thinned" });
 	CHECK(after("without_a_bubble", { pour("b", "a"), stir("a"), wait(300) }) == Ids{ "gas_gone" });
 	std::vector<json> burnt = BURNT;
 	burnt.push_back(valve(0.1));
