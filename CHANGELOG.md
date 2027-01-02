@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
-
-- `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`. A kept beam's rows are two ranges, wide bodies' and narrow ones': a change of what
-  lies in one of Le Chatelier's tubes no longer traces again every pixel that looks through the bath beside it.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -286,6 +281,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1950.2 (2027-01-02, Stage 1818; a tube's change is traced only where its tube is crossed)
+
+- `docs/TDD_1818_A_TUBE_IN_ITS_BATH.md`. A kept beam's rows are two ranges, wide bodies' and narrow ones': a change of what
+  lies in one of Le Chatelier's tubes no longer traces again every pixel that looks through the bath beside it.
 
 ## 0.1950.1 (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
 
