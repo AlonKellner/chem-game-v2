@@ -464,10 +464,8 @@
   "59": {
    "id": "saltpetre_from_two",
    "text": "780a54a6e83fe32c",
-   "bench": "c766adcd5cb422dc",
-   "says": "differs",
-   "differs": "26 g, 23 g and 52 mL for 17, 15 and 30; 7 g asked for 8, with almost no table salt for none; no cold bath; 20 g of spare water: less water leaves solid table salt, a beaker put into ice from the boil cracks",
-   "allowed": "the Judge, 2026-12-30 (the amounts; almost no table salt)"
+   "bench": "1cc8c7cc5fe1d2c8",
+   "says": "same"
   },
   "60": {
    "id": "without_a_bubble",
