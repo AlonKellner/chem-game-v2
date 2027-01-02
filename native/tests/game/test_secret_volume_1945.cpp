@@ -44,16 +44,26 @@ TEST_CASE("secret volume: no hidden figure in the drawn or the spoken words of a
 			if (src.kind != "vessel" || src.liquid_ml < 5.0 || !(v.secret && v.limits.hides(src.id, "volume"))) {
 				continue;
 			}
+			int targets = 0; // (two targets a source: the pour's panel is the same over any; the whole walk was 12 min)
 			for (const lab::ItemView &to : v.items) {
-				if (to.id == src.id || to.kind != "vessel") {
+				if (to.id == src.id || to.kind != "vessel" || targets >= 2) {
 					continue;
 				}
+				++targets;
 				auto s = lab::Ui::open(pupil::read("data/" + bench_path), why);
 				REQUIRE(s != nullptr);
 				s->whole_view();
 				for (int f = 0; f < 30; ++f) {
 					s->frame(1.0 / 60.0);
 				}
+				const auto told = [&s]() {
+					std::string t = s->draw().text;
+					for (const lab::a11y::Element &e : s->elements()) {
+						t += "\n" + e.label + " | " + e.value;
+					}
+					return t;
+				};
+				const std::string before = told(); // a figure the bench itself writes (a goal's text, a tag) is not the pour's
 				float x = 0, y = 0, tx = 0, ty = 0;
 				if (!s->locate("item:" + src.id, x, y) || !s->locate("item:" + to.id, tx, ty)) {
 					continue;
@@ -79,12 +89,9 @@ TEST_CASE("secret volume: no hidden figure in the drawn or the spoken words of a
 					}
 					++held;
 				}
-				std::string said = s->draw().text;
-				for (const lab::a11y::Element &e : s->elements()) {
-					said += "\n" + e.label + " | " + e.value;
-				}
+				const std::string said = told();
 				for (const char *fmt : { "%.0f", "%.1f" }) {
-					if (said.find(figure(src.liquid_ml, fmt)) != std::string::npos) {
+					if (said.find(figure(src.liquid_ml, fmt)) != std::string::npos && before.find(figure(src.liquid_ml, fmt)) == std::string::npos) {
 						leaks.push_back(p["id"].get<std::string>() + ": " + src.id + " over " + to.id + " tells " + figure(src.liquid_ml, fmt));
 					}
 				}
