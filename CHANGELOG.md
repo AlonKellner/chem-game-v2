@@ -5,6 +5,16 @@
 - `docs/TDD_1961_ONE_FOR_THE_DYE.md`. A new puzzle after "Green": a dye finds a number in one half of an acid, and a burette puts the same number
   into the other half, where no dye may be. It brings the burette and the 25 mL pipette. The places after it move up by one.
 
+## Unreleased (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
+
+- `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little
+  chalk in each, each cup put in its rectangle and judged once.
+
+## Unreleased (2027-01-02, Stage 1889; puzzle 61a, the other half)
+
+- `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
+  rectangle and judged once.
+
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
