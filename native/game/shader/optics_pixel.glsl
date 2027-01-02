@@ -4794,7 +4794,7 @@ OPTICS_THREAD vec2 trace_level = vec2(0.0, 0.0);
 // something lies in: x to y, those of wide bodies (a bath, a beaker: span_side, by the body's own shape); z to w, those of
 // narrow ones (a tube). A change of what lies in a body is met only by rays that cross that body on the rows that changed: a
 // wide body's (a pixel's zone) is held against x to y, a narrow one's (zone_b) against z to w. A ray seen through a bath
-// crosses it from its surface to its floor, and in one range with a tube's its rows took in every tube's change (TDD 1756).
+// crosses it from its surface to its floor, and in one range with a tube's its rows took in every tube's change (TDD 1818).
 // A crossing of a body not known (-1) is in both. span_body: the body trace_body traces (a group's members are the bodies
 // after its root).
 OPTICS_THREAD int span_body = -1;

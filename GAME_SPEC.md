@@ -5255,6 +5255,8 @@ of every ray through its area, and its colour is their average (a box filter).
     each held against the changes of its own kind. A ray seen through a bath crosses the water from its
     surface to its floor, and in one range with a tube's every tube's change traced it again. Which
     range a body is in is its own shape's, so a shared corner and the pixels beside it say the same.
+    What is no vessel (a print or a dew on a tube's glass) is in both: no ray's crossing is kept under
+    its name, so its change is held against every row a ray crossed.
   - **A kept beam stands while nothing moved where its rays flew** (Stage 518,
     `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`). A beam was kept under the places of every body its rays
     *could* reach: through a vessel's glass a reflection may go anywhere, so a bottle carried along
