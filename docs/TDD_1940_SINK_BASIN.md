@@ -53,3 +53,9 @@ it. In "Too much salt" the cup starts two squares further left, its labels clear
 - `test_sink_seen_1940.cpp`: the basin's size and place at the glass's scale; the heap's height, and that it is lighter than the sink beside it; the water drawn; an empty sink draws neither; its bottom and outlet given after the bench's top, the outlet darker than the bottom;
   through 2 cm of water its own far wall is seen, no lighter than it is dry, and the water's surface is seen.
 - `test_label_pairs_1909.cpp`: a cup of salt standing in the sink, under its tap, keeps its name whole (owed since Stage 1909, which landed before a puzzle had such a tap: "Too much salt", Stage 1854).
+
+passes on base: fit: seen whole, a hand that goes from a small vessel under the tap to its bar by the straight way keeps the bar, and a press on it fills (Stage 1669): only the two places its beakers are put at moved, six rows down with the tap's bench; what it checks is as it was.
+
+passes on base: tap stand: the tap's experiment by the keys: its big beaker filled to 500 by its marks, taken up a second and a half on and carried away, gets no more than its line (Stage 1412): only the square its keys start from moved, six rows down with the tap's bench; what it checks is as it was.
+
+passes on base: label pairs: a cup of salt under a tap keeps its name whole (Stage 1940): a check owed since Stage 1909, that the new sink round the cup does not cut its name; main has no basin there to cut it.
