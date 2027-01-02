@@ -48,6 +48,8 @@ lost nothing. Their fitted rate (equation 10), carried down to 567 C, below wher
 
 **Where it stands.** Three squares above the foot of the room: with the whole room in view the jar's and the crucible's labels, each with its goal under it, have no place side by
 side there, and "blue crystals" was cut (Stage 1815's rule), at every spacing tried. Two to six squares do.
+The balance's foot is level with the jar's, and a square further from it: a row lower and nearer, it stood where the labels go, and both hung at the foot of the screen on long
+lines (seen in a still; no test fails on it).
 
 ## Tests
 
