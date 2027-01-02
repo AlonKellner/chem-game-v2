@@ -201,3 +201,16 @@ whole before anything is in hand: a target past the view presses "whole", and th
 
 `put down beside "<the vessel>", its place is taken` -- an Event notice, said when the hand lets go over nothing and
 the place it was lifted from has been filled meanwhile.
+
+## Cases that pass on main, and why they stand (fail-first, 2027-01-02)
+
+passes on base: in hand: a lift and a return move no matter at all, to the integer (Stage 1803): a guard: main's lift moved no matter either, and the new one, which cuts records, must not
+passes on base: in hand: lifted off a burner and let go at once, the vessel is back under it and warms again (Stage 1803): a guard: main put it back at once too; the stage cuts the burner at the lift, so the way back is a new one
+passes on base: in hand: a vessel pours from the hand exactly as it pours from the bench (Stage 1803): a guard: the same pour on both, to the integer; what is new is where it may start from, held by other cases
+passes on base: in hand: every rig a vessel can be in, and what a lift does to it (Stage 1803): a guard of what a lift does not touch: the rigs main already lifted from are lifted from as they were
+passes on base: in hand: a beaker carried past a lit Bunsen not its own changes nothing at once (Stage 1803): a guard: a flame that is not the vessel's own never followed it on main, and must not now that the flame follows by distance
+passes on base: in hand: a game saved with the beaker in the hand over its lit burner opens with nothing jumping, and the burner has it back (Stage 1803): a guard: main never took it off the burner, so its save had nothing to put back; the stage's has
+passes on base: in hand: a whole carry with a pour in it tells the lab one lift and one set_down (Stage 1803): a fault of this stage's own drafts, not of main: the same lift was written twice in the journal
+passes on base: in hand: a vessel lifted out of a drying oven and put elsewhere leaves the oven on its own square (Stage 1803): a fault of this stage's own drafts: the oven went with the vessel
+passes on base: in hand: a dish taken off a balance and let go over its body, or where it was seen on its pan, is back on it with nothing refused (Stage 1803): a fault of this stage's own drafts: the dish was refused over its own balance
+passes on base: in the way: a guided step takes the gesture that clears the lab's own refusal, then goes on; before the refusal, and for anything else, it does not (Stage 689): Stage 689's case, changed only by a row taken out (a tube in a bath, to pour from), so what is left passes as it did
