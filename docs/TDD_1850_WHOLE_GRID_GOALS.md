@@ -26,3 +26,5 @@ Storage). GL1 skipped every goal with no item ("owed").
 ## Tests
 
 `goal labels: every goal of the 80 puzzles ...(Stage 1850, GL1)`; `goal strip` fit test (a plate's words whole).
+
+passes on base: mouse outline: at a person's pace, resting 0.5 s on the gas burner shows the outline, and 'settings' is reached past what lies between and set the gas (Stage 1808): only its empty loop went (Stage 1808 A's minor, owed by its sign-off); it tests nothing 1850 adds.
