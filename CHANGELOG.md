@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1904; what is let go into a vessel goes over its rim)
+
+- `docs/TDD_1904_OVER_THE_RIM.md`. An electrode's rod let go over its pot, and whatever else is let go straight into a vessel,
+  goes over the vessel's mouth and down into it; it was in its place there in the next frame (SM1, battery by 44 and 47.7).
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
