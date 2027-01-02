@@ -26,7 +26,7 @@ auto Ui::Impl::port_rect(int index, Rect &r) const -> bool {
 	if (!is_part(index) || !sends(view.items[static_cast<size_t>(index)].part.kind) || !visible(index)) {
 		return false;
 	}
-	const Rect body = drawn(index);
+	const Rect body = seen_now(index); // (Stage 1899: where it is seen, as all that ends on it)
 	r = Rect{ body.x + body.w - 5, body.cy() - 6, 12, 12 };
 	return true;
 }
@@ -48,7 +48,7 @@ auto Ui::Impl::sense_rect(int index, Rect &r) const -> bool {
 	if (!is_part(index) || !senses(view.items[static_cast<size_t>(index)].part.kind) || !visible(index)) {
 		return false;
 	}
-	const Rect body = drawn(index);
+	const Rect body = seen_now(index);
 	r = Rect{ body.cx() - 6, body.y + body.h - 5, 12, 12 };
 	return true;
 }
@@ -56,8 +56,10 @@ auto Ui::Impl::sense_rect(int index, Rect &r) const -> bool {
 auto Ui::Impl::sensed_point(int part, int item, float &x, float &y) const -> void {
 	Rect port;
 	sense_rect(part, port);
-	const Rect r = drawn(item);
-	x = port.cx() < r.cx() ? r.x : r.x + r.w;
+	// (Stage 1899, SM1) where the item is seen, on its way from the hand too; and on the side the port is on, by where the
+	// port is over it: from one side to the other it was at once, as the item's middle passed under the port
+	const Rect r = seen_now(item);
+	x = std::clamp(port.cx(), r.x, r.x + r.w);
 	y = r.y + r.h * (view.items[static_cast<size_t>(item)].kind == "vessel" ? 0.8f : 0.5f);
 }
 
@@ -69,7 +71,7 @@ auto Ui::Impl::control_point(const std::string &item_id, const std::string &cont
 	}
 	// on the item itself (its controls are not on the bench: Stage 22): a burner's valve at its right side, a
 	// vessel's stirring at its foot's right corner, a part's input at its corner
-	const Rect body = drawn(i);
+	const Rect body = seen_now(i); // (Stage 1899)
 	if (control == "valve") {
 		x = body.x + body.w;
 		y = body.cy();
