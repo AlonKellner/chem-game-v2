@@ -164,6 +164,13 @@ TEST_CASE("reaction page: a row of the log pressed opens it, back closes it; how
 		met = e.name.starts_with("met:") && e.value == equation ? e.name : met;
 	}
 	REQUIRE(!met.empty());
+	{ // (its equation with its arrow, a drawn mark: a line and its head)
+		const lab::a11y::Element row = *hand.element(met);
+		const lab::DrawList &list = hand.ui->draw();
+		CHECK(std::any_of(list.commands.begin(), list.commands.end(), [&](const lab::DrawCommand &c) {
+			return c.type == lab::DrawCommand::Line && c.y == c.h && c.w - c.x < 40.0f && c.x > row.x && c.w < row.x + row.w && c.y > row.y && c.y < row.y + row.h;
+		}));
+	}
 	REQUIRE(hand.ui->press(met));
 	hand.pause(1.0);
 	CHECK(hand.element("page:reaction:calcium_carbonate_dissolution") != nullptr);

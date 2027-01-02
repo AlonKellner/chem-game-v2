@@ -401,9 +401,20 @@ auto Ui::Impl::paint_reactions() -> void {
 				more.glued = true;
 				first.push_back(more);
 			}
-			for (const typeset::Placed &q : typeset::lay(first, x0 + 8.0f, at + 33.0f, 12.0f)) { // (no name of it a name to open: the row is)
+			for (typeset::Run &run : first) {
+				run.hover.clear(); // (no name of it a name to open: the row is)
+				run.color = of(run.color);
+			}
+			const float base = at + 33.0f;
+			for (const typeset::Placed &q : typeset::lay(first, x0 + 8.0f, base, 12.0f)) {
 				const typeset::Run &run = first[q.run];
-				text_in(q.x, q.y, run.text, of(run.color), q.size, run.face);
+				if (run.mark == typeset::Mark::Arrow) { // (the equation's arrow: a drawn mark, as on a page)
+					const typeset::ArrowShape m = typeset::arrow_of(q);
+					line(m.x0, m.y, m.hx, m.y, run.color, m.stroke);
+					polygon({ m.x1, m.y, m.hx, m.y - m.hh, m.hx, m.y + m.hh }, run.color);
+				} else if (!run.text.empty()) {
+					text_in(q.x, q.y, run.text, run.color, q.size, run.face);
+				}
 			}
 		}
 		text_in(x0 + w - 18.0f, at + 24.0f, "\xE2\x80\xBA", of(cards::ACCENT), 18.0f, typeset::Face::Bold);
