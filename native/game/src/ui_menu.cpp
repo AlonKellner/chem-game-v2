@@ -519,8 +519,10 @@ auto Ui::Impl::look_b_from(size_t at) -> void {
 			}
 			continue;
 		}
-		if (c.type == DrawCommand::Line && (c.color >> 8) == (INK >> 8)) { // (a structure's bonds, a fraction's bar: ink by what it stands on, as the letters beside it)
-			if (!on_dark((c.x + c.w) / 2.0f, (c.y + c.h) / 2.0f)) {
+		if ((c.type == DrawCommand::Line || c.type == DrawCommand::Polygon) && (c.color >> 8) == (INK >> 8)) { // (a structure's bonds, an equation's arrow: ink by what it stands on, as the letters beside it)
+			const size_t p = static_cast<size_t>(c.first) * 2;
+			const bool dark = c.type == DrawCommand::Line ? on_dark((c.x + c.w) / 2.0f, (c.y + c.h) / 2.0f) : on_dark(list.points[p], list.points[p + 1]);
+			if (!dark) {
 				c.color = (b::INK & 0xffffff00u) | (c.color & 0xffu);
 			}
 			continue;
