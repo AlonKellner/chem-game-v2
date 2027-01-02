@@ -67,3 +67,10 @@ and 650 °C; the wall's white. Trials by `chem_tool run`, above.
 Four lines more (`tools/shader_budget.json`): the row's place, the wall's white in `Warm`, read in `heat_place`, none in
 `spot_none`. `code_lines` 11115 to 11119; written out, `step_pixel` 422815 to 422897, `relay_step` 71840 to 71850,
 `corner_step` 55869 to 55875. No function, no thread global.
+
+## 6. What a frame costs
+
+The same play with the quartz dish and with this one (`make pass-cost`, this Mac's GPU, three runs each on this branch, the
+median of 120 frames): the close view, salt boiled dry, 79.3, 79.3 and 77.9 ms with quartz, 22.7, 23.0 and 23.0 ms with
+porcelain. Every other moment is 3.9 to 5.7 ms with either. So the white is not dearer. The quartz dish's
+close view was as slow before this stage (77.1, 79.3, 76.2 ms on its base): told to Speed.
