@@ -70,6 +70,9 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "slot-card:")) {
 		return Role::Button; // a compound's row on it: pressed to open its page
 	}
+	if (starts(name, "goalplate:")) {
+		return Role::Region; // (Stage 1850)
+	}
 	if (name == "puzzle:name") {
 		return Role::Region; // (Stage 1859) read alone: the pointer on it grows it
 	}
@@ -241,6 +244,9 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		for (const GoalChip &c : goal_chips) {
 			add("goals:" + c.id);
 		}
+	}
+	for (const GoalPlate &p : goal_plates()) {
+		add("goalplate:" + p.g->id); // (Stage 1850) a goal that hangs on no vessel: its plate, told as its row is
 	}
 	if (hand_plate.w > 0.0f) { // (Stage 1808 A) the mouse outline, and its "settings"
 		add("hand:plate");
@@ -530,6 +536,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 			return region;
 		}
 	}
+	if (starts(name, "goalplate:")) {
+		return "goals"; // (Stage 1850)
+	}
 	if (starts(name, "goals:") || name == "puzzle:name") {
 		return "goals"; // (Stage 1513) the goal strip, in the room's top-left corner
 	}
@@ -796,6 +805,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			// not as a node of its own (Element has no description: its value carries both, in reading order)
 			e.label = lost_label->text;
 			e.value = "lost" + (lost_label->lost_says.empty() ? std::string() : ". " + lost_label->lost_says);
+		} else if (Rect plate_at; const Goal *plate_goal = starts(name, "goalplate:") ? goal_plate_of(name, plate_at) : nullptr) {
+			e.label = plate_goal->label.empty() ? plate_goal->name : plate_goal->label; // (Stage 1850)
+			e.value = goal_state(*plate_goal);
 		} else if (Rect chip_at; const Goal *strip_goal = starts(name, "goals:") ? goal_chip_of(name, chip_at) : nullptr) {
 			e.label = strip_goal->label.empty() || strip_goal->label == strip_goal->name ? strip_goal->name : strip_goal->name + ": " + strip_goal->label; // (Stage 1722: the row's own words too) (Stage 1513) a goal's chip: its whole name, its state (as its target, not its eased fill)
 			e.value = goal_state(*strip_goal);

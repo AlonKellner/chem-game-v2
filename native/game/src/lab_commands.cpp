@@ -3028,9 +3028,13 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			if (!boundary(why)) {
 				return false;
 			}
-			if (world().connect_drain(x.cell, v.cell) != Refusal::None) {
+			EdgeId drain;
+			if (world().connect_drain(x.cell, v.cell, &drain) != Refusal::None) {
 				why = refuse("cannot_stand_2", "\"{id}\" cannot stand there", { { "id", x.id } });
 				return false;
+			}
+			if (outlet_of(x) != nullptr) {
+				drain_set(world().set_drain(drain, 0.0, 0.0)); // (Stage 1939: shut until set_outlets gives it its rate, as a command's transfers may put that off a step)
 			}
 			const Item was = x;
 			x.on = to;

@@ -665,7 +665,6 @@ struct Ui::Impl {
 				of->landings.clear();
 				of->instruments_at.clear();
 				of->nearness.clear();
-				of->falls_near.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -2130,6 +2129,18 @@ struct Ui::Impl {
 		std::vector<Change> changes;
 		// (Stage 1752, SM1) what floats in it as the lab packs it anew within a step (its last grains come to rest, a stirring
 		// takes it up): its span, and how much is held up, drawn going from as they were drawn to as they are, over ARRIVE_S
+		// (Stage 1911, SM1) a glass tube's liquid, by the tube's id: each column of it where the lab has it, and what of each
+		// change of its ends is still to be drawn, each going over ARRIVE_S of the screen's clock (a 2 mm tube left without its
+		// water drains 0.7 cm in one step of a sixtieth). `gone`: no longer the lab's, drawn closing
+		struct Column {
+			struct Way { double since = 0.0, from = 0.0, to = 0.0; };
+			TubingView::Slug holds;
+			double from = 0.0, to = 0.0; // cm along the tube
+			bool gone = false;
+			std::vector<Way> ways;
+		};
+		std::vector<Column> columns;
+		double tube_cm = -1.0; // (the tube's length, as last seen; under nought: not seen)
 		struct Span { Eased at; ItemView::Slab was; double over_ml = 0.0, suspended = 0.0, rise_held = 0.0; };
 		Span span;
 		// (Stage 764, part 3) what its liquid is changing at once beyond any flow (a starch stirred in, a magnesium's colour):
@@ -2247,6 +2258,8 @@ struct Ui::Impl {
 	// step has; never back
 	double eased_u(const Flowing::Eased &e) const;
 	void spans(ItemView &at, const Flowing::Span &from) const; // (Stage 1752)
+	void note_tubes(); // (Stage 1911)
+	std::vector<TubingView::Slug> tube_drawn(const TubingView &t) const;
 	Flowing::Eased eased_now() const { return Flowing::Eased{ paused_s, view.ticks, clock_speed() }; }
 	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
@@ -2964,6 +2977,9 @@ struct Ui::Impl {
 		// (Stage 768) how long it takes to come down: HAND_S, or put into a vessel, as long as a hand lowering glass into its
 		// liquid takes (a tall bath's level rose a third of its way in one frame as a flask went into it)
 		double hand_s = HAND_S;
+		// (Stage 1946, SM1) and how long it waits over its place for what it let go of to land; `down`: on its way down from there
+		double waits_s = 0.0;
+		bool down = false;
 		// (Stage 1904, SM1) let go straight into a vessel, nothing asked: first over its mouth (HAND_S), then down into it
 		bool over = false;
 	};
@@ -2984,7 +3000,6 @@ struct Ui::Impl {
 		bool up = false;
 		double share(double now) const;
 	};
-	std::set<std::string> falls_near; // (Stage 1897, SM1) what was the hand's, and what left it then still falling: that stays on the hand's layer until it lands
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
@@ -4507,9 +4522,9 @@ struct Ui::Impl {
 	void paint_hand_words(int index);
 	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
 	int hand_settings_of = -1;
-	Rect hand_plate{};
-	Rect hand_keep{}; // (Stage 1808) the mouse outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
-	int hand_keep_of = -1; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
+	Rect hand_plate{}; // (Stage 1808 A) the whole outline plate (the mouse, its two words, settings), where it stands (w 0: none)
+	Rect hand_keep{}; // (Stage 1808) the outline's place, kept while it stands for one thing (hand_keep_of) and is still clear
+	int hand_keep_of = -1;
 
 	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
 	bool divider_rect(int index, Rect &r) const;
@@ -5002,6 +5017,19 @@ struct Ui::Impl {
 		bool arrow = false; // a bench label's arrow under it, in the look's own eased colour
 	};
 	void paint_goal_look(const GoalLook &k);
+	// (Stage 1850) a goal that hangs on no vessel has its plate: by the gear and bars, by the Storage tab, or on the rectangle round the grid
+	struct GoalPlate {
+		enum Kind { Person, Storage, Grid };
+		const Goal *g;
+		std::size_t k; // its row
+		Rect r; // the plate, in screen pixels
+		Rect at; // what it points at
+		Kind kind;
+	};
+	std::vector<GoalPlate> goal_plates() const;
+	const Goal *goal_plate_of(const std::string &name, Rect &r) const;
+	GoalLook look_of_plate(const GoalPlate &p) const;
+	Rect goal_grid_rect() const;
 	float goal_lit(const std::string &id) const;
 	GoalLook goal_look_of(const Goal &g, const Rect &r, float alpha, float text_size, float tab) const;
 	uint32_t goal_colour(const Goal &g) const; // (Stage 1799) the one table of goals' colours: blue open, green met, red lost

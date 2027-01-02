@@ -84,7 +84,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		why = refuse("cannot_pour_into", "\"{id}\" cannot pour into \"{id2}\"", { { "id", x.id }, { "id2", t.id } });
 		return false;
 	}
-	world().set_drain(edge, 0.0, false);
+	drain_set(world().set_drain(edge, 0.0, 0.0)); // (joined in a step under way it is shut already: World::connect_drain)
 	x.pours_into = over;
 	x.pour = edge;
 	x.inverted = inverted;
@@ -3663,7 +3663,8 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		const std::span<const Edge> all = world().edges();
 		return e.index >= 0 && all[static_cast<size_t>(e.index)].open && (a.index < 0 || all[static_cast<size_t>(e.index)].a == a) && (b.index < 0 || all[static_cast<size_t>(e.index)].b == b);
 	};
-	const bool waits = into.index >= 0 && world().mid_step() && (x.aloft_cell.index < 0 || !joined_as(x.exits, from, CellId{}) || !joined_as(x.lands, CellId{}, into));
+	// (Stage 1939) and where its last has just landed: that drain stands at "all there is" until the step has closed
+	const bool waits = into.index >= 0 && world().mid_step() && (x.aloft_cell.index < 0 || !joined_as(x.exits, from, CellId{}) || !joined_as(x.lands, CellId{}, into) || world().edges()[static_cast<size_t>(x.lands.index)].rate < 0.0);
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
@@ -3748,13 +3749,13 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		x.lands_into = under;
 	}
 	if (x.exits.index >= 0) {
-		world().set_drain(x.exits, exits, o.carried, o.solids);
+		drain_set(world().set_drain(x.exits, exits, o.carried, o.solids));
 		if (!o.first.empty() || !world().edges()[static_cast<size_t>(x.exits.index)].solids_from.empty()) {
-			world().set_drain_from(x.exits, o.first); // (Stage 482) a sediment from its top stratum down
+			drain_set(world().set_drain_from(x.exits, o.first)); // (Stage 482) a sediment from its top stratum down
 		}
 		const chem::Edge &was = world().edges()[static_cast<size_t>(x.exits.index)];
 		if (!o.carried_of.empty() || !was.carried_of.empty() || !o.carried_sizes.empty() || !was.carried_sizes.empty()) {
-			world().set_drain_carried(x.exits, o.carried_of, o.carried_sizes); // (Stage 485) what floats, with its liquid
+			drain_set(world().set_drain_carried(x.exits, o.carried_of, o.carried_sizes)); // (Stage 485) what floats, with its liquid
 		}
 	}
 	// what lands this step: of each length the share of its fall's end that is within the step (a drop: whole, when
@@ -3788,9 +3789,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	}
 	if (x.lands.index >= 0) {
 		if (had && x.aloft.empty()) {
-			world().set_drain(x.lands, -1.0, 1.0, 1.0e9); // its last lands: all that is in the air, to the last of it
+			drain_set(world().set_drain(x.lands, -1.0, 1.0, 1.0e9)); // its last lands: all that is in the air, to the last of it
 		} else {
-			world().set_drain(x.lands, due / dt, 1.0, due_solids / dt);
+			drain_set(world().set_drain(x.lands, due / dt, 1.0, due_solids / dt));
 		}
 	}
 	return due > 0.0 || due_solids > 0.0 || (had && x.aloft.empty());
@@ -4328,7 +4329,7 @@ auto Lab::Impl::set_pours() -> void {
 			lay.push_back(x.pours_into);
 			x.landed = 1;
 		}
-		world().set_drain(x.pour, rate, solids, solids_rate);
+		drain_set(world().set_drain(x.pour, rate, solids, solids_rate));
 	}
 	for (const int t : lay) {
 		if (items[static_cast<size_t>(t)].kind != Kind::Vessel) {
