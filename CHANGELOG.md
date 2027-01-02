@@ -293,6 +293,27 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1970.0 (2027-01-02, Stage 1970; a tip signed later takes the older one's place in the queue)
+
+- `docs/TDD_1970_THE_NEWER_SIGNED_TIP.md`. Tools alone. A stage signed again while an older tip of it was queued landed the older one. The
+  newer now takes its place in the land queue.
+
+## 0.1969.4 (2027-01-02, Stage 1943; the first grains a stirring lifts cloud their liquid over some frames)
+
+- `docs/TDD_1943_FIRST_GRAINS_LIFTED.md`. SM1, `entropy` 6 and 9: the first step of a stirring lifts a thousandth of the crystals, and
+  10 mL of water was hazy with them in one frame. What is held up now follows from any step whose haze is seen.
+
+## 0.1969.3 (2027-01-02, Stage 1954; the open cards' rows are named where a press takes them)
+
+- `docs/TDD_1954_CARD_ROWS_NAMED.md`. `Ui::name_at` now names the parts card's and the second card's rows (`parts-card:<n>`, `slot-card:<n>`) over the
+  vessel they lie on, as `locate` has them; the gesture `parts_card` failed on main since Stage 1880 for want of it. The game's own press was the card's already.
+
+## 0.1969.2 (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
+
+- `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
+  cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
+  test opens every puzzle of the list as a player does, not 33 written by hand.
+
 ## 0.1969.1 (2027-01-02, Stage 1937; puzzle stages edit no line of each other's)
 
 - `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`. The puzzles' walk-throughs merge a puzzle at a time, and the tests' lists of the puzzles a row at a time. An entry a
