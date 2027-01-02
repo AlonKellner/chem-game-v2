@@ -5,6 +5,7 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "puzzle_lists.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -71,7 +72,7 @@ TEST_CASE("puzzle hints call a vessel by the label's words, not the ones taken o
 		}
 		++bench;
 	}
-	CHECK(bench >= 82); // (Stage 1864: a floor, as in test_goal_labels_seen.cpp)
+	CHECK(bench == puzzle_lists::read("puzzle_goals.txt").size()); // (Stage 1937: exact, a puzzle a line)
 	// and the bench's own labels are the new words (on base they are the old ones)
 	const std::pair<const char *, const char *> now[] = { { "chalk_with_acid", "caustic soda" }, { "bead_hangs", "salt water" }, { "spend_the_acid", "salt and chalk" } };
 	for (const auto &[id, label] : now) {

@@ -10,10 +10,15 @@
 - `docs/TDD_1889_THE_OTHER_HALF.md`. A mystery puzzle: three clear cups, each a salt in water, told apart by the dye and by barium, each cup put in its
   rectangle and judged once.
 
-## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
+## Unreleased (2027-01-02, Stage 1937; puzzle stages edit no line of each other's)
 
-- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
-  rest away" and "Every form of a metal". Nothing else moves.
+- `docs/TDD_1937_ONE_PUZZLE_ONE_LINE.md`. The puzzles' walk-throughs merge a puzzle at a time, and the tests' lists of the puzzles a row at a time. An entry a
+  stage moved in a table of `data/` stays moved when main is merged; it went back without a word. The puzzles' goals are
+  counted exactly, by name.
+
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
 
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
@@ -303,6 +308,37 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1950.11 (2027-01-02, Stage 1875; the side tabs and the tables' panel in look B)
+
+- `docs/TDD_1875_SIDE_TABS.md`. The tabs on the screen's sides are white, the open one blue; the tables' panel and its pages are a white card.
+
+## 0.1950.10 (2027-01-02, Stage 1914; the last puzzle sections split)
+
+- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
+  rest away" and "Every form of a metal". Nothing else moves.
+
+## 0.1950.9 (2027-01-02, Stage 1850; goals of the whole grid stand on a rectangle round it)
+
+- `docs/TDD_1850_WHOLE_GRID_GOALS.md`. A goal that hangs on no vessel (of what every vessel holds, of a slot, of the person) has its label: the
+  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 145 goals with no skip. The level's plate is also pushed clear of the help tab (request 2491).
+
+## 0.1950.8 (2027-01-02, Stage 1939; a drain's rate refused is never passed over)
+
+- `docs/TDD_1939_A_RATE_REFUSED.md`. A drain joined in a step under way is shut until it can be given its rate, where it let all there
+  is through in one step; and a rate the world refuses is always read. Nothing a player sees changes.
+
+## 0.1950.7 (2027-01-02, Stage 1911; a tube's liquid goes to where the lab has it)
+
+- `docs/TDD_1911_TUBES_EASE.md`. The liquid in a tube goes to its new place over 0.3 s, where it was there in the next frame, and a
+  beaker lifted from under tubes that dip in it no longer hides what of them was in it for its first frames (SM1, capillary by
+  up to 103.1).
+
+## 0.1950.6 (2027-01-02, Stage 1887; a powder's last grains clear as they thin)
+
+- `docs/TDD_1887_A_THINNING_POWDER.md`. A salt stirred to its last grain clears smoothly on every row of its vessel: the rows over
+  the liquid's surface no longer stay clouded until the last grain is gone and then clear at once (the user's play of "13 Full,
+  but not for that").
 
 ## 0.1950.5 (2027-01-02, Stage 1935; GAME_SPEC §18)
 

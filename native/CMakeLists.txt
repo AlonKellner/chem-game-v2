@@ -543,6 +543,8 @@ add_custom_command(
 # second time in each build tree (0.7 GB, 83 GB over the machine's 116). chem_lab names the objects and what they need, for
 # whatever links it, itself or through chem_capi (whose own archive does not take them).
 add_library(chem_lab_objects OBJECT ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_BALLOON_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_DROP_PLUME_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}" "${CHEM_CATALOGUE_NAMES}")
+# (Stage 1939) a refusal the world marks [[nodiscard]] (a drain's rate) is read where it is asked, or the lab does not build
+target_compile_options(chem_lab_objects PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/we4834,-Werror=unused-result>")
 target_include_directories(chem_lab_objects PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 1778, GAME_SPEC §18 DL1) Godot's rule for a polygon, to the last bit: its areas summed as Godot's own build sums them, a product
 # rounded before it is added (fused, 7,069 of 300,000 pieces were answered otherwise)
@@ -1369,6 +1371,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME written_puzzles_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/written_puzzles.py --self-test)
     set_property(TEST written_puzzles APPEND PROPERTY LABELS "reads:tools/written_puzzles.py" "reads:docs/roadmap/PUZZLE_WALKTHROUGHS.md" "reads:docs/roadmap/puzzles_written.json" "reads:data/puzzles.json" "reads:data/puzzles")
     set_property(TEST written_puzzles_self_test APPEND PROPERTY LABELS "reads:tools/written_puzzles.py")
+    # (Stage 1937) every puzzle and its goals, by name, as the data has them; what a stage takes away of main's is named in its document
+    add_test(NAME puzzle_goals COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/puzzle_goals.py)
+    add_test(NAME puzzle_goals_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/puzzle_goals.py --self-test)
+    set_property(TEST puzzle_goals APPEND PROPERTY LABELS "reads:tools/puzzle_goals.py" "reads:native/tests/data/puzzle_goals.txt" "reads:data/puzzles.json" "reads:data/puzzles" "reads:docs")
+    set_property(TEST puzzle_goals_self_test APPEND PROPERTY LABELS "reads:tools/puzzle_goals.py")
     # (Stage 1443) the living docs cite only tests that exist (tools/check_doc_tests.py): a renamed or removed TEST_CASE
     # left GAME_SPEC.md, docs/DATA_SOURCES.md and docs/WORKFLOW.md naming eight tests that were not there
     add_test(NAME doc_test_names COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_doc_tests.py)
@@ -1509,6 +1516,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
     add_test(NAME merge_changelog_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_changelog.py --self-test)
     add_test(NAME merge_records_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_records.py --self-test)
+    add_test(NAME merge_sections_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_sections.py --self-test)
     add_test(NAME merge_added_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_added.py --self-test)
     add_test(NAME records_fan_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/records_fan.py --self-test)
     add_test(NAME records_scope_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/records_scope.py --self-test)
