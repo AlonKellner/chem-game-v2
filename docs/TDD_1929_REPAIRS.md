@@ -23,3 +23,11 @@ was half the truth: it now tells that way too. The chalk in before the balloon i
 
 `test_repairs_1929.cpp`: each way above, played to its end. `test_mistakehints_1840.cpp`: the two cards' lines are out; the cases on Storage, on a saved bench and on a goal
 that names its own thing used "Two piles, one acid", and use "What a balloon weighs" and "Acid for the chalk" now, asking the same.
+
+passes on base: atom sources: every reaction of the tables is read, its atoms each told once, as its table says (Stage 1845): its name alone changed (F82: no person had read the table); it checks what it did.
+
+passes on base: mistake hints: the mistake each puzzle's own explanation tells first, or the one that loses it, played on its bench, is said (Stage 1840): two lines taken out, of the two cards this stage takes back; main still has those cards, and the lines that stay hold on both.
+
+passes on base: mistake hints: what is put in Storage is not lost, what is thrown away is; and a saved bench keeps its mistakes as they were declared (Stage 1840): it asks the same on another puzzle's bench, which main has too.
+
+passes on base: mistake hints: only a spoil's term names its own thing, and that thing is on the bench (Stage 1840): the same, on another puzzle's bench.
