@@ -1,5 +1,7 @@
+move <item:salt>
 wait 1
-move <sign:salt:0>
+move <sign:salt:0> in 1
+wait 1
 click
 wait 1
 says NaCl(s)
