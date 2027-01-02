@@ -28,4 +28,6 @@ solution. The counts in `test_labelwords_1815.cpp` and `test_goal_labels_seen.cp
 
 ## Not covered
 
-Nobody has played it by hand yet.
+Played by hand once (2027-01-02, `play.py --hand`, by text, by one who knew the answers): samples of 2.7 to 3.8 g into six tubes, then dye and barium, the three cups more than half full after and all three placed. The
+pour is coarse: about 2 g is the least a hand gave, of 10 g of dye, and a target set just over the level pours nothing (dye reached one tube of three, barium two of three; the rest would be poured again). Nobody who did not
+know the answers has played it.
