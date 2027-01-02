@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1903",
+ "kind": "check",
+ "lsf": "test_clean_up_the_spill_1903.cpp,*test_puzzle_solutions.cpp,*test_goal_labels_seen.cpp,*test_labelwords_1815.cpp,*test_puzzle_labels.cpp,*test_funnel_labels.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_numbers.cpp,*test_sign_truth.cpp,*test_puzzle_help.cpp,*test_tip_slurry_1689.cpp,*test_puzzles_1209.cpp,*test_puzzle_dish_texts.cpp,*test_compendium.cpp",
+ "made": 1798863572,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check lsf=test_clean_up_the_spill_1903.cpp,*test_puzzle_solutions.cpp,*test_goal_labels_seen.cpp,*test_labelwords_1815.cpp,*test_puzzle_labels.cpp,*test_funnel_labels.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_numbers.cpp,*test_sign_truth.cpp,*test_puzzle_help.cpp,*test_tip_slurry_1689.cpp,*test_puzzles_1209.cpp,*test_puzzle_dish_texts.cpp,*test_compendium.cpp",
+ "worktree": "stage-1903"
+}
