@@ -53,11 +53,11 @@
 				8,
 				11
 			],
-			"label": "acid, dangerous",
+			"label": "acid",
 			"labels": [
 				{
 					"type": "given",
-					"text": "acid, **dangerous**"
+					"text": "acid"
 				}
 			],
 			"contents": {

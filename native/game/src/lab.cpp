@@ -1539,6 +1539,9 @@ LabView Lab::view() const {
 	out.rows = m.rows;
 	for (const Item &item : m.items) {
 		out.items.push_back(m.item_view(item));
+		const Lab::Impl::CarryWarns warns = m.carry_warns(item); // (Stage 1952; here, not in item_view: its pH is read through one)
+		out.items.back().burns_bare = warns.heat;
+		out.items.back().corrodes_bare = warns.corrosive;
 		if (item.retired) {
 			out.items.back().place = "retired"; // (Stage 61: left the world; kept so that indices stand)
 		}

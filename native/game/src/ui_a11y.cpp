@@ -740,8 +740,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 					e.value += (e.value.empty() ? "" : "; ") + st->second.words;
 				}
 			}
-			if (const auto ht = tags.of.find(v.id); ht != tags.of.end() && ht->second.hot > 0.5f) {
-				e.value += (e.value.empty() ? "" : "; ") + std::string(HOT_WORDS); // (Stage 1888)
+			for (size_t h = 0; h < HAZARD_WORDS.size(); ++h) { // (Stage 1888, 1952)
+				if (const auto ht = tags.of.find(v.id); ht != tags.of.end() && ht->second.hazard[h] > 0.5f) {
+					e.value += (e.value.empty() ? "" : "; ") + std::string(HAZARD_WORDS[h]);
+				}
 			}
 			if (const auto bt = bar_told.find(i); bt != bar_told.end() && !bt->second.empty()) {
 				e.value += (e.value.empty() ? "" : "; ") + bt->second; // (Stage 1798) what its hover bar writes beside its layers

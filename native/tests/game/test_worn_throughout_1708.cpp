@@ -135,7 +135,7 @@ TEST_CASE("worn_throughout: each piece left out once fails (Stage 1708)") {
 TEST_CASE("worn_throughout: bare hands fail; the gear put on after the lift does not count for that hold, a later hold with it does (Stage 1708)") {
 	auto l = opened();
 	ok(*l, R"({"do": "lift", "item": "acid"})");
-	CHECK(said(*l, "You lifted \"acid, dangerous\" without: gloves, goggles, lab coat")); // at the lift, once, nothing refused
+	CHECK(said(*l, "You lifted \"acid\" without: gloves, goggles, lab coat")); // at the lift, once, nothing refused
 	run(*l, 2.0);
 	wear(*l, { "gloves", "lab_coat", "goggles" }); // too late for this hold
 	run(*l, 4.0);

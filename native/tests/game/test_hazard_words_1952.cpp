@@ -1,0 +1,186 @@
+// (Stage 1952, GAME_SPEC §13.24; the user, 2027-01-02: "I want the same with anything which could cause a health bar to deteriorate,
+// including the caution bar. Then we can remove the "dangerous" word from the acid beaker") what carrying a thing would take from a bar
+// is said in red before it is lifted, by what the bars take and by no list of vessels; gone once the gear is worn; a secret is not told.
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <string>
+
+namespace {
+
+using nlohmann::json;
+
+const char *const HOT = "hot: it burns bare hands";
+const char *const CORROSIVE = "corrosive: it burns skin and eyes";
+
+json file(const std::string &path) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/puzzles/" + path);
+	REQUIRE(in.good());
+	return json::parse(in);
+}
+
+int shown(lab::Ui &ui, const std::string &words, float *y = nullptr) {
+	const lab::DrawList &d = ui.draw();
+	int most = 0;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == words) {
+			most = std::max(most, static_cast<int>(c.color & 0xffu));
+			if (y != nullptr) {
+				*y = c.y;
+			}
+		}
+	}
+	return most;
+}
+
+std::unique_ptr<lab::Ui> opened(const json &bench) {
+	std::string why;
+	auto ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->pointer(5.0f, 5.0f, false);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	return ui;
+}
+
+// the most either line's strength changes from one frame to the next, the pointer resting on `item` for a second and a half
+int rest_on(lab::Ui &ui, const std::string &item) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(ui.locate("item:" + item, x, y), item);
+	ui.pointer(x, y, false);
+	int jump = 0, was[2] = { shown(ui, HOT), shown(ui, CORROSIVE) };
+	for (int f = 0; f < 90; ++f) {
+		ui.frame(1.0 / 60.0);
+		const int is[2] = { shown(ui, HOT), shown(ui, CORROSIVE) };
+		jump = std::max({ jump, std::abs(is[0] - was[0]), std::abs(is[1] - was[1]) });
+		was[0] = is[0];
+		was[1] = is[1];
+	}
+	return jump;
+}
+
+void wear(lab::Ui &ui, const std::string &piece, bool on = true) {
+	std::string why;
+	REQUIRE_MESSAGE(ui.lab().command(json{ { "do", on ? "wear" : "take_off" }, { "gear", piece } }.dump(), why), why);
+}
+
+lab::ItemView of(const lab::Lab &l, const std::string &id) {
+	const lab::LabView v = l.view();
+	const auto it = std::find_if(v.items.begin(), v.items.end(), [&](const lab::ItemView &i) { return i.id == id; });
+	REQUIRE(it != v.items.end());
+	return *it;
+}
+
+} // namespace
+
+TEST_CASE("hazard words: in Carry it safely the acid says it is corrosive before the lift, as the hot beaker says it is hot; the empty one says nothing, and no label calls it dangerous (Stage 1952)") {
+	const json bench = file("carry_safely.json");
+	CHECK(bench.dump().find("dangerous") == std::string::npos);
+	auto ui = opened(bench);
+	CHECK(shown(*ui, CORROSIVE) == 0);
+	CHECK(rest_on(*ui, "acid") < 40); // (SM1: eased in)
+	CHECK(shown(*ui, CORROSIVE) > 240);
+	CHECK(shown(*ui, HOT) == 0);
+	CHECK(rest_on(*ui, "hot") < 40); // (one out, the other in)
+	CHECK(shown(*ui, HOT) > 240);
+	CHECK(shown(*ui, CORROSIVE) == 0);
+	rest_on(*ui, "empty");
+	CHECK(shown(*ui, HOT) == 0);
+	CHECK(shown(*ui, CORROSIVE) == 0);
+}
+
+TEST_CASE("hazard words: each goes once all it asks is worn, and is back with any piece of it off (Stage 1952)") {
+	auto ui = opened(file("carry_safely.json"));
+	for (const char *piece : { "gloves", "goggles", "lab_coat" }) {
+		rest_on(*ui, "acid");
+		CHECK(shown(*ui, CORROSIVE) > 240); // (not yet all)
+		wear(*ui, piece);
+	}
+	rest_on(*ui, "acid");
+	CHECK(shown(*ui, CORROSIVE) == 0);
+	rest_on(*ui, "hot");
+	CHECK(shown(*ui, HOT) == 0);
+	for (const char *piece : { "gloves", "goggles", "lab_coat" }) {
+		INFO(piece);
+		wear(*ui, piece, false);
+		rest_on(*ui, "acid");
+		CHECK(shown(*ui, CORROSIVE) > 240);
+		wear(*ui, piece);
+	}
+}
+
+TEST_CASE("hazard words: they are the bars' own: a thing that says one costs a bar when it is carried three seconds, and one that says none costs none (Stage 1952)") {
+	for (const char *id : { "acid", "hot", "empty" }) {
+		INFO(id);
+		auto ui = opened(file("carry_safely.json"));
+		const lab::ItemView v = of(ui->lab(), id);
+		std::string why;
+		REQUIRE_MESSAGE(ui->lab().command(json{ { "do", "lift" }, { "item", id } }.dump(), why), why);
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 3})", why), why);
+		const lab::LabView l = ui->lab().view();
+		const double least = std::min({ l.hands, l.caution, l.eyes, l.body, l.lungs });
+		MESSAGE(id << ": hot " << v.burns_bare << ", corrosive " << v.corrodes_bare << "; the lowest bar " << least);
+		CHECK((v.burns_bare || v.corrodes_bare) == (least <= 0.99));
+	}
+}
+
+TEST_CASE("hazard words: a hot acid says both, one under the other (Stage 1952)") {
+	json bench = file("carry_safely.json");
+	for (json &i : bench["items"]) {
+		if (i["id"] == "acid") {
+			i["celsius"] = 85;
+		}
+	}
+	auto ui = opened(bench);
+	rest_on(*ui, "acid");
+	float hot_y = 0.0f, corrosive_y = 0.0f;
+	CHECK(shown(*ui, HOT, &hot_y) > 240);
+	CHECK(shown(*ui, CORROSIVE, &corrosive_y) > 240);
+	CHECK(corrosive_y >= hot_y + 20.0f);
+}
+
+TEST_CASE("hazard words: no secret puzzle's vessel is told to be corrosive, whatever gear its bench put out, and a solved one's is (Stage 1952)") {
+	int benches = 0, vessels = 0, would = 0;
+	for (const auto &entry : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/puzzles")) {
+		const std::string name = entry.path().filename().string();
+		if (entry.path().extension() != ".json") {
+			continue;
+		}
+		json bench = file(name);
+		if (!bench.is_object() || !bench.contains("items") || !bench.contains("limits") || !bench["limits"].contains("secret")) {
+			continue;
+		}
+		INFO(name);
+		bench["gear"] = { "goggles", "lab_coat", "gloves", "gas_mask" };
+		std::string why;
+		auto secret = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(secret != nullptr, why);
+		bench["limits"].erase("secret");
+		auto open = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(open != nullptr, why);
+		++benches;
+		const lab::LabView s = secret->view(), o = open->view();
+		REQUIRE(s.items.size() == o.items.size());
+		for (size_t k = 0; k < s.items.size(); ++k) {
+			INFO(s.items[k].id);
+			++vessels;
+			would += o.items[k].corrodes_bare ? 1 : 0; // (told, were it no secret)
+			if (s.limits.hides(s.items[k].id, "contents") || s.limits.hides(s.items[k].id, "ph")) {
+				CHECK_FALSE(s.items[k].corrodes_bare);
+			}
+		}
+	}
+	MESSAGE(benches << " secret benches, " << vessels << " things; " << would << " would be told corrosive were they no secret");
+	CHECK(benches > 3);
+	CHECK(would > 0); // (the check has something to keep)
+}

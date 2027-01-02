@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1952; what would lower a bar says so before the lift)
+
+- `docs/TDD_1952_WHAT_LOWERS_A_BAR_SAYS_SO.md`. Pointed at without the gear it asks, a corrosive liquid says in red that it burns skin and eyes, as a hot
+  vessel says it burns bare hands; the gear worn, it goes. "Carry it safely" calls its acid beaker "acid", no longer "dangerous". A secret stays one.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

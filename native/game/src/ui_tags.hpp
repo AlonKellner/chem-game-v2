@@ -4,6 +4,7 @@
 // (`Tags`, one struct that ui_impl.hpp only holds) and its look values (`TagLook`, one table).
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <map>
 #include <string>
@@ -30,8 +31,9 @@ struct TagLook {
 	static constexpr double EPS_ML = 0.05, EPS_C = 0.2, EPS_PH = 0.02, EPS_G = 0.01;
 };
 
-// (Stage 1888; the inbox, q2307) what a hot thing says under its title while the pointer rests on it with bare hands
-inline constexpr const char *HOT_WORDS = "hot: it burns bare hands";
+// (Stage 1888; the inbox, q2307; Stage 1952) what a thing says under its title while the pointer rests on it and carrying it, dressed as the
+// person is, would lower a bar: by its heat, by the corrosive liquid in it (UN GHS H314, "causes severe skin burns and eye damage")
+inline constexpr std::array<const char *, 2> HAZARD_WORDS{ "hot: it burns bare hands", "corrosive: it burns skin and eyes" };
 
 struct Tags {
 	struct Reading {
@@ -44,8 +46,9 @@ struct Tags {
 		float lift = 0.0f, row = 1.0f; // the title's eased step up (pixels), and how much of the tag row is shown (crowding)
 		float share = 0.0f; // how much of its tags is shown, 0 to 1
 		float open = 0.0f; // (Stage 1838) how far its readings are open, 0 to 1: pointed at, in the hand or in a pour
-		float hot = 0.0f; // (Stage 1888) how far "hot: it burns bare hands" is shown, 0 to 1 (any kind of thing, not a vessel alone)
-		double hot_seen = -1.0e9;
+		std::array<float, 2> hazard{}; // (Stage 1888, 1952) how far each of HAZARD_WORDS is shown, 0 to 1 (any kind of thing, not a vessel alone)
+		double hazard_seen = -1.0e9;
+		float hazards() const { return hazard[0] + hazard[1]; } // (lines: its title stands so many higher)
 		std::string words; // what they say, as the a11y tree tells it ("20 mL, 25 C, 5.00 g"), kept while they are shown
 		double seen = -1.0e9; // the screen's clock as it was last wanted
 	};
@@ -54,7 +57,7 @@ struct Tags {
 		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 	};
 	std::vector<Zone> zones;
-	std::vector<Zone> hot; // (Stage 1888) where that line stood this frame: what the mouse outline keeps clear of
+	std::vector<Zone> hazards; // (Stage 1888) where those lines stood this frame: what the mouse outline keeps clear of
 	std::map<std::string, One> of; // by the vessel's id
 	size_t from = 0, to = 0; // the draw commands of this frame's tags (the names read from drawn text skip them)
 	bool standing = true; // (the setting: over every vessel at rest; off: over the hovered one alone)

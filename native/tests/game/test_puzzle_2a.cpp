@@ -1235,14 +1235,14 @@ TEST_CASE("puzzle 2a: lifting the acid bare-handed says what is missing on the s
 	bool whole = false;
 	for (int f = 0; f < 90 && !whole; ++f) {
 		ui->frame(1.0 / 60.0);
-		whole = readable(*ui).find("You lifted \"acid, dangerous\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
+		whole = readable(*ui).find("You lifted \"acid\" without: gloves, goggles, lab coat. Holding it asks these worn.") != std::string::npos;
 	}
 	CHECK_MESSAGE(whole, "the lift's words never stood whole on the screen: " << readable(*ui).substr(0, 400));
 	walk(*ui, px, py, mx, my, 50);
 	click(*ui, mx, my);
 	for (int f = 0; f < 600; ++f) { // the first line eases out, the put-down's eases in after it
 		ui->frame(1.0 / 60.0);
-		if (readable(*ui).find("While you carried \"acid, dangerous\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
+		if (readable(*ui).find("While you carried \"acid\", worn: nothing; not worn: gloves, goggles, lab coat.") != std::string::npos) {
 			return;
 		}
 	}
