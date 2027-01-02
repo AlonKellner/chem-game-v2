@@ -1,4 +1,5 @@
 // (Stage 1792, GAME_SPEC §13.1) The standing tags over every vessel at rest: see ui_tags.hpp.
+#include "lab/look_b.hpp"
 #include "lab/names.hpp"
 #include "lab/text_metrics.hpp"
 #include "ui_impl.hpp"
@@ -390,7 +391,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 			const float want = i == last || free_of_all(place(full)) ? 1.0f : 0.0f;
 			t.whole[h] = newly ? want : std::clamp(t.whole[h] + (want > t.whole[h] ? ease : -ease), std::min(want, t.whole[h]), std::max(want, t.whole[h]));
 			const Rect at = place(brief + (full - brief) * t.whole[h]);
-			constexpr uint32_t PAPER = 0xffffffffu, RED = 0xc0262cffu; // (a label's ground and its "dangerous": red on the dark card was hard to read)
+			constexpr uint32_t PAPER = look_b::CARD, RED = look_b::BAD_INK; // (look B's card and its red, as the bars' pill: Stage 1941)
 			card(at, weak(PAPER, share), CARD_RADIUS);
 			rounded_outline(at, weak(RED, share), CARD_RADIUS, 1.0f);
 			const auto write = [&](const char *words, float wide, float part) { // (one fades out before the other comes: never two writings over each other)
