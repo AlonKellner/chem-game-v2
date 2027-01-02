@@ -1807,6 +1807,112 @@
 			}
 		},
 		{
+			"id": "marienfeld2027dish",
+			"type": "webpage",
+			"title": "Evaporating dishes (porcelain), flat bottom, 6830408",
+			"publisher": "Paul Marienfeld",
+			"URL": "https://www.marienfeld-superior.com/evaporating-dishes-porcelain.html",
+			"issued": {
+				"date-parts": [
+					[
+						2027
+					]
+				]
+			},
+			"custom": {
+				"access": "maker's sheet",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "lienhard1986superheated",
+			"type": "article-journal",
+			"title": "The properties and behavior of superheated liquids",
+			"author": [
+				{
+					"family": "Lienhard",
+					"given": "John H."
+				}
+			],
+			"container-title": "Latin American Journal of Heat and Mass Transfer",
+			"volume": "10",
+			"page": "169-187",
+			"URL": "https://engines.egr.uh.edu/sites/engines/files/talks/SuperheatedLiquids.pdf",
+			"issued": {
+				"date-parts": [
+					[
+						1986
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "cai2023leidenfrost",
+			"type": "article-journal",
+			"title": "Review of the dynamic Leidenfrost point temperature for droplet impact on a heated solid surface",
+			"author": [
+				{
+					"family": "Cai",
+					"given": "C."
+				},
+				{
+					"family": "Mudawar",
+					"given": "I."
+				}
+			],
+			"container-title": "International Journal of Heat and Mass Transfer",
+			"volume": "217",
+			"page": "124639",
+			"URL": "https://engineering.purdue.edu/mudawar/files/articles-all/2023/2023-08.pdf",
+			"issued": {
+				"date-parts": [
+					[
+						2023
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "nist2008colorimeter",
+			"type": "report",
+			"title": "0:45 Surface Color (NIST Special Publication 250-71)",
+			"author": [
+				{
+					"family": "Nadal",
+					"given": "Maria E."
+				},
+				{
+					"family": "Early",
+					"given": "Edward A."
+				},
+				{
+					"family": "Bousquet",
+					"given": "Robert R."
+				}
+			],
+			"publisher": "National Institute of Standards and Technology",
+			"URL": "https://www.nist.gov/document/sp25071-colorimeterpdf",
+			"issued": {
+				"date-parts": [
+					[
+						2008
+					]
+				]
+			},
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "corning2026centrifuge",
 			"type": "webpage",
 			"title": "PYREX 8082-15, 15 mL conical centrifuge tube, listing",

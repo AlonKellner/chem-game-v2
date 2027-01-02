@@ -1035,6 +1035,7 @@ maker rates it to, quenched in water at 20 C (Stage 714)`.
 | Soda-lime glass | E 72 GPa, α 9.1 × 10⁻⁶/K, 2.5 g/cm³, 1.0 W/(m K); ν, its heat capacity and its strength borosilicate's (**stand-in**): cracks at about 31 K in water | DWK's table of technical glasses (α, density); Wikipedia, Soda–lime glass (E after Seward and Vascott 2005; k 0.7 to 1.3, Janssen and Warmoeskerken 2006) | the materials test |
 | Fused silica | E 71.7 GPa, ν 0.17, α 5.5 × 10⁻⁷/K, 2.203 g/cm³, 1.3 W/(m K), 754 J/(kg K) | Wikipedia, Fused quartz, list of physical properties (uncited there). Confidence: typical handbook values | the silica test |
 | Fused silica's strength (Stage 1813) | 48 MPa in tension | Momentive, *Mechanical properties of fused quartz* (read 2027-01-01): design tensile strength 4.8 × 10⁷ Pa. Tosoh, *Optical silica glass*, ES and ED-H (2011.11), at 25 °C: 49 MPa; the lower is taken. Both of a sound surface: flaws lower it, and Momentive recommends working at 6.8 MPa, a margin and not where it breaks. By the same law a step of about 1945 K into water would take it there | the materials test |
+| The hottest wall water wets (Stage 1856) | T* + (T* − T_w) e_w / e_m, T* 586.4 K (313 °C): about 450 °C for porcelain, 640 °C for borosilicate, with water at 20 °C | The form: where two half-spaces meet, their contact temperature at the liquid's limit, over which "no wetting is physically possible" (Castanet's premise, as Cai and Mudawar 2023 review it, eq. 8; Nigmatulin's eq. 11 has this form with a lower T* of his own). T*: Skripov's data as Lienhard 1986 fits them. It is the most a wall can be: measured Leidenfrost points of gentle drops lie well under it, so a wall is shocked here at least as hot as in a lab. Confidence: a bound | the wetting test |
 | A crack's slit | 0.1 mm by 2 cm, discharge coefficient 0.61, drawn over 0.3 s; warned at half the strength | Chosen for the game (`design`); the coefficient a sharp-edged orifice's (Stage 27) | `shock: a crack's slit lets out by its head` |
 
 Every shelf item is borosilicate still (a crucible porcelain); soda-lime is a kind a later stage may give a vessel, and
@@ -1050,6 +1051,15 @@ A wall species of its own, `fused_silica`: the clear dish of puzzles 27 and 41, 
 | Its refractive index | n² − 1 = Σ B λ²/(λ² − C), λ in µm: B 0.6961663, 0.4079426, 0.8974794; √C 0.0684043, 0.1162414, 9.896161 | Malitson 1965, *J. Opt. Soc. Am.* 55, 1205, at 20 °C, 0.21 to 3.71 µm, as refractiveindex.info gives it (read 2026-12-31) | `measured: fused silica bends light as Malitson measured it` |
 | In the long-wave infrared | the table the lab's glass already has | Kitamura et al. 2007: fused silica's own | — |
 | Its emittance | the glass's | **Estimated (stand-in)**: none read for a vessel of it | — |
+
+## Porcelain evaporating dish (Stage 1856)
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Its size | 86 mm across, 33 mm high, 93 mL, flat-bottomed, a spout | Marienfeld, *Evaporating dishes (porcelain)*, 6830408 (read 2027-01-02); glazed inside, to 1100 °C | the dish test |
+| Its wall and base | 2.5 mm; 45 mm | **Design**: the crucible's wall; the base that makes the inside 93 mL | the dish test |
+| Its porcelain | the crucible's (CoorsTek) | "Magnesium burned (Stage 111)" and "Glass that cracks" | — |
+| Its white | 0.90, flat | **Estimated (stand-in)**: a white glossy ceramic tile at 0:45, NIST SP 250-71 (2008), Table 13 | — |
 
 ## Glass and stoppers under pressure (Stage 28)
 

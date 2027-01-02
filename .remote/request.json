@@ -1,0 +1,29 @@
+{
+ "branch": "stage-1856",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "native/build-core/chem_tool run trials_1856/{item}.json --quiet --save-at 2 $OUT/{item}.save > $OUT/{item}.txt 2>&1 || true",
+ "items": [
+  "dew_0.1_300",
+  "dew_0.1_600",
+  "dew_0.1_900",
+  "dew_0.1_1800",
+  "dew_0.2_300",
+  "dew_0.2_600",
+  "dew_0.2_900",
+  "dew_0.2_1800",
+  "dew_0.3_300",
+  "dew_0.3_600",
+  "dew_0.3_900",
+  "dew_0.3_1800"
+ ],
+ "kind": "cmd",
+ "made": 1798852709,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool run trials_1856/{item}.json --quiet --save-at 2 $OUT/{item}.save > $OUT/{item}.txt 2>&1 || t",
+ "worktree": "stage-1856"
+}
