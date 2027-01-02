@@ -18,6 +18,9 @@ A test is the stage's own where:
 - its title ends in a stage that the code names within three lines of a change. 1897's change stands beside "Stage 1354: its stream
   on its glass's own layer", and `stream.9` is Stage 1354's test.
 
+A branch that changes tools and documents alone has none: no test of the game reads them. (Asked of this stage itself, the tool had named nine, for
+this document tells of `test_sm1_rows.cpp`.)
+
 A header read by more than 40 test files names none of them by itself, and the ask says so.
 
 **What counts as run.** A run on the runners by file, title or pattern, where nothing under `native/`, `data/` or `engines/` differs from

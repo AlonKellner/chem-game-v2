@@ -11,6 +11,7 @@ A test is the stage's own where
   - the change touches its file, or a header of the tests that its file includes;
   - the branch's added lines name its file (the document, the CHANGELOG entry);
   - its title ends in a stage that the changed places of the code name ("Stage 1354: its stream on its glass's own layer").
+None is where the branch changes tools and documents alone.
 """
 import json
 import os
@@ -55,6 +56,8 @@ def pointed(tip, root, main="origin/main"):
     """({test file: why}, {stage: where}, what was cut) the branch's change up to TIP points at."""
     base = git("merge-base", main, tip, root=root).strip()
     changed = git("diff", "--name-only", base, tip, root=root).split() if base else []
+    if not any(f.startswith((*CODE, "native/tests/", "data/", "engines/")) for f in changed):
+        return {}, {}, []  # (tools and documents alone: no test of the game reads them, whatever file the document names)
     files = {f: "changed" for f in changed if f.startswith("native/tests/") and f.endswith(".cpp")}
     tests = git("ls-tree", "-r", "--name-only", tip, "native/tests", root=root).split()
     named, stages = set(), {}
@@ -253,6 +256,11 @@ def self_test():
         # 1897's case: the changed place names the stage whose test it breaks; one named seven lines off is not its own
         got, cut = about(names, tip, d)
         assert got == {"lab_tests.stream.2": "Stage 1354's, named where ui_compose.cpp changed"} and not cut, got
+        # tools alone, its document telling of a test: none is its own
+        run("checkout", "-q", "-b", "stage-21", "main")
+        put("tools/x.py", "1\n")
+        assert about(names, put("docs/TDD_21.md", "1897 broke `test_other.cpp`.\n", "Stage 21: x"), d) == ({}, [])
+        run("checkout", "-q", "stage-20")
         put("docs/TDD_20.md", "Tests: `test_other.cpp`.\n", "Stage 20: y")
         tip = put("native/tests/game/walk.hpp", "2\n", "Stage 20: z")
         got, cut = about(names, tip, d)
