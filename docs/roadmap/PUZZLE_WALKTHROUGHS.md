@@ -199,8 +199,9 @@ The amounts are exactly half of what puzzle 12 asks for. That is a clue for late
 
 **Run:** the solution (iteration 2's 11: the halves in one 20 mL cup). Only written: how cold the cup gets with these amounts.
 
-**Round 3:** the two powders lie together on a scale that reads "10 g". 11 has the same scale with the salt alone on it, also 10 g, and it
-does not all go: the player should think back to here.
+~~**Round 3:** the two powders lie together on a scale that reads "10 g". 11 has the same scale with the salt alone on it, also 10 g, and it
+does not all go: the player should think back to here.~~
+(No scale: 2027-01-02, request 2294. 11 is another puzzle now, and pointing at a dish shows its grams.)
 
 ### 4. No room for water (R) (the user's 4; reworked 2026-12-24 for the engine's physics)
 **Asked:** make the chalk disappear, and keep all of the water, clean, in cup B. *Bench: cup A, a 50 mL beaker filled to the brim (74.5 mL) with 70 g of water,
@@ -343,8 +344,9 @@ takes nothing more.
 
 **Built since Stage 1854** (the user, 2026-12-29): a 50 mL beaker nine tenths full of salt (49 g), a tap and its sink; 45 g of it down the sink, dissolved, in four to five fills.
 
-**Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
-difference is that 3 had two salts.
+~~**Round 3:** the salt lies alone on a scale that reads "10 g", as 3's two powders did together. In 3, 10 g went; here 10 g does not. The
+difference is that 3 had two salts.~~
+(No scale: 2027-01-02, request 2294. 11 is another puzzle now, and pointing at a dish shows its grams.)
 
 ### 12. Full, but not for that (R)
 **Asked:** dissolve both solids. *Bench: 12 g of table salt, 8 g of saltpetre, two cups of 20 mL of water.*
@@ -356,7 +358,8 @@ That is exactly half of what is here.
 
 **Run:** both.
 
-**Round 3:** the two solids are on the scale again (12 g and 8 g), so 3 and 11 are fresh: 3's halves in one cup, 11's one salt too much.
+~~**Round 3:** the two solids are on the scale again (12 g and 8 g), so 3 and 11 are fresh: 3's halves in one cup, 11's one salt too much.~~
+(No scale: 2027-01-02, request 2294. 11 is another puzzle now, and pointing at a dish shows its grams.)
 
 ### 13. Pink wash (R) (the user's 12)
 **Asked:** at least 5 g of the pink salt, with no saltpetre on it. *Bench: 6 g of pink rock salt with 1 g of saltpetre mixed in; 50 mL of water;
@@ -769,7 +772,8 @@ a flask, a burner, cups.*
 **Solved:** pour the oil off (1). Wait and pour the water off the sand (6), filtering the last of it (7). Boil it dry (26): white salt.
 *Uses 1, 6, 7 and 26. On day one this bucket was a mess; now it is four steps.*
 
-**Run:** only written.
+**Run:** Stage 1851, all of it. On the engine the beach water boiled as it is gives the salt at once (the sand stays behind in the pour, the
+oil goes into the air), so the bench asks for all three: 3 g of dry salt (4.5 reached), 12 g of oil in its can (15.5), 9 g of sand on the paper (10).
 
 **Section summary:** some things take heat as they dissolve or melt. Salt on ice goes far below 0 °C.
 
@@ -1533,6 +1537,21 @@ aluminium row says its white dissolves only above pH 10.
 **Run:** both. Built and run (Flow's Stage 1316, 2026-12-25): caustic soda, pH 13.2 and no white; ammonia, pH 9.6 and 0.27 g of the
 white.
 
+### 69a. Sooner or later (T) (new, a mystery of the user's round 3)
+**Asked:** put each of the three waters in the rectangle of its metal; each is judged once. *Bench: three cups of water with the first dye in them, all
+clear and yellow, one with aluminium in it, one with zinc, one with magnesium; caustic soda; acid; a rectangle for each metal. The tables of the dyes
+and of the metals.*
+**First:** plenty of caustic soda in each, as with the blue (65). One white goes away again (67), the other two stay, white in blue water both.
+**Then:** every one of them has a white, but the table of metals gives each another pH to begin at. And there is a dye in the water.
+**Solved:** the soda 1 mL at a time, and stop at the first white. It comes while the water is yellow: aluminium (pH 4.6). Green: zinc (pH 6.8). Blue:
+magnesium (pH 9.5). Too far? Acid brings the cup back to clear and yellow.
+*A dye can say when something happens, and when can tell what it is.*
+
+It was written as "Identify the metal: which metal is in this water?", by the flakes' colour, too much base and the chart. That repeats 65, 67 and 68; what is
+new here is when the white comes (the Judge, request 2385). Three cups, not one: one guess among three is won by chance one time in three, this one in six.
+
+**Run** (Stage 1916): from 0.5 to 4.5 mL of the soda each cup names its own metal; 13 mL at once clears the aluminium alone.
+
 ### 75. Not that one (R) (the user's 53)
 **Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.32 g of magnesium and 0.3 g of aluminium, mixed, two portions; acid; caustic soda; a
 burner; a funnel; a flask. The chart's aluminium row; magnesium's label says "like iron in acid".*
@@ -1551,13 +1570,13 @@ leaves 0.30 g of magnesium and 14 mg of aluminium.
 
 
 **Section summary:** a base brings metals out of water and acid puts them back. Some solids live only in between, so too much base can be a
-tool. A weak base cannot overshoot.
+tool. A weak base cannot overshoot. A strong base eats some metals too.
 
 ## Gases that hurt, and the hood
 
 **Round 3, the sections' cohesion** (the user's note on 74; approved, q1481): this section keeps 70 to 72, the gases and the hood. 73 and
 74 are in "Too much, then take the rest away"; 75 closes "Bases bring metals out, acids take them back" (a base eats metal too); 76 and 77
-are in "Every form of a metal". Their numbers change in the one renumbering after this round.
+are in "Every form of a metal". Built so by Stage 1914; the screen numbers a puzzle by its place (`PUZZLE_PLACES.md`), and the numbers here stay.
 
 ### 70. Boil it safely (I) (the user's 50)
 **Asked:** boil this ammonia water until it no longer smells, with the room's air and your own health kept above the line. *Bench: 30 mL of
@@ -1612,6 +1631,9 @@ On this bench all of the caustic soda does not leave the flakes blue: within 15 
 20 to 30 mL of it they stay blue, 0.29 g); ammonia leaves 0.32 g of rust alone on the paper and 0.39 g of the copper's ammine, deep blue,
 in the flask. No hood or gear: the lab has none yet.
 
+**Section summary:** a strong base pushes a weak one out of its salt, and a weak base that is a gas boils away. Ammonia holds copper in the
+water. With 70: a gas that hurts goes in the hood, with gloves, goggles and a mask.
+
 ## Too much, then take the rest away (round 3: regrouped from "Gases that hurt")
 
 ### 73. More than it can eat (R)
@@ -1648,6 +1670,9 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 **Stage 1823 (74):** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
 the iron for a quarter of an hour; the rest of the acid, near 85 °C for twenty minutes: 0.46 g of clean copper. Without that last acid
 0.08 to 0.18 g of grey iron lies with it, even with all of the acid on the black from the start.
+
+**Section summary:** to use up an acid and bring nothing in, give it more than it can eat of what you want, and filter off the rest. Choose a
+helper whose rest can be taken away afterwards.
 
 ## Every form of a metal (round 3: regrouped)
 
@@ -1693,8 +1718,8 @@ oxide); the black dissolves in 20 mmol of sulfuric acid only hot (near 92 °C, a
 40 mmol of hydrochloric acid takes them back to blue; 1.2 g of iron dust in an hour, 1.00 g of copper with 0.30 g of iron; 40 mmol of
 hydrochloric acid at 85 °C for 20 minutes eats the iron: 1.00 g of copper.
 
-**Section summary:** a gas that hurts goes in the hood, with gloves, goggles and a mask. Ammonia holds copper in the water. To use up acid
-and bring nothing in, give it more than it can eat of what you want. Plan with the notebook and the chart.
+**Section summary:** a metal goes from form to form, into water and out of it, and none of it need be lost. Plan with the notebook and the
+chart.
 
 ---
 
@@ -1708,7 +1733,6 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 |---|---|---|---|
 | 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
-| 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |
 | 72 | Replicate the gas | the sharp gas in this flask, in the hood | 70, 71: a strong base on sal ammoniac |
 
 "Isolate from the liquid" after 23 is built as 23a (Stage 1900). It stood twice more, and both are dropped (the Judge, request 2318): the salt from a sea water with two
@@ -1783,7 +1807,7 @@ and 77, so no stretch of riddles goes more than a few puzzles without one.
 | 65a | New: blue flakes take the iron out |
 | 70 | Extends 2a: the mask and the hood |
 | 73 | Renamed "More than it can eat"; three measured goals |
-| 74 to 77 | Sections regrouped (proposed); 77's five goals |
+| 73 to 77 | Sections regrouped (Stage 1914); 77's five goals |
 | M | Mystery puzzles: identify, isolate, replicate |
 
 # Iteration 2's numbers and the new ones

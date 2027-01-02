@@ -512,6 +512,7 @@ TEST_CASE("secret log: at a person's pace: chalk tipped into acid on a secret pu
 		{ "sharp_or_deep", R"({"do": "tip", "from": "chalk", "to": "cup_a", "species": "calcium_carbonate", "g": 0.5})", "cup_a" },
 		{ "one_dye_a_little_base", R"({"do": "pour", "from": "dropper", "to": "cup_2", "ml": 2})", "" },
 		{ "two_dyes", R"({"do": "pour", "from": "c2", "to": "c3", "ml": 10})", "" },
+		{ "sooner_or_later", R"({"do": "pour", "from": "soda", "to": "cup_2", "ml": 2})", "" },
 		{ "hold_salt", R"({"do": "pour", "from": "cup_1", "to": "cup_2", "ml": 5})", "" },
 		{ "heavier_for_size", R"({"do": "tip", "from": "lump_3", "to": "cylinder", "species": "aluminium", "all": true})", "" },
 	};

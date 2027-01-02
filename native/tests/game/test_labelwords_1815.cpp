@@ -5,6 +5,7 @@
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
+#include "puzzle_lists.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -71,7 +72,7 @@ TEST_CASE("puzzle hints call a vessel by the label's words, not the ones taken o
 		}
 		++bench;
 	}
-	CHECK(bench >= 82); // (Stage 1864: a floor, as in test_goal_labels_seen.cpp)
+	CHECK(bench == puzzle_lists::read("puzzle_goals.txt").size()); // (Stage 1937: exact, a puzzle a line)
 	// and the bench's own labels are the new words (on base they are the old ones)
 	const std::pair<const char *, const char *> now[] = { { "chalk_with_acid", "caustic soda" }, { "bead_hangs", "salt water" }, { "spend_the_acid", "salt and chalk" } };
 	for (const auto &[id, label] : now) {
@@ -99,7 +100,7 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 		"nothing_takes", "one_dye_a_little_base", "only_red", "own_helper", "pink_saved",
 		"pour_apart", "pure_water", "rust_clean", "salt_fire",
 		"saltpetre_from_two", "same_room", "same_weight", "small_jug", "some_for_each", "spend_the_acid", "ten_thousand_times",
-		"ten_times", "three_metals", "too_much", "two_dyes", "two_in_one", "two_small_cups",
+		"ten_times", "three_metals", "too_much", "two_in_one", "two_small_cups",
 		"wait_pour", "water_three_ways", "weak_base", "white_vanishes", "who_goes_first" };
 	// the plates cut at the opening view itself, named: the layout (ui_labels) has no tier left for them; each a place for a stage of the
 	// screen's, and the test fails when one leaves or another joins

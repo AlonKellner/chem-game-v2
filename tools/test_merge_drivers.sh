@@ -17,7 +17,7 @@ cd repo
 git config user.email t@t
 git config user.name t
 mkdir -p tools data bench/sessions
-cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/merge_added.py" "$src/tools/merge_changelog.py" "$src/tools/merge_budget.sh" "$src/tools/merge_records.py" "$src/tools/merge_lines.py" "$src/tools/setup_git.sh" tools/
+cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/merge_added.py" "$src/tools/merge_changelog.py" "$src/tools/merge_budget.sh" "$src/tools/merge_records.py" "$src/tools/merge_lines.py" "$src/tools/merge_sections.py" "$src/tools/setup_git.sh" tools/
 cp "$src/.gitattributes" .
 cat > CHANGELOG.md << 'EOF'
 # Changelog
@@ -125,6 +125,112 @@ assert merged("ab", "abp", "bap") == "bap", merged("ab", "abp", "bap")
 assert merged("ab", "abp", "abq") == "abqp", merged("ab", "abp", "abq")
 assert merged("aab", "aabp", "aabq") == "aabqp", merged("aab", "aabp", "aabq")
 EOF
+# (Stage 1937) a named entry one side moved stays moved, whichever side is main: 1914's "Not that one", put before the gases on the branch,
+# went back behind them when 1854 was merged, and nothing said so. Moved by both to two places, or a section parted in two: stopped at
+python3 - "$src" << 'EOF' || fail "an entry moved by one side went back, or one moved by both was guessed at"
+import json, sys
+sys.path.insert(0, sys.argv[1] + "/tools")
+import merge_tables as M
+text = lambda names, of="": json.dumps({"experiments": [{"id": x.lower(), "section": {"n": "metals", "N": "metals"}.get(x, "gases" if x in "gG" else "rest"), "says": "new" if x.isupper() else "old"} for x in names]}, indent=1)
+def merged(b, o, t, **more):
+    got = M.merge_texts(text(b), text(o), text(t), **more)
+    return got and "".join(e["id"].upper() if e["says"] == "new" else e["id"] for e in json.loads(got)["experiments"])
+plain = lambda names: json.dumps([{"id": x} for x in names])
+def order(b, o, t, stops=None):
+    got = M.merge_texts(plain(b), plain(o), plain(t), stops=stops)
+    return got and "".join(e["id"] for e in json.loads(got))
+assert merged("bcgn", "bcng", "bCgn") == "bCng", merged("bcgn", "bcng", "bCgn")
+assert merged("bcgn", "bCgn", "bcng") == "bCng"
+assert merged("bcgn", "bcng", "bcgN") == "bcNg"                  # moved by one, changed by the other: both
+assert order("abcdef", "aefbcd", "abxcdef") == "aefbxcd"         # a run of them, main's new one where main put it
+assert order("abcdef", "dabcef", "abcdefx") == "dabcefx"         # to the front
+assert order("abcd", "bacxd", "abcyd") == "bacyxd"               # beside an addition by each at one place: main's first
+assert order("abcdef", "acdebf", "acdebxf") == "acdebxf"         # moved alike by both
+stops = []
+assert order("abcdef", "bcadef", "bcdefa", stops) is None and "moved on both sides" in stops[0], stops
+# the sections of a list (data/puzzles.json's: the digit)
+sec = lambda s: json.dumps([{"id": x[0], "section": x[1]} for x in s.split()])
+def sections(b, o, t):
+    stops = []
+    got = M.merge_texts(sec(b), sec(o), sec(t), stops=stops)
+    return (got and " ".join(e["id"] + e["section"] for e in json.loads(got))), stops
+# "b" put in section 2 by the branch, main's new one after it in section 1: of "b" and "c", which changed places, the one whose section changed moved
+assert sections("a1 b1 c2 d2", "a1 c2 b2 d2", "a1 b1 s1 c2 d2") == ("a1 s1 c2 b2 d2", []), sections("a1 b1 c2 d2", "a1 c2 b2 d2", "a1 b1 s1 c2 d2")
+# the branch adds "x" to section 1 after "a", which main put at the end of section 2: "x" would follow it there
+got, stops = sections("a1 b1 c2 d2", "a1 x1 b1 c2 d2", "b1 c2 d2 a2")
+assert got is None and "section 1 would stand in two places" in stops[0], (got, stops)
+EOF
+# and by git itself, where its own line merge would put an entry moved to two places in both: not merged
+cat > data/order.json << 'EOF'
+[
+	{"id": "a"},
+	{"id": "b"},
+	{"id": "c"},
+	{"id": "d"},
+	{"id": "e"},
+	{"id": "f"},
+	{"id": "g"},
+	{"id": "h"}
+]
+EOF
+git switch -q main
+git add data/order.json && git commit -qm "an order"
+moved_to() { python3 - "$1" << 'EOF'
+import json, sys
+rows = [{"id": x} for x in sys.argv[1]]
+open("data/order.json", "w").write("[\n" + ",\n".join("\t" + json.dumps(r) for r in rows) + "\n]\n")
+EOF
+}
+git switch -qc moved-1937 && moved_to bcadefgh && git commit -qam "a after c"
+git switch -q main && moved_to bcdefagh && git commit -qam "a after f"
+git switch -q moved-1937
+if git merge -q --no-edit main > merge.out 2>&1; then fail "an entry moved to two places merged"; fi
+grep -q "moved on both sides" merge.out || fail "why the order was not merged is not said"
+git merge --abort
+# (Stage 1937) the puzzles' walk-throughs: 1851 and 1854 as they met in puzzle 11 (2027-01-02; git's line merge stopped there), and each a
+# puzzle of its own added after the same one; then one puzzle's answer changed by both, which stops. And the tests' lists: a row added by each
+git switch -q main
+mkdir -p docs/roadmap native/tests/data
+walk() { python3 - "$@" << 'EOF'
+import sys
+strike, built, mine, solved = sys.argv[1:5]
+note = '**Round 3:** the salt lies alone on a scale that reads "10 g", as 3\'s two powders did together.'
+open("docs/roadmap/PUZZLE_WALKTHROUGHS.md", "w").write(
+    "# The puzzles, solved step by step\n\n## A liquid gets full\n\n### 11. Too much salt (I)\n**Asked:** the beaker empty.\n**Solved:** "
+    + solved + "\n\n" + (built + "\n\n" if built else "") + (f"~~{note}~~\n(No scale: request 2294.)" if strike else note) + "\n\n"
+    + (mine + "\n**Asked:** new.\n\n" if mine else "") + "### 12. Full, but not for that (R)\n**Asked:** both.\n")
+EOF
+}
+list() { printf '# Notes.\n'; printf '%s\n' "$@"; }
+walk "" "" "" "five fills."
+list "four_salts 2.9" "green 3.8" > native/tests/data/puzzle_floors.txt
+git add docs native && git commit -qm "the walk-throughs"
+git switch -qc walk-1851
+walk yes "" "### 11a. Mine (T)" "five fills."
+list "four_salts 2.9" "full_or_not 2.9" "green 3.8" > native/tests/data/puzzle_floors.txt
+git commit -qam "1851"
+git switch -q main
+walk "" "**Built since Stage 1854**: a 50 mL beaker." "### 11b. Main's (T)" "five fills."
+list "four_salts 2.9" "fresh 3.0" "green 3.8" > native/tests/data/puzzle_floors.txt
+git commit -qam "1854"
+git switch -q walk-1851
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "the walk-throughs or the floors conflicted"; }
+python3 - << 'EOF' || fail "the merged walk-throughs"
+t = open("docs/roadmap/PUZZLE_WALKTHROUGHS.md").read()
+at = [t.index(x) for x in ("### 11. ", "**Built since", "~~**Round 3", "(No scale", "### 11b.", "### 11a.", "### 12.")]
+assert at == sorted(at) and t.count("Round 3") == 1, t
+EOF
+[ "$(cat native/tests/data/puzzle_floors.txt)" = "$(list "four_salts 2.9" "fresh 3.0" "full_or_not 2.9" "green 3.8")" ] || fail "the floors are not both sides' rows, in order"
+git switch -q main && walk "" "**Built since Stage 1854**: a 50 mL beaker." "### 11b. Main's (T)" "four fills." && git commit -qam "main's answer"
+git switch -q walk-1851 && walk yes "**Built since Stage 1854**: a 50 mL beaker." "### 11a. Mine (T)" "six fills." && git commit -qam "the branch's answer"
+if git merge -q --no-edit main > merge.out 2>&1; then fail "one puzzle's answer changed by both sides merged"; fi
+grep -q "one paragraph of 'puzzle 11'" merge.out || fail "which puzzle both sides changed is not said"
+git merge --abort
+for f in docs/roadmap/PUZZLE_WALKTHROUGHS.md native/tests/data/puzzle_floors.txt native/tests/data/puzzle_goals.txt native/tests/data/puzzle_mysteries.txt; do
+	[ "$(git check-attr merge -- "$f" | sed 's/.*: //')" = sections ] || fail "$f is not merged by sections"
+done
+[ "$(git check-attr merge -- docs/roadmap/puzzles_written.json | sed 's/.*: //')" = tables ] || fail "puzzles_written.json is not merged by tables"
+git switch -q branch 2> /dev/null || git switch -q -
 # (Stage 1640) GAME_SPEC.md's Version line changed on both sides: what is merged in (main) has it
 git switch -q main
 printf '# Spec\n\nVersion 0.1.0 (h).\n\n# A\n' > GAME_SPEC.md
