@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1938.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1938.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -11559,6 +11559,8 @@ limits and by how much of it is in the air.
   The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
   each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
   (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
+- **A hot thing says so** (Stage 1883, `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`): lifted where the bench puts out no gloves, a wall past the
+  one-minute burn threshold is told at the lift ("is hot and burns your bare hands"), once; no temperature, no record.
 - **The caution bar** (Stage 1874, `docs/TDD_1874_THE_CAUTION_BAR.md`; `LabView::caution`, state, the quantity `caution`; `safety:caution`
   on screen, under the air): no injury. One rule: what the hand holds asks a piece of gear (`hold_asks`), it is not worn,
   and caution falls, whole in `caution.empty_s` (30 s, a declared choice) for a corrosive, a hot wall by its burn and no
