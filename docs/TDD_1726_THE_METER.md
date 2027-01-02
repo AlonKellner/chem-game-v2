@@ -17,9 +17,8 @@ fewer list dollars since the work moved to Sonnet with reviews, and could not sa
 
 - One price for all misses the readings by 1.8 % (rms); the three by 0.30 %, what rounding to whole per cents alone gives (0.29 %).
 - Hours left out, 12 at a time, are missed by 0.47 % rms. The intervals are a jackknife over the same ten blocks.
-- **Not settled: the weight of each kind of token.** If cache reads weigh a quarter of their list price, the fit is as good and Sonnet's dollar weighs
-  1.1 of Opus's, not 1.6. So the sum holds for the mix of work it was fitted on, and says nothing certain of Sonnet against Opus a landing.
-  The tool says so wherever it prints the weights.
+- The weight of each kind of token was not settled here; by 2026-12-31 Opus's cache reads were read at 0.0176 % a list dollar (0.0144 to 0.0208), the rest at
+  0.0150 (0.0102 to 0.0198), so a read is not worth less than listed (Stage 1866). The sum still holds for the mix of work it was fitted on.
 
 `PRICES` stay list prices: they give back the runs' costs. The scorecard's per cents are now each model's dollars by its own weight, a stage's reviews
 by the reviewer's. The daily audit fits the weights anew once a week and keeps the fit only where it has 60 readings, 6 blocks, misses hours
