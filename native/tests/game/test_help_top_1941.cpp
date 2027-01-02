@@ -2,7 +2,7 @@
 // top menus, the clock and the health bars. Maybe as just a question mark icon in a ciruclar/square button, so it's compact"):
 // a puzzle's help is a small square with a question mark in the top row, its card under it. Played at a person's pace.
 #include "lab/a11y.hpp"
-#include "lab/typeset.hpp"
+#include "lab/text_metrics.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 #include "reference_hand.hpp"
