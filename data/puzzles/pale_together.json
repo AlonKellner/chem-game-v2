@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Puzzle 45a (Stage 1966; PUZZLE_WALKTHROUGHS.md): pale at the same moment. Two tubes of 12 mL of crystal violet (0.24 umol), one on the bench at 20 C, one in an ice bath, each with a second to try; four lots of 3 mL of 1.5 M sodium hydroxide, which fades the violet. Each tube is asked at 10 to 30 % of its violet: the warm one is so from 49 to 93 s after its base, the cold one from 214 to 436 s, so the cold one is begun 2 to 6.5 minutes before. A tube has no room for three lots: three in the cold one would make up for its cold.",
+	"note": "Puzzle 45a (Stage 1966; PUZZLE_WALKTHROUGHS.md): pale at the same moment. Four tubes of 12 mL of crystal violet (0.24 umol) at 20 C, two asked and a spare of each, and an ice bath; four lots of 3 mL of 1.5 M sodium hydroxide, which fades the violet. One tube is to be chilled by the player: some 5 minutes to 6 C, its soda among them. Each tube is asked at 10 to 30 % of its violet: the warm one is so from 49 to 93 s after its base, one chilled for 10 minutes from 195 to 404 s, so the cold one is begun 1.7 to 5.9 minutes before. Begun at once they never win, however long the chill. A tube has no room for three lots.",
 	"grid": [
 		56,
 		30
@@ -8,18 +8,6 @@
 	"room": {
 		"celsius": 20
 	},
-	"setup": [
-		{
-			"do": "stand",
-			"item": "cold",
-			"in": "bath"
-		},
-		{
-			"do": "stand",
-			"item": "cold_try",
-			"in": "bath"
-		}
-	],
 	"spoils": [
 		{
 			"id": "no_violet",
@@ -48,7 +36,7 @@
 			"wall_g": 250,
 			"at": [
 				8,
-				21
+				17
 			],
 			"celsius": 0,
 			"label": "ice bath",
@@ -77,9 +65,8 @@
 			"wall_g": 25,
 			"at": [
 				4,
-				23
+				19
 			],
-			"celsius": 1,
 			"label": "violet",
 			"contents": {
 				"water": {
@@ -105,10 +92,9 @@
 			"wall_g": 25,
 			"at": [
 				6,
-				23
+				19
 			],
-			"celsius": 1,
-			"label": "violet, to try",
+			"label": "spare",
 			"contents": {
 				"water": {
 					"g": 12
@@ -120,7 +106,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "violet, to try"
+					"text": "spare"
 				}
 			]
 		},
@@ -133,7 +119,7 @@
 			"wall_g": 25,
 			"at": [
 				12,
-				23
+				19
 			],
 			"label": "violet",
 			"contents": {
@@ -160,9 +146,9 @@
 			"wall_g": 25,
 			"at": [
 				14,
-				23
+				19
 			],
-			"label": "violet, to try",
+			"label": "spare",
 			"contents": {
 				"water": {
 					"g": 12
@@ -174,7 +160,7 @@
 			"labels": [
 				{
 					"type": "given",
-					"text": "violet, to try"
+					"text": "spare"
 				}
 			]
 		},
@@ -187,7 +173,7 @@
 			"wall_g": 25,
 			"at": [
 				17,
-				23
+				19
 			],
 			"label": "caustic soda",
 			"contents": {
@@ -214,7 +200,7 @@
 			"wall_g": 25,
 			"at": [
 				19,
-				23
+				19
 			],
 			"label": "caustic soda",
 			"contents": {
@@ -241,7 +227,7 @@
 			"wall_g": 25,
 			"at": [
 				21,
-				23
+				19
 			],
 			"label": "caustic soda",
 			"contents": {
@@ -268,7 +254,7 @@
 			"wall_g": 25,
 			"at": [
 				23,
-				23
+				19
 			],
 			"label": "caustic soda",
 			"contents": {

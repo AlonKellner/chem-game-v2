@@ -1,4 +1,4 @@
-// (Stage 1966, docs/TDD_1966_PALE_TOGETHER.md) puzzle 45a: a violet fades more slowly in the cold, so the tube in the ice is begun first. The
+// (Stage 1966, docs/TDD_1966_PALE_TOGETHER.md) puzzle 45a: a violet fades more slowly in the cold, so the tube chilled in the ice is begun first. The
 // two are pale at the same moment only by a head start: begun together they never are.
 #include "lab/lab.hpp"
 #include "pupil.hpp"
@@ -31,6 +31,13 @@ void pour(lab::Lab &l, const char *from, const char *to) {
 void wait(lab::Lab &l, double s) {
 	must(l, { { "do", "wait" }, { "seconds", s } });
 }
+// the bench with "cold" stood in the ice for SECONDS
+std::unique_ptr<lab::Lab> chilled(double seconds) {
+	auto l = bench();
+	must(*l, { { "do", "stand" }, { "item", "cold" }, { "in", "bath" } });
+	wait(*l, seconds);
+	return l;
+}
 bool both(const lab::Lab &l) {
 	const lab::LabView seen = l.view();
 	return seen.goals.size() == 2 && std::all_of(seen.goals.begin(), seen.goals.end(), [](const lab::Goal &g) { return g.met; });
@@ -58,23 +65,39 @@ double celsius(const lab::Lab &l, const std::string &id) {
 
 } // namespace
 
-TEST_CASE("pale together: the soda into both tubes at once never has them pale together, nor two lots of it in the cold one (Stage 1966)") {
-	auto once = bench();
-	pour(*once, "b1", "warm");
-	pour(*once, "b2", "cold");
-	CHECK_FALSE(won(*once, 600));
+TEST_CASE("pale together: the soda into both tubes at once never has them pale together, however long the one was chilled, nor two lots of it in the cold one (Stage 1966)") {
+	for (const double chill : { 250.0, 600.0 }) {
+		for (const bool two : { false, true }) {
+			CAPTURE(chill);
+			CAPTURE(two);
+			auto l = chilled(chill);
+			pour(*l, "b1", "warm");
+			pour(*l, "b2", "cold");
+			if (two) {
+				pour(*l, "b3", "cold");
+			}
+			CHECK_FALSE(won(*l, 600));
+		}
+	}
+}
 
-	auto twice = bench();
-	pour(*twice, "b1", "warm");
-	pour(*twice, "b2", "cold");
-	pour(*twice, "b3", "cold");
-	CHECK_FALSE(won(*twice, 600));
+TEST_CASE("pale together: the soda into both at once, and then one into the ice, is too late: its violet has gone before it is cold (Stage 1966)") {
+	for (const double after : { 1.0, 45.0 }) {
+		CAPTURE(after);
+		auto l = bench();
+		pour(*l, "b1", "warm");
+		pour(*l, "b2", "cold");
+		wait(*l, after);
+		must(*l, { { "do", "stand" }, { "item", "cold" }, { "in", "bath" } });
+		CHECK_FALSE(won(*l, 600));
+		CHECK(celsius(*l, "cold") < 6.0); // (it does get cold: the time is what it wants)
+	}
 }
 
 TEST_CASE("pale together: the cold one begun some two to six minutes ahead wins, and one minute or eight does not (Stage 1966)") {
-	for (const auto &[ahead, wins] : { std::pair{ 60.0, false }, std::pair{ 140.0, true }, std::pair{ 250.0, true }, std::pair{ 370.0, true }, std::pair{ 480.0, false } }) {
+	for (const auto &[ahead, wins] : { std::pair{ 60.0, false }, std::pair{ 140.0, true }, std::pair{ 230.0, true }, std::pair{ 330.0, true }, std::pair{ 480.0, false } }) {
 		CAPTURE(ahead);
-		auto l = bench();
+		auto l = chilled(600);
 		pour(*l, "b1", "cold");
 		wait(*l, ahead);
 		pour(*l, "b2", "warm");
@@ -83,31 +106,11 @@ TEST_CASE("pale together: the cold one begun some two to six minutes ahead wins,
 }
 
 TEST_CASE("pale together: at a fast clock, 15 of the lab's seconds a frame, the moment is not stepped over (Stage 1966)") {
-	auto l = bench();
+	auto l = chilled(600);
 	pour(*l, "b1", "cold");
-	wait(*l, 250);
+	wait(*l, 230);
 	pour(*l, "b2", "warm");
 	CHECK(won(*l, 400, 15.0));
-}
-
-TEST_CASE("pale together: the cold tube taken out to fade is warm no sooner for it, and the warm one chilled stays cold too long (Stage 1966)") {
-	auto out = bench();
-	must(*out, { { "do", "place" }, { "item", "cold" }, { "at", { 4, 23 } } });
-	pour(*out, "b1", "warm");
-	pour(*out, "b2", "cold");
-	wait(*out, 60);
-	CHECK(celsius(*out, "cold") < 6.0);
-	CHECK_FALSE(won(*out, 600));
-
-	auto chilled = bench();
-	must(*chilled, { { "do", "stand" }, { "item", "warm" }, { "in", "bath" } });
-	wait(*chilled, 300);
-	pour(*chilled, "b1", "warm");
-	pour(*chilled, "b2", "cold");
-	wait(*chilled, 200);
-	must(*chilled, { { "do", "place" }, { "item", "warm" }, { "at", { 12, 23 } } });
-	CHECK(celsius(*chilled, "warm") < 10.0);
-	CHECK_FALSE(won(*chilled, 600));
 }
 
 TEST_CASE("pale together: with no violet left in any tube the bench says so, and not before (Stage 1966)") {

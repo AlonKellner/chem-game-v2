@@ -4806,6 +4806,15 @@
 		],
 		"pale_together": [
 			{
+				"do": "stand",
+				"item": "cold",
+				"in": "bath"
+			},
+			{
+				"do": "wait",
+				"seconds": 600
+			},
+			{
 				"do": "pour",
 				"from": "b1",
 				"to": "cold",
@@ -4813,7 +4822,7 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 250
+				"seconds": 230
 			},
 			{
 				"do": "pour",
