@@ -1,20 +1,32 @@
 # TDD 1924: a ruling already given on the same lines is carried, and four false refusals
 
-Tooling only. **Each part makes the tools that hold the Judge's rulings refuse or ask less, so the stage waits for the user's word** (the Judge, 2027-01-02, request 2436). Each change of a line of main's tests is put to the Judge (Stage 1786), once a branch. A branch that carries another's commits had the same lines asked again: on 2027-01-02,
+Tooling only. Each part makes the tools that hold the Judge's rulings refuse or ask less, so each waited for the user's word, and has it: 2027-01-02T09:20:14Z, "Questions: Recommendations
+approved" and "7. Recommendation approved" (`user_words.md`; the questions of 05:46Z, 07:54Z and 09:17Z).
+
+## Rulings carried
+
+Each change of a line of main's tests is put to the Judge (Stage 1786), once a branch. A branch that carries another's commits had the same lines asked again: on 2027-01-02,
 from 05:20Z, 1864's two counts were ruled five times and 1863's lines of `sm1_walk.hpp` twice.
 
-At the ask, a place the Judge has ruled on already where it stands on another branch takes that ruling (`review_rulings.ruled_before`), and the ask says so: "as ruled in 2395 (stage-1863)".
-It is the same place where its key is: the file, the test case it stands in, which of several alike there, the old lines and the new, letter for letter.
+At the ask, a place the Judge has ruled on already takes that ruling where the branch **holds the commit that was ruled on** (an ancestor: the head of the request it was asked in), and the ask says so:
+"carried from request 2395 (stage-1863)". It is the same place where its key is: the file, the test case it stands in, which of several alike there, the old lines and the new, letter for letter.
+**A refusal is carried as a refusal.** The daily audit is given three of the day's carried rulings, drawn by its seed, to read again.
 
 Asked as before:
 
-- a place with any difference in one of these;
-- one whose last ruling, on any branch, is a refusal: a refusal is never carried, nor passed over by an earlier ruling;
+- a place with any difference in one of these, or whose commit the branch does not hold;
+- one refused since on a commit that the branch does not hold;
 - a record, which a program makes;
 - one ruled to lose nothing since its check stands elsewhere in the file, where that check does not stand in this branch's file;
-- one **allowed by the user's own words**: those were said of the stage they name, and the Judge alone cannot give them to another.
+- one **allowed by the user's own words**: those were said of the stage they name, and the Judge alone cannot give them to another;
+- one the Judge has **taken back** (`WITHDRAWN`): "at least 143" goals and "at least 82" labels, which Stage 1937 makes exact counts again.
 
 The list that the user reads on Saturday names such a place once, where it was first ruled on.
+
+## The drawing code's budgets
+
+`tools/shader_budget.json` and `tools/pass_budget.json` are records, and a record raised was the user's alone. The Judge may now call it `reasonable` where WHY says that the drawing was measured no slower, with the two
+figures. Without them the refusal quotes the user's word. Every other record is as it was.
 
 ## Three false refusals (out of Stage 1915)
 
@@ -51,6 +63,7 @@ the same line judges less. A program cannot tell which, so it stays the Judge's 
 - The list over main's last 120 landings: 661 places before, 657 now, none new. The four gone are each a lambda's own return: `test_bar_boundaries.cpp:88` (Stage 1798) and `:1969` (1757),
   `test_ui.cpp:2077` (1739) and `test_kept.cpp:193` (1737).
 - 1853's place, as it was asked: the rule before refuses it with the words of request 2392, this one finds nothing looser.
-- Carried rulings: of 437 places ruled on until 2027-01-02, 21 would have been carried, in ten requests; three of those requests (2376, 2381, 2409) had nothing else in them.
+- Carried rulings: of 437 places ruled on until 2027-01-02, 21 had the same lines on another branch, in ten requests, three of which had nothing else in them. Fewer are carried: those of a branch that holds the commit.
 
-Test: `review_gate.py --self-test`, `carried`: the same lines on another branch are not asked; one changed figure, a line more, a record, a refusal since, a check gone are.
+Tests: `review_gate.py --self-test`, `carried`, by stacked branches: carried, carried twice, a refusal carried and refused at the land; asked: without the commit, one changed figure, a line more, a record,
+a refusal since, a check gone, a ruling taken back. `looser`: the budgets, measured and not. `review_audit.py --self-test`, `drawn`: three of five, the same three for the same seed.

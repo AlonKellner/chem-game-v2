@@ -194,28 +194,40 @@ def pend(branch, new, ask):
     return n
 
 
-CARRIED = ("no_less", "stricter", "reasonable")  # (the Judge's own word; what the user allowed, they allowed for the stage they spoke of)
+CARRIED = ("no_less", "stricter", "reasonable", "refused")  # (the Judge's own word; what the user allowed, they allowed for the stage they spoke of)
+# (the Judge, 2027-01-02, of their own rulings on two counts of puzzles made floors: "wrong and must NOT be carried") by file and line put in
+WITHDRAWN = (("native/tests/game/test_goal_labels_seen.cpp", "CHECK(goals >= 143);"), ("native/tests/game/test_labelwords_1815.cpp", "CHECK(bench >= 82);"))
 
 
-def ruled_before(branch, new, there_of):
-    """(Stage 1924; the Judge, 2027-01-02) Of the places NEW of BRANCH, those the Judge has ruled on already where they stand on another branch, each with that ruling:
-    the same file, case, old lines and new lines, letter for letter (the place's key). The last ruling counts, so none is carried over a refusal given since; a
-    record's is not carried, nor one that leans on checks elsewhere in the file where THERE_OF(file), its lines' code, has not each of them."""
-    last, want = {}, {p["hunk"] for p in new if not p.get("record")}
+def withdrawn(p):
+    """Whether what the place P puts in was let through by a ruling the Judge has taken back: it is asked of again, wherever it stands."""
+    return any(p["file"] == file and code(line) == put for file, put in WITHDRAWN for line in p["now"])
+
+
+def ruled_before(branch, new, there_of, holds):
+    """(Stage 1924; the user, 2027-01-02T09:20Z, question 7) Of the places NEW of BRANCH, those the Judge has ruled on already where they stand on another branch
+    whose commit BRANCH holds (HOLDS(request): whether the commit that request asked of is an ancestor), each with that ruling, a refusal as a refusal:
+    the same file, case, old lines and new lines, letter for letter (the place's key). The last ruling counts; a refusal given since on a commit not held
+    has the place asked again. Not carried: a record's, one WITHDRAWN, and one that leans on checks elsewhere in the file where THERE_OF(file), its lines' code, has not each of them."""
+    every, want = {}, {p["hunk"] for p in new if not p.get("record") and not withdrawn(p)}
     for name in sorted(os.listdir(os.path.dirname(path("x")))) if want and os.path.isdir(os.path.dirname(path("x"))) else []:
         try:
             theirs = load(name[:-5]) if name.endswith(".json") and name[:-5] != branch else []
         except ValueError:
             continue  # (what cannot be read rules nothing)
         for q in theirs:
-            if q["hunk"] in want and q["basis"] == "main" and q["ruling"] in RULINGS and not q.get("record") and q.get("ruled_at", 0) > last.get(q["hunk"], (0,))[0]:
-                last[q["hunk"]] = (q["ruled_at"], name[:-5], q)
-    out = []
+            if q["hunk"] in want and q["basis"] == "main" and q["ruling"] in RULINGS and not q.get("record"):
+                every.setdefault(q["hunk"], []).append((q.get("ruled_at", 0), name[:-5], q))
+    asked, out = lambda q: (q.get("carried") or q).get("request"), []
     for p in new:
-        _, where, q = last.get(p["hunk"], (0, "", None))
-        if not q or q["ruling"] not in CARRIED or (q["file"], q["was"], q["now"]) != (p["file"], p["was"], p["now"]) or set(q.get("leans") or []) - there_of(p["file"]):
+        had = sorted(every.get(p["hunk"], []) if p["hunk"] in want else [], key=lambda x: x[0])
+        held = [x for x in had if x[2]["ruling"] in CARRIED and asked(x[2]) and holds(asked(x[2]))]
+        if not held or (had[-1][2]["ruling"] == "refused" and had[-1] is not held[-1]):
             continue
-        said = {k: q[k] for k in ("ruling", "ruled_why", "ruled_at", "ruled_by", "leans") if k in q}
+        _, where, q = held[-1]
+        if (q["file"], q["was"], q["now"]) != (p["file"], p["was"], p["now"]) or set(q.get("leans") or []) - there_of(p["file"]):
+            continue
+        said = {k: q[k] for k in ("ruling", "ruled_why", "ruled_at", "ruled_by", "leans", "request") if k in q}
         out.append({**p, **said, "carried": q.get("carried") or {"branch": where, "n": q.get("n"), "request": q.get("request")}})
     return out
 
@@ -231,8 +243,19 @@ def carry(branch, ruled):
 
 def carried_on(branch, numbers=None):
     """(Stage 1924) A line of each place of BRANCH (of NUMBERS alone, where given) whose ruling came from another."""
-    return [f"{p['file']}:{p['line']} {p['ruling']}, as ruled in {p['carried']['request']} ({p['carried']['branch']})" for p in load(branch)
+    return [f"{p['file']}:{p['line']} {p['ruling']}, carried from request {p['carried']['request']} ({p['carried']['branch']})" for p in load(branch)
             if p.get("carried") and p["ruling"] in CARRIED and (numbers is None or p["n"] in numbers)]
+
+
+def carried_since(since):
+    """(Stage 1924) Every place whose ruling was carried since SINCE, as (branch, place), the first first: what the daily audit draws three of."""
+    got = []
+    for name in sorted(os.listdir(os.path.dirname(path("x")))) if os.path.isdir(os.path.dirname(path("x"))) else []:
+        try:
+            got += [(p["at"], name[:-5], p) for p in load(name[:-5]) if p.get("carried") and p["at"] > since] if name.endswith(".json") else []
+        except ValueError:
+            continue
+    return [(branch, p) for _, branch, p in sorted(got, key=lambda x: x[0])]
 
 
 def lapse(branch, numbers):
@@ -482,10 +505,25 @@ def aside(p):
     return p.get("why", "").startswith(("a test may be put aside", "a way out put into", "a skip or a known wrong"))
 
 
+BUDGETS = ("tools/shader_budget.json", "tools/pass_budget.json")
+BUDGET_SAYS = ("the Judge may raise the drawing code's size where the drawing is measured to be no slower and the reason is written down (the user, 2027-01-02T09:20:14Z: \"Questions: "
+               "Recommendations approved\"; the question of 05:46Z: \"from now on I may raise it myself when the reason is written down and the drawing is measured to be no slower\"). Anything slower is the user's")
+MEASURED = re.compile(r"\d\s*(?:ms|us|fps|Hz|%)", re.I)
+
+
+def budget_lacks(why):
+    """(Stage 1924) What the reason WHY of a raised drawing budget leaves out: it says that the drawing was measured no slower, with the figures before and after."""
+    if not (re.search(r"\bmeasured\b", why) and re.search(r"\b(?:no|not) slower\b", why) and len(MEASURED.findall(why)) >= 2):
+        return f"WHY has not \"measured\", \"no slower\" and the drawing's two figures, before and after (ms, fps or %): {BUDGET_SAYS}"
+    return ""
+
+
 def users_own(p, text_of, spoken):
     """(Stage 1788; the user's word of 2026-12-31 leaves the Judge what is obviously reasonable; the bounds are the Judge's, the same day) Why the
     place P may be made looser by the user's words alone; "" where the Judge may rule on it. SPOKEN: the text of the documents that name tests.
     What cannot be told is the user's."""
+    if p["file"] in BUDGETS:
+        return ""
     if p.get("record") or p["file"] == KNOWN:
         return "a record or a known wrong"
     if KEPT_FILE.search(p["file"]):
@@ -579,7 +617,7 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
                 raise ValueError(f"not reasonable: {theirs}. Looser there is the user's own to allow, by their words")
             if len(why.strip()) < REASONABLE_LEAST:
                 raise ValueError(f"reasonable says the old, the new, what no longer fails and why that is plain to one who does not know the reading ({REASONABLE_LEAST} letters or more)")
-            if lacks := not_reasonable(p["was"], p["now"], why):
+            if lacks := budget_lacks(why) if p["file"] in BUDGETS else not_reasonable(p["was"], p["now"], why):
                 raise ValueError(f"not reasonable: {lacks}")
         elif ruling == "stricter":
             stands = {code(line) for line in text_of(p["file"])}.__contains__

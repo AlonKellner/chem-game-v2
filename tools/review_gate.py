@@ -1001,7 +1001,14 @@ def ask_changed(branch, tip, carried=None):
             return {review_rulings.code(line) for line in git("show", f"{tip}:{file}").splitlines()}
         except Unknown:
             return set()
-    if ruled := review_rulings.ruled_before(branch, new, there_of):
+
+    def holds(request):
+        """Whether TIP holds the commit that REQUEST asked of."""
+        try:
+            return under(full(inbox.load(request)["head"]), full(tip))
+        except (Unknown, OSError, ValueError, KeyError, TypeError):
+            return False  # (what cannot be told is asked of again)
+    if ruled := review_rulings.ruled_before(branch, new, there_of, holds):
         said, had = review_rulings.carry(branch, ruled), {p["hunk"] for p in ruled}
         new = [p for p in new if p["hunk"] not in had]
         if carried is not None:

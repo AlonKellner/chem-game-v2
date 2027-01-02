@@ -2,10 +2,10 @@
 
 ## Unreleased (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
 
-- `docs/TDD_1924_RULED_BEFORE.md`. Tools alone. A changed line of main's tests that the Judge has ruled on where another branch carries it takes
-  that ruling, and the ask names it. A refusal, a record, the user's own permission and any difference in the lines are asked as before.
-  Four false refusals: a lambda's own return, an argument added to a function's head, a new case put in under a changed line, and a line that
-  main has changed so itself by now.
+- `docs/TDD_1924_RULED_BEFORE.md`. Tools alone, by the user's word of 2027-01-02. A changed line of main's tests that the Judge has ruled on takes that ruling
+  on every branch that holds the commit ruled on, a refusal as a refusal; two rulings taken back are not carried; the daily audit reads three again. The Judge may
+  raise the drawing code's two budgets where the drawing was measured no slower. Four false refusals less: a lambda's own return, an argument added to a
+  function's head, a new case put in under a changed line, and a line that main has changed so itself by now.
 
 ## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
 
