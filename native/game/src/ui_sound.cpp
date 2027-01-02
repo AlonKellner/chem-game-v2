@@ -298,16 +298,18 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			landing_now[who] = l.since;
 		}
 	}
-	for (const auto &[who, since] : sound_landings) {
-		const auto at = landing_now.find(who);
-		if (at != landing_now.end() && at->second == since) {
-			continue; // (still on its way down)
+	for (const auto &[who, _] : sound_landings) {
+		if (landing_now.contains(who)) {
+			continue; // (still on its way down; or taken up before it was down, and on its way again: Stage 1893)
 		}
 		const int i = index_of(who);
 		if (i < 0 || view.items[static_cast<size_t>(i)].place == "cabinet" || view.items[static_cast<size_t>(i)].place == "trash") {
 			continue;
 		}
 		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.in_hand) {
+			continue; // (Stage 1893: taken up again before it was down, it struck nothing)
+		}
 		const int in = v.stands_in.empty() ? -1 : index_of(v.stands_in);
 		bool on_metal = false;
 		for (const ItemView &u : view.items) {
@@ -319,9 +321,6 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const double contact = sound::touch_s(g * 1e-3, d.hand_m_s, in >= 0 ? sound::Ground::glass : on_metal ? sound::Ground::steel : sound::Ground::wood);
 		const double blow = sound::grain_pa_s(g, d.hand_m_s);
 		strike(i, blow, contact, -1.0, sound::Cause::Motion, v.id, true);
-		if (mixer.auditing()) {
-			out.spent.push_back(sound::Spent{ v.id, sound::Cause::Motion, 0.5 * g * 1e-3 * d.hand_m_s * d.hand_m_s });
-		}
 		strike(in, blow, contact, -1.0, sound::Cause::Motion, v.id); // (set into another: both ring, each its own modes, by the blow of the one set in; Stage 1810: that one alone stops, and knocks)
 	}
 	sound_landings = std::move(landing_now);
@@ -570,6 +569,10 @@ double Ui::volume() const {
 
 void Ui::audit_sound() {
 	impl_->mixer.audit();
+}
+
+void Ui::sound_false_set_down(const std::string &id) {
+	impl_->sound_landings[id] = -1.0; // (a way down the picture does not have: over by the next frame, and heard)
 }
 
 std::vector<sound::Share> Ui::sound_account() const {

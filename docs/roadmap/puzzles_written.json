@@ -32,16 +32,6 @@
    "owner": "Year1",
    "until": "2027-01-19"
   },
-  "M23-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M31-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M54-identify-the-acid": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
@@ -57,22 +47,17 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "M72-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M72-replicate-the-gas": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
+   "reason": "the sharp gas needs the fume hood, as puzzle 70 does (the Judge, request 2318)",
    "owner": "Year1",
-   "until": "2027-01-12"
+   "until": "2027-01-19"
   }
  },
  "shipped": {
   "1": {
    "id": "pour_apart",
    "text": "812535f6958c1409",
-   "bench": "dc8512ca53a902bc",
+   "bench": "8e3424ac7045a85f",
    "says": "same"
   },
   "2": {
@@ -86,7 +71,7 @@
   "2a": {
    "id": "carry_safely",
    "text": "9eef71d654c7cddc",
-   "bench": "38eb334b8bf2e72e",
+   "bench": "4642a94a3d4dd156",
    "says": "same"
   },
   "3": {
@@ -98,14 +83,16 @@
   "4": {
    "id": "no_room",
    "text": "94b7fe9b62ccea25",
-   "bench": "afd178bc3927b88b",
+   "bench": "484186dd2250d4fc",
    "says": "same"
   },
   "5": {
    "id": "nothing_takes",
    "text": "1155f6520505ee82",
-   "bench": "c59c6f776453fc43",
-   "says": "same"
+   "bench": "419c63a68db5806c",
+   "says": "differs",
+   "differs": "a tap and its sink in place of the cup of water",
+   "allowed": "the Judge, request 2301, 2027-01-02, for the user's word of 2026-12-27"
   },
   "6": {
    "id": "wait_pour",
@@ -130,10 +117,10 @@
   "9": {
    "id": "small_jug",
    "text": "5d41a695da1f194c",
-   "bench": "53afff23e5168bda",
+   "bench": "c047d3811e252d0e",
    "says": "differs",
-   "differs": "a jug of 75 mL and not the tap: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
-   "allowed": "the Judge, 2026-12-30"
+   "differs": "a second goal, no more than 100 mL of water used: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
+   "allowed": "the Judge, request 2301, 2027-01-02"
   },
   "10": {
    "id": "wrong_kept",
@@ -144,8 +131,10 @@
   "11": {
    "id": "too_much_salt",
    "text": "c86a5a71299629fb",
-   "bench": "e5a1f9e8938ec5ab",
-   "says": "same"
+   "bench": "7659a120b7d0897c",
+   "says": "differs",
+   "differs": "a 50 mL beaker nine tenths full of salt, a tap and its sink; 45 g down the sink, dissolved, not two cups of water",
+   "allowed": "the user, 2026-12-29"
   },
   "12": {
    "id": "two_small_cups",
@@ -263,7 +252,7 @@
   },
   "27": {
    "id": "hold_salt",
-   "text": "e264cab5f4161aa7",
+   "text": "c47dba112d2d8a15",
    "bench": "0f80d6220847aafe",
    "says": "same"
   },
@@ -300,7 +289,7 @@
   "33": {
    "id": "spend_the_acid",
    "text": "a8e8c99b3bf63ce2",
-   "bench": "e1b3623f45f8db27",
+   "bench": "9cdce0412d5b684c",
    "says": "same"
   },
   "34": {
@@ -311,8 +300,8 @@
   },
   "35": {
    "id": "balloon_full",
-   "text": "7f9b84d2522ed874",
-   "bench": "05d8b547816239c9",
+   "text": "b18fe826ff370c43",
+   "bench": "7c07adbe677260cd",
    "says": "same"
   },
   "36": {
@@ -364,7 +353,7 @@
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "c0c97e7848585248",
+   "bench": "678e726b31d18b09",
    "says": "same"
   },
   "44": {
@@ -382,10 +371,10 @@
   "46": {
    "id": "ten_times",
    "text": "991eb07b18c99396",
-   "bench": "7fb591e1e7b5bfa0",
+   "bench": "f10bbe3e6f811712",
    "says": "differs",
-   "differs": "a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
-   "allowed": "the Judge, 2026-12-30 (the glassware that exists)"
+   "differs": "a tap in place of the water; a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2026-12-30 (the glassware that exists); the tap: request 2301, 2027-01-02"
   },
   "47": {
    "id": "ten_thousand_times",
@@ -538,10 +527,10 @@
   "66": {
    "id": "own_helper",
    "text": "5d16769125200503",
-   "bench": "c6ae17d137b69c39",
+   "bench": "df692297a987f83b",
    "says": "differs",
-   "differs": "a jug of water and a second funnel stand on the bench, which the text does not name",
-   "allowed": "the Judge, 2026-12-29, who tells the user"
+   "differs": "a tap and its sink, and a second funnel, stand on the bench, which the text does not name",
+   "allowed": "the Judge, 2026-12-29 and request 2301, who tells the user"
   },
   "67": {
    "id": "white_vanishes",
@@ -607,6 +596,12 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
+   "says": "same"
+  },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }
