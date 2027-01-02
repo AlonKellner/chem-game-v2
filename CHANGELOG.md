@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1874; the caution bar)
-
-- `docs/TDD_1874_THE_CAUTION_BAR.md`. A bar under the air's for how dangerous things are held: acid or a hot beaker in the hand
-  without the gear it asks costs caution, hurt or not, about a tenth for a carry of three seconds. It fills again; a puzzle
-  that asks for it remembers the worst.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -287,6 +281,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1938.3 (2027-01-02, Stage 1874; the caution bar)
+
+- `docs/TDD_1874_THE_CAUTION_BAR.md`. A bar under the air's for how dangerous things are held: acid or a hot beaker in the hand
+  without the gear it asks costs caution, hurt or not, about a tenth for a carry of three seconds. It fills again; a puzzle
+  that asks for it remembers the worst.
 
 ## 0.1938.2 (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
 
