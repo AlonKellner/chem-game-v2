@@ -606,7 +606,7 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		if (name == std::string("settings:format:") + EXPORT_FORMATS[k]) {
-			return Rect{ r.x + 24 + 92 * static_cast<float>(k), row(4.9f), 84, h };
+			return Rect{ x + 67 * static_cast<float>(k), row(4.9f), 61, h };
 		}
 	}
 	if (name == "settings:edit_copy") {
@@ -725,7 +725,7 @@ auto Ui::Impl::paint_settings() -> void {
 	button(settings_rect("settings:gas_aid"), pref_gas_aid ? "gases tinted: on" : "gases tinted: off", pref_gas_aid, 15);
 	label("settings:journals", "a session's journal, as the game closes");
 	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
-	text(r.x + 24, settings_rect("settings:format:docx").y - 8, "the notebook's export writes", INK, 16);
+	label("settings:format:docx", "the notebook's export writes"); // (Stage 1865: beside its buttons; it lay on the line over them)
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		const std::string name = std::string("settings:format:") + EXPORT_FORMATS[k];
 		button(settings_rect(name), EXPORT_FORMATS[k], export_on[static_cast<size_t>(k)], 15);
