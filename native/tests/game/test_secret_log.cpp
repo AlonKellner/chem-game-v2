@@ -465,26 +465,34 @@ TEST_CASE("secret log: at a person's pace: on each puzzle that hides anything, t
 			const nlohmann::json rows = logged(*ui);
 			// (Stage 1900) 23a's cloudy water opens a little short of full of saltpetre, so some dissolves from the first
 			// moment: that row, once, is its bench's own, and is as secret as the chalk's (below)
-			int chalk = 0, bath = 0, freezing = 0, melting = 0, saltpetre = 0;
+			// (Stage 1975) 30a's jug of ice: its steam condenses and freezes on the ice from the first moment, as 41's bath's
+			// did: rows of water alone, in the jug, the bench's own, and as secret as the chalk's (below)
+			const std::set<std::string> of_water{ "H2O(l) -> H2O(s)", "H2O(s) -> H2O(l)", "H2O(g) -> H2O(l)" };
+			int chalk = 0, bath = 0, freezing = 0, melting = 0, saltpetre = 0, jug = 0;
 			for (const nlohmann::json &r : rows) {
 				chalk += r.at("equation") == CHALK ? 1 : 0;
 				bath += r.at("vessel") == "ice bath" ? 1 : 0;
 				freezing += r.at("vessel") == "ice bath" && r.at("equation") == "H2O(l) -> H2O(s)" ? 1 : 0;
 				melting += r.at("vessel") == "ice bath" && r.at("equation") == "H2O(s) -> H2O(l)" ? 1 : 0;
+				jug += r.at("vessel") == "ice" && of_water.count(r.at("equation").get<std::string>()) != 0 ? 1 : 0;
 				saltpetre += r.at("vessel") == "cloudy water" && r.at("equation") == SALTPETRE ? 1 : 0;
 			}
 			REQUIRE(chalk == 1);
 			CHECK(saltpetre == (id == "white_and_white" ? 1 : 0));
-			REQUIRE(static_cast<size_t>(chalk + bath + saltpetre) == rows.size());
+			REQUIRE(static_cast<size_t>(chalk + bath + saltpetre + jug) == rows.size());
 			REQUIRE(rows_of(*ui).size() == rows.size());
 			CHECK(melting == (id == "four_clear_cups" ? 1 : 0));
 			CHECK(freezing == 0);
+			CHECK((id == "ice_can_tell" || jug == 0));
 			CHECK((id == "four_clear_cups" || bath == 0));
 		}
 		if (whole) {
 			tab_keeps_secret(*ui, { CHALK }, names_of({ "calcium_carbonate", "carbon_dioxide", "calcium_chloride_aq", "calcium_ion", "hydrogen_ion" }));
 			if (id == "white_and_white") {
 				tab_keeps_secret(*ui, { SALTPETRE }, names_of({ "potassium_nitrate", "potassium_ion", "nitrate_ion" }));
+			}
+			if (id == "ice_can_tell") {
+				tab_keeps_secret(*ui, { "H2O(l) -> H2O(s)", "H2O(g) -> H2O(l)" }, {}); // (the jug is named "ice" on its label: its rows' equations are kept)
 			}
 		} else {
 			tab_keeps_products(*ui, CHALK, names_of({ "carbon_dioxide", "calcium_chloride_aq", "calcium_ion" }));

@@ -39,6 +39,12 @@ wrong. The first hint says to read how cold it gets, the second to leave ice in 
 `test_ice_can_tell_1975.cpp`: the four alike; the two liquids by 15 g and 20 g of ice, unstirred, and by 4 g; each pair in its rectangle with its ice in it, one cup of a pair, a mixed
 pair. PZ1 plays the solution.
 
+Lines of main's tests changed, in `test_secret_log.cpp` (Stage 1514) alone: every secret puzzle is to log the seeded row and no other, with puzzle 41's ice bath and 23a's cloudy water
+named as the two that log more. This jug of ice is a third: its steam condenses and freezes on the ice from the first moment. Its rows are counted only in this puzzle, only in that jug
+and only if they are of water alone, and are held as secret as the chalk's.
+
+passes on base: secret log: at a person's pace: on each puzzle that hides anything, the reactions tab names nothing of a reaction run there until the puzzle is done, then names it whole (Stage 1514): main has no such bench, so the lines added for it hold nothing there
+
 ## Not covered
 
 No person has played it yet. Ice all in one cup, or spilled, can leave too little for the others (60 g of the 100 are needed, 45 if the fourth cup is told from the other three); nothing
