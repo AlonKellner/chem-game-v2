@@ -32,7 +32,8 @@ chalk's one row, no row from elsewhere, no bath's row on the other benches, no n
 
 At a change of what lies in a tube of Le Chatelier's bath seen close, 9.1 % of the pixels read are traced again, over the 8 % allowed. A kept pixel
 remembers the rows its light passes, not the columns (Stage 1350's debt B): one tube's change alone cost 9.3 to 12.2 % before 1752, hidden by an average
-with cheaper changes, and costs 11.8 to 15.8 % with it. Stage 1756 keeps the columns. Until it lands the test fails on main, named, its limit untouched.
+with cheaper changes, and costs 11.8 to 15.8 % with it. Until it is mended the test fails on main, named, its limit untouched.
+(Stage 1906) Stage 1756, which keeps the columns, does not mend it, and is parked; the row is Artifact's in the error ledger.
 
 ## Tests
 

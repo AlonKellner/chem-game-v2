@@ -348,6 +348,9 @@ TEST_CASE("booknotes: an open panel hides what of the bench it covers, in the pa
 	std::string missed;
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:beaker", "square:10,27", missed), missed);
 	away(*ui);
+	for (int k = 0; k < 20; ++k) { // (Stage 1907: taken from Supplies it grows to its size over 0.15 s, and is set down)
+		ui->frame(1.0 / 60.0);
+	}
 	float x = 0.0f, y = 0.0f;
 	REQUIRE(reach::locate(*ui, "item:beaker", x, y));
 	const auto truth = [&](float px, float py, double rgb[3]) { lab::optics_truth(ui->optics(), static_cast<int>(px), static_cast<int>(py), rgb); };
@@ -518,6 +521,12 @@ Whites whites_of(lab::Ui &ui) {
 		if (ui.locate("card-bar:" + v.id + "@0", bx, foot) && ui.locate("card-bar:" + v.id + "@1", bx, top)) {
 			bars.push_back({ bx - 22.0f, top - 6.0f, 44.0f, foot - top + 12.0f });
 			lines.push_back({ bx + 23.0f, top - 6.0f, 26.0f, foot - top + 12.0f }); // (Stage 1665: the layers' column's own lines, 26 px wide, 36 px on; each is 1 px tall, see below)
+		}
+	}
+	// (Stage 1875) a booknote's tab is white in look B: what lies wholly in one is the tab's own, not the outline's
+	for (const lab::a11y::Element &e : ui.elements()) {
+		if (e.name.rfind("booknote:", 0) == 0) {
+			bars.push_back({ e.x - 0.5f, e.y - 0.5f, e.w + 1.0f, e.h + 1.0f });
 		}
 	}
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {

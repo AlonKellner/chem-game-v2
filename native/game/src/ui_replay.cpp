@@ -219,14 +219,6 @@ auto Ui::Impl::keep_press(float x, float y, bool pressed) -> bool {
 }
 
 auto Ui::Impl::replays_press(float x, float y) -> bool {
-	if (!catalogue.empty() && replays_button().has(x, y)) {
-		menu_replays = !menu_replays;
-		menu_settings = false; // (Stage 238)
-		menu_packs = false; // (Stage 245)
-		menu_models = false; // (Stage 1207)
-		library_typing = false;
-		return true;
-	}
 	if (!menu_replays) {
 		return false;
 	}
@@ -250,7 +242,7 @@ auto Ui::Impl::paint_keep() -> void {
 		text(c.x + 40, y, l, INK, 22);
 		y += 30;
 	}
-	text(c.x + 40, y + 6, "kept on this machine alone; the replays are in the experiments' list", DIM, 15);
+	text(c.x + 40, y + 6, "kept: in the replays' list. Not kept: only the last ten games' stay. On this computer alone, both", DIM, 15);
 	button(keep_button(true), "Keep", false, 20);
 	button(keep_button(false), "Discard", false, 20);
 }

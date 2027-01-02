@@ -1,6 +1,7 @@
 // the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
 #include "lab/part_look.hpp"
+#include "ui_kinds.hpp"
 #include "chem/math.hpp"
 
 #include <bit>
@@ -56,7 +57,7 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 				handle(h);
 			}
 		}
-		if (Rect h; plunger_handle(i, v.plunger_ml, h)) {
+		if (Rect h; plunger_handle(i, plunger_shown(v), h)) {
 			handle(h);
 		}
 	}
@@ -94,13 +95,23 @@ auto Ui::Impl::view_limit() const -> ViewRoom {
 	return ViewRoom{ l, t, r - l, b - t };
 }
 
-// what a fit takes in: what is placed, and the squares the lesson's step is asking the hand to reach (Stage 1669): what a player must see
+// what a fit takes in: what is placed, a tap's sink, and the squares the lesson's step is asking the hand to reach (Stage 1669): what a player must see
 auto Ui::Impl::fit_box() const -> std::optional<Rect> {
 	const std::optional<Rect> placed = placed_bounds();
 	if (!placed) {
 		return std::nullopt;
 	}
 	float l = placed->x, t = placed->y, r = placed->x + placed->w, b = placed->y + placed->h;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) { // (Stage 1854) a tap's sink, in the bench under it: poured into, and its labels hang from it
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind == "water_tap" && v.place == "bench" && visible(i)) {
+			const Rect sink = tap_sink(rect(i));
+			l = std::min(l, sink.x);
+			t = std::min(t, sink.y);
+			r = std::max(r, sink.x + sink.w);
+			b = std::max(b, sink.y + sink.h);
+		}
+	}
 	if (tutorial && running()) {
 		const float sq = square();
 		for (const TutorialGesture &g : tutorial->step_gestures()) {

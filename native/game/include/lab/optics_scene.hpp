@@ -1293,7 +1293,8 @@ public:
 	// estimate it would were it read again now.
 	bool went_on_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
 	// (O35's self-tests) the walls kept with pixel (x, y)'s beam corrupted: 0, a wall changed; 1, stale walls headed as
-	// the steps it reads now; (O12's, Stage 248) 2, the rows its first beam's rays passed narrowed to a point beside them
+	// the steps it reads now; (O12's, Stage 248) 2, the rows its first beam's rays passed narrowed to a point beside them;
+	// (Stage 1818) 4, where its first beam's rays crossed a wide body and a narrow one, the narrow one's rows said none
 	void corrupt_walls(const OpticsScene &scene, int x, int y, int how);
 
 private:

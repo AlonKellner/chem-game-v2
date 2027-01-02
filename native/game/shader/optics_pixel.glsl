@@ -129,6 +129,30 @@ struct Layer {
 
 // the layers are four named fields, not an array: written at a runtime index, an array lives in a GPU's
 // slow scratch memory, and every point of every pixel reads it
+// A record keeps each of a span's two ranges in one float: whole rows, the low edge down and the high up (a kept range holds
+// the true one), row -1023 to 3070, and the ends of that for -1e30 and 1e30: an integer under 2^24, exact in a float. The
+// high row is counted down from the top, so that 0 (a record never written) is every row; -1 is none
+float span_pack(vec2 rows) {
+	if (rows.y < rows.x) {
+		return -1.0;
+	}
+	float lo = clamp(floor(rows.x) + 1024.0, 0.0, 4095.0);
+	float hi = clamp(ceil(rows.y) + 1024.0, 0.0, 4095.0);
+	return lo * 4096.0 + (4095.0 - hi);
+}
+vec2 span_unpack(float v) {
+	if (v < 0.0) {
+		return vec2(1.0e30, -1.0e30);
+	}
+	float lo = floor(v / 4096.0);
+	float hi = 4095.0 - (v - lo * 4096.0);
+	return vec2(lo < 0.5 ? -1.0e30 : lo - 1024.0, hi > 4094.5 ? 1.0e30 : hi - 1024.0);
+}
+// two packed-or-not ranges of rows as one
+vec2 rows_union(vec2 a, vec2 b) {
+	return vec2(min(a.x, b.x), max(a.y, b.y));
+}
+
 struct Path {
 	Layer l0;
 	Layer l1;
@@ -148,6 +172,9 @@ struct Path {
 	// none of those rows goes as it went.
 	vec2 content;
 	vec2 zone;
+	// (Stage 1818) zone: the rows that changed in the wide bodies it looks through or its rays may reach, held against the rows
+	// its rays crossed in such bodies (a span's x to y); zone_b: those of the narrow ones (z to w)
+	vec2 zone_b;
 	// where it looks from, how wide a sample it is, and the vessel that bends its view (GAME_SPEC §12.3), if
 	// any: the nearest the eye of those it looks through
 	float x;
@@ -533,11 +560,14 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 // extinction), so it steps with them and stands while a boil stands. A pixel's own line keys what it crosses of them by
 // its haze; the rays of a view a vessel bends cross them elsewhere, so such a pixel keys them all (a water bath's first
 // bubbles under a tube stood in it: the tube's pixels over the bath's liquid went on at the step before)
+// (Stage 1887) And what its liquid holds up (a vessel's MORE's x, its haze a centimetre; drawn as it was until it moves visibly,
+// optics_compose): a pixel over the liquid's own surface, whose rays go down through it, has none on its own line, and showed
+// a thinning powder as it was until the last grain of it was gone, and then clear at once
 float bubbles_told(int body) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 b = scene_vec(at + 6);
 	vec4 plume = scene_vec(at + 8);
-	return (b.x > 0.0 ? 0.1 + 0.01 * log(b.x) : 0.0) + (b.w > 0.0 ? 0.07 + 0.007 * log(b.w) : 0.0) + 0.13 * b.y + 0.0011 * b.z +
+	return (scene_vec(at + 1).x < 0.5 && scene_vec(at + 2).x > 0.0 ? 0.19 + 0.011 * log(scene_vec(at + 2).x) : 0.0) + (b.x > 0.0 ? 0.1 + 0.01 * log(b.x) : 0.0) + (b.w > 0.0 ? 0.07 + 0.007 * log(b.w) : 0.0) + 0.13 * b.y + 0.0011 * b.z +
 			(plume.x > 0.0 ? 0.05 + 0.005 * log(plume.x) : 0.0) + 0.00029 * plume.y + 0.00017 * plume.z + 0.0023 * plume.w;
 }
 
@@ -2106,6 +2136,7 @@ Path path_of(vec2 p, float size) {
 	q.shape = vec2(0.0, 0.0);
 	q.content = vec2(0.0, 0.0);
 	q.zone = vec2(1.0e30, -1.0e30);
+	q.zone_b = vec2(1.0e30, -1.0e30);
 	q.x = p.x;
 	q.y = p.y;
 	q.size = size;
@@ -2160,6 +2191,7 @@ Path path_of(vec2 p, float size) {
 			q.shape = vec2(0.0, 0.0);
 			q.content = vec2(0.0, 0.0);
 			q.zone = vec2(1.0e30, -1.0e30);
+			q.zone_b = vec2(1.0e30, -1.0e30);
 			q.refractor = -1;
 			q.ways = false;
 			q.relay = -1;
@@ -2233,7 +2265,14 @@ Path path_of(vec2 p, float size) {
 		vec4 changed = shape_vec(i * SHAPE_BLOCK + 8);
 		q.shape = vec2(q.shape.x + (bent > -0.5 ? bent : tags.x) * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
-		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
+		// (Stage 1818) a wide body's rows that changed and a narrow one's, apart (Traced.span)
+		vec2 rows = span_unpack(changed.x);
+		if (changed.y > 0.5) {
+			q.zone = rows_union(q.zone, rows);
+		}
+		if (changed.y < 0.5 || changed.y > 1.5) { // (2: no vessel's, a print's or a dew's: in both)
+			q.zone_b = rows_union(q.zone_b, rows);
+		}
 	}
 	if (gone > 0.0) { // (Stage 683) what shows little more than what gave way fades with it
 		q.l0.solid = q.l0.solid * print_kept(layer_shown(q.l0), gone);
@@ -2294,7 +2333,8 @@ Path path_of(vec2 p, float size) {
 		float around = waits ? scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] : -1.0; // (Stage 564)
 		q.shape = vec2(q.shape.x, shape_told(around > -0.5 ? around : shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
-		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
+		q.zone = rows_union(q.zone, span_unpack(behind_zone.x));
+		q.zone_b = rows_union(q.zone_b, span_unpack(behind_zone.y));
 		q.key_own = q.key.w;
 		q.key.w = key_around(q, scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z, q.shape.y);
 	}
@@ -4753,6 +4793,64 @@ float torus_meet(int at, vec3 o, vec3 u, float after, float before) {
 // sets it): a ray keeps the rows of the screen between which it meets the shape's surfaces and what lies in it
 // (Traced.span), so that a change of what lies in a body is known to pass a ray by.
 OPTICS_THREAD vec2 trace_level = vec2(0.0, 0.0);
+// (Stage 1818, GAME_SPEC §12.3 the Stage 248 clause) A span is two ranges of rows, of a ray's crossings of bodies that
+// something lies in: x to y, those of wide bodies (a bath, a beaker: span_side, by the body's own shape); z to w, those of
+// narrow ones (a tube). A change of what lies in a body is met only by rays that cross that body on the rows that changed: a
+// wide body's (a pixel's zone) is held against x to y, a narrow one's (zone_b) against z to w. A ray seen through a bath
+// crosses it from its surface to its floor, and in one range with a tube's its rows took in every tube's change (TDD 1818).
+// A crossing of a body not known (-1) is in both. span_body: the body trace_body traces (a group's members are the bodies
+// after its root).
+OPTICS_THREAD int span_body = -1;
+// which range a body's crossings are in (optics_compose, its vec 8's y): 1, a wide one's (WIDE_CM across); 0, a narrow
+// one's; 2, both: what is no vessel
+float span_side(int body) {
+	return body < 0 ? 2.0 : shape_vec(body * SHAPE_BLOCK + 8).y;
+}
+vec4 span_none() {
+	return vec4(1.0e30, -1.0e30, 1.0e30, -1.0e30);
+}
+vec4 span_union(vec4 a, vec4 b) {
+	return vec4(min(a.x, b.x), max(a.y, b.y), min(a.z, b.z), max(a.w, b.w));
+}
+// a crossing at `row` in body `body` (-1: not known, taken as one behind)
+vec4 span_row(vec4 s, float row, int body) {
+	float side = span_side(body);
+	bool wide = side > 0.5;
+	bool narrow = side < 0.5 || side > 1.5;
+	return vec4(wide ? min(s.x, row) : s.x, wide ? max(s.y, row) : s.y, narrow ? min(s.z, row) : s.z, narrow ? max(s.w, row) : s.w);
+}
+// a crossing at `row` in a complex: in the member whose surface it met, and in each the chord that ends there lay in
+// (`here`, its medium in each before the crossing): a chord in a bath's water ends at a tube's wall, and one in a tube's air
+// goes out of its open mouth, where no surface says so, and ends at another body's
+vec4 span_group(vec4 s, float row, int root, vec4 here, int hit) {
+	vec4 t = s;
+	for (int m = 0; m < 4; m++) {
+		if (m == hit || here[m] > 0.5) {
+			t = span_row(t, row, root + m);
+		}
+	}
+	return t;
+}
+// whether rows and a zone are apart: a row and a quarter of the rows' own spread between (Stage 248), or no rows
+bool rows_apart(vec2 rows, vec2 zone) {
+	float beside = 1.0 + 0.25 * max(rows.y - rows.x, 0.0);
+	return rows.y < rows.x || rows.y + beside < zone.x || rows.x - beside > zone.y;
+}
+// whether a span is apart from a pixel's two zones
+bool span_apart(vec4 span, vec2 zone, vec2 zone_b) {
+	return rows_apart(vec2(span.x, span.y), zone) && rows_apart(vec2(span.z, span.w), zone_b);
+}
+// a record's span (its vec's x and y)
+vec4 span_of(vec4 passed) {
+	vec2 a = span_unpack(passed.x);
+	vec2 b = span_unpack(passed.y);
+	return vec4(a.x, a.y, b.x, b.y);
+}
+// a record's vec with its span and `span` as one, its z and w as they were
+vec4 span_into(vec4 passed, vec4 span) {
+	vec4 s = span_union(span_of(passed), span);
+	return vec4(span_pack(vec2(s.x, s.y)), span_pack(vec2(s.z, s.w)), passed.z, passed.w);
+}
 
 // (Stage 1429, GAME_SPEC §12.3) A wall's absorption in the visible (a balloon's latex) is read at each wavelength, as a
 // liquid's is from its chord: the tracers carry the path in the glass (Traced's glass) and what its surfaces passed without
@@ -4769,7 +4867,7 @@ vec2 glass_kept(float pass, float absorbed, float alpha, float path) {
 }
 
 struct Traced {
-	vec2 span;
+	vec4 span; // (Stage 1818: its rows in wide bodies, x to y; in narrow ones, z to w)
 	vec3 at;
 	vec3 toward;
 	float pass;
@@ -5453,7 +5551,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 	r.meetings = 0;
 	r.left = true;
 	r.solid = false;
-	r.span = vec2(1.0e30, -1.0e30);
+	r.span = span_none();
 	bool pieced = shape_pieced(s); // (Stage 96) made from a path: its patches by its pieces
 	int count = pieced ? 0 : int(shape_vec(s).x);
 	int here = from_here.x < -0.5 ? 0 : int(from_here.x + 0.5); // (Stage 133: a branch, in the medium it was turned away in)
@@ -5600,7 +5698,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				if (cut) {
 					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 				}
-				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+				r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_body); // (Stage 1818: in which body)
 				int beyond = inside_medium(block, ray_point(o, u, TRACE_NUDGE));
 				if (beyond == 4) {
 					r.solid = true;
@@ -5686,7 +5784,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 			r.pass = r.pass * kept_bent;
 			o = ray_point(o, u, bend.reach);
 			bends = bends + 1;
-			r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+			r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_body); // (Stage 1818: in which body)
 			BendOn on;
 			on.way = bend_way(bend, block, 1.0);
 			on.back = false;
@@ -5740,7 +5838,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		if (cut) {
 			break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 		}
-		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+		r.span = span_row(r.span, trace_level.x * o.x + trace_level.y * o.y, span_body); // (Stage 1818: in which body)
 		// the surface's normal, and which medium is beyond it
 		vec3 n = vec3(2.0 * qa.x * o.x + ql.x, 2.0 * qa.y * o.y + ql.y, 2.0 * qa.z * o.z + ql.z);
 		if (ql.w > 0.5) {
@@ -5903,7 +6001,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	r.meetings = 0;
 	r.left = true;
 	r.solid = false;
-	r.span = vec2(1.0e30, -1.0e30);
+	r.span = span_none();
 	r.g_pass = vec4(1.0);
 	r.g_absorbed = vec4(0.0);
 	r.g_turned = vec4(0.0);
@@ -6160,7 +6258,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 				}
 				r = member_met(r, e);
-				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+				r.span = span_group(r.span, trace_level.x * o.x + trace_level.y * o.y, root, here, e); // (Stage 1818: in which bodies)
 				int beyond = inside_medium(be, ray_point(oe, ue, TRACE_NUDGE));
 				if (beyond == 4) {
 					r.solid = true;
@@ -6250,7 +6348,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			r.g_pass[e] = r.g_pass[e] * kept_bent;
 			o = ray_point(o, u, bend.reach / group_scale(root, e));
 			bends = bends + 1;
-			r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+			r.span = span_group(r.span, trace_level.x * o.x + trace_level.y * o.y, root, here, e); // (Stage 1818: in which bodies)
 			BendOn on;
 			on.way = bend_way(bend, bent_in, 1.0);
 			on.back = false;
@@ -6309,7 +6407,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		if (cut) {
 			break; // (Stage 702) the chord past the turn it was cut at taken: it ends here, as it is (below)
 		}
-		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+		r.span = span_group(r.span, trace_level.x * o.x + trace_level.y * o.y, root, here, hit_m); // (Stage 1818: in which bodies)
 		// the surface's normal (in its member's frame), and which medium is beyond it
 		int at = (hit_m == 0 ? s : int(shape_vec((root + hit_m) * SHAPE_BLOCK).x)) + 1 + hit * SHAPE_PATCH;
 		vec4 qa = shape_vec(at);
@@ -6511,7 +6609,7 @@ Traced trace_shape(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 // away from the eye): the ray it leaves on, how far along the ray it was met, what its surfaces passed, its
 // path in its liquid (cm). Its core: its liquid (0), the air over it (1), or glass all through (2).
 struct BodyMet {
-	vec2 span; // the rows of the screen between which it met a body that something lies in (none: x above y)
+	vec4 span; // the rows of the screen between which it met a body that something lies in (none: x above y; Stage 1818: x to y in wide bodies, z to w in narrow ones)
 	bool met;
 	float entry;
 	float pass;
@@ -6733,7 +6831,7 @@ BodyMet body_none(vec3 lp, vec3 lu) {
 	e.s_where = vec2(lp.x, lp.y);
 	e.s_here = vec4(-1.0);
 	e.s_slot = -1;
-	e.span = vec2(1.0e30, -1.0e30);
+	e.span = span_none();
 #ifdef OPTICS_GROUPS
 	e.g_body = vec4(-1.0);
 	e.g_met = 0;
@@ -6762,6 +6860,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	if (s < 0) {
 		return e;
 	}
+	span_body = body; // (Stage 1818: whose crossings its tracer keeps)
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 head = shape_vec(block);
 	vec4 turn = shape_vec(block + 1);
@@ -6869,7 +6968,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	if (lies) {
 #endif
 		float origin = pivot.y + (axis - pivot.x) * sn + (base - pivot.y) * c; // the frame's origin, down the screen
-		e.span = vec2(origin + l.span.x, origin + l.span.y);
+		e.span = l.span + vec4(origin);
 	}
 	e.entry = (l.first - back) / cm;
 	e.pass = l.pass;
@@ -6975,7 +7074,7 @@ struct RayMet {
 	vec4 mshare; // (Stage 109) each one's mirror: its share, and its light times its share
 	vec4 mlit;
 	vec4 gas; // (Stage 382) each one's gas chord as its trace crossed it (cm; -1: its layer's where it was met)
-	vec2 span; // the rows of the screen between which it met bodies that something lies in (Stage 33)
+	vec4 span; // the rows of the screen between which it met bodies that something lies in (Stage 33; Stage 1818: x to y in wide bodies, z to w in narrow ones)
 	// each one's own route through its surfaces (the first two that bent it): for holding a ray to the truth's
 	uint t0;
 	uint t1;
@@ -7500,7 +7599,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	r.t0 = 0u;
 	r.t1 = 0u;
 	r.ways = 1;
-	r.span = vec2(1.0e30, -1.0e30);
+	r.span = span_none();
 	r.bgeo = vec4(0.0);
 	r.bat = vec4(0.0);
 	r.bown = 0.0;
@@ -7791,7 +7890,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						r.count = r.count + 1;
 					}
 				}
-				r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y)); // (the rows it crossed in its body)
+				r.span = span_union(r.span, met.span); // (the rows it crossed in its body)
 				lp = met.at;
 				lu = met.toward;
 				ended_in = !met.left || met.solid;
@@ -7928,7 +8027,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			// heading away: the layer's things from the eye in, the complex met in its place among them
 			int hit = which;
 			if (hit >= 0) {
-				r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
+				r.span = span_union(r.span, met.span);
 			}
 			for (int i = 0; i < MAX_BODIES; i++) {
 				int k = last - i;
@@ -8355,7 +8454,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			}
 			// (Stage 133) the rows its reflection crossed in bodies something lies in are the ray's too: what lies there
 			// changing, its light may (a pixel's kept beams are traced again: O12)
-			main_r.span = vec2(min(main_r.span.x, r.span.x), max(main_r.span.y, r.span.y));
+			main_r.span = span_union(main_r.span, r.span);
 			r = main_r;
 		}
 #ifdef OPTICS_LEGS_ASKED
@@ -8446,7 +8545,7 @@ OPTICS_THREAD int count_steps = 0;
 OPTICS_THREAD float correction_share = 1.0;
 // (Stage 248) the rows the corrections' rays passed in bodies something lies in, since it was emptied: a kept beam's
 // record takes them into the rows its rays passed (docs/TDD_248_PARTED_SPANS.md)
-OPTICS_THREAD vec2 correction_span = vec2(1.0e30, -1.0e30);
+OPTICS_THREAD vec4 correction_span = vec4(1.0e30, -1.0e30, 1.0e30, -1.0e30);
 // (Stage 517) Where a kept beam's record is in the pool, as a job carries it: in two whole numbers. The pool is over 25
 // million vec4s long and a float holds every whole number to 2^24 alone: carried as one, each odd place past it was the
 // place beside it, and a pixel in two past record 254,200 was read from a record one vec4 out (and its rows written so):
@@ -8582,7 +8681,7 @@ struct Beam {
 	int form; // 0: a part or a side of one, four corners and a middle; 2: one ray
 	int ways; // in how many ways its middle ray could go on from a grating (1: it met none)
 	vec4 share; // how much of its part it is, at each node (a side of a cut: the cut moves with the wavelength)
-	vec2 span; // the rows of the screen between which its rays met bodies that something lies in (Stage 33)
+	vec4 span; // the rows of the screen between which its rays met bodies that something lies in (Stage 33; Stage 1818: x to y in wide bodies, z to w in narrow ones)
 };
 
 #ifdef OPTICS_NODES_ASKED
@@ -8625,6 +8724,7 @@ void corner_step(vec2 corner) {
 	float stood = NONE_STOOD; // (Stage 518: its surroundings' signature as the scene before had it)
 	vec2 content = vec2(0.0, 0.0);
 	vec2 zone = vec2(1.0e30, -1.0e30);
+	vec2 zone_b = vec2(1.0e30, -1.0e30);
 	bool near = near_any(corner);
 #ifdef OPTICS_NODES_ASKED
 	int corner_nodes = OPTICS_NODES_ASKED;
@@ -8635,6 +8735,7 @@ void corner_step(vec2 corner) {
 		stood = stood_before(q);
 		content = q.content;
 		zone = q.zone;
+		zone_b = q.zone_b;
 #ifdef OPTICS_NODES_ASKED
 		corner_nodes = nodes_for(q);
 #endif
@@ -8655,13 +8756,12 @@ void corner_step(vec2 corner) {
 		// (Stage 1233) but not while its tile waits for a liquid's slight move (Stage 564): its key is held as it was, the
 		// rays it keeps were traced through the index before, and a pixel it serves traced again would read them, not the
 		// rays of now
-		float beside = 1.0 + 0.25 * max(passed.y - passed.x, 0.0);
-		if (passed.z == content.y && !bent_waits(corner) && (passed.y < passed.x || passed.y + beside < zone.x || passed.x - beside > zone.y)) {
+		if (passed.z == content.y && !bent_waits(corner) && span_apart(span_of(passed), zone, zone_b)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
 	}
-	vec2 span = vec2(1.0e30, -1.0e30);
+	vec4 span = span_none();
 	vec4 xs = vec4(corner.x);
 	vec4 ys = vec4(corner.y);
 	uint route = 2166136261u; // (the route of a ray that meets nothing: ray_met's own beginning)
@@ -8681,7 +8781,7 @@ void corner_step(vec2 corner) {
 #endif
 			xs[w] = m.x;
 			ys[w] = m.y;
-			span = vec2(min(span.x, m.span.x), max(span.y, m.span.y));
+			span = span_union(span, m.span);
 			if (w == 0) {
 				route = m.route;
 			} else if (m.route != route) {
@@ -8703,7 +8803,7 @@ void corner_step(vec2 corner) {
 	corner_put(at + 1, ys);
 	// (Stage 518: 65536 added to the first half where its ray crossed the nearest layer's depths, turned)
 	corner_put(at + 2, vec4(float(route & 65535u) + ((flew_c0 | flew_c1 | flew_c2 | flew_c3) != 0u ? 65536.0 : 0.0), float(route >> 16) + (same ? 65536.0 : 0.0), key.x, key.y));
-	corner_put(at + 3, vec4(span.x, span.y, content.x, flew_pack(corner)));
+	corner_put(at + 3, vec4(span_pack(vec2(span.x, span.y)), span_pack(vec2(span.z, span.w)), content.x, flew_pack(corner))); // (Stage 1818: packed)
 }
 
 // a body the beam's middle ray met, as it lies where the ray crossed its layer (met: the body, how it was met,
@@ -8926,7 +9026,7 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	b.form = kind == 2 ? 2 : 0;
 	b.ways = 1;
 	b.share = vec4(1.0);
-	b.span = vec2(1.0e30, -1.0e30);
+	b.span = span_none();
 	if (lean_pass) {
 		lean_missed = true; // (Stage 201) the lean pass's stub: the step missed; what it gives is a beam with every field set
 		return b;
@@ -8980,7 +9080,7 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				uint first = uint(kept_route.x - (crossed ? 65536.0 : 0.0)) + (uint(kept_route.y - (same ? 65536.0 : 0.0)) << 16);
 				vec4 passed = corner_vec(at + 3);
 				flew_take(passed.w, vec4(crossed ? 16777215.0 : 0.0), p);
-				m.span = vec2(passed.x, passed.y);
+				m.span = span_of(passed); // (Stage 1818)
 				m.x = corner_vec(at)[w];
 				m.y = corner_vec(at + 1)[w];
 				m.route = same || w == 0 ? first : first ^ 1u; // (at a later node it goes another way: which, no one asks)
@@ -8999,10 +9099,10 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				b.px = m.x;
 				b.py = m.y;
 				b.pr = m.route;
-				b.span = vec2(min(b.span.x, m.span.x), max(b.span.y, m.span.y));
+				b.span = span_union(b.span, m.span);
 				continue;
 			}
-			b.span = vec2(min(b.span.x, m.span.x), max(b.span.y, m.span.y));
+			b.span = span_union(b.span, m.span);
 			bool head = j == 0 && (kind == 2 || w == 0);
 			if (head) {
 				route = m.route;
@@ -9805,7 +9905,7 @@ float beam_correction_by(Beam b, Spots sp, bool found, Path q, vec2 s, float nm0
 	RayMet m = ray_met(p, nm, true);
 	ray_draw = -1.0;
 	ray_way = way;
-	correction_span = vec2(min(correction_span.x, m.span.x), max(correction_span.y, m.span.y));
+	correction_span = span_union(correction_span, m.span);
 	vec2 traced = ray_shade(m, nm);
 	float span = max(g_hi - g_lo, 1.0e-9);
 	bool one_way = beam_nodes_one_way(b);
@@ -10393,7 +10493,7 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	// the rows its rays passed in bodies that something lies in, and what lay in them. (Stage 248) Where its rays
 	// part, what its corrections found came by other ways: their rays' rows are taken in as they are traced (all
 	// rows were said here, and a level that moved by a hair anywhere in what it looks through traced it again)
-	kept_put(at + 22, vec4(b.span.x, b.span.y, content, guard_pack(b.gset.x, b.gset.y))); // (Stage 281: its guard's first two)
+	kept_put(at + 22, vec4(span_pack(vec2(b.span.x, b.span.y)), span_pack(vec2(b.span.z, b.span.w)), content, guard_pack(b.gset.x, b.gset.y))); // (Stage 281: its guard's first two; Stage 1818: its span packed)
 	kept_put(at + 23, b.absorb0);
 	kept_put(at + 24, b.absorb1);
 	kept_put(at + 25, b.mshare0); // (Stage 109)
@@ -10480,18 +10580,14 @@ int record_lies(Path q, vec4 head) {
 	if (kept_vec(kept_slot + 1 + 22).z == q.content.x) {
 		return 1;
 	}
-	float lo = 1.0e30;
-	float hi = -1.0e30;
+	vec4 span = span_none();
 	for (int i = 0; i < KEPT_MOST; i++) {
 		if (i >= int(head.w)) {
 			break;
 		}
-		vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
-		lo = min(lo, passed.x);
-		hi = max(hi, passed.y);
+		span = span_union(span, span_of(kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22)));
 	}
-	float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-	if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+	if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !span_apart(span, q.zone, q.zone_b)) { // (Stage 1818: each range by its zone)
 		return 2;
 	}
 	for (int i = 0; i < KEPT_MOST; i++) {
@@ -10695,7 +10791,7 @@ Beam kept_beam(int at) {
 	b.ways = layers_ways / 8;
 	b.share = vec4(1.0);
 	vec4 passed = kept_vec(at + 22);
-	b.span = vec2(passed.x, passed.y);
+	b.span = span_of(passed); // (Stage 1818)
 	return b;
 }
 
@@ -10743,20 +10839,19 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			// changed only on rows they do not pass (a level that rises under them, or over them): then the
 			// record stands, for what lies there now. A row and a quarter of its rays' own spread are left
 			// between: what its corrections found came by rays beside these.
-			float lo = 1.0e30;
-			float hi = -1.0e30;
+			// (Stage 1818) a wide body's change by the rows they crossed in wide bodies, a narrow one's by theirs in narrow ones
+			vec4 span = span_none();
 			for (int i = 0; i < KEPT_MOST; i++) {
 				if (i >= int(head.w)) {
 					break;
 				}
-				vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
-				lo = min(lo, passed.x);
-				hi = max(hi, passed.y);
+				span = span_union(span, span_of(kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22)));
 			}
-			float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-			held = kept_vec(kept_slot + 1 + 22).z == q.content.y && (hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y);
+			bool wide_apart = rows_apart(vec2(span.x, span.y), q.zone);
+			held = kept_vec(kept_slot + 1 + 22).z == q.content.y && wide_apart && rows_apart(vec2(span.z, span.w), q.zone_b);
 #ifdef OPTICS_KEEP_HOOK
-			OPTICS_KEEP_HOOK(held ? 7 : kept_vec(kept_slot + 1 + 22).z != q.content.y ? 2 : 3, lo, hi, q.zone.x, q.zone.y);
+			// (the range that met its zone: the wide bodies', or the narrow ones')
+			OPTICS_KEEP_HOOK(held ? 7 : kept_vec(kept_slot + 1 + 22).z != q.content.y ? 2 : 3, wide_apart ? span.z : span.x, wide_apart ? span.w : span.y, wide_apart ? q.zone_b.x : q.zone.x, wide_apart ? q.zone_b.y : q.zone.y);
 #endif
 			if (held) {
 				for (int i = 0; i < KEPT_MOST; i++) {
@@ -10909,7 +11004,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				if (keeping) {
 					if (kept < KEPT_MOST) {
 						beam_record = kept_slot + 1 + kept * KEPT_BEAM;
-						vec4 rows_were = kept_vec(beam_record + 22);
+						vec4 rows_were = kept_vec(beam_record + 22); // (packed: Stage 1818)
 						beam_same = beam_same && b.one && float(kept) < were && kept_as(beam_record, b, g_lo, g_hi, share_of_way);
 						keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x, vec2(q.x, q.y));
 #ifdef OPTICS_TWICE_ASKED
@@ -10920,8 +11015,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 						if (record_held) {
 							// (Stage 248) traced again over a record that held (it is not read: the same beam), the rows its
 							// corrections' rays passed are kept with it
-							vec4 rows = kept_vec(beam_record + 22);
-							kept_put(beam_record + 22, vec4(min(rows.x, rows_were.x), max(rows.y, rows_were.y), rows.z, rows.w));
+							kept_put(beam_record + 22, span_into(kept_vec(beam_record + 22), span_of(rows_were)));
 						}
 						walls = kept_slot + 1 + kept * KEPT_BEAM + KEPT_GEOMETRY;
 						kept = kept + 1;
@@ -10947,7 +11041,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					// (Stage 352: a beam kept now is read apart from its record too, written above, as a beam kept before is)
 					correction_beam = beam_kept >= 0 ? beam_kept : beam_record;
 					correction_share = read_share;
-					correction_span = vec2(1.0e30, -1.0e30);
+					correction_span = span_none();
 				}
 				vec3 got = beam_read(b, read_lo, read_hi, read_lo, read_hi, proxy ? PROXY_POINTS : n, proxy ? 0.5 : offset, cuts, proxy ? 0.0 : u_first,
 						proxy ? 1.0 : u_last, proxy ? false : single, 0.0, q, proxy ? 0 : rays) * read_share;
@@ -10973,11 +11067,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				} else {
 					sum = sum + got;
 					correction_beam = -1;
-					if (beam_record >= 0 && correction_span.y >= correction_span.x) {
+					if (beam_record >= 0 && (correction_span.y >= correction_span.x || correction_span.w >= correction_span.z)) {
 						// (Stage 248) the rows its corrections' rays passed, taken into its record's (those put apart: the host's
 						// finishing pass takes theirs)
-						vec4 passed = kept_vec(beam_record + 22);
-						kept_put(beam_record + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
+						kept_put(beam_record + 22, span_into(kept_vec(beam_record + 22), correction_span));
 					}
 					if (beam_record >= 0) {
 						flew_kept(beam_record, vec2(q.x, q.y)); // (Stage 518: and where they flew)

@@ -1431,7 +1431,7 @@ TEST_CASE("capillary: a tube of air lying under water, both its mouths in it: th
 	// (Two syringes of water on a hose of air, in the lab: let out by the gas's pressure with nothing held back, the
 	// water the pull drew in rode out again as a droplet at every step, and Newton, its slopes taken either side of the
 	// mouth's turn, left every span to the nested solve: a second at rest took seven.)
-	// (Stage 830) held under nitrogen alone. In air it is measured, and all but the count of crossings held: the bubble's
+	// (Stage 830) held under nitrogen alone. In air the count has a limit of its own (Stage 1886): the bubble's
 	// oxygen dissolves, one quantum of it in these 300 steps, and water enters at both mouths for the 2.4e-5 uL it leaves,
 	// 18 crossings against 6 (docs/TDD_830_DISSOLVED_OXYGEN.md)
 	double oxygen = 0.0;
@@ -1497,6 +1497,9 @@ TEST_CASE("capillary: a tube of air lying under water, both its mouths in it: th
 	// (the dish dries into the room's air, a quantum now and then let by; running in and out, three crossings a step)
 	if (oxygen == 0.0) {
 		CHECK(crossed <= 6);
+	}
+	if (oxygen > 0.0) {
+		CHECK(crossed <= 18); // (Stage 1886: a few at each mouth as the bubble's oxygen dissolves: 18 at Stage 830, 14 now; no more than it was first)
 	}
 	// (Stage 427: 2e-6, not 1e-6; with volumes that mix the dish's water, its dissolved air's trace ions 9e-18 m^3 of
 	// volume of mixing, lets a few more ghosts by: a parcel carries its own rounded amounts' volume of mixing, not its

@@ -7,16 +7,6 @@
    "owner": "Year1",
    "until": "2027-01-07"
   },
-  "31": {
-   "reason": "it ends in boiling dry, which waits on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "42": {
-   "reason": "it waits on calcium chloride (Stage 1200, Chem) and on heat-proof glass (heatglass, Mishap)",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "49": {
    "reason": "on hold by the Judge: spare acid boils off now, so its lesson no longer holds; to be designed again with sulfuric acid after heat-proof glass",
    "owner": "Year1",
@@ -37,52 +27,17 @@
    "owner": "Year1",
    "until": "2027-01-19"
   },
-  "M14-identify-the-powder": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M23-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M31-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M54-identify-the-acid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M69-identify-the-metal": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M72-isolate-from-the-liquid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M72-replicate-the-gas": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
+   "reason": "the sharp gas needs the fume hood, as puzzle 70 does (the Judge, request 2318)",
    "owner": "Year1",
-   "until": "2027-01-12"
+   "until": "2027-01-19"
   }
  },
  "shipped": {
   "1": {
    "id": "pour_apart",
    "text": "812535f6958c1409",
-   "bench": "dc8512ca53a902bc",
+   "bench": "8e3424ac7045a85f",
    "says": "same"
   },
   "2": {
@@ -96,7 +51,7 @@
   "2a": {
    "id": "carry_safely",
    "text": "9eef71d654c7cddc",
-   "bench": "38eb334b8bf2e72e",
+   "bench": "4642a94a3d4dd156",
    "says": "same"
   },
   "3": {
@@ -108,14 +63,16 @@
   "4": {
    "id": "no_room",
    "text": "94b7fe9b62ccea25",
-   "bench": "afd178bc3927b88b",
+   "bench": "484186dd2250d4fc",
    "says": "same"
   },
   "5": {
    "id": "nothing_takes",
    "text": "1155f6520505ee82",
-   "bench": "c59c6f776453fc43",
-   "says": "same"
+   "bench": "419c63a68db5806c",
+   "says": "differs",
+   "differs": "a tap and its sink in place of the cup of water",
+   "allowed": "the Judge, request 2301, 2027-01-02, for the user's word of 2026-12-27"
   },
   "6": {
    "id": "wait_pour",
@@ -140,10 +97,10 @@
   "9": {
    "id": "small_jug",
    "text": "5d41a695da1f194c",
-   "bench": "53afff23e5168bda",
+   "bench": "c047d3811e252d0e",
    "says": "differs",
-   "differs": "a jug of 75 mL and not the tap: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
-   "allowed": "the Judge, 2026-12-30"
+   "differs": "a second goal, no more than 100 mL of water used: a tap left running rinses the sand by itself; the dish is the 30 mL crucible; no funnel",
+   "allowed": "the Judge, request 2301, 2027-01-02"
   },
   "10": {
    "id": "wrong_kept",
@@ -154,8 +111,10 @@
   "11": {
    "id": "too_much_salt",
    "text": "c86a5a71299629fb",
-   "bench": "e5a1f9e8938ec5ab",
-   "says": "same"
+   "bench": "7659a120b7d0897c",
+   "says": "differs",
+   "differs": "a 50 mL beaker nine tenths full of salt, a tap and its sink; 45 g down the sink, dissolved, not two cups of water",
+   "allowed": "the user, 2026-12-29"
   },
   "12": {
    "id": "two_small_cups",
@@ -173,6 +132,12 @@
    "id": "pink_saved",
    "text": "61b388b31d8b47a4",
    "bench": "310d52f8326fc96a",
+   "says": "same"
+  },
+  "14a": {
+   "id": "pinch_of_each",
+   "text": "3e51fcb67e41fa4a",
+   "bench": "45cfcbde2a98fcb6",
    "says": "same"
   },
   "15": {
@@ -194,31 +159,31 @@
   "17a": {
    "id": "same_room",
    "text": "b699bcc057209c03",
-   "bench": "cfc31f7d1b46517d",
+   "bench": "5198718891c15065",
    "says": "same"
   },
   "17b": {
    "id": "same_weight",
    "text": "be106917eacd799c",
-   "bench": "5169c5c0d4e87771",
+   "bench": "0adfe4fa4fb8c0a1",
    "says": "same"
   },
   "18": {
    "id": "heavier_for_size",
    "text": "ea136bb9885e13ed",
-   "bench": "fe33ba80c6a04ad4",
+   "bench": "6d21fbdb59176317",
    "says": "same"
   },
   "19": {
    "id": "bead_hangs",
    "text": "438ad22c1345e575",
-   "bench": "d01329e23ac76340",
+   "bench": "dc5bb923f22e9f44",
    "says": "same"
   },
   "19a": {
    "id": "heavier_water",
    "text": "d9490a191b493fe3",
-   "bench": "caf5df85e51a15cd",
+   "bench": "cc69cfe185b4408a",
    "says": "same"
   },
   "20": {
@@ -267,7 +232,7 @@
   },
   "27": {
    "id": "hold_salt",
-   "text": "e264cab5f4161aa7",
+   "text": "c47dba112d2d8a15",
    "bench": "0f80d6220847aafe",
    "says": "same"
   },
@@ -304,7 +269,7 @@
   "33": {
    "id": "spend_the_acid",
    "text": "a8e8c99b3bf63ce2",
-   "bench": "e1b3623f45f8db27",
+   "bench": "9cdce0412d5b684c",
    "says": "same"
   },
   "34": {
@@ -315,8 +280,8 @@
   },
   "35": {
    "id": "balloon_full",
-   "text": "7f9b84d2522ed874",
-   "bench": "05d8b547816239c9",
+   "text": "b18fe826ff370c43",
+   "bench": "7c07adbe677260cd",
    "says": "same"
   },
   "36": {
@@ -336,7 +301,7 @@
   "38": {
    "id": "acid_water_base",
    "text": "07982e06c73d44aa",
-   "bench": "b62cc99bf5006c9d",
+   "bench": "6e413d05227cf3b8",
    "says": "same"
   },
   "39": {
@@ -354,7 +319,7 @@
   "41": {
    "id": "four_clear_cups",
    "text": "36eab672c5e33e94",
-   "bench": "3518a50fc2ec01b2",
+   "bench": "301904c3f95150f0",
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
@@ -362,13 +327,13 @@
   "43": {
    "id": "blue_yellow_blue",
    "text": "eb3b2156e8e5c56c",
-   "bench": "c0c97e7848585248",
+   "bench": "678e726b31d18b09",
    "says": "same"
   },
   "44": {
    "id": "two_dyes",
    "text": "191b1110880acbcb",
-   "bench": "2153ea4242216eb1",
+   "bench": "c2d4ce1087ca6d21",
    "says": "same"
   },
   "45": {
@@ -380,10 +345,10 @@
   "46": {
    "id": "ten_times",
    "text": "991eb07b18c99396",
-   "bench": "7fb591e1e7b5bfa0",
+   "bench": "f10bbe3e6f811712",
    "says": "differs",
-   "differs": "a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
-   "allowed": "the Judge, 2026-12-30 (the glassware that exists)"
+   "differs": "a tap in place of the water; a 250 mL cup and the acid in a 50 mL beaker: the lab has no 100 mL beaker",
+   "allowed": "the Judge, 2026-12-30 (the glassware that exists); the tap: request 2301, 2027-01-02"
   },
   "47": {
    "id": "ten_thousand_times",
@@ -425,6 +390,12 @@
    "id": "chalk_off_rust",
    "text": "1cc56bd4b35629bc",
    "bench": "ab34fad18ede6fb0",
+   "says": "same"
+  },
+  "54a": {
+   "id": "sharp_and_deep",
+   "text": "7b14905c9d4a0489",
+   "bench": "59c1d69ab9697ee5",
    "says": "same"
   },
   "55": {
@@ -478,6 +449,14 @@
    "text": "74109f0fc8a8d9e9",
    "bench": "956e1d510713debc",
    "says": "same"
+  },
+  "61a": {
+   "id": "other_half",
+   "text": "3f3ae9f8b6ee8981",
+   "bench": "4573faa08b9cfac3",
+   "says": "differs",
+   "differs": "the bottle is labelled barium, not barium water: it holds barium chloride, barium water is another thing (its hydroxide), and the short word stands whole on the screen",
+   "allowed": "the Judge, 2027-01-02, request 2372"
   },
   "62": {
    "id": "copper_from_dust",
@@ -536,10 +515,10 @@
   "66": {
    "id": "own_helper",
    "text": "5d16769125200503",
-   "bench": "c6ae17d137b69c39",
+   "bench": "df692297a987f83b",
    "says": "differs",
-   "differs": "a jug of water and a second funnel stand on the bench, which the text does not name",
-   "allowed": "the Judge, 2026-12-29, who tells the user"
+   "differs": "a tap and its sink, and a second funnel, stand on the bench, which the text does not name",
+   "allowed": "the Judge, 2026-12-29 and request 2301, who tells the user"
   },
   "67": {
    "id": "white_vanishes",
@@ -557,6 +536,12 @@
    "id": "weak_base",
    "text": "00127124feb0d3d9",
    "bench": "fe9163a36e360199",
+   "says": "same"
+  },
+  "69a": {
+   "id": "sooner_or_later",
+   "text": "c9d2ea7a16d920e0",
+   "bench": "48ac2c44fe188933",
    "says": "same"
   },
   "71": {
@@ -605,6 +590,26 @@
    "id": "copper_round",
    "text": "1f70fe0744b79c0c",
    "bench": "ba6f403cc7c37dcb",
+   "says": "same"
+  },
+  "42": {
+   "id": "clean_up_the_spill",
+   "text": "8493bc693c8be42f",
+   "bench": "aad8937bc73d26d7",
+   "says": "same"
+  },
+  "31": {
+   "id": "salt_from_beach",
+   "text": "cd3fc8c99cbc4ea2",
+   "bench": "8a5a5dbda25e79f6",
+   "says": "differs",
+   "differs": "the salt alone is written; the oil in its can and the sand on the paper are asked for too, or boiling the beach water as it is would win",
+   "allowed": "the Judge, 2027-01-02, request 2295"
+  },
+  "23a": {
+   "id": "white_and_white",
+   "text": "6fa4817a24998197",
+   "bench": "d84466dec67b0e77",
    "says": "same"
   }
  }

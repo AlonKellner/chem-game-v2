@@ -1278,7 +1278,10 @@ auto Ui::Impl::tell_hand() -> void {
 		const bool a_hand_lifts = v.place == "bench" || (v.place == "in" && v.kind == "vessel" && lifted);
 		if (v.in_hand != in && (!in || (a_hand_lifts && !v.clamped && !is_part_kind(v.kind))) && v.kind != "mark" && !hand_refused.contains(v.id)) {
 			std::string why;
-			const json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
+			json hand_says = { { "do", in ? "lift" : "set_down" }, { "item", v.id } };
+			if (in && running() && !puzzle_shown()) { // (strict or free; a puzzle's own steps are no lesson)
+				hand_says["led"] = true; // (Stage 1883) the lesson's own lift is not told off
+			}
 			if (lab->command(hand_says.dump(), why)) {
 				told = true;
 			} else {
@@ -2122,7 +2125,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_since = 0.0;
 		plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0;
 		pour_flow_now = 0.0;
-		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
+		legacy_pour = v != nullptr && v->solid_ml > 0.0; // (Stage 1849 A: kept for a pour of all of it, a dry heap, a line under the bed: a held aim above the bed moves to the plan, below) (Judge, 2026-12-31: solid in it at the press: Stage 1673's pour, whole, to the let-go)
 		frozen_scale.clear(); // (Stage 1678) this press's bars read the layers as they are now, not as a pour before them
 		pour_ml = held;
 		pour_to = 0.0;
@@ -2235,6 +2238,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
+			legacy_pour = v != nullptr && v->solid_ml > 0.0 && (v->liquid_ml <= 0.0 || bar_ml < v->bed_ml()); // (Stage 1849 A: a line over the bed, and liquid over it: the plan's, 1x; a line in the bed, or a dry heap: the old pour until the solids' stage B)
 			plan_t0 = -1.0; plan_told = -1.0; hold_tilt = -1.0; // (Stage 1754: the plan begins anew with each aim that is held, for what is then left to the line)
 			pour_flow_now = 0.0; // (the last plan's flow is not this one's: the aim's first turn told the old 218 mL/s for a frame)
 			pour_ml = held;
@@ -2453,7 +2457,10 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			r = Rect{ hand_x() - grab_x * sx, hand_y() - grab_y * sy, w, h }; // (Stage 647: the hand's point)
 			// (Stage 547) from its box to that size over HAND_S, held at the same share of it all the way
 			const double u = std::clamp((clock - taken_at) / HAND_S, 0.0, 1.0);
-			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), k = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), of_box = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			// (Stage 1907, SM1) a supply's copy, a vessel's: its box is a picture and not glass in the scene (Stage 61), so it came
+			// into the scene at once at the picture's size: it grows from next to nothing, over its picture
+			const float k = v.kind == "vessel" && !fresh_copy.empty() && v.id == fresh_copy ? std::min(of_box, 0.02f) : of_box;
 			const float size = k + (1.0f - k) * e;
 			return Rect{ hand_x() - (hand_x() - r.x) * size, hand_y() - (hand_y() - r.y) * size, w * size, h * size };
 		}

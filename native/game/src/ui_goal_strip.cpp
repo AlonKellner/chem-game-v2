@@ -7,6 +7,8 @@
 #include "lab/names.hpp"
 #include "ui_impl.hpp"
 
+#include "lab/look_b.hpp"
+
 #include <algorithm>
 #include "chem/math.hpp"
 
@@ -62,6 +64,9 @@ auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 // (Stage 1574) its top: 76, or under the shadow lab's switch while a pair stands (it covered "both": Playtest's find)
 // (Stage 1790) the open puzzle's number and title stand above the checklist: its row begins TITLE_H lower
 constexpr float TITLE_H = 28.0f;
+// (Stage 1859) under the pointer: the name's letters grow from TITLE_SIZE to TITLE_GROWN, on a white card TITLE_CARD_H tall, its section's
+// title over them at SECTION_SIZE. The foot of the name's line stays where it is: it grows up, away from the checklist
+constexpr float TITLE_SIZE = 17.0f, TITLE_GROWN = 25.0f, SECTION_SIZE = 15.0f, TITLE_CARD_H = 52.0f, TITLE_PAD = 8.0f;
 auto Ui::Impl::strip_title() const -> std::string {
 	if (!lab || shown_k < 0 || shown_k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(shown_k)].puzzle) {
 		return {};
@@ -69,11 +74,53 @@ auto Ui::Impl::strip_title() const -> std::string {
 	return catalogue[static_cast<size_t>(shown_k)].title; // ("12. Title": the place in the sequence, Stage 1648)
 }
 
+auto Ui::Impl::strip_section() const -> std::string {
+	const SectionView *s = strip_title().empty() ? nullptr : section_of(catalogue[static_cast<size_t>(shown_k)].section);
+	return s != nullptr ? s->title : std::string();
+}
+
+auto Ui::Impl::title_size() const -> float {
+	return TITLE_SIZE + (TITLE_GROWN - TITLE_SIZE) * title_grown();
+}
+
+auto Ui::Impl::title_rect(float grown) const -> Rect {
+	const std::string title = strip_title();
+	const auto wide = [](const std::string &s, float size) { return static_cast<float>(typeset::width(s, size, typeset::Face::Bold)); };
+	const float foot = goal_strip_shown_y - 4.0f;
+	const Rect rest{ goal_strip_shown_x, foot - 22.0f, wide(title, TITLE_SIZE) + 8.0f, 22.0f };
+	const Rect card{ goal_strip_shown_x - 4.0f, foot - TITLE_CARD_H + 2.0f, std::max(wide(title, TITLE_GROWN), wide(strip_section(), SECTION_SIZE)) + 2.0f * TITLE_PAD, TITLE_CARD_H };
+	const auto between = [grown](float a, float b) { return a + (b - a) * grown; };
+	return Rect{ between(rest.x, card.x), between(rest.y, card.y), between(rest.w, card.w), between(rest.h, card.h) };
+}
+
+auto Ui::Impl::title_hovered() const -> bool {
+	if (!goal_strip_on() || hand_carry_on || pouring || strip_title().empty()) {
+		return false;
+	}
+	return title_rect(title_grown()).has(pointer_screen_x, pointer_screen_y);
+}
+
+// (Stage 1790) the open puzzle's name over its checklist; (Stage 1859) grown under the pointer, its section's over it
+auto Ui::Impl::paint_strip_title() -> void {
+	const std::string title = strip_title();
+	if (title.empty()) {
+		return;
+	}
+	const float a = goal_strip_alpha, grown = title_grown();
+	const float base = goal_strip_shown_y - 10.0f, left = goal_strip_shown_x + 4.0f;
+	if (grown > 0.0f) {
+		const Rect r = title_rect(grown);
+		card(r, faded(0xffffffffu, a * grown), look_b::corner_of(r.h));
+		bold(left, base - 26.0f, strip_section(), faded(LOOK_BLUE, a * grown), SECTION_SIZE);
+	}
+	bold(left, base, title, faded(LOOK_INK, a), title_size()); // (the checklist's own dark ink: white was unreadable on the grey room)
+}
+
 auto Ui::Impl::goal_strip_y() const -> float {
 	const float title = strip_title().empty() ? 0.0f : TITLE_H;
 	if (lab && lab.held->ideal() != nullptr) {
 		const Rect s = shadow_rect(0);
-		return std::max(76.0f + title, s.y + s.h + 8.0f);
+		return std::max(76.0f + title, s.y + s.h + 8.0f + (title > 0.0f ? TITLE_CARD_H : 0.0f)); // (Stage 1859: the name clear of the switch, its card too)
 	}
 	return 76.0f + title;
 }
@@ -116,7 +163,7 @@ static bool yes_no(const Quantity &q) {
 auto Ui::Impl::goal_chip_w() const -> float {
 	float most = 0.0f;
 	for (const Goal *g : strip_goals()) {
-		most = std::max(most, static_cast<float>(typeset::width(goal_words(*g), ROW_TEXT_SIZE)));
+		most = std::max(most, static_cast<float>(typeset::width(goal_row_words(*g, true), ROW_TEXT_SIZE)));
 		if (g->terms.size() > 1 && !view.secret && !goal_plain(*g)) { // (Stage 1814) room for any of its under lines, whole
 			for (const GoalTerm &t : g->terms) {
 				most = std::max(most, static_cast<float>(typeset::width(part_name(t) + part_words(*g, t), PART_TEXT_SIZE)) - ROW_TAIL + 16.0f);
@@ -369,6 +416,20 @@ auto Ui::Impl::goal_words(const Goal &g) const -> std::string {
 	return own;
 }
 
+// (Stage 1854, GAME_SPEC §13.5) its row's words: a limit on the water used at a tap says what has gone so far, "no more than
+// 100 mL of water used: 67 mL" (a limit has no percent until it is broken). `widest`: as wide as it can become, so the row keeps its width
+auto Ui::Impl::goal_row_words(const Goal &g, bool widest) const -> std::string {
+	const std::string own = goal_words(g);
+	if (g.terms.size() != 1 || g.terms[0].quantity.what != "water" || g.terms[0].quantity.measure != "spent_g" || g.terms[0].comparison.op != Comparison::AtMost) {
+		return own;
+	}
+	if (widest) {
+		return own + ": 8888 mL";
+	}
+	const std::optional<double> gone = measure(view, Quantity{ g.item, "water", "spent_g" }); // (1 g of water is 1 mL, to the whole mL shown)
+	return gone ? own + text_of(": %.0f mL", *gone) : own;
+}
+
 // its state in words, as the tree says it and the chip shows it: open, NN %, n of m terms met, not met (a box), met,
 // lost (Stage 1644: never to be met again)
 auto Ui::Impl::goal_state(const Goal &g, bool with_loss) const -> std::string {
@@ -409,6 +470,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		goal_chips.clear();
 		goal_strip_shown_x = goal_strip_x();
 		goal_strip_shown_y = goal_strip_y();
+		title_hover_a = 0.0f;
 		goal_strip_alpha = drawer_shown(Drawer::Storage) ? 0.0f : 1.0f;
 		goal_first_g.clear(); // (Stage 1814) what each goal's vessel held as the bench opened
 		for (const Goal *g : goals) {
@@ -440,6 +502,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
 	const float fade = dt / 0.15f;
 	goal_strip_alpha = target_alpha > goal_strip_alpha ? std::min(target_alpha, goal_strip_alpha + fade) : std::max(target_alpha, goal_strip_alpha - fade);
+	title_hover_a = title_hovered() ? std::min(1.0f, title_hover_a + dt / 0.2f) : std::max(0.0f, title_hover_a - dt / 0.2f); // (Stage 1859)
 	const float to_x = goal_strip_x();
 	const float k = 1.0f - static_cast<float>(chem::portable::pow(0.05, static_cast<double>(dt) / 0.15)); // most of the way in 0.15 s
 	const float step = std::clamp((to_x - goal_strip_shown_x) * k, -1500.0f * dt, 1500.0f * dt);
@@ -573,6 +636,9 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
 	if (goal_view_on || goal_hover_prev_a > 0.0f || goal_hover_a != (goal_hover_now().empty() ? 0.0f : 1.0f)) {
 		return true; // (Stage 1722) the hover card easing
+	}
+	if (title_hover_a != (title_hovered() ? 1.0f : 0.0f)) {
+		return true; // (Stage 1859) the puzzle's name growing or shrinking
 	}
 	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x() || goal_strip_shown_y != goal_strip_y()) {
 		// with no chips the corner card still rides that alpha (Stage 1644, found in review), so the ease is movement
@@ -745,6 +811,150 @@ auto Ui::Impl::goal_colour(const Goal &g) const -> uint32_t {
 	return mix(mix(LOOK_BLUE, LOOK_GREEN, met), LOOK_RED, k.lost);
 }
 
+// (Stage 1850) the rectangle round the bench's grid that the goals of the level stand on, in screen pixels: inside the grid's own edge
+// by 10 px (the grid's edge is a ruled line) and within the screen
+auto Ui::Impl::goal_grid_rect() const -> Rect {
+	float x0 = BENCH.x, y0 = BENCH.y, x1 = BENCH.x + square() * static_cast<float>(view.cols), y1 = BENCH.y + square() * static_cast<float>(view.rows);
+	to_screen(x0, y0);
+	to_screen(x1, y1);
+	x0 = std::max(x0, 0.0f) + 10.0f;
+	y0 = std::max(y0, 0.0f) + 10.0f;
+	x1 = std::min(x1, 1920.0f) - 10.0f;
+	y1 = std::min(y1, 1080.0f) - 10.0f;
+	return Rect{ x0, y0, std::max(x1 - x0, 0.0f), std::max(y1 - y0, 0.0f) };
+}
+
+// (Stage 1850) where each goal that hangs on no vessel has its label, and what it points at
+auto Ui::Impl::goal_plates() const -> std::vector<GoalPlate> {
+	std::vector<GoalPlate> out;
+	if (!goal_strip_told() || view.cols <= 0) {
+		return out;
+	}
+	const std::vector<const Goal *> goals = strip_goals();
+	int person = 0, storage = 0;
+	float base = gear_rect(0).x, under = 0.0f;
+	for (int j = 0; j < 4; ++j) {
+		base = std::min(base, gear_rect(j).x);
+		under = std::max(under, person_bar(j).y + person_bar(j).h);
+	}
+	const Rect grid = goal_grid_rect();
+	const Rect tab = booknote_rect(Drawer::Storage);
+	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
+		const Goal &g = *goals[k];
+		if (!g.item.empty() || !g.sort.place.empty()) {
+			continue;
+		}
+		const float h = goal_chip_rect(k).h;
+		const auto plate_w = [&](const Goal &o) { return 48.0f + static_cast<float>(typeset::width(goal_words(o), 13.0f)) + 64.0f; }; // (its words whole, as the row: the tab, the share)
+		if (g.slot > 0) { // handed in to Storage (open, the drawer's own rows stand there: the storage stage's place, 01-06)
+			if (drawer_shown(Drawer::Storage)) {
+				continue;
+			}
+			// its short form (the tab, as a label's that has no room) beside the Storage tab, the column growing UP from it (Stage 1850, the inbox: #4 and #5 lay on the first cup's title), pointing at it; the words stay in the row
+			out.push_back(GoalPlate{ &g, k, Rect{ tab.x + tab.w + 10.0f, tab.y - static_cast<float>(storage) * (h + 6.0f), 54.0f, h }, tab, GoalPlate::Storage });
+			++storage;
+			continue;
+		}
+		Rect at{};
+		bool any = false;
+		for (const GoalTerm &t : g.terms) { // (Stage 1799) a goal of the person: the gear's icons it asks worn, or the four bars
+			for (int j = 0; j < 4; ++j) {
+				Rect r{};
+				if (t.quantity.what == "worn" && t.quantity.measure == GEAR[j].piece) {
+					r = gear_rect(j);
+				} else if (t.quantity.what == GEAR[j].word) {
+					r = person_bar(j);
+				} else {
+					continue;
+				}
+				const float x1 = any ? std::max(at.x + at.w, r.x + r.w) : r.x + r.w, y1 = any ? std::max(at.y + at.h, r.y + r.h) : r.y + r.h;
+				at.x = any ? std::min(at.x, r.x) : r.x;
+				at.y = any ? std::min(at.y, r.y) : r.y;
+				at.w = x1 - at.x;
+				at.h = y1 - at.y;
+				any = true;
+			}
+		}
+		if (any) { // a plate under the panel, its arrow up: side by side, #1 at the gear, #5 at the bars
+			out.push_back(GoalPlate{ &g, k, Rect{ base + 6.0f + static_cast<float>(person) * 272.0f, under + 13.0f, std::max(262.0f, plate_w(g)), h }, at, GoalPlate::Person });
+			++person;
+		} else if (goal_of_level(g)) { // checked at no one vessel: inside the rectangle round the grid, at its top edge, under the HUD row and clear of the checklist
+			const float w = std::max(262.0f, plate_w(g));
+			Rect r{ grid.x + grid.w / 2.0f - w / 2.0f, std::max(grid.y, under + 8.0f), w, h };
+			for (int pass = 0; pass < 24; ++pass) { // (Stage 1850, the inbox) pushed down from whatever it lies on: the checklist's rows and title, the plates set before it
+				const Rect *hit = nullptr;
+				std::vector<Rect> others;
+				for (std::size_t j = 0; j < goal_chips.size(); ++j) {
+					others.push_back(goal_chip_rect(j));
+				}
+				if (!strip_title().empty()) {
+					others.push_back(title_rect(title_grown()));
+				}
+				for (const GoalPlate &o : out) {
+					others.push_back(o.r);
+				}
+				for (const HelpPart &tabpart : help_layout_as(false)) { // (Stage 1850, the inbox's second ruling) the help tab, folded or open: its sign and number stay readable
+					if (tabpart.name == "booknote:help") {
+						others.push_back(tabpart.at);
+					}
+				}
+				for (const Rect &o : others) {
+					if (o.w > 0.0f && r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) {
+						hit = &o;
+						break;
+					}
+				}
+				if (hit == nullptr) {
+					break;
+				}
+				r.y = hit->y + hit->h + 4.0f;
+			}
+			out.push_back(GoalPlate{ &g, k, r, grid, GoalPlate::Grid });
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::goal_plate_of(const std::string &name, Rect &r) const -> const Goal * {
+	if (name.rfind("goalplate:", 0) != 0) {
+		return nullptr;
+	}
+	for (const GoalPlate &p : goal_plates()) {
+		if (p.g->id == name.substr(10)) {
+			r = p.r;
+			return p.g;
+		}
+	}
+	return nullptr;
+}
+
+// the look of a plate: the row's own state and words, on the plate's place (one look: the row's eased shares)
+auto Ui::Impl::look_of_plate(const GoalPlate &p) const -> GoalLook {
+	const GoalChip &c = goal_chips[p.k];
+	GoalLook look;
+	look.r = p.r;
+	look.text_size = ROW_TEXT_SIZE;
+	look.tab = ROW_TAB;
+	look.number = static_cast<int>(p.k + 1);
+	look.words = goal_words(*p.g);
+	look.fill = c.fill;
+	look.met = c.met;
+	look.share = c.share;
+	look.lost = lost_eased(*p.g);
+	look.keeping = goal_keeping(*p.g);
+	look.lit = goal_lit(p.g->id);
+	if (p.kind == GoalPlate::Storage) { // the tab alone
+		look.tab = 50.0f;
+		look.words_alpha = 0.0f;
+		look.words.clear();
+		look.share = 0.0f;
+	}
+	if (!goal_plain(*p.g) && goal_counted(*p.g, goal_held(*p.g)) && !p.g->terms.empty()) {
+		look.terms = p.g->terms.size();
+	}
+	return look;
+}
+
 auto Ui::Impl::paint_goal_strip() -> void {
 	// (Stage 1644) why a goal is lost, FIRST and on its own guards: with no chip standing -- puzzle 2a, whose goals are
 	// all on their vessels' labels -- the strip has nothing to paint and the reason still belongs at its corner
@@ -754,10 +964,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	}
 	const std::vector<const Goal *> goals = strip_goals();
 	const float a = goal_strip_alpha;
-	if (const std::string title = strip_title(); !title.empty()) { // (Stage 1790)
-		bold(goal_strip_shown_x + 4.0f, goal_strip_shown_y - 10.0f, title, faded(LOOK_INK, a), 17); // (the checklist's own dark ink: white was unreadable on the grey room)
-	}
-	int side = 0; // (Stage 1799) the plates under the bars' panel
+	paint_strip_title();
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		const Goal &g = *goals[k];
 		const GoalChip &c = goal_chips[k];
@@ -768,7 +975,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 		look.text_size = ROW_TEXT_SIZE;
 		look.tab = ROW_TAB;
 		look.number = static_cast<int>(k + 1);
-		look.words = goal_words(g);
+		look.words = goal_row_words(g);
 		look.fill = c.fill;
 		look.met = c.met;
 		look.share = c.share;
@@ -792,48 +999,30 @@ auto Ui::Impl::paint_goal_strip() -> void {
 				name_spots.push_back(NameSpot{ "name:" + t.quantity.what, Rect{ under.x + 8.0f, under.y, name_w, under.h }, 0, Rect{ r.x, r.y, r.w, r.h + under.h } });
 			}
 		}
-		// (Stage 1799) a goal of the person points at what it is about: the gear's icons it asks worn, or the four bars; a thin line in its colour
-		if (g.item.empty() && g.slot <= 0) {
-			float tx0 = 0.0f, ty0 = 0.0f, tx1 = 0.0f, ty1 = 0.0f;
-			bool any = false;
-			const auto take = [&](const Rect &t) {
-				tx0 = any ? std::min(tx0, t.x) : t.x;
-				ty0 = any ? std::min(ty0, t.y) : t.y;
-				tx1 = any ? std::max(tx1, t.x + t.w) : t.x + t.w;
-				ty1 = any ? std::max(ty1, t.y + t.h) : t.y + t.h;
-				any = true;
-			};
-			for (const GoalTerm &t : g.terms) {
-				for (int j = 0; j < 4; ++j) {
-					if (t.quantity.what == "worn" && t.quantity.measure == GEAR[j].piece) {
-						take(gear_rect(j));
-					}
-					if (t.quantity.what == GEAR[j].word) {
-						take(person_bar(j));
-					}
-				}
-			}
-			if (any) { // a plate under the panel, its arrow up, as every goal's label: side by side, #1 at the gear, #5 at the bars
-				float base = gear_rect(0).x, under = 0.0f;
-				for (int j = 0; j < 4; ++j) {
-					base = std::min(base, gear_rect(j).x);
-					under = std::max(under, person_bar(j).y + person_bar(j).h);
-				}
-				GoalLook l = look;
-				l.r = Rect{ base + 6.0f + static_cast<float>(side) * 272.0f, under + 13.0f, 262.0f, r.h };
-				l.arrow = true;
-				paint_goal_look(l);
-				const uint32_t col = faded(goal_colour(g), a);
-				// (Stage 1804) straight up, foot and tip at one x: the plate's middle clamped into what the target and the plate share;
-				// only where they share no x does it slant
-				const float plate_mid = l.r.x + l.r.w / 2.0f;
-				const float share0 = std::max(tx0, l.r.x) + 6.0f, share1 = std::min(tx1, l.r.x + l.r.w) - 6.0f;
-				const float ax = share0 <= share1 ? std::clamp(plate_mid, share0, share1) : std::clamp(plate_mid, tx0 + 6.0f, std::max(tx0 + 6.0f, tx1 - 6.0f));
-				line(ax, l.r.y, ax, under + 2.0f, col, 1.5f);
-				line(ax, under + 2.0f, ax - 4.0f, under + 8.0f, col, 1.5f);
-				line(ax, under + 2.0f, ax + 4.0f, under + 8.0f, col, 1.5f);
-				++side;
-			}
+	}
+	// (Stage 1850) the plates of the goals that hang on no vessel: an arrow up to the gear and the bars, an arrow to the Storage tab,
+	// or standing on the rectangle round the bench's grid; all as every goal's label is drawn
+	for (const GoalPlate &p : goal_plates()) {
+		GoalLook l = look_of_plate(p);
+		l.alpha = a;
+		l.arrow = p.kind == GoalPlate::Person;
+		paint_goal_look(l);
+		const uint32_t col = faded(goal_colour(*p.g), a);
+		if (p.kind == GoalPlate::Person) {
+			// (Stage 1804) straight up, foot and tip at one x: the plate's middle clamped into what the target and the plate share;
+			// only where they share no x does it slant
+			const float under = p.r.y - 13.0f;
+			const float plate_mid = p.r.x + p.r.w / 2.0f;
+			const float share0 = std::max(p.at.x, p.r.x) + 6.0f, share1 = std::min(p.at.x + p.at.w, p.r.x + p.r.w) - 6.0f;
+			const float ax = share0 <= share1 ? std::clamp(plate_mid, share0, share1) : std::clamp(plate_mid, p.at.x + 6.0f, std::max(p.at.x + 6.0f, p.at.x + p.at.w - 6.0f));
+			line(ax, p.r.y, ax, under + 2.0f, col, 1.5f);
+			line(ax, under + 2.0f, ax - 4.0f, under + 8.0f, col, 1.5f);
+			line(ax, under + 2.0f, ax + 4.0f, under + 8.0f, col, 1.5f);
+		} else if (p.kind == GoalPlate::Storage) { // an arrow to the Storage tab, level with it
+			const float ay = p.r.cy(), tipx = p.at.x + p.at.w + 2.0f;
+			line(p.r.x, ay, tipx, ay, col, 1.5f);
+			line(tipx, ay, tipx + 6.0f, ay - 4.0f, col, 1.5f);
+			line(tipx, ay, tipx + 6.0f, ay + 4.0f, col, 1.5f);
 		}
 	}
 	// (Stage 1722) the hover card: the goal's whole name (and its label where the row cut it), its state, beside its row;
@@ -927,13 +1116,23 @@ auto Ui::Impl::goal_waits_for(const Goal &g) const -> std::string { // (Stage 18
 	return std::string();
 }
 
+// (Stage 1893) every lost goal's, each a line. A rectangle's words say "these", so what it is for stands before them, as it does
+// before any goal's where more than one is lost; what to do is said once, in the last line
 auto Ui::Impl::goal_lost_words() const -> std::string {
+	const auto said = [](const Goal &g) { return g.game && g.lost && !g.lost_says.empty(); };
+	const bool several = std::count_if(view.goals.begin(), view.goals.end(), said) > 1;
+	const std::string again = " Start the puzzle again.";
+	std::string all;
 	for (const Goal &g : view.goals) {
-		if (g.game && g.lost && !g.lost_says.empty()) {
-			return g.lost_says;
+		if (!said(g)) {
+			continue;
 		}
+		if (!all.empty()) {
+			all = (all.ends_with(again) && g.lost_says.ends_with(again) ? all.substr(0, all.size() - again.size()) : all) + "\n";
+		}
+		all += (several || !g.sort.of.empty() ? (g.label.empty() ? g.name : g.label) + ": " : std::string()) + g.lost_says;
 	}
-	return std::string();
+	return all;
 }
 
 auto Ui::Impl::goal_open_words() const -> std::string { // (Stage 1799) the reason a goal stands open, while the lost one's is none
@@ -972,7 +1171,14 @@ void Ui::Impl::goal_lost_draw() {
 	}
 	const std::size_t rows = std::min<std::size_t>(goal_chips.size(), GOAL_CHIPS_A_COLUMN);
 	const float top = goal_strip_shown_y + goal_rows_h(0, rows) + 6.0f;
-	const std::vector<std::string> lines = wrapped(says, 46); // (about 300 px of a 13 px face: the chip less its margins)
+	std::vector<std::string> lines; // (wrapped at 46: about 300 px of a 13 px face, the chip less its margins)
+	for (std::size_t begin = 0; begin <= says.size();) { // (Stage 1893: each lost goal's from a line of its own)
+		const std::size_t end = std::min(says.find('\n', begin), says.size());
+		for (std::string &l : wrapped(says.substr(begin, end - begin), 46)) {
+			lines.push_back(std::move(l));
+		}
+		begin = end + 1;
+	}
 	const float h = 12.0f + static_cast<float>(lines.size()) * 17.0f;
 	const Rect r{ goal_strip_shown_x, top, std::max(GOAL_CHIP_W, goal_chip_w()), h };
 	// (Stage 1652, Screen's one card style) a floating card: it sits OVER the bench, where a chip sits IN the strip and

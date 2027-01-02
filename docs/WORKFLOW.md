@@ -205,6 +205,13 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 - (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
   `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
   `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
+- (Stage 1919) **The puzzles' places** (`docs/roadmap/PUZZLE_PLACES.md`, written from `data/puzzles.json` by
+  `tools/puzzle_places.py --write`) the same way; `test_puzzle_numbers.cpp` holds the result.
+- (Stage 1937) **What every puzzle stage edits**, a puzzle at a time: `docs/roadmap/PUZZLE_WALKTHROUGHS.md` and the tests' lists
+  (`native/tests/data/puzzle_floors.txt`, `puzzle_goals.txt`, `puzzle_mysteries.txt`) by `tools/merge_sections.py`, `puzzles_written.json` by
+  `merge_tables.py`. A paragraph or a row both sides changed stops. A new puzzle: its rows, then `python3 -I tools/puzzle_goals.py --write`. A goal or a
+  puzzle taken out is named in the stage's `docs/TDD_*.md` as `puzzle.goal` or `puzzle` (`puzzle_goals.py gone`; `make ask` refuses without).
+- (Stage 1937) In the data's JSON an entry one side moved stays moved; moved by both to two places, it stops.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
@@ -264,6 +271,8 @@ that the stage changes or takes out (`tools/changed_tests.py`, no model), and it
 `no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`; (Stage 1788)
 `reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
 (Stage 1871) A place that the program calls a skip, a test put aside or a way out is the user's own words alone, even where the word only stands in a new tool's own text: word a text without it.
+(Stage 1915) A ruling is asked from the worktree that has the branch checked out.
+(Stage 1924) A place ruled on already, letter for letter, takes that ruling where the branch holds the commit that was ruled on ("carried from request N"); a refusal is carried as a refusal. The user's own permission, a record and a ruling taken back (`review_rulings.WITHDRAWN`) are not carried, and the daily audit reads three carried ones again. The drawing code's two budgets (`tools/shader_budget.json`, `tools/pass_budget.json`) the Judge may raise (`reasonable`) where the drawing was measured no slower, both figures in WHY. A return that leaves only a lambda is no way out, and a new case put in under a changed line is not compared with it.
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
@@ -307,6 +316,10 @@ the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, 
 
 (Stage 1627, `docs/TDD_1627_THE_GATE_LOOKED_FOR.md`.) `make ask` looks for the gate that passed on what is asked (`tools/ask_gate.py`):
 none, and it is not asked, or INCOMPLETE; words that claim one that did not pass are refused.
+(Stage 1947, `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`.) It then reads which tests that gate left out for their time, and names
+those the stage is about (`tools/left_tests.py`): a test file the change touches or its document names, and a test of a stage that the
+changed places of the code name. They run by name first: it prints the one command. (Stage 1969: its run is sampled as the gate is, and counts but for a file that
+calls `sparse()`, where the command says `SPARSE=1`.) `python3 -I tools/left_tests.py` says it beforehand.
 (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`.) `make ask-wait ID=n COMMIT=1 && make land` in the background: the wait
 makes the sign-off commit itself, only where the request is signed. Put no pipe after the wait: it hides a rejection.
 `make land` looks every sign-off's request up, the user's too, and refuses one that names none.

@@ -960,6 +960,21 @@ def looser(W, t, judge):
                 raise SystemExit(f"{why}: ruled {ruling}")
             except ValueError as err:
                 assert "aside" in str(err), (ruling, err)
+    # (Stage 1924; the user, 2027-01-02) the drawing code's two budgets are the Judge's to raise where the drawing was measured no slower; no other record is
+    size = "the shader needs 63 lines more for the boxed card, 11115 before and 11178 now, and the reason is in the stage's document; "
+    for file, why, word in ((W.BUDGETS[0], size + "the frame was measured on the Mac, 4.1 ms before and 4.1 ms after: no slower", ""), (W.BUDGETS[1], size + "measured 120 fps and 120 fps, not slower", ""),
+                            (W.BUDGETS[0], size + "nobody will notice it, and the drawing is surely no slower than it was before", "2027-01-02T09:20:14Z"),
+                            (W.BUDGETS[0], size + "the frame was measured on the Mac, 4.1 ms before and 4.6 ms after: a little slower", "Anything slower is the user's"),
+                            (W.BUDGETS[0], size + "measured to be no slower on the Mac, where it was played three times", "two figures"),
+                            ("data/pace.json", size + "the frame was measured on the Mac, 4.1 ms before and 4.1 ms after: no slower", "a record")):
+        W.pend("stage-99997", [p(1, file, was=("11115",), now=("11178",), record=True, hunk=f"{file} {why}", basis="main", why="a record")], lambda put: 9996)
+        try:
+            W.rule("stage-99997", 9996, 1, "reasonable", why=why, text_of=text_of, by=judge)
+            said = ""
+        except ValueError as err:
+            said = str(err)
+        assert (word in said) if word else not said, (file, why, said)
+        os.remove(W.path("stage-99997"))
     os.remove(W.path("stage-99998"))
     # at one stage of its own: refused with half a reason and from another hand, then kept in its own list
     branch, places = "stage-99999", [p(2, "native/tests/ui.cpp", hunk="h1", basis="main", why="listed"), p(5, hunk="h2", basis="main", why="listed")]
@@ -1039,6 +1054,16 @@ def after_landing(t, here, refused, taken):
                            (["for (int k = 0; k < 5; ++k)"], ["for (int k = 0; k < 100; ++k)"], "")):
         got = W.not_stricter(stood, stands, w)
         assert (word in got) if word else got == "", (stood, stands, got)
+    # (Stage 1915; request 2392) a new case put in right under a changed line of main's is none of what stands for that line
+    had, line, case = ["CHECK(head(rest, kelvin) == 0.0);"], "CHECK(head(rest, moved, kelvin) == 0.0);", ['TEST_CASE("new") {', "if (x) {", "CHECK(a < -1e-9);", "}", "CHECK(b > 0.0);"]
+    less = lambda a, b: (lambda own, new: W.elsewhere(a, own, new) or W.loosens(a, own))(*W.replacing(a, b))
+    assert W.loosens(had, [line, "}", *case]) and less(had, [line, "}", *case]) == "", "a new case under the line is counted"
+    assert less(had, [line, "}", *case, "}"]) == "" and W.replacing(had, [line, "}", *case, "}", "int k;"])[0] == [line, "}", "int k;"], "what follows the new case stands for main's"
+    for then, word in (([line.replace("0.0", "0.1"), "}", *case], "what it is held to"), ([had[0].replace("0.0", "0.1"), "}", *case], "alone changed"), (["}", *case], "checks taken out"),
+                      (["}", *case, had[0].replace("0.0", "0.1")], "alone changed"), (["}", *case, "}", had[0].replace("0.0", "0.1")], "alone changed")):
+        assert word in less(had, then), (then, less(had, then))
+    assert less(["const double most = 0.1;", *had], [line, "}", *case, "const double most = 0.5;"]), "a limit that stands in the new case alone, wider"
+    assert less(['TEST_CASE("old") {', "CHECK(a < 1);"], ['TEST_CASE("new") {', "CHECK(a < 2);"]), "a case renamed, its limit wider"
     # a known wrong put in: the user's alone
     kept = open(W.path(branch)).read()
     k = W.pend(branch, [{"file": W.KNOWN, "line": 1, "was": [], "now": ["{x}"], "hunk": W.key(W.KNOWN, [], ["{x}"]), "basis": "main", "record": True, "why": "a record"}], lambda put: 9999)
@@ -1059,6 +1084,7 @@ def after_landing(t, here, refused, taken):
     leaning(t, refused, taken, judge)
     alike(t, refused, taken, judge)
     in_hunks(t, refused, taken, judge)
+    carried(t, refused, taken, judge)
 
 
 def leaning(t, refused, taken, judge):
@@ -1081,6 +1107,90 @@ def leaning(t, refused, taken, judge):
     again = R.ask_changed(branch, "HEAD")
     assert again and [p["ruling"] for p in W.load(branch)] == ["lapsed", "pending"] and R.ask_changed(branch, "HEAD") is None, "asked anew, once"
     refused(t.ask(), "wait for the Judge's ruling")
+
+
+def carried(t, refused, taken, judge):
+    """(Stage 1924) The same lines on a branch that holds the commit ruled on take the ruling they had, a refusal too; without that commit, with one
+    changed figure, a refusal since, a record, a check gone or a ruling taken back they are asked."""
+    import review_rulings as W
+    was = 'TEST_CASE("c") {\n\tx();\n\tCHECK(goals == 139);\n}\nTEST_CASE("d") {\n\ty();\n\tCHECK(kept(7));\n}\n'
+    t.main("goals counted", {"native/tests/c.cpp": was, "bench/verify/c.jsonl": "1\n"})
+    now = was.replace("139", "142")
+    why = "goals were 139 and are 142 now, by three goals of a new puzzle: 139 no longer passes, and the count is of the data as it stands now"
+
+    def stage(files, on=None):
+        t.git("checkout", "-q", "main")
+        t.branch({} if on else files)
+        if on:
+            t.git("reset", "-q", "--hard", on)
+            t.put(f"Stage {t.stage}: x", files or {f"docs/{t.stage}.md": "x\n"}, SONNET)
+        said = []
+        return f"stage-{t.stage}", R.ask_changed(f"stage-{t.stage}", "HEAD", said), said
+
+    def text(file):
+        try:
+            return R.git("show", f"HEAD:{file}").splitlines()
+        except R.Unknown:
+            return ["the rules"]  # (the bench has no GAME_SPEC.md)
+    a, n, said = stage({"native/tests/c.cpp": now, "bench/verify/c.jsonl": "2\n"})
+    assert n and not said
+    for p in W.load(a):
+        W.rule(a, n, p["n"], "no_less" if p.get("record") else "reasonable", why=why + " " * 3 + "a count of 142 no longer fails, which it did before, and one of 139 fails now", by=judge, text_of=text)
+    _, m, said = stage({"native/tests/c.cpp": now})
+    assert m and not said, "the same lines without the commit that was ruled on are asked"
+    b, m, said = stage({"bench/verify/c.jsonl": "1\n"}, on=a)
+    assert m is None and len(said) == 1 and f"carried from request {n} ({a})" in said[0], (m, said)
+    taken(t.ask())
+    assert R.ask_changed(b, "HEAD") is None and W.carried_on(b) == said, "asked nothing again, and said again"
+    assert len([x for x in W.no_less(0, time.time() + 9, "reasonable") if "139" in x]) == 1, "named once on Saturday's list"
+    assert [x for x, p in W.carried_since(0)] == [b] and not W.carried_since(time.time() + 9), "what the audit draws from"
+    _, m, said = stage({}, on=b)
+    assert m is None and f"({a})" in said[0], "carried from a carried one: the first is named"
+    _, m, said = stage({"native/tests/c.cpp": was.replace("139", "141")}, on=a)
+    assert m and not [x for x in said if "c.cpp" in x], "one changed figure is asked"
+    _, m, said = stage({"native/tests/c.cpp": now.replace("142);", "142);\n\tz();")}, on=a)
+    assert m and not said, "other lines beside it are asked"
+    _, m, said = stage({}, on=a)
+    assert m and len(said) == 1, "a record is asked, the lines beside it are not"
+    # a ruling the Judge has taken back is not carried
+    kept, W.WITHDRAWN = W.WITHDRAWN, (("native/tests/c.cpp", "CHECK(goals == 142);"),)
+    try:
+        _, m, said = stage({"bench/verify/c.jsonl": "1\n"}, on=a)
+        assert m and not said, "taken back: asked"
+    finally:
+        W.WITHDRAWN = kept
+    assert W.withdrawn({"file": kept[0][0], "now": ["\tCHECK(goals >= 143); // (Stage 1864: a floor)"]}) and W.withdrawn({"file": kept[1][0], "now": ["CHECK(bench >= 82);"]})
+    assert not W.withdrawn({"file": kept[0][0], "now": ["CHECK(goals == 143);"]})
+    # a refusal: carried as one; given since on a commit not held, the place is asked
+    c, m, said = stage({"native/tests/c.cpp": now.replace("CHECK(kept(7));", "CHECK(kept(8));"), "bench/verify/c.jsonl": "1\n"}, on=a)
+    assert m and len(said) == 1 and [p["ruling"] for p in W.load(c)] == ["reasonable", "pending"], "the one beside it alone is asked"
+    W.rule(c, m, 2, "refused", why="kept(7) is what it checked, and no reason is given for 8", by=judge)
+    f, m, said = stage({}, on=c)
+    assert m is None and any(f"refused, carried from request" in x for x in said), (m, said)
+    refused(t.ask(), "are refused by the Judge")
+    _, m, said = stage({"native/tests/c.cpp": was.replace("CHECK(kept(7));", "CHECK(kept(8));")})
+    assert m and not said, "refused elsewhere, its commit not held: asked"
+    g, m, _ = stage({"native/tests/c.cpp": now})
+    W.rule(g, m, 1, "refused", why="on this branch the third goal is not there, so the count is not what the data has", by=judge)
+    _, m, said = stage({"bench/verify/c.jsonl": "1\n"}, on=a)
+    assert m and not said, "refused since it was ruled, elsewhere: asked"
+    # a ruling that leans on a check elsewhere in the file
+    moved = was.replace("\tCHECK(goals == 139);\n", "").replace("\ty();\n", "\ty();\n\tCHECK(goals == 139);\n")
+    d, n, _ = stage({"native/tests/c.cpp": moved})
+    W.rule(d, n, 1, "no_less", why="it checked the goals in the case c, it checks the same goals in the case d now: nothing is lost", by=judge, text_of=text)
+    _, m, said = stage({}, on=d)
+    assert m is None and len(said) == 1, (m, said)
+    _, m, said = stage({"native/tests/c.cpp": was.replace("\tCHECK(goals == 139);\n", "")}, on=d)
+    assert m and not said, "what the ruling leaned on does not stand here"
+    # what main has changed so since the branch left it (a landed stage's own lines, carried here) is no change of its; what it was before is
+    mine = was.replace("139", "150")
+    t.git("checkout", "-q", "main")
+    e = t.branch({"native/tests/c.cpp": mine.replace("kept(7)", "kept(9)")})
+    assert len(R.changed_tests_of(e)) == 2
+    t.main("the goals of a landed stage", {"native/tests/c.cpp": mine})
+    assert ["kept(9)" in str(p["now"]) for p in R.changed_tests_of(e)] == [True], "its own alone"
+    t.main("taken back", {"native/tests/c.cpp": was})
+    assert len(R.changed_tests_of(e)) == 2, "main has it no more: asked"
 
 
 def alike(t, refused, taken, judge):
