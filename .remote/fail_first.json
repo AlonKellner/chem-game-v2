@@ -1,0 +1,14 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_puzzle_name_1859.cpp",
+   "name": "puzzle name: of every puzzle, pointed at, it is drawn grown with its section over it, on the screen and clear of every button (Stage 1859)",
+   "key": "8c313928bd7d7a98b36f62e75a1e8e12a5dcc58c9a1a8a36220ee20031a571a4"
+  },
+  {
+   "file": "native/tests/game/test_puzzle_name_1859.cpp",
+   "name": "puzzle name: a puzzle shows it, and an experiment opened after it shows none (Stage 1859)",
+   "key": "3f23c03539bd211bf3aece57ab0e7dc0d15aa2fc9a8d4305c7529dfd6c00a170"
+  }
+ ]
+}

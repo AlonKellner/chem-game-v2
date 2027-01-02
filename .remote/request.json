@@ -1,0 +1,17 @@
+{
+ "kind": "cmd",
+ "what": "fail-first: 2 cases of stage-1859 on main",
+ "build": [
+  "none"
+ ],
+ "prepare": "python3 -I tools/fail_first.py build",
+ "command": "python3 -I tools/fail_first.py cases",
+ "os": "auto",
+ "os_split": {
+  "linux": null
+ },
+ "shards": 1,
+ "branch": "stage-1859",
+ "made": 1798854748,
+ "worktree": "stage-1859"
+}
