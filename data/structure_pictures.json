@@ -297,7 +297,7 @@
 			"bonds": [[0, 1, 2, 0], [0, 2, 1, 0], [0, 3, 1, 0]],
 			"counts": [],
 			"brackets": []},
-		{"species": ["calcium_chloride_aq"], "source": "pubchem", "smiles": "[Cl-].[Cl-].[Ca+2]", "w": 3.606, "h": 1,
+		{"species": ["calcium_chloride_aq","calcium_chloride"], "source": "pubchem", "smiles": "[Cl-].[Cl-].[Ca+2]", "w": 3.606, "h": 1,
 			"atoms": [["Ca", 0.46, 0.6, 2, 0, 1, "r", 1], ["Cl", 2.894, 0.6, -1, 0, 1, "r", 2]],
 			"bonds": [],
 			"counts": [[2, 2.204, 0.5]],
