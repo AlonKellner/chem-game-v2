@@ -588,11 +588,34 @@ def recut_over(part, mains, over):
 	return out
 
 
-def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=()):
+SAME_PLAY = 0.02  # (Stage 1910; the inbox, q2356, set before any figure) a resumed part is the whole play's where its lab seconds and steps are within this
+
+
+def whole_where_apart(resumed, whole):
+	"""(Stage 1910; the inbox, q2356) One build's RESUMED parts ({part: run}) against its own WHOLE play split at the same
+	cut: a part whose lab seconds or steps are more than SAME_PLAY apart was not resumed as this build plays it (a point of
+	another build's, with what this one does not know in it), so its figures are the whole play's. Both ways: also where
+	those are the worse for who asks. ({part: run}, [said]); a part with no such figure on a side counts as apart; None
+	where the whole play did not end or has other parts."""
+	if sorted(resumed) != sorted(whole) or any(r.get('ended') != 'complete' for r in whole.values()):
+		return None
+	out, said = {}, []
+	for k in sorted(resumed):
+		r, w = resumed[k], whole[k]
+		apart = [key for key in ('lab_s', 'lab_steps') if r.get(key) is None or w.get(key) is None or abs(r[key] - w[key]) > SAME_PLAY * abs(w[key])]
+		out[k] = {**w} if apart else r
+		if apart:
+			tell = lambda q: f"{q['lab_s']:.0f} s in {q['lab_steps']} steps" if q.get('lab_s') is not None and q.get('lab_steps') is not None else 'not said'
+			said.append(f"part {k} is the whole play's (resumed {tell(r)}, whole {tell(w)})")
+	return out, said
+
+
+def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=(), whole=None):
 	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
 	their CPU is held to the whole's), with the points they were played from. (Stage 873) BESIDE: main's tip's part
 	rows ({id: [row]}): a part over its record's where main's is too, and the part no more than the margin over main's,
-	is main's own failure: said (`main's own:`), the record's ceiling kept (no slower figure written), not refused."""
+	is main's own failure: said (`main's own:`), the record's ceiling kept (no slower figure written), not refused.
+	(Stage 1910) WHOLE: this build's whole play split at the cut ({id: {part: run}}), for a re-cut: whole_where_apart."""
 	pace = json.load(open(PACE))
 	runs = parts_runs(run_paths)
 	bad = 0
@@ -609,6 +632,16 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=(
 				  f"this build's (make verify-record ONLY={i}, then pace-parts), or a play resumed from a point is not the whole play")
 			bad += 1
 			continue
+		own = []  # (Stage 1910) the parts of this build's taken from its whole play, said
+		if whole is not None:
+			same = whole_where_apart(got, whole.get(i) or {})
+			if same is None:
+				print(f"check_pace: !! {i}: its whole play, split at the cut, did not end: a resumed part is held to nothing: not recorded")
+				bad += 1
+				continue
+			got, own = same
+			for m in own:
+				print(f"check_pace: {i}: this build's {m}")
 		parts = [part_row(got[k]) for k in range(n)]
 		apart = parts_sum_apart(kept, parts)
 		if apart:  # (Stage 1300)
@@ -629,8 +662,9 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=(
 					  + f" (held to main's build on the same cut, {pace['rules'].get('work_over', 0.25):.0%} at most)")
 				bad += 1
 				continue
+			told = [f"this build's {m}" for m in own] + [f"main's {m['whole']}" for m in mains if m.get('whole')]  # (Stage 1910)
 			for part in parts:
-				part['work_why'] = why
+				part['work_why'] = why + (f" (Stage 1910: {'; '.join(told)})" if told else '')
 			kept['parts'] = parts
 			print(f"check_pace: {i}: re-cut, {n} parts made again within main's on this cut: their steps "
 				  f"{[p['all_steps'] for p in parts]} (the whole's {kept['all_steps']}; judged by it)")
@@ -662,8 +696,16 @@ def record_parts(run_paths, why=None, owed=None, beside=None, recut=None, paid=(
 	return 0
 
 
-def parts_figures(tool, ids):
-	"""(Stage 873) IDS' parts played by TOOL as make_parts plays them, nothing written: {id: [row]} (None: one failed)."""
+def whole_play(tool, i, out):
+	"""(Stage 1910) I's whole play by TOOL, split at the cut, begun in OUT: its process and its path."""
+	path = os.path.join(out, f'{i}.whole.json')
+	return subprocess.Popen([tool, 'pace', i, '--split'], stdout=open(path, 'w'), stderr=open(path + '.err', 'w')), path
+
+
+def parts_figures(tool, ids, whole=False):
+	"""(Stage 873) IDS' parts played by TOOL as make_parts plays them, nothing written: {id: [row]} (None: one failed).
+	(Stage 1910) WHOLE: the cut is another build's: TOOL's whole play beside them, a part it does not resume as it plays it
+	taken from there (whole_where_apart), its row's 'whole' saying so."""
 	import tempfile
 	parted = json.load(open(os.path.join('bench', 'verify', 'parts.json')))
 	out, runs = tempfile.mkdtemp(prefix='pace_figures.'), []
@@ -671,7 +713,10 @@ def parts_figures(tool, ids):
 		for k in range(parted.get(i, 1) if parted.get(i, 1) > 1 else 0):
 			path = os.path.join(out, f'{i}.{k}.json')
 			runs.append((path, subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=open(path + '.err', 'w'))))
+	wholes = {i: whole_play(tool, i, out) for i in ids if parted.get(i, 1) > 1} if whole else {}
 	codes = [p.wait() for _, p in runs]
+	for p, _ in wholes.values():
+		p.wait()
 	paths = [path for path, _ in runs]
 	failed = sorted({os.path.basename(path).rsplit('.', 2)[0] for (path, _), code in zip(runs, codes) if code})
 	for i in failed:  # (Stage 975; inbox q663) a cut this build cannot resume (a stage that added a saved field): the
@@ -690,7 +735,20 @@ def parts_figures(tool, ids):
 		print(f"check_pace: !! {i} --split exited {code}: {' | '.join(said) or 'nothing said'}", file=sys.stderr)
 		return None
 	got = parts_runs(paths)
-	return {i: [part_row(r[k]) for k in sorted(r)] for i, r in got.items()}
+	rows = {}
+	for i, r in got.items():
+		said = []
+		if i in wholes and i not in failed:
+			same = whole_where_apart(r, parts_runs([wholes[i][1]]).get(i) or {})
+			if same is None:
+				print(f"check_pace: !! {i}: its whole play, split at the cut, did not end: its resumed parts are held to nothing", file=sys.stderr)
+				return None
+			r, said = same
+		rows[i] = [part_row(r[k]) for k in sorted(r)]
+		for m in said:
+			print(f"check_pace: {i}: {m}", file=sys.stderr)
+			rows[i][int(m.split()[1])]['whole'] = m
+	return rows
 
 
 def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None, paid=()):
@@ -706,11 +764,15 @@ def make_parts(tool, ids=None, why=None, owed=None, beside=None, recut=None, pai
 			path = os.path.join(out, f'{i}.{k}.json')
 			paths.append(path)
 			runs.append((f'{i} part {k}', subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=subprocess.DEVNULL)))
+	wholes = {i: whole_play(tool, i, out) for i in ids if parted.get(i, 1) > 1} if recut is not None else {}  # (Stage 1910)
 	failed = [name for name, p in runs if p.wait() != 0]
+	for p, _ in wholes.values():
+		p.wait()
 	if failed:
 		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
 		return 1
-	return record_parts(paths, why, owed, beside, recut, paid) if paths else 0
+	whole = {i: parts_runs([path]).get(i) or {} for i, (_, path) in wholes.items()} if recut is not None else None
+	return record_parts(paths, why, owed, beside, recut, paid, whole) if paths else 0
 
 
 def record(survey_paths, update=False, beside=None, again=None, why=None, owed=None):
@@ -1825,6 +1887,36 @@ def self_test():
 					print(f"check_pace --self-test: re-cut recorded: {what}: {code}, {got[0]}")
 		finally:
 			PACE = saved_pace
+		# (Stage 1910) a part resumed otherwise than its build plays it: the whole play's figures, whoever they help
+		run = lambda k, s, steps, w: {**up('work_all', w), 'id': 'alum', 'part': k, 'parts_of': 2, 'ended': 'complete', 'points': 'p', 'lab_s': s, 'lab_steps': steps}
+		good = {0: run(0, 900, 5000, 1.0), 1: run(1, 1740, 2000, 1.0)}
+		for what, resumed, want, work in (('resumed rightly', {0: good[0], 1: run(1, 1760, 2010, 0.9)}, 0, 90),
+				('resumed wrongly', {0: good[0], 1: run(1, 1055, 1300, 0.6)}, 1, 100), ('its steps alone', {0: good[0], 1: run(1, 1740, 1900, 0.6)}, 1, 100),
+				('the whole is the worse for who asks', {0: good[0], 1: run(1, 2600, 3100, 1.6)}, 1, 100),
+				('its time not said', {0: good[0], 1: {k: v for k, v in good[1].items() if k != 'lab_s'}}, 1, 100)):
+			same = whole_where_apart(resumed, good)
+			if same is None or len(same[1]) != want or same[0][1]['work_all'] != work or same[0][0] != good[0] or want and 'part 1' not in same[1][0]:
+				bad += 1
+				print(f"check_pace --self-test: whole_where_apart: {what}: {same}")
+		if whole_where_apart(good, {0: good[0]}) is not None or whole_where_apart(good, {0: good[0], 1: {**good[1], 'ended': 'stuck'}}) is not None:
+			bad += 1
+			print('check_pace --self-test: whole_where_apart: a whole play that did not end was taken')
+		try:  # and recorded: main's said in WHY; this build's own whole held to main's, also where it is the dearer
+			PACE = os.path.join(d, 'pace.json')
+			for what, mine, mains, want in (('main by its whole', good, [m, {**m, 'whole': "part 1 is the whole play's (x)"}], 0),
+					('own whole dearer', {0: good[0], 1: run(1, 2600, 3100, 1.6)}, [m, m], 1), ('no whole play', None, [m, m], 1)):
+				json.dump({'rules': {'work_over': 0.25}, 'experiments': {'alum': {**m, 'samples': 100, 'parts': old_parts}}}, open(PACE, 'w'))
+				with open(os.path.join(d, 'runs.jsonl'), 'w') as f:
+					f.write(''.join(json.dumps(good[k]) + '\n' for k in (0, 1)))
+				said = io.StringIO()
+				with contextlib.redirect_stdout(said):
+					code = record_parts([os.path.join(d, 'runs.jsonl')], 'the user, q529', recut={'alum': mains}, whole={'alum': mine} if mine else {})
+				got = json.load(open(PACE))['experiments']['alum']['parts'][1]
+				if code != want or want == 0 and "main's part 1 is the whole play's" not in got.get('work_why', '') or want and got != old_parts[1]:
+					bad += 1
+					print(f"check_pace --self-test: a re-cut by the whole play: {what}: {code}, {got}: {said.getvalue()}")
+		finally:
+			PACE = saved_pace
 		for what, counts, off in (('as main', [95, 70, 65, 90], False), ('a sample lost at each cut', [94, 69, 64, 89], False),
 				('946: two parts past their ends', [313, 221, 64, 87], True), ('1280: one', [101, 220, 62, 94], True), ('a stretch lost', [95, 70, 90], True)):
 			if bool(parts_sum_apart({'samples': 320}, [{'samples': c} for c in counts])) != off:  # (Stage 1300)
@@ -1928,7 +2020,7 @@ if __name__ == '__main__':
 				why, a = ' '.join(a[k + 1:]).strip() or None, a[:k]
 		sys.exit(make_parts(a[1], a[2:], why=why, beside=beside, recut=recut))
 	if len(a) >= 3 and a[0] == '--parts-figures':  # (Stage 873)
-		got = parts_figures(a[1], a[2:])
+		got = parts_figures(a[1], [i for i in a[2:] if i != '--whole'], whole='--whole' in a)
 		print(json.dumps(got) if got is not None else '')
 		sys.exit(0 if got is not None else 1)
 	if len(a) >= 2 and a[0] == '--hold':  # (Stage 676)

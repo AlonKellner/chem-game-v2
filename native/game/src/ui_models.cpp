@@ -118,18 +118,8 @@ auto Ui::Impl::models_rect(std::string_view what, Rect &r) const -> bool {
 }
 
 auto Ui::Impl::models_press(float x, float y) -> bool {
-	if (models_button().has(x, y)) {
-		menu_models = !menu_models;
-		menu_packs = false;
-		menu_settings = false;
-		menu_replays = false;
-		return true;
-	}
 	if (!menu_models) {
 		return false;
-	}
-	if (packs_button().has(x, y) || settings_button().has(x, y) || replays_button().has(x, y)) {
-		return false; // (the list's other panels: each closes this one)
 	}
 	for (const Widget &w : models_layout()) {
 		if (w.name.empty() || !w.r.has(x, y)) {
