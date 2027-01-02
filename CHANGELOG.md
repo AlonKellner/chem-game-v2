@@ -286,6 +286,71 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.9 (2027-01-02, Stage 1877; a tap in two rinsing puzzles)
+
+- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes" and "No helper on the shelf" have a tap and its sink in place of their water.
+  "Wait before you pour" keeps its jug: with endless water, quick rinses win it without the wait.
+
+## 0.1938.8 (2027-01-02, Stage 1888; a hot thing says so before the lift)
+
+- `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`. Rest the pointer on a hot vessel with bare hands and a red line under its title says "hot: it burns bare
+  hands". It goes when the gloves are on.
+
+## 0.1938.7 (2027-01-02, Stage 1883; a hot thing in a bare hand says so)
+
+- `docs/TDD_1883_A_HOT_THING_SAYS_SO.md`. A hot vessel lifted on a bench with no gloves says that it is hot and burns bare hands, and no more. Before, the
+  hands' bar fell and no word came.
+
+## 0.1938.6 (2027-01-02, Stage 1923; what each reaction does to its vessel a second)
+
+- `docs/TDD_1923_WHAT_A_SIGN_DOES.md`. Each reaction sign carries its own part of its vessel's change of volume, mass and temperature
+  a second, and the grams it uses up. No screen shows them yet: they are for the rows of the reactions.
+
+## 0.1938.5 (2027-01-02, Stage 1913; the copper-ammonia lesson throws its ice bath out)
+
+- `docs/TDD_1913_THE_BATH_THROWN_OUT.md`. In the copper-ammonia salt's lesson the ice bath, done with once the crystals are grown, is carried to the
+  trash. It stood on the bench to the end, melting, and its ice was the one reading of the lesson's record that a ten-thousandth of a degree could
+  move. A tutorial's step may ask for a thing in the trash, and check that it is there.
+
+## 0.1938.4 (2027-01-02, Stage 1929; six repairs to puzzles)
+
+- `docs/TDD_1929_REPAIRS.md`. "Blue, yellow, blue" wants yellow in the cup: an emptied cup had counted. "Fill the balloon, keep it full" wants the fizz's gas: hot air had won it.
+  "The bench is spoilt" no longer comes over four benches that could still be won.
+
+## 0.1938.3 (2027-01-02, Stage 1874; the caution bar)
+
+- `docs/TDD_1874_THE_CAUTION_BAR.md`. A bar under the air's for how dangerous things are held: acid or a hot beaker in the hand
+  without the gear it asks costs caution, hurt or not, about a tenth for a carry of three seconds. It fills again; a puzzle
+  that asks for it remembers the worst.
+
+## 0.1938.2 (2027-01-02, Stage 1854; a tap and its sink in two puzzles)
+
+- `docs/TDD_1854_TAPS_IN_PUZZLES.md`. "Too much salt" is a 50 mL beaker nine tenths full of salt, a tap and its sink: 45 g of the salt
+  goes down the sink, dissolved, in four to five fills. "Rinse, and rinse again" has the tap and its sink in place of its jug and waste
+  beaker, and allows 100 mL of water; the goal's row says how much has gone. A bench's spoil may name a water tap.
+- "Rinse, and rinse again" says so when too much of the sand has gone down the sink.
+- A goal at a tap has its label under the sink, as a vessel's goal does, and a puzzle's sink has its name on it.
+
+## 0.1938.1 (2027-01-02, Stage 1861; the clipboard pastes into every text field)
+
+- `docs/TDD_1861_PASTE.md`. Ctrl+V or Cmd+V types the clipboard's text into the field being typed in: the searches, a vessel's label, the
+  notebook, the calculators, names, a part's editor. One line, to the field's length; a number whole or not at all. With no field open
+  nothing happens but a line that says so.
+
+## 0.1938.0 (2027-01-02, Stage 1938; the reads after landing reach the daily audit)
+
+- `docs/TDD_1938_LANDED_READS_IN_THE_AUDIT.md`. Tools alone. The audit has each landed stage's read, its findings and their fate. A landing counts as a fix only
+  where its subject says that it mends one, no more for "red" or "wrong"; the trend tells the old count beside the new until 2027-01-09. A train's gate leaves
+  out no golden part that a merge puts in doubt or that failed on the train before.
+  A split play's part keeps its owed pace when its points are cut again.
+
+## 0.1927.1 (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
+
+- `docs/TDD_1924_RULED_BEFORE.md`. Tools alone, by the user's word of 2027-01-02. A changed line of main's tests that the Judge has ruled on takes that ruling
+  on every branch that holds the commit ruled on, a refusal as a refusal; two rulings taken back are not carried; the daily audit reads three again. The Judge may
+  raise the drawing code's two budgets where the drawing was measured no slower. Four false refusals less: a lambda's own return, an argument added to a
+  function's head, a new case put in under a changed line, and a line that main has changed so itself by now.
+
 ## 0.1927.0 (2027-01-02, Stage 1927; no stage gate starts while a train's job waits for a runner)
 
 - `docs/TDD_1927_TRAINS_FIRST.md`. Tools alone. The conductor holds a gate 90 min at most while a train's jobs wait, a session's ask 45 (10 before),

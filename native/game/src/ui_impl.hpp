@@ -1058,6 +1058,7 @@ struct Ui::Impl {
 	int64_t kept_frames = 0; // how many frames kept theirs (Ui::frames_kept)
 	static constexpr double KEPT_MOST_S = 0.25; // past it a frame waits: the lab's clock behind the screen's by no more
 	bool batch_done(); // (the screen's thread's) whether the batch in flight has ended: asked, not waited for
+	bool steps_held = false; // (Ui::hold_steps)
 	bool at_rest() const; // nothing on the screen moves by itself this frame: no hand at work, no shake, the view still
 	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
 	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing
@@ -4571,8 +4572,9 @@ struct Ui::Impl {
 		return Rect{ g.x + GEAR_ICON + 6, g.y + 3, PERSON_BAR, 14 };
 	}
 	static Rect safety_bar(bool room) { // the lungs' (beside the mask), or the room's air
-		return room ? Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 19, 128, 14 } : person_bar(3);
+		return room ? Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 7, PERSON_BAR, 14 } : person_bar(3);
 	}
+	static Rect caution_rect() { return Rect{ ROOM_PILL.x + 12, ROOM_PILL.y + 31, PERSON_BAR, 14 }; } // (Stage 1874) under the air, in the person's rows
 	static bool safety_wide() { return true; } // room for the words beside the bars, not in them
 	static int gear_of(std::string_view piece) {
 		for (int k = 0; k < 4; ++k) {
@@ -4914,6 +4916,7 @@ struct Ui::Impl {
 	bool goal_asks_name(const Goal &g) const; // (Stage 1760) on a secret bench, a goal by the player's own label: its terms are the answer
 	std::string held_in_slot(int slot) const;
 	std::string goal_words(const Goal &g) const;
+	std::string goal_row_words(const Goal &g, bool widest = false) const; // (Stage 1854) with what a tap has used so far
 	int goal_number(const Goal &g) const; // (Stage 1722) its #n: its place in the list, from 1; 0 where it has no row
 	std::string goal_held(const Goal &g) const; // (Stage 1722) what the goal reads: its vessel where it stands, or what its slot is handed; "" for a goal of the person
 	bool goal_judged(const Goal &g) const { return !g.item.empty() || g.slot <= 0 || !held_in_slot(g.slot).empty(); } // whether there is anything to judge yet
@@ -5109,7 +5112,7 @@ struct Ui::Impl {
 			return m + " nm"; // (Stage 288) an absorbance's wavelength
 		}
 		// (Stage 1047, Playtest: a volume's button named "purity", beside purity's own) each its own name
-		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "solid_share" ? "share of the solids" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m; // (Stage 1682)
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "ml" ? "volume" : m == "count" ? "particles" : m == "size" ? "size" : m == "rests_ml" ? "settled to" : m == "purity" ? "purity" : m == "solid_share" ? "share of the solids" : m == "sink_g" ? "in its sink" : m == "drain_g" ? "down its drain" : m == "spent_g" ? "used" : m; // (Stages 1682, 1854)
 	}
 	void choose_kind(QuantityKind k);
 	void choose_quantity(const std::string &what);
@@ -5180,6 +5183,16 @@ struct Ui::Impl {
 	void drop_wiring(int source, float x, float y);
 
 	void type(Ui::Key key, uint32_t codepoint);
+	// (Stage 1861, GAME_SPEC §13.3 Pasting; ui_paste.cpp) the field the next character typed goes to, and what it takes: letters of a
+	// keyboard, any the font draws, or a number (with a sign, a power of ten, of so many signs)
+	struct TypedField {
+		enum Kind { None, Plain, Words, Number } kind = None;
+		bool sign = false, exponent = false;
+		size_t most = 0;
+	};
+	TypedField field_typed() const;
+	static bool inspects_number(std::string_view field);
+	void paste(std::string_view utf8);
 
 	// a writer's words: any character, in UTF-8, up to MAX_SAYS bytes
 	void type_words(Ui::Key key, uint32_t codepoint);

@@ -63,6 +63,28 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	title_rects.clear();
 	std::vector<Tags::Zone> before; // (Stage 1838) last frame's title and open-readings places: a pointer on one is on its vessel
 	before.swap(tags.zones);
+	// (Stage 1888, GAME_SPEC §13.24) a thing pointed at with an empty hand that a bare hand could not carry unhurt says so: eased with the hover
+	tags.hot.clear();
+	std::map<int, Rect> titles; // (by item: its title's pill this frame)
+	for (size_t k = 0; k < view.items.size(); ++k) {
+		const ItemView &v = view.items[k];
+		const auto known = tags.of.find(v.id);
+		const bool says = v.burns_bare && hovered == static_cast<int>(k) && drag < 0;
+		if (!says && (known == tags.of.end() || known->second.hot <= 0.0f)) {
+			continue;
+		}
+		Tags::One &t = tags.of[v.id];
+		const double dt = std::clamp(a11y_clock - t.hot_seen, 0.0, t.hot > 0.0f ? 0.1 : 1.0 / 60.0); // (SM1: newly said, it was not watched before: a frame's worth, no more)
+		t.hot_seen = a11y_clock;
+		t.hot += ((says ? 1.0f : 0.0f) - t.hot) * static_cast<float>(std::min(1.0, dt / L::FADE_S));
+		if (!says && t.hot < 0.01f) {
+			t.hot = 0.0f;
+		}
+	}
+	const auto hot_of = [&](const std::string &id) {
+		const auto it = tags.of.find(id);
+		return it == tags.of.end() ? 0.0f : it->second.hot;
+	};
 	std::vector<std::function<void()>> open_rows; // (Stage 1838) the readings of a vessel pointed at are painted last: over the neighbours' titles
 	for (size_t k = 0; k < view.items.size(); ++k) {
 		const int i = static_cast<int>(k);
@@ -172,7 +194,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		const bool says_nothing = name.name == "hidden" && name.share.empty() && hovered != i; // (at rest \"hidden\" tells nothing: its tags only)
 		const float tw = name.empty() || says_nothing ? 0.0f : title_width(name, L::TITLE_SIZE) + 2.0f * L::TITLE_PAD;
 		const float row_w = tags_of.empty() ? 0.0f : row_of(tags_of.size());
-		Rect pill{ std::clamp(e.cx() - tw / 2.0f, 8.0f, 1880.0f - tw), std::max(e.y - L::ABOVE - L::TITLE_H, 72.0f), tw, L::TITLE_H };
+		Rect pill{ std::clamp(e.cx() - tw / 2.0f, 8.0f, 1880.0f - tw), std::max(e.y - L::ABOVE - L::TITLE_H - L::HOT_H * hot_of(v.id), 72.0f), tw, L::TITLE_H }; // (Stage 1888: up by the hot line's height as it comes)
 		const auto meets = [&](const Rect &r) {
 			return std::any_of(placed.begin(), placed.end(), [&](const Rect &p) { return p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h; });
 		};
@@ -211,6 +233,7 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 		}
 		if (tw > 0.0f) {
 			placed.push_back(pill);
+			titles.emplace(i, pill);
 			tags.zones.push_back(Tags::Zone{ v.id, pill.x, pill.y, pill.w, pill.h });
 			if (share > 0.5f) {
 				title_rects.emplace_back(i, pill);
@@ -248,6 +271,23 @@ auto Ui::Impl::paint_vessel_tags() -> void {
 	}
 	for (const auto &paint_row : open_rows) {
 		paint_row();
+	}
+	for (size_t k = 0; k < view.items.size(); ++k) { // (Stage 1888) the line itself: under the title, or where the title would be (an empty dish, a tripod)
+		const int i = static_cast<int>(k);
+		const float share = hot_of(view.items[k].id);
+		if (share <= 0.0f || !visible(i)) {
+			continue;
+		}
+		const Rect e = on_screen(seen_now(i));
+		const float w = static_cast<float>(lab::typeset::width(HOT_WORDS, L::HOT_SIZE, lab::typeset::Face::Bold)) + 2.0f * L::TITLE_PAD;
+		const auto title = titles.find(i);
+		const float y = title != titles.end() ? title->second.y + title->second.h : std::max(e.y - L::ABOVE - L::HOT_H, 72.0f);
+		const Rect at{ std::clamp(e.cx() - w / 2.0f, 8.0f, 1880.0f - w), y, w, L::HOT_H };
+		constexpr uint32_t PAPER = 0xffffffffu, RED = 0xc0262cffu; // (a label's ground and its "dangerous": red on the dark card was hard to read)
+		card(at, weak(PAPER, share), CARD_RADIUS);
+		rounded_outline(at, weak(RED, share), CARD_RADIUS, 1.0f);
+		bold(at.x + L::TITLE_PAD, at.y + 16.0f, HOT_WORDS, weak(RED, share), L::HOT_SIZE);
+		tags.hot.push_back(Tags::Zone{ view.items[k].id, at.x, at.y, at.w, at.h });
 	}
 	paint_parts_card();
 }

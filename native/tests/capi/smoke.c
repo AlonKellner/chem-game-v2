@@ -365,6 +365,8 @@ int main(void) {
 			cg_ui_pointer(ui, x, y, CG_POINTER_DOWN);
 			cg_ui_pointer(ui, x, y, 0);
 			cg_ui_key(ui, CG_KEY_TEXT, '2');
+			cg_ui_paste(ui, "0"); /* (Stage 1861) as typed: 20, and the 2 alone once it is taken off again; with no paste the 2 would go */
+			cg_ui_key(ui, CG_KEY_BACKSPACE, 0);
 			cg_ui_key(ui, CG_KEY_ENTER, 0);
 		}
 	}
