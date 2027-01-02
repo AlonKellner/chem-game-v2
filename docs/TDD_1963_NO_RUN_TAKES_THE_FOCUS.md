@@ -23,6 +23,9 @@ each at the second a run named "shot" began in the worktree stage-1940:
 - **A watch** (`fronts.py`, `errors.py` `focus_taken`): once an hour the error ledger reads that log. A Godot that came to the front and is not the person's own game
   is a row, with the run it was in, its worktree's session the owner. The person's game is known by three things: it runs with a window and no script; it was
   seen so at a read of the ledger, which comes every few minutes; or `make run` had just looked at its build.
+- **What a person starts is as it was**: `make run` starts Godot itself, in no hold of `slots.py`, here and in the folder the user plays from; only the build before
+  it goes through `slots.py`, and that opens no window. The hook reads what a session's Bash tool is given, never what a person types. A session that opens the game at a
+  person's word has `make run`, or `GPU_WINDOW=front` before its command; the refusal names both.
 - `make minimise-probe` tests a window in front, so it takes the focus over and over: it is not run but with `GPU_WINDOW=front`.
 
 ## Beside it: a branch stopped for main's failure
@@ -40,7 +43,7 @@ verdict's own rule is as it was.
 - `slots_self_test` (`self_test_1963`): a program that asks for the front as Godot does, run through gpu, run --kind gpu, run --kind test, and a door inside
   another, by its name and by its path: no window, not active, no key window. With `run` as it was, it fails at run --kind gpu. It first asks which Godot the
   door gives, so that a door left open is found without a window.
-- `session_hooks_self_test`: 20 commands refused, 22 let go. `quiet_godot_self_test`: no compiler, a window refused. `fronts_self_test`, `errors_self_test`.
+- `session_hooks_self_test`: 20 commands refused, 26 let go. `quiet_godot_self_test`: no compiler, a window refused. `fronts_self_test`, `errors_self_test`.
 - `fronts.py` on the log of 2027-01-02 finds the five, each with its run.
 
 ## Left out

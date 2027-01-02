@@ -178,7 +178,7 @@ def pretool(event):
 	if event.get("tool_name", "Bash") == "Bash" and sys.platform == "darwin" and (w := godot_by_hand((event.get("tool_input") or {}).get("command") or "")):
 		return (f"(Stage 1963; the user, 2027-01-02: no window of ours takes the focus) a Godot with a window, started by hand: {w!r}. Put "
 		        "`python3 -I tools/slots.py gpu --name NAME --` before it (perl's alarm and all): it draws the same and nobody sees it. "
-		        "Only where a person asked to watch: GPU_WINDOW=front before it.")
+		        "Where a person asked to play or to watch: `make run`, or GPU_WINDOW=front before it: both open as ever.")
 	d, st = job()
 	if not d or st.get("name") in SKIP:
 		return None
@@ -249,7 +249,8 @@ def self_test():
 		         "LOCAL=gpu python3 -I tools/slots.py run --slots 5 --kind gpu --name shot -- perl -e 'alarm 90; exec @ARGV' godot --path p -s tools/play.gd"]
 		quiet = ["godot --headless --path p -s x.gd", "perl -e 'alarm 60; exec @ARGV' godot --headless --path p", "make run", "make screenshots GODOT=godot",
 		         "python3 -I tools/slots.py gpu --name x -- perl -e 'alarm 90; exec @ARGV' godot --path p", "python3 -I tools/slots.py run --kind gpu --name shot -- godot --headless --path p", "python3 -I tools/slots.py run --slots 2 -- make x",
-		         "grep -rn godot tools", "ls engines/godot", "cd engines/godot && ls", "which godot; godot --version", "git add engines/godot", "GPU_WINDOW=front godot --path p",
+		         "grep -rn godot tools", "ls engines/godot", "cd engines/godot && ls", "which godot; godot --version", "git add engines/godot", "GPU_WINDOW=front godot --path p", "make play-ready", "cd ~/x/chem-game-play && make run",
+		         "GPU_WINDOW=front perl -e 'alarm 900; exec @ARGV' godot --path engines/godot", "make run RUN_ARGS='--resolution 1280x720'",
 		         "cat > s.sh <<'E'\ngodot --path p\nE", "cat > s.sh <<E\ngodot --path p\nE\nls", "echo 'run godot --path p'", "pgrep -lf godot", "ps ax | grep [g]odot", "sed -n '/godot/p' Makefile",
 		         "git commit -m 'Stage 9: godot is quiet' && git push", "$(python3 -I tools/quiet_godot.py path) --path p", "echo it's godot --path p"]
 		if sys.platform == "darwin":
@@ -258,7 +259,7 @@ def self_test():
 				for c in shown:
 					for more in ({}, {"run_in_background": True}):
 						r = pretool({"tool_input": {"command": c, **more}})
-						assert r and "slots.py gpu" in r, (name, c)
+						assert r and "slots.py gpu" in r and "make run" in r and "GPU_WINDOW=front" in r, (name, c)
 				for c in quiet:
 					assert pretool({"tool_input": {"command": c}}) is None, (name, c)
 			assert pretool({"tool_name": "Read", "tool_input": {"command": shown[0]}}) is None
