@@ -99,7 +99,9 @@ auto Lab::Impl::outside_air(const Item &x) const -> std::array<double, 3> {
 		}
 		const walls::Ring &r = rings[k];
 		const double rad = walls::radiation(walls::emittance(wall->id, ring_k), ring_k, room_k);
-		const double side = walls::into_air(g->height * 1e-2, ring_k, room_k), base = walls::under_disc(2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2, ring_k, room_k);
+		// (Stage 1839: as outside_of has it, none of it by the air where a flame's gas covers it)
+		const double bare = k < x.flame_cover.size() ? 1.0 - gridded(x.flame_cover[k], WALL_GRID_SHARE) : 1.0;
+		const double side = bare * walls::into_air(g->height * 1e-2, ring_k, room_k), base = bare * walls::under_disc(2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2, ring_k, room_k);
 		const double side_cm2_k = std::max(r.outside_cm2 - r.base_cm2, 0.0);
 		const double all = side_cm2_k * (side + rad) + r.base_cm2 * (base + rad);
 		if (all > 0.0) {

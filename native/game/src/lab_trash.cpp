@@ -158,6 +158,11 @@ auto Lab::Impl::freeze_item(Item &x, bool on, std::string &why) -> bool {
 	if (!boundary(why)) {
 		return false;
 	}
+	if (on && !x.flame_faces.empty()) { // (Stage 1839) taken off a flame and trashed in the same moment: its wall's edges to that flame are closed
+		wash_walls(x, x.flame_from, nullptr, 0.0, 0.0); // at nothing, for a freeze's edges open again as they were closed, with the flame elsewhere
+		x.flame_faces.clear();
+		x.flame_from = CellId{};
+	}
 	for (const CellId c : own_cells(x)) {
 		if (world().freeze(c, on) != Refusal::None) {
 			why = refuse("cannot", "\"{id}\" cannot be {value}", { { "id", x.id }, { "value", (on ? "frozen" : "thawed") } });

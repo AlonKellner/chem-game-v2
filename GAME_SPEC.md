@@ -9150,6 +9150,8 @@ says. The player may silence any level.
   where the state changed since their last reading:
   - **A reaction with a rate law starting or stopping in an item:** when it moves more than a
     ten-millionth of a mole a reading, or none.
+    - One that makes a solid is news from a milligram of it on, as a solid's appearing is (Stage 1839): once that much of a solid it makes is
+      there, or is made in one reading. A trace is not told of, nor its stopping.
     - Its start's level and text are the reaction's own, from `data/reactions.json` (`notice`):
       an event for the malachite breaking down, a warning for the crystals losing their water.
     - Its stop is a detail, said after two readings of none (Stage 514: a reading a command's end cut short moves

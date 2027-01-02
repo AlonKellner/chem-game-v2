@@ -134,7 +134,41 @@ TEST_CASE("notices: what the signals did, and a notice part that hears warnings 
 	}
 	REQUIRE(l->view().ringing == std::vector<std::string>{ "alarm1" });
 	CHECK(count(*l, Notice::Event, "alarm1 rang") == 1); // in the step it rang
+	// (Stage 1839: the flask, heated dry for six minutes, is warned of as strained first, and that rings it; the malachite comes after)
+	for (int i = 0; i < 300 && count(*l, Notice::Event, "the malachite is breaking down") == 0; ++i) {
+		REQUIRE(l->advance(60, why, true));
+	}
 	CHECK(count(*l, Notice::Event, "the malachite is breaking down") == 1);
+}
+
+TEST_CASE("notices: a reaction that makes a solid is news at the milligram a solid's appearing is: under it nothing is said, over it its own warning (Stage 1839)") {
+	// blue crystals tipped into a hot dry beaker lose their water, 0.9 mg of them and 5 mg: under a milligram of the pale solid comes of the one
+	for (const auto &[mg, told] : { std::pair<double, int>{ 0.9, 0 }, { 5.0, 1 } }) {
+		INFO(mg);
+		const nlohmann::json bench = { { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+			{ "items", { { { "id", "jar" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 50 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 4, 7 } }, { "contents", { { "copper_sulfate_pentahydrate", { { "g", mg * 1e-3 } } } } } },
+							   { { "id", "hot" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 14, 7 } }, { "celsius", 150 } } } } };
+		std::string why;
+		auto l = lab::Lab::open(bench.dump(), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		must(*l, R"({"do": "wait", "seconds": 1})");
+		must(*l, R"({"do": "tip", "from": "jar", "to": "hot", "species": "copper_sulfate_pentahydrate", "all": true})");
+		must(*l, R"({"do": "wait", "seconds": 60})");
+		INFO(all(*l));
+		const lab::LabView v = l->view();
+		for (const lab::ItemView &i : v.items) {
+			if (i.id == "hot") {
+				double blue_g = 0.0;
+				for (const auto &c : i.contents) {
+					blue_g += c.species == "copper_sulfate_pentahydrate" ? c.g : 0.0;
+				}
+				CHECK(blue_g < 0.5e-3 * mg); // (most of it did lose its water, told or not)
+				MESSAGE(mg << " mg tipped in: " << i.celsius << " C after a minute\n" << all(*l));
+			}
+		}
+		CHECK(count(*l, Notice::Detail, "hydrate dehydration stopped") <= 2 * told); // (what was not told of is not said to have stopped)
+		CHECK(count(*l, Notice::Warning, "the blue crystals are losing water") == told);
+	}
 }
 
 TEST_CASE("notices: a lab saved and loaded writes the same notices as one that was not (Stage 16)") {
@@ -195,7 +229,7 @@ TEST_CASE("notices: on the screen: the newest heard by the clock, the panel with
 	for (const Notice &n : heard) {
 		newest = n.level != Notice::Detail ? n.says : newest;
 	}
-	CHECK(drawn(newest.substr(0, 40))); // by the clock
+	CHECK_MESSAGE(drawn(newest.substr(0, 40)), newest); // by the clock
 	float x = 0, y = 0;
 	CHECK_FALSE(ui->locate("notices:event", x, y));
 	click("notices");

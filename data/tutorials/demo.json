@@ -248,7 +248,7 @@
 		},
 		{
 			"title": "Let it cool",
-			"text": "Press play (or a speed) to answer the alarm, and wait. If the crystals are said to lose water, it is a trace, and they take it back as they cool.",
+			"text": "Press play (or a speed) to answer the alarm, and wait.",
 			"why": "Cold water dissolves less copper sulfate: as the solution cools, blue CuSO4.5H2O crystals grow out of it.",
 			"checks": [
 				{"text": "the burner is off", "when": {"item": "burner", "valve_at_most": 0}},

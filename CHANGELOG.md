@@ -289,6 +289,7 @@
   it. A tube heats about twice as fast; a beaker takes 4 to 17 % longer, a flask 9 to 23 %.
   A wall in the flame's gas loses no heat to the room's air there. Hot porcelain radiates less, as its glaze does (a stand-in).
   The chlorate lesson's first flame is a tenth, and "Copper, there and back" burns its dust for half an hour.
+  A reaction that makes a solid is told of from a milligram of it on, as a solid's appearing is: a trace is no news.
 
 ## 0.1927.1 (2027-01-02, Stage 1924; a ruling already given on the same lines is carried)
 

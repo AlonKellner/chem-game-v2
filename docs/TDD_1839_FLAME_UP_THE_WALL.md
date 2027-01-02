@@ -112,9 +112,9 @@ flame (their time and peak: the table). These four are every lesson, puzzle and 
 ## What a lesson now warns of
 
 Three lessons have a first warning main has not, each of a strained glass and each after what the lesson itself told the player to do: the demo at step 8 (6.7 s in, a
-fully open valve), `antacid` at step 9 (1449 s, fully open), `heating_curve` at step 10 (43.7 s, half open). Each step has a sentence for it now. The demo has a second new one, at step 34 as its crystals cool (2508 s): they "are losing water and turning pale". The
-hotter glass boils off 1.3 g more water once the flame is out (6.0 g left, was 7.3), the crop comes from a drier liquor (9.9 g, was 9.4), and at 55 C 0.3 mg of it is
-the pale trihydrate, gone by the end. That step has its sentence too; a warning that fires at 25 micrograms is the ledger's. `precipitate` and
+fully open valve), `antacid` at step 9 (1449 s, fully open), `heating_curve` at step 10 (43.7 s, half open). Each step has a sentence for it now. As the demo's crystals cool (step 34, 2508 s), 0.3 mg of them is the pale
+trihydrate at 55 C, gone by the end: the hotter glass boils off 1.3 g more water once the flame is out (6.0 g left, was 7.3), and the crop comes from a drier liquor (9.9 g, was 9.4).
+It was told of, and warned of, until a trace was no news (below). `precipitate` and
 `specific_heat` lose theirs.
 
 ## A reading that is not given: demo's conductivity
@@ -217,6 +217,36 @@ flame, and, ten minutes after the flame is off, cooler than it again. That secon
   It reads 157 under this law (116 before). At the goal, 90 C, its line is as it was.
 - `test_walls.cpp`, Stage 53's beaker: the dry wall at the brim is cooler than the water once the flame has been off for ten minutes; while the flame burns,
   its gas washes that wall and it is the hotter.
+
+## What its first whole gate found (run 53292558215)
+
+**Two faults of this stage's own, mended.**
+
+- A flask taken off a flame and put in the trash in the same moment, no step between, and later taken out into storage, was at 265 C half an hour after: the edges from its wall to
+  the flame were closed by the freeze at what they carried, and opened again at it, with the flame elsewhere. They are set to nothing before the freeze now (`freeze_item`). Found by
+  main's own case, `trash: a hot vessel stands in the trash as it went in...`, which is as it was.
+- What a wall's outside is said to give the room's air (`outside_air`, which the shimmer and the plume over it are drawn by) was its loss split between the air and its radiation as if
+  all of it were bare. Where the flame's gas covers it the air takes none (`outside_of`), and the split has it so now.
+
+**A trace is no news.** The demo told of 0.3 mg of pale blue crystals growing, and warned that they lose water. The lab had a least amount for a solid's appearing, a milligram, and none for
+the reaction that makes it. It is one now, for every solid (`SEEN_G`, GAME_SPEC §13.4): a reaction that makes a solid is told of once a milligram of one it makes is there, or is made in one
+reading. One that makes none is told as before. In one reading what goes on is told before what came of it ("the malachite is breaking down", then "CuO(s) appeared"). Main's lines on the demo's notices stand as they were. The sentence the demo's step had for that warning is taken out again.
+
+**Lines of main's tests changed** (ruled by the Judge, 2027-01-02):
+
+| case | was | now | why |
+|---|---|---|---|
+| `notices: what the signals did` | the alarm rings, and the malachite has begun | the alarm rings; waited on until the malachite begins | its flask, heated dry for six minutes, is warned of as strained first, and rings it |
+| `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before |
+| `shimmer: in the game, a beaker of water over a Bunsen is a source` | over the flame its outside gives the air what the walls' law has for all of it, within a tenth | what the law has for the part the flame's gas does not wash, within a tenth; the flame shut, for all of it, within a tenth | where the flame's gas washes a wall the room's air does not (the inbox, 2290) |
+
+Four lessons' reading times and `boiling`'s time are made again: their cards have a sentence more, and `boiling`'s person run is 7 min, 8 before.
+
+`mountain`'s shares were measured when "the water boils at" read 89.653 C; it reads 89.767 (the gap it is held to: 0.060). They are measured again on main after the land
+(`bench/verify/shares_pending.txt`, Stage 416). Wall's session found it: this stage's own gate did not name it.
+
+`antacid` at 100x costs 1.25 of its record in its dearest minute (0.65 G instructions for 0.52, step 10, as it cools; main is at 0.62 to 0.63 already): accepted since Stage 1839 (the Judge, 2027-01-02, by the
+word of 2026-12-23 on pace), owed under flamepace (Speed, 01-20).
 
 ## Run on main without the stage
 

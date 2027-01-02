@@ -77,6 +77,9 @@ void Lab::Impl::keep_failure(const std::string &violation, const std::string &ve
 	failure = std::move(f);
 }
 
+// (GAME_SPEC §13.4) the least of a substance in a thing that is news, g: a milligram, a crystal a millimetre or less across
+constexpr double SEEN_G = 0.001;
+
 bool Lab::Impl::stop(std::string &why, const std::string &violation, const std::string &vessel, bool noticed) {
 	broken = true;
 	why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", vessel.empty() ? violation : vessel + ": " + violation } });
@@ -168,6 +171,71 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			}
 			return at;
 		};
+		// a reaction with a rate law starting or stopping there (moving more than a ten-millionth of a mole a reading, or none)
+		const chem::SparseCounts *ran = sim->tallied(x.cell);
+		const auto reaction_debt = [&](chem::CellId cell, size_t r) {
+			const std::vector<double> &carried = sim->reaction_remainders();
+			const size_t slot = static_cast<size_t>(cell.index) * sim->rated().size() + r;
+			return slot < carried.size() && carried[slot] <= -1.0;
+		};
+		const auto enough_made = [&](const Reaction &reaction, double mol) { // (no solid made: always; one: a milligram of one there, or made in this reading alone)
+			bool makes = false;
+			for (const chem::Term &term : reaction.terms()) {
+				const SpeciesDef &def = t.species(term.species);
+				if (term.nu > 0 && def.phase == Phase::Solid) {
+					makes = true;
+					if (grams(its, term.species) >= SEEN_G || mol * term.nu * static_cast<double>(t.molar_mass_ug(term.species)) * 1e-6 >= SEEN_G) {
+						return true;
+					}
+				}
+			}
+			return !makes;
+		};
+		const auto next_run = [&](size_t r) { return std::min(next_on(running.data() + i * rated, rated, r), ran != nullptr ? ran->from(r) : rated); };
+		for (size_t r = next_run(0); r < rated; r = next_run(r + 1)) {
+			const int64_t extent = ran != nullptr ? (*ran)[r] : 0;
+			const double mol = std::fabs(static_cast<double>(extent)) * MOL_PER_QUANTUM;
+			uint8_t &on = running[i * rated + r];
+			const Reaction &reaction = sim->rated()[r];
+			// (Stage 1839) 1 and 2: told of, running and read at nothing once; 3 and 4: the same, not told of yet. A reaction that makes a
+			// solid is news once there is as much of it as a solid's appearing is told at: a trace nobody can see is none
+			constexpr uint8_t UNTOLD = 2;
+			const bool begins = !on && mol >= 1e-7;
+			if (begins) {
+				on = quiet ? 1 : 1 + UNTOLD;
+			}
+			if (on > UNTOLD && enough_made(reaction, mol)) {
+				on = static_cast<uint8_t>(on - UNTOLD);
+				if (!quiet && !secret_now()) { // (Stage 1170: its text may name what is there)
+					const ReactionNote *n = reaction_note(reaction); // (Stage 478: its own texts, or the built-in ones by its id)
+					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
+					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
+				}
+			}
+			const uint8_t untold = on > UNTOLD ? UNTOLD : 0, was = static_cast<uint8_t>(on - untold);
+			if (begins) {
+				continue;
+			}
+			if (was == 1 && mol < 1e-9) {
+				// (Stage 514) nothing in this reading: it has stopped if the next says so too. A step that a command's end
+				// cut short can be a reading of its own, and next to nothing moves in it whatever goes on: its time is
+				// short, and what the long step before it took too much is paid back from it first (GAME_SPEC §7)
+				on = static_cast<uint8_t>(2 + untold);
+			} else if (was == 2 && mol >= 1e-9) {
+				on = static_cast<uint8_t>(1 + untold);
+			} else if (was == 2 && reaction_debt(x.cell, r)) {
+				// (Stage 585) still paying back what a long step took too much (its trapezoid's carry below nought, GAME_SPEC
+				// §7): it goes on. A reaction that stops (at its balance, with nothing to go with) carries nothing
+			} else if (was == 2) {
+				on = 0;
+				if (!quiet && !secret_now() && untold == 0) {
+					std::string name(reaction.id());
+					std::replace(name.begin(), name.end(), '_', ' ');
+					note(Notice::Detail, x.id, x.id + ": " + name + " stopped");
+				}
+			}
+		}
+		// (after the reactions, Stage 1839: in one reading, what goes on and then what came of it)
 		for (size_t k = next(0); k < species; k = next(k + 1)) {
 			const SpeciesId s{ static_cast<int32_t>(k) };
 			const SpeciesDef &def = t.species(s);
@@ -176,7 +244,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			}
 			uint8_t &was = present[i * species + k];
 			const double g = grams(its, s);
-			if (!was && g >= 0.001) {
+			if (!was && g >= SEEN_G) {
 				was = 1;
 				if (!quiet && !by_hand) {
 					// (Stage 1170, R-LESSON-2) a secret vessel's by what an eye sees of it
@@ -194,45 +262,6 @@ auto Lab::Impl::detect(bool quiet) -> void {
 					} else if (def.phase == Phase::Solid) {
 						note(Notice::Event, x.id, "a solid is gone from " + x.id); // (Stage 1170)
 					}
-				}
-			}
-		}
-		// a reaction with a rate law starting or stopping there (moving more than a ten-millionth of a mole a reading, or none)
-		const chem::SparseCounts *ran = sim->tallied(x.cell);
-		const auto reaction_debt = [&](chem::CellId cell, size_t r) {
-			const std::vector<double> &carried = sim->reaction_remainders();
-			const size_t slot = static_cast<size_t>(cell.index) * sim->rated().size() + r;
-			return slot < carried.size() && carried[slot] <= -1.0;
-		};
-		const auto next_run = [&](size_t r) { return std::min(next_on(running.data() + i * rated, rated, r), ran != nullptr ? ran->from(r) : rated); };
-		for (size_t r = next_run(0); r < rated; r = next_run(r + 1)) {
-			const int64_t extent = ran != nullptr ? (*ran)[r] : 0;
-			const double mol = std::fabs(static_cast<double>(extent)) * MOL_PER_QUANTUM;
-			uint8_t &on = running[i * rated + r];
-			const Reaction &reaction = sim->rated()[r];
-			if (!on && mol >= 1e-7) {
-				on = 1;
-				if (!quiet && !secret_now()) { // (Stage 1170: its text may name what is there)
-					const ReactionNote *n = reaction_note(reaction); // (Stage 478: its own texts, or the built-in ones by its id)
-					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
-					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
-				}
-			} else if (on == 1 && mol < 1e-9) {
-				// (Stage 514) nothing in this reading: it has stopped if the next says so too. A step that a command's end
-				// cut short can be a reading of its own, and next to nothing moves in it whatever goes on: its time is
-				// short, and what the long step before it took too much is paid back from it first (GAME_SPEC §7)
-				on = 2;
-			} else if (on == 2 && mol >= 1e-9) {
-				on = 1;
-			} else if (on == 2 && reaction_debt(x.cell, r)) {
-				// (Stage 585) still paying back what a long step took too much (its trapezoid's carry below nought, GAME_SPEC
-				// §7): it goes on. A reaction that stops (at its balance, with nothing to go with) carries nothing
-			} else if (on == 2) {
-				on = 0;
-				if (!quiet && !secret_now()) {
-					std::string name(reaction.id());
-					std::replace(name.begin(), name.end(), '_', ' ');
-					note(Notice::Detail, x.id, x.id + ": " + name + " stopped");
 				}
 			}
 		}

@@ -412,6 +412,20 @@ TEST_CASE("sound: a heated beaker is heard once its steam bubbles leave the floo
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 60})", why), why);
+	const auto steams = [&] {
+		const lab::LabView v = ui->lab().view();
+		return std::any_of(v.items.begin(), v.items.end(), [](const lab::ItemView &i) { return i.id == "beaker" && i.steam_per_s > 0.0; });
+	};
+	int waited = 60;
+	for (int k = 0; k < 12 && !steams(); ++k, waited += 5) { // (Stage 1839: its floor no longer takes the whole flame, and its first steam comes a little after the minute)
+		REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 5})", why), why);
+	}
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.id == "burner") {
+			MESSAGE("its first steam by " << waited << " s; the flame gives the beaker " << v.vessel_w << " W of its " << v.released_w);
+		}
+	}
+	REQUIRE(steams());
 	std::vector<float> out(2 * 800);
 	double heard = 0.0;
 	for (int k = 0; k < 30; ++k) {

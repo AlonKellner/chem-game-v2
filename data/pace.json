@@ -180,6 +180,13 @@
 				"worst": 174.0,
 				"work_all": 6082468580,
 				"work_most": 520570120
+			},
+			"owed": {
+				"why": "since Stage 1839 (the Judge, 2027-01-02, by the word of 2026-12-23 on pace): a flame washes up the wall, so at 100x its step 10, as it cools, costs more",
+				"x100": {
+					"work_all": 6406936175,
+					"work_most": 651112698
+				}
 			}
 		},
 		"batch_settling": {

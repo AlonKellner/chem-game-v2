@@ -2,11 +2,13 @@
 // layer and the plume its outside's convective heat makes, rising from its top or sinking from its floor (lab/shimmer.hpp's
 // of_wall, lab/plume.hpp). Drawn as a pixel is shown, never state.
 #include "lab/cloud.hpp"
+#include "lab/flame.hpp"
 #include "lab/glassware.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/plume.hpp"
 #include "lab/shimmer.hpp"
+#include "lab/tables.hpp"
 #include "lab/ui.hpp"
 #include "lab/walls.hpp"
 
@@ -241,13 +243,60 @@ TEST_CASE("shimmer: in the game, a beaker of water over a Bunsen is a source of 
 	const double theirs = lab::walls::into_air(g->height * 1e-2, beaker->outside_k, room_k) * side_cm2 * 1e-4 * dt;
 	MESSAGE("the walls' law at its mean: " << theirs << " W");
 	MESSAGE("its floor's base to the air " << beaker->floor_air_w << " W");
-	CHECK(beaker->outside_air_w == doctest::Approx(theirs).epsilon(0.1));
+	// (Stage 1839; the Judge, 2027-01-02) where the flame's gas washes them the room's air does not touch them: the law over the part not
+	// washed, each ring at its own temperature, within the same tenth. How much is washed is worked out here from the flame itself
+	const lab::ItemView *burner = nullptr;
+	for (const lab::ItemView &v : view.items) {
+		burner = v.kind == "burner" && v.gas_mol_s > 0.0 ? &v : burner;
+	}
+	REQUIRE(burner != nullptr);
+	const lab::flame::Bunsen &make = lab::flame::bunsen();
+	const double open = burner->collared ? burner->air : burner->valve;
+	const double each = lab::flame::gas_at(make, burner->valve, open, 1.0).mol_s;
+	REQUIRE(each > 0.0);
+	const lab::flame::Flame flame = lab::flame::burnt(make, lab::flame::gas_at(make, burner->valve, open, burner->gas_mol_s / each), lab::flame::methane_j_mol(lab::builtin_table()), lab::shimmer::bunsen_light(open), room_k, make.gap);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+	REQUIRE(beaker->wall_profile.size() > 1);
+	const auto wall_at = [&](double cm) { // (its glass by height, from its floor's top up)
+		const auto &p = beaker->wall_profile;
+		size_t k = 1;
+		while (k + 1 < p.size() && p[k].first < cm) {
+			++k;
+		}
+		const double share = std::clamp((cm - p[k - 1].first) / std::max(p[k].first - p[k - 1].first, 1e-9), 0.0, 1.0);
+		return p[k - 1].second + share * (p[k].second - p[k - 1].second);
+	};
+	std::vector<double> tops, left;
+	for (const lab::walls::Ring &r : rings) {
+		tops.push_back(r.to);
+	}
+	lab::flame::reached_shares(flame, *g, tops, beaker->wall_c.front() + 273.15, &left); // (the base's first, then each ring's)
+	REQUIRE(left.size() == rings.size() + 1);
+	double bare_w = 0.0;
+	for (size_t k = 0; k < rings.size(); ++k) {
+		const double ring_k = (rings[k].floor ? beaker->wall_c.front() : wall_at(0.5 * (rings[k].from + rings[k].to))) + 273.15;
+		bare_w += (1.0 - left[k + 1]) * lab::walls::into_air(g->height * 1e-2, ring_k, room_k) * (rings[k].outside_cm2 - rings[k].base_cm2) * 1e-4 * (ring_k - room_k);
+		MESSAGE("ring " << k << ": " << ring_k - 273.15 << " C, washed " << left[k + 1]);
+	}
+	MESSAGE("the walls' law over what the flame does not wash: " << bare_w << " W");
+	CHECK(beaker->outside_air_w == doctest::Approx(bare_w).epsilon(0.1));
 	CHECK(beaker->floor_air_w > 0.0);
 	namespace L = lab::optics_layout;
 	const lab::OpticsScene scene = ui->optics();
 	CHECK(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] >= 2.0f); // (its flame's, its own)
 	const float *second = &scene.table[static_cast<size_t>(L::SOURCE_BASE + L::SOURCE_VECS) * 4];
 	CHECK(second[L::S_WHERE * 4] == 0.0f); // (a body with no field: a vessel's)
+	// the flame out, the room's air is on all of them, and the law holds within its tenth, as it did over the flame before Stage 1839
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 1})", why), why);
+	const lab::LabView later = ui->lab().view();
+	for (const lab::ItemView &v : later.items) {
+		if (v.id == "beaker") {
+			const double over = v.outside_k - room_k, law = lab::walls::into_air(g->height * 1e-2, v.outside_k, room_k) * side_cm2 * 1e-4 * over;
+			MESSAGE("the flame out: its glass " << v.outside_k - 273.15 << " C, its outside to the air " << v.outside_air_w << " W, the walls' law " << law << " W");
+			CHECK(v.outside_air_w == doctest::Approx(law).epsilon(0.1));
+		}
+	}
 }
 
 TEST_CASE("shimmer: in the game, a beaker over a Bunsen and its flame rise as one plume of their summed heat from the beaker's top: the flame's gas passes up its sides into it, its own plume to the beaker's top alone (Stages 616, 624)") {

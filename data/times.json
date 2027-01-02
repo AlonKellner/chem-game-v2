@@ -23,8 +23,8 @@
 			"minutes": 21
 		},
 		"antacid": {
-			"screen_s": 214.5,
-			"reading_s": 192.0,
+			"screen_s": 215.8,
+			"reading_s": 199.0,
 			"minutes": 7
 		},
 		"batch_settling": {
@@ -48,9 +48,9 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 293.5,
+			"screen_s": 248.5,
 			"reading_s": 161.0,
-			"minutes": 8
+			"minutes": 7
 		},
 		"boiling_point": {
 			"screen_s": 74.9,
@@ -123,8 +123,8 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 260.0,
-			"reading_s": 914.5,
+			"screen_s": 258.7,
+			"reading_s": 924.0,
 			"minutes": 20
 		},
 		"density_column": {
@@ -218,8 +218,8 @@
 			"minutes": 10
 		},
 		"heating_curve": {
-			"screen_s": 154.6,
-			"reading_s": 259.5,
+			"screen_s": 158.3,
+			"reading_s": 268.0,
 			"minutes": 7
 		},
 		"henry": {
@@ -318,9 +318,9 @@
 			"minutes": 2
 		},
 		"oxygen_chlorate": {
-			"screen_s": 220.3,
-			"reading_s": 282.5,
-			"minutes": 8
+			"screen_s": 231.2,
+			"reading_s": 289.0,
+			"minutes": 9
 		},
 		"partial_molar_volume": {
 			"screen_s": 58.2,
@@ -348,7 +348,7 @@
 			"minutes": 3
 		},
 		"quota": {
-			"screen_s": 146.6,
+			"screen_s": 152.3,
 			"reading_s": 254.5,
 			"minutes": 7
 		},
