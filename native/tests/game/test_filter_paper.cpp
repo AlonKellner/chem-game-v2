@@ -1,0 +1,226 @@
+// The filter paper as a thing of its own (GAME_SPEC §13 The filter paper, Stage 1858): a supply of papers, one set in a
+// funnel, taken out with the solid on it, poured from and into; a funnel with none lets its solid through.
+#include "lab/glassware.hpp"
+#include "lab/lab.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <cmath>
+#include <string>
+
+namespace {
+
+std::unique_ptr<lab::Lab> open(const std::string &text) {
+	std::string why;
+	auto made = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(made != nullptr, why);
+	return made;
+}
+
+void must(lab::Lab &l, const std::string &command) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(command, why), command << ": " << why);
+}
+
+std::string refused(lab::Lab &l, const std::string &command) {
+	std::string why;
+	CHECK_FALSE(l.command(command, why));
+	return why;
+}
+
+lab::ItemView at(lab::Lab &l, const std::string &id) {
+	const lab::LabView view = l.view();
+	for (const lab::ItemView &v : view.items) {
+		if (v.id == id) {
+			return v;
+		}
+	}
+	FAIL("no " << id);
+	return {};
+}
+
+double grams(lab::Lab &l, const std::string &id, const std::string &species) {
+	const lab::ItemView v = at(l, id);
+	for (const lab::SubstanceView &s : v.contents) {
+		if (s.species == species) {
+			return s.g;
+		}
+	}
+	return 0.0;
+}
+
+// a funnel of `kind` on a flask, a supply of papers, and 1 g of copper oxide in 30 g of water
+std::string bench(const std::string &kind) {
+	return R"({"format": "chem-bench/2", "grid": [32, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "paper", "kind": "vessel", "glassware": "filter_paper", "volume_ml": 35, "wall": "cellulose", "wall_g": 0.827, "label": "filter paper"},
+		{"id": "funnel", "kind": "vessel", "glassware": ")" +
+			kind + R"(", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [3, 2]},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7]},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [22, 7]},
+		{"id": "mix", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [16, 7],
+			"contents": {"water": {"g": 30}, "copper_oxide": {"g": 1.0, "particles": 700000}}}]})";
+}
+
+void pour_mix(lab::Lab &l) {
+	must(l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
+	must(l, R"({"do": "pour", "from": "mix", "to": "funnel", "all": true})");
+	must(l, R"({"do": "tip", "from": "mix", "to": "funnel", "species": "copper_oxide", "all": true})");
+}
+
+void conserves(const lab::Lab &l) {
+	CHECK(l.view().conserved);
+}
+
+} // namespace
+
+TEST_CASE("paper: a supply's paper set in an empty funnel filters as the funnel a bench sets one in does (Stage 1858)") {
+	auto placed = open(bench("funnel"));
+	auto built = open(bench("filter_funnel"));
+	must(*placed, R"({"do": "line", "item": "paper", "in": "funnel"})");
+	CHECK(at(*placed, "funnel").glassware == "filter_funnel");
+	CHECK(at(*placed, "paper").place == "retired"); // (drawn with its funnel)
+	for (lab::Lab *l : { placed.get(), built.get() }) {
+		pour_mix(*l);
+		must(*l, R"({"do": "wait", "seconds": 600})");
+	}
+	CHECK(grams(*placed, "flask", "water") == doctest::Approx(grams(*built, "flask", "water")).epsilon(0.005));
+	CHECK(grams(*placed, "flask", "water") > 27.0);
+	CHECK(grams(*placed, "flask", "copper_oxide") == 0.0);
+	CHECK(grams(*placed, "funnel", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+	conserves(*placed);
+}
+
+TEST_CASE("paper: taken out of its funnel it is a vessel with the solid on it, wet as it was, and pours it out (Stage 1858)") {
+	for (const std::string kind : { "funnel", "filter_funnel" }) {
+		CAPTURE(kind);
+		auto l = open(bench(kind));
+		if (kind == "funnel") {
+			must(*l, R"({"do": "line", "item": "paper", "in": "funnel"})");
+		}
+		pour_mix(*l);
+		must(*l, R"({"do": "wait", "seconds": 600})");
+		const double water = grams(*l, "funnel", "water");
+		must(*l, R"({"do": "unline", "item": "funnel", "at": [6, 12]})");
+		CHECK(at(*l, "funnel").glassware == "funnel");
+		CHECK(grams(*l, "funnel", "copper_oxide") == 0.0);
+		const lab::ItemView paper = at(*l, "paper");
+		CHECK(paper.place == "bench");
+		CHECK(paper.glassware == "filter_paper");
+		CHECK(grams(*l, "paper", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+		CHECK(grams(*l, "paper", "water") == doctest::Approx(water).epsilon(0.1));
+		CHECK(grams(*l, "paper", "water") > 1.0); // its pores' 1.16 mL
+		must(*l, R"({"do": "wait", "seconds": 30})");
+		CHECK(grams(*l, "paper", "water") > 1.0); // (none of it runs off)
+		must(*l, R"({"do": "tip", "from": "paper", "to": "dish", "g": 0.9, "about": true})");
+		CHECK(grams(*l, "dish", "copper_oxide") > 0.7);
+		CHECK(grams(*l, "dish", "copper_oxide") + grams(*l, "paper", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+		must(*l, R"({"do": "wait", "seconds": 5})");
+		conserves(*l);
+	}
+}
+
+TEST_CASE("paper: a used paper goes back in the funnel with what is on it, and another is always there (Stage 1858)") {
+	auto l = open(bench("funnel"));
+	must(*l, R"({"do": "line", "item": "paper", "in": "funnel"})");
+	pour_mix(*l);
+	must(*l, R"({"do": "wait", "seconds": 600})");
+	must(*l, R"({"do": "unline", "item": "funnel", "at": [6, 12]})");
+	must(*l, R"({"do": "take", "supply": "paper", "at": [6, 9]})");
+	CHECK(at(*l, "paper2").glassware == "filter_paper");
+	must(*l, R"({"do": "line", "item": "paper2", "in": "funnel"})");
+	CHECK(grams(*l, "funnel", "copper_oxide") == 0.0);
+	must(*l, R"({"do": "unline", "item": "funnel", "at": [6, 9]})");
+	must(*l, R"({"do": "line", "item": "paper", "in": "funnel"})");
+	CHECK(grams(*l, "funnel", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+	CHECK(grams(*l, "paper", "copper_oxide") == 0.0);
+	must(*l, R"({"do": "wait", "seconds": 5})");
+	conserves(*l);
+}
+
+TEST_CASE("paper: a funnel with no paper lets its solid through with its liquid, and says so (Stage 1858)") {
+	auto l = open(bench("funnel"));
+	pour_mix(*l);
+	must(*l, R"({"do": "wait", "seconds": 60})");
+	CHECK(grams(*l, "flask", "copper_oxide") == doctest::Approx(1.0).epsilon(0.02));
+	CHECK(grams(*l, "flask", "water") > 29.0);
+	bool said = false;
+	const lab::LabView seen = l->view();
+	for (const lab::Notice &n : seen.notices) {
+		said = said || n.says.find("no paper in funnel") != std::string::npos;
+	}
+	CHECK(said);
+	conserves(*l);
+}
+
+TEST_CASE("paper: a second paper over the first is warned, not refused: it runs half as fast, and the upper one comes out first (Stage 1858)") {
+	auto one = open(bench("funnel")), two = open(bench("funnel"));
+	must(*one, R"({"do": "line", "item": "paper", "in": "funnel"})");
+	must(*two, R"({"do": "line", "item": "paper", "in": "funnel"})");
+	must(*two, R"({"do": "take", "supply": "paper", "at": [6, 9]})");
+	must(*two, R"({"do": "line", "item": "paper2", "in": "funnel"})");
+	bool warned = false;
+	const lab::LabView seen = two->view();
+	for (const lab::Notice &n : seen.notices) {
+		warned = warned || n.says.find("a paper in it already") != std::string::npos;
+	}
+	CHECK(warned);
+	for (lab::Lab *l : { one.get(), two.get() }) {
+		must(*l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
+		must(*l, R"({"do": "pour", "from": "mix", "to": "funnel", "all": true})");
+		must(*l, R"({"do": "wait", "seconds": 8})");
+	}
+	const double fast = grams(*one, "flask", "water"), slow = grams(*two, "flask", "water");
+	MESSAGE("in 8 s: " << fast << " g through one paper, " << slow << " g through two");
+	CHECK(slow < 0.75 * fast);
+	CHECK(slow > 0.35 * fast);
+	must(*two, R"({"do": "unline", "item": "funnel", "at": [6, 12]})");
+	CHECK(at(*two, "paper2").place == "bench");
+	CHECK(at(*two, "funnel").glassware == "filter_funnel");
+	must(*two, R"({"do": "unline", "item": "funnel", "at": [6, 9]})");
+	CHECK(at(*two, "paper").place == "bench");
+	CHECK(at(*two, "funnel").glassware == "funnel");
+	CHECK(refused(*two, R"({"do": "unline", "item": "funnel"})").find("no paper") != std::string::npos);
+}
+
+TEST_CASE("paper: liquid poured into a paper on its own seeps through it, all but what wets it (Stage 1858)") {
+	auto l = open(bench("funnel"));
+	must(*l, R"({"do": "take", "supply": "paper", "at": [6, 12]})");
+	must(*l, R"({"do": "pour", "from": "mix", "to": "paper", "ml": 20})");
+	must(*l, R"({"do": "wait", "seconds": 2})");
+	const double early = grams(*l, "paper", "water");
+	CHECK(early > 10.0); // (slowly)
+	must(*l, R"({"do": "wait", "seconds": 1200})");
+	const double late = grams(*l, "paper", "water");
+	MESSAGE("20 mL in the paper: " << early << " g after 2 s, " << late << " g after 20 min");
+	CHECK(late < 2.0);
+	conserves(*l);
+}
+
+TEST_CASE("paper: a paper in a funnel is in its save, and is weighed with it (Stage 1858)") {
+	auto l = open(bench("funnel"));
+	must(*l, R"({"do": "line", "item": "paper", "in": "funnel"})");
+	pour_mix(*l);
+	must(*l, R"({"do": "wait", "seconds": 5})");
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == l->digest());
+	for (lab::Lab *each : { l.get(), again.get() }) {
+		must(*each, R"({"do": "wait", "seconds": 20})");
+		must(*each, R"({"do": "unline", "item": "funnel", "at": [6, 12]})");
+		must(*each, R"({"do": "wait", "seconds": 5})");
+	}
+	CHECK(again->digest() == l->digest());
+	CHECK(refused(*l, R"({"do": "line", "item": "dish", "in": "funnel"})").find("no filter paper") != std::string::npos);
+	CHECK(refused(*l, R"({"do": "line", "item": "paper", "in": "dish"})").find("goes in a funnel") != std::string::npos);
+}
+
+TEST_CASE("measured: a paper is cellulose, 1.337 J/(g K) as Goldberg measured it, and 0.17 W/(m K) as Guerin did (Stage 1858)") {
+	auto l = open(bench("funnel"));
+	const chem::SpeciesTable &table = *l->view().table;
+	const chem::SpeciesId id = table.find("cellulose");
+	REQUIRE(table.has(id));
+	CHECK(table.species(id).cp / (static_cast<double>(table.molar_mass_ug(id)) * 1e-6) == doctest::Approx(1.337).epsilon(0.002));
+	CHECK(table.species(id).conductivity == doctest::Approx(0.17));
+}

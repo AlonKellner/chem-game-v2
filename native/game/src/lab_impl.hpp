@@ -246,7 +246,7 @@ enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, 
 inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge || k == Kind::Analytical; }
 inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Analytical ? centrifuge::analytical() : k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
-enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In, Held }; // (Stage 71) In: standing in another vessel; (Stage 468) Held: in a centrifuge, off the bench
+enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In, Held, Lining }; // (Stage 71) In: standing in another vessel; (Stage 468) Held: in a centrifuge, off the bench
 
 // (Stage 174, GAME_SPEC §11 Drops and The air between; Stage 264: a struct of its own, a vessel's and its coat's foot's)
 struct Air {
@@ -412,6 +412,11 @@ struct Item : Air {
 	// `membranes`; "": none), and, standing in another, its base this far over that one's inside floor, cm (0: on it). A
 	// tied vessel standing in another's liquid is its mouth there (set_mouths)
 	std::string membrane;
+	// (Stage 1858, GAME_SPEC §13 The filter paper) a funnel's uppermost paper placed by hand, or a placed paper's next one under
+	// it (its index; -1: none, or the one its bench set in it); how many papers it has over its first; and a paper's own seep
+	int lining = -1, more_papers = 0;
+	EdgeId seeps;
+	bool unlined_told = false; // (not saved: said again after a load)
 	double lift_cm = 0.0;
 	bool bath_held = false; // (Stage 1752) held there by the bath's rule (bath_lift), not by an `at_mm`: raised as the bath rises
 	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
@@ -902,7 +907,7 @@ struct Binned {
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
 const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge", "analytical_ultracentrifuge", "black_card", "water_tap", "mark" }; // (Stage 1559: mark)
-const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
+const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held", "lining" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
 // known); the resistance of half a ring's glass to heat crossing it, m^2 K / W (none where its conductivity is not
@@ -984,6 +989,11 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	if (kind == "vessel" && glassware == "separating_funnel") {
 		w = 3; // (Stage 569) 8 cm across, 29 cm tall
 		h = 9;
+		return;
+	}
+	if (kind == "vessel" && glassware == "filter_paper") {
+		w = 2; // (Stage 1858) a folded paper: 5.5 cm across, under 5 cm tall
+		h = 2;
 		return;
 	}
 	if (kind == "vessel" && glassware == "bell_jar") {
@@ -1176,6 +1186,8 @@ struct Lab::Impl {
 	// edges joined to the room, the room's air and the mains as the loader joins them; in Storage until a command puts
 	// it elsewhere. Its id the supply's, or the first of id2, id3... that names nothing.
 	int take(size_t s, std::string &why);
+	// (Stage 1858) a copy of a pattern's one item `of` put into the world and into Storage: its index (-1, with the reason)
+	int graft(const Pattern &pattern, const std::string &of, std::string &why);
 	// a command's item that is not yet in the world: a supply of that id, taken out (to Storage, from where the
 	// command puts it: Stage 61), so a bench's commands name what its cabinet held as they did
 	int find_or_take(const std::string &id, std::string &why);
@@ -2147,6 +2159,18 @@ struct Lab::Impl {
 	void strain_walls();
 	void crack(size_t i, double at_cm, double ratio, const std::string &cause);
 	void set_cracks();
+	// (Stage 1858, lab_paper.cpp, GAME_SPEC §13 The filter paper) a vessel's glassware; what its papers keep wet of their own; a
+	// command that names a paper in a funnel; what is in one cell handed to another; what is forgotten of a thing changed at
+	// once; and a paper's seep
+	static constexpr double PAPER_ML = 35.0;
+	const glass::Vessel *glass_of(const Item &x) const;
+	double paper_holds_m3(const Item &x, const glass::Vessel &g) const;
+	bool names_lining(const json &c, std::string &id) const;
+	bool hand_over(CellId from, CellId to, const std::string &from_id, const std::string &to_id, bool solids, double liquid, std::string &why);
+	void forget_ways(Item &x);
+	void stop_seep(Item &x);
+	void set_seeps();
+	bool unline(const json &c, std::string &why);
 	void warn_pour_shock(const Item &from, const Item &into);
 	const shock::Material *wall_material(const Item &x) const;
 	void shatter(size_t i, double kpa);
@@ -2576,6 +2600,7 @@ struct Lab::Impl {
 
 	// moves `amounts` from one item's cell to another's, along a handling edge
 	bool move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why);
+	bool move_cells(CellId from, CellId to, const std::string &from_id, const std::string &to_id, const std::vector<SpeciesAmount> &amounts, std::string &why); // (Stage 1858) of any two cells
 
 	// (Stage 97, GAME_SPEC §13, Glass tubing) A tubing laid on the bench: its points (cm in the bench's plane), the
 	// world's tube made of it, the vessel each end is in (none: the room), and its layer of the picture
@@ -2743,6 +2768,7 @@ struct Lab::Impl {
 	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);
 	bool cmd_tie(const json &c, std::string &why); // (Stage 900) `tie`, `untie`
+	bool cmd_line(const json &c, std::string &why); // (Stage 1858) `line`, `unline`
 	bool cmd_wear(const json &c, std::string &why); // (Stage 1550) `wear`, `take_off`
 	bool cmd_hand(const json &c, std::string &why); // (Stage 1559) `lift`, `set_down`
 	bool cmd_hold(const json &c, std::string &why);

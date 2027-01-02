@@ -273,6 +273,13 @@
 			"edge_nm": 450,
 			"edge_width_nm": 40
 		},
+		"cellulose": {
+			"kind": "transmit",
+			"base": 0.5,
+			"rise": 0.05,
+			"edge_nm": 450,
+			"edge_width_nm": 40
+		},
 		"porcelain": {
 			"kind": "transmit",
 			"base": 0.35,
@@ -795,7 +802,8 @@
 		"transmittance": {
 			"latex": 0.3,
 			"polystyrene_foam": 0.2,
-			"porcelain": 0.0
+			"porcelain": 0.0,
+			"cellulose": 0.0
 		},
 		"flames": {
 			"flame_blue": {

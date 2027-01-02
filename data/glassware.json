@@ -187,6 +187,32 @@
 			"outlet": true
 		},
 		{
+			"name": "funnel",
+			"standard": "the filter funnel's glass with no paper in it (Stage 1858)",
+			"sizes": [
+				{"ml": 100, "diameter_mm": 75, "height_mm": 140, "stem_mm": 75, "stem_diameter_mm": 8, "wall_mm": 1.5}
+			],
+			"cone_degrees": 60,
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 10,
+			"cap_bore_mm": 4,
+			"burst_kpa": 150,
+			"outlet": true
+		},
+		{
+			"name": "filter_paper",
+			"standard": "a Whatman grade 1 filter paper, a 110 mm circle folded in quarters and opened to a 60 degree cone (Stage 1858): its slant the circle's radius, its sheet the filter funnel's",
+			"sizes": [
+				{"ml": 35, "diameter_mm": 55, "height_mm": 47.6, "wall_mm": 0.18}
+			],
+			"cone_degrees": 60,
+			"paper_of": "filter_funnel",
+			"floor_per_wall": 2.0,
+			"pour_ml_s": 10,
+			"cap_bore_mm": 4,
+			"burst_kpa": 1
+		},
+		{
 			"name": "separating_funnel",
 			"standard": "a pear-shaped separating funnel as ISO 4800's, 250 mL (Corning's PYREX 6402-250: 76 mm across, 311 mm tall with its stopper, a No. 4 straight-bore stopcock)",
 			"sizes": [

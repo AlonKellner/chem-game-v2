@@ -695,6 +695,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_pours();
 	set_outlets();
 	set_cracks(); // (Stage 714) a cracked vessel's slit
+	set_seeps(); // (Stage 1858) a paper on its own
 	set_exchanges();
 	set_spirits(); // (Stage 124)
 	set_burners(); // (Stage 514)
@@ -1113,6 +1114,9 @@ auto Lab::Impl::load_of(int thing, double &g, double &cm3) const -> void {
 	}
 	if (x.holds >= 0) {
 		load_of(x.holds, g, cm3);
+	}
+	if (x.lining >= 0) { // (Stage 1858) the papers in it
+		load_of(x.lining, g, cm3);
 	}
 }
 

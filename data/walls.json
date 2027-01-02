@@ -63,6 +63,9 @@
 		"porcelain": [
 			{"kelvin": 293.15, "e": 0.92}
 		],
+		"cellulose": [
+			{"kelvin": 293.15, "e": 0.92}
+		],
 		"fused_silica": [
 			{"kelvin": 313.15, "e": 0.94},
 			{"kelvin": 533.15, "e": 0.94},

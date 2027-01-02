@@ -109,7 +109,10 @@ struct Vessel {
 	bool mark = false; // one mark it is filled to (a pipette's, a volumetric flask's)
 	// (Stage 569) whether its outlet has a stopcock (a burette's, a separating funnel's): a pipette, a filter's paper or frit
 	// runs as it stands
-	bool stopcock() const { return outlet && !mark && !(paper_herzberg_s > 0.0) && !(frit_area > 0.0); }
+	bool stopcock() const { return outlet && !mark && !(paper_herzberg_s > 0.0) && !(frit_area > 0.0) && !(cone_half_angle > 0.0); }
+	// (Stage 1858, GAME_SPEC §13 The filter paper) a funnel a paper cone fits, with none in it or with one; and a paper cone itself
+	bool takes_paper() const { return outlet && cone_half_angle > 0.0; }
+	bool is_paper() const { return !outlet && cone_half_angle > 0.0 && paper_herzberg_s > 0.0; }
 	// (Stage 59) a filter funnel's: its stem's length over which its cone starts, cm; its cone's half-angle, radians;
 	// its paper's Herzberg time (s for 100 mL of water at 20 C through 10 cm2 under 10 cm of head) and the height its
 	// paper cone stands to, cm over the cone's apex (0: no paper)

@@ -255,6 +255,12 @@ doc::Runs worded(const json &c) {
 	if (verb == "stand") {
 		return { text("stood "), n("item"), text(" in "), n("in") };
 	}
+	if (verb == "line") {
+		return { text("put "), n("item"), text(" into "), n("in") };
+	}
+	if (verb == "unline") {
+		return { text("took the paper out of "), n("item") };
+	}
 	if (verb == "bridge") {
 		return { text("set the bridge "), n("item"), text(" between "), n("from"), text(" and "), n("to") };
 	}

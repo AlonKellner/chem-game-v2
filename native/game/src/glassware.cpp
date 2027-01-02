@@ -872,6 +872,20 @@ std::pair<const nlohmann::json *, const nlohmann::json *> rows_of(std::string_vi
 	return { nullptr, nullptr };
 }
 
+// (Stage 59; Stage 1858: a paper on its own as in its funnel) what a folded paper of `paper`'s sheet gives the cone it lines:
+// its Herzberg time, how high it stands in it, and what it and a residue on it keep wet
+void set_paper(Vessel &v, const nlohmann::json &paper) {
+	v.paper_herzberg_s = paper.at("herzberg_s").get<double>();
+	v.paper_height = paper.at("diameter_mm").get<double>() / 20.0 * chem::portable::cos(v.cone_half_angle); // a quarter-folded circle: its radius the cone's slant
+	// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) drained, its paper's pores hold their water: its sheet's
+	// volume less its fibres' (its basis weight over cellulose's density), and a residue on it its own pores' at a
+	// heap's packing
+	const double radius = paper.at("diameter_mm").get<double>() / 20.0, thick = paper.at("thickness_um").get<double>() * 1e-4; // cm
+	const double fibres = paper.at("basis_g_m2").get<double>() * 1e-4 / paper.at("cellulose_g_cm3").get<double>(); // cm of fibre
+	v.holds_ml = 3.14159265358979323846 * radius * radius * std::max(thick - fibres, 0.0);
+	v.cake_porosity = 1.0 - contents::PACKING;
+}
+
 std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::string &why);
 
 } // namespace
@@ -1185,23 +1199,25 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		bead.a = bead.at(0.0);
 		bead.b = bead.at(1.0);
 		top.push_back(bead);
-	} else if (kind == "filter_funnel") {
-		// (Stage 59) a stem, open at its foot, then a 60 degree cone to its rim; a folded paper in the cone
+	} else if (kind == "filter_paper") {
+		// (Stage 1858, GAME_SPEC §13 The filter paper) a circle folded in quarters, opened to a cone on its tip: its slant the
+		// circle's radius, its half-angle the funnel's it is folded for; its wall its sheet (one layer: the fold's three on a
+		// side are taken as one), its tip the fold's. Its flow and what it keeps wet are the funnel's with this paper in it
+		v.cone_half_angle = k->at("cone_degrees").get<double>() / 2.0 * pi / 180.0;
+		v.floor = f;
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { 0.5 * f, 0.0 }, 0.0, t }, { { R, H }, 0.0, t } };
+		set_paper(v, rows_of(k->at("paper_of").get<std::string>(), 0.0).first->at("paper"));
+	} else if (kind == "filter_funnel" || kind == "funnel") {
+		// (Stage 59) a stem, open at its foot, then a 60 degree cone to its rim; a folded paper in the cone (Stage 1858: or, a
+		// plain "funnel", none: its liquid and its grains run out of its stem)
 		const double rs = mm("stem_diameter_mm") / 2.0, stem = mm("stem_mm");
 		v.floor = 0.05;
 		v.stem = stem;
 		v.cone_half_angle = k->at("cone_degrees").get<double>() / 2.0 * pi / 180.0;
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { rs, 0.0 }, 0.0, std::min(t, 0.8 * rs) }, { { rs, stem }, 0.2, std::min(t, 0.8 * rs) }, { { R, H }, 0.0, t } };
-		const nlohmann::json &paper = k->at("paper");
-		v.paper_herzberg_s = paper.at("herzberg_s").get<double>();
-		v.paper_height = paper.at("diameter_mm").get<double>() / 20.0 * chem::portable::cos(v.cone_half_angle); // a quarter-folded circle: its radius the cone's slant
-		// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) drained, its paper's pores hold their water: its sheet's
-		// volume less its fibres' (its basis weight over cellulose's density), and a residue on it its own pores' at a
-		// heap's packing
-		const double radius = paper.at("diameter_mm").get<double>() / 20.0, thick = paper.at("thickness_um").get<double>() * 1e-4; // cm
-		const double fibres = paper.at("basis_g_m2").get<double>() * 1e-4 / paper.at("cellulose_g_cm3").get<double>(); // cm of fibre
-		v.holds_ml = pi * radius * radius * std::max(thick - fibres, 0.0);
-		v.cake_porosity = 1.0 - contents::PACKING;
+		if (k->contains("paper")) {
+			set_paper(v, k->at("paper"));
+		}
 		v.tip_bore = 2.0 * (rs - std::min(t, 0.8 * rs));
 	} else if (kind == "filter_crucible") {
 		// (Stage 85) a sintered glass filter crucible: a flat floor of frit, a straight wall to a plain rim; on a suction
@@ -1296,7 +1312,7 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	if (kind == "measuring_cylinder") {
 		// its inside is the tube's alone, its floor the foot's top: the foot is solid glass
 		in = inward(std::vector<Corner>{ { { 0.0, v.floor }, 0.0, 0.0 }, { { R, v.floor }, 0.05, t }, { { R, H }, 0.0, t } });
-	} else if (kind == "filter_funnel") {
+	} else if (kind == "filter_funnel" || kind == "funnel") {
 		// (Stage 59) its inside is its cone's, from the apex up, its paper there its floor (what it keeps rests on it);
 		// its stem a fine bore under it that runs full while it drains
 		v.floor = v.stem;

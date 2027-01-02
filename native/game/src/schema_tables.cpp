@@ -793,6 +793,16 @@ const Object &command() {
 			K("membrane", STRING).req().d("the membrane, by its name (data/walls.json's membranes)"),
 		} };
 	static const Object untie{ .name = "untie", .keys = { K("item", STRING).req().d("(Stage 900) the vessel its membrane is taken off, standing in nothing") } };
+	static const Object line{ .name = "line",
+		.keys = {
+			K("item", STRING).req().d("(Stage 1858) the filter paper, or a supply of them"),
+			K("in", STRING).req().d("the funnel it is set in"),
+		} };
+	static const Object unline{ .name = "unline",
+		.keys = {
+			K("item", STRING).req().d("(Stage 1858) the funnel its paper is taken out of, with the solid on it"),
+			K("at", ARRAY).el(INTEGER).len(2).d("the square [column, row] it is set on; none: into Storage"),
+		} };
 	// (Stage 1550, GAME_SPEC §13.24) the safety gear: worn on the person, not stood on a square, so it is named by its
 	// kind and no square is given. The bench says which pieces it offers (`gear`).
 	static const Object wear{ .name = "wear",
@@ -1020,6 +1030,8 @@ const Object &command() {
 			{ "divider", &divider },
 			{ "tie", &tie },
 			{ "untie", &untie },
+			{ "line", &line },
+			{ "unline", &unline },
 			{ "wear", &wear },
 			{ "take_off", &take_off },
 			{ "lift", &lift },

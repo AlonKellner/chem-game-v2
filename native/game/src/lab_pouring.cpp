@@ -4163,7 +4163,7 @@ auto Lab::Impl::solids_keep_m3(const Item &x) const -> double {
 		return 0.0;
 	}
 	if (g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0)) {
-		return std::clamp(cake_keeps_m3(x, *g) - g->holds_ml * 1e-6, 0.0, liquid); // (no more than it holds: off its pump, all its pores)
+		return std::clamp(cake_keeps_m3(x, *g) - paper_holds_m3(x, *g), 0.0, liquid); // (no more than it holds: off its pump, all its pores)
 	}
 	return bed_keeps_m3(x);
 }
@@ -4172,7 +4172,7 @@ auto Lab::Impl::free_liquid_m3(const Item &x) const -> double {
 	// (Stage 1689, GAME_SPEC §13 `tip`) the liquid that stands free: all it holds, less what its solids keep (Stage 773, 1167) and a
 	// filter's own paper or frit keeps wet (`holds_ml`, as `Glassware::drained_ml` adds it)
 	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
-	const double paper = g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0) ? g->holds_ml * 1e-6 : 0.0;
+	const double paper = g != nullptr && (g->paper_herzberg_s > 0.0 || g->frit_area > 0.0) ? paper_holds_m3(x, *g) : 0.0;
 	// a heap's own void at its packing is no standing layer where the pores' figure is none (a solid grown in the liquid, `bed_keeps_m3`):
 	// the kernel's own packing, `flocs::constants().packing` (data/flocs.json network/packing 0.5, lab/contents.hpp PACKING; a design entry
 	// in data/sources.json, not a measured source), is the share of a heap's bulk that is solid, so the liquid between its grains is the solids' volume times

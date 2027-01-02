@@ -1539,7 +1539,7 @@ LabView Lab::view() const {
 	out.rows = m.rows;
 	for (const Item &item : m.items) {
 		out.items.push_back(m.item_view(item));
-		if (item.retired) {
+		if (item.retired || item.place == Place::Lining) { // (Stage 1858: a paper in a funnel is drawn with it)
 			out.items.back().place = "retired"; // (Stage 61: left the world; kept so that indices stand)
 		}
 	}

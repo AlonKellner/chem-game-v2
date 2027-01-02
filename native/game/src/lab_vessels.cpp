@@ -107,7 +107,7 @@ auto Lab::Impl::set_outlets() -> void {
 				const double kelvin_now = kelvin(x.cell);
 				const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now); // cm/s per cm (Stage 108: its own liquid's viscosity)
 				const double a = g->cone_half_angle;
-				rate = x.cap * k * 2.0 * PI * chem::portable::tan(a) / chem::portable::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
+				rate = x.cap * k * 2.0 * PI * chem::portable::tan(a) / chem::portable::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6 / (1.0 + x.more_papers); // (Stage 1858: papers one in another, as resistances in line)
 			}
 			// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) its paper's pores and its residue's keep their liquid:
 			// through the paper or out of its stem, no step takes it under what they hold (what a drop at its tip already
@@ -126,6 +126,16 @@ auto Lab::Impl::set_outlets() -> void {
 			out.left = std::max(liquid_m3(x), 0.0);
 			x.owed_m3 = out.left > 0.0 ? x.owed_m3 : 0.0;
 			out.law = out.left > 0.0 ? rate : 0.0;
+			if (g->takes_paper() && !(g->paper_herzberg_s > 0.0) && solid_m3(x) > 0.0) {
+				// (Stage 1858, GAME_SPEC §13 The filter paper) no paper in it: its grains go down its stem with its liquid, each as
+				// its share of the whole; dry, by themselves, at the rate a liquid as deep would run
+				out.carried = 1.0;
+				out.solids = out.left > 0.0 ? 0.0 : rate;
+				if (!x.unlined_told) {
+					note(Notice::Warning, x.id, "there is no paper in " + x.id + ": the solid runs through it");
+					x.unlined_told = true;
+				}
+			}
 			out.bore_cm = g->tip_bore;
 			out.rim_cm = 0.5 * g->tip_bore + TIP_GLASS;
 			aired(x, out, world().edges()[static_cast<size_t>(edge.index)].a, x.drains_to);
@@ -2610,7 +2620,7 @@ auto Lab::Impl::cake_keeps_m3(const Item &x, const glass::Vessel &g) const -> do
 	const double grain_m = grains > 0.0 ? chem::portable::cbrt(solid_m3 / grains * 6.0 / 3.14159265358979323846) : 0.0;
 	const double depth_m = g.frit_area > 0.0 ? solid_m3 / (1.0 - g.cake_porosity) / (g.frit_area * 1e-4) : 0.0; // (its frit_area in cm2)
 	const double saturated = glass::cake_saturation(grain_m, depth_m, g.cake_porosity, drop_across(x, depth_m), chem::surface_tension(kelvin(x.cell)), glass::cake_dewatering().breakthrough, 1.0); // (wetted: cos 0)
-	return g.holds_ml * 1e-6 + solid_m3 * g.cake_porosity / (1.0 - g.cake_porosity) * saturated;
+	return paper_holds_m3(x, g) + solid_m3 * g.cake_porosity / (1.0 - g.cake_porosity) * saturated;
 }
 
 auto Lab::Impl::suction_air(const Item &x, const glass::Vessel &g) const -> double {

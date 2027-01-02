@@ -75,6 +75,8 @@ const Command COMMANDS[] = {
 	{ "divider", &Lab::Impl::cmd_divider, 0 },
 	{ "tie", &Lab::Impl::cmd_tie, 0 }, // (Stage 900)
 	{ "untie", &Lab::Impl::cmd_tie, 0 },
+	{ "line", &Lab::Impl::cmd_line, 0 }, // (Stage 1858)
+	{ "unline", &Lab::Impl::cmd_line, 0 },
 	{ "wear", &Lab::Impl::cmd_wear, 0 }, // (Stage 1550)
 	{ "take_off", &Lab::Impl::cmd_wear, 0 },
 	{ "lift", &Lab::Impl::cmd_hand, LIFTS }, // (Stage 1559)
@@ -123,7 +125,7 @@ const Command COMMANDS[] = {
 };
 
 // (Stage 1199) the other commands that lift what they name: onto a balance, into a holder or a rotor, turned over, shaken
-const std::set<std::string, std::less<>> LIFTED{ "weigh", "insert", "load", "invert", "shake", "remove", "stand" };
+const std::set<std::string, std::less<>> LIFTED{ "weigh", "insert", "load", "invert", "shake", "remove", "stand", "line" };
 
 const Command *command_of(std::string_view name) {
 	for (const Command &command : COMMANDS) {
@@ -168,6 +170,11 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 	// (Stage 1199, GAME_SPEC §13.10) a clamped vessel is never lifted or moved: poured, heated and stirred where it stands
 	if (std::string id; ((command->marks & LIFTS) != 0 || LIFTED.count(what) != 0) && names_clamped(c, id)) {
 		why = refuse("clamped_not_lifted", "\"{id}\" is clamped to the bench: it is poured, heated and stirred where it stands", { { "id", id } });
+		return false;
+	}
+	// (Stage 1858, GAME_SPEC §13 The filter paper) a paper in a funnel is the funnel's, until it is taken out of it
+	if (std::string id; names_lining(c, id)) {
+		why = refuse("paper_in_funnel", "\"{id}\" is in a funnel: take it out of it first", { { "id", id } });
 		return false;
 	}
 	return (this->*command->handler)(c, why);

@@ -177,8 +177,8 @@ auto Lab::Impl::fixed_under(int thing) const -> int {
 }
 
 auto Lab::Impl::on_bench(const Item &x, std::string &why) const -> bool {
-	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash || x.place == Place::Held) {
-		why = refuse("not_bench_2", "\"{id}\" is {value}, not on the bench", { { "id", x.id }, { "value", (x.place == Place::Cabinet ? "in the cabinet" : x.place == Place::Trash ? "in the trash" : x.place == Place::Held ? "in a centrifuge" : "in storage") } });
+	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash || x.place == Place::Held || x.place == Place::Lining) {
+		why = refuse("not_bench_2", "\"{id}\" is {value}, not on the bench", { { "id", x.id }, { "value", (x.place == Place::Cabinet ? "in the cabinet" : x.place == Place::Trash ? "in the trash" : x.place == Place::Held ? "in a centrifuge" : x.place == Place::Lining ? "in a funnel" : "in storage") } });
 		return false;
 	}
 	return true;
@@ -2210,23 +2210,27 @@ auto Lab::Impl::instrument(const json &c, const char *key, int &index, std::stri
 }
 
 auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {
+	return move_cells(from.cell, to.cell, from.id, to.id, amounts, why);
+}
+
+auto Lab::Impl::move_cells(CellId from, CellId to, const std::string &from_id, const std::string &to_id, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {
 	if (amounts.empty()) {
-		why = refuse("nothing", "there is nothing of that in \"{id}\"", { { "id", from.id } });
+		why = refuse("nothing", "there is nothing of that in \"{id}\"", { { "id", from_id } });
 		return false;
 	}
 	// does it fit?
-	const CellMeta &meta = world().meta(to.cell);
+	const CellMeta &meta = world().meta(to);
 	if (meta.rigid) {
 		double adds = 0.0;
 		for (const SpeciesAmount &a : amounts) {
 			const SpeciesDef &def = table().species(a.species);
 			if (def.phase == Phase::Liquid || def.phase == Phase::Solid) {
-				adds += a.amount.mol() * molar_volume_at(table(), def, volume_kelvin(to.cell)); // at its temperature (Stage 67)
+				adds += a.amount.mol() * molar_volume_at(table(), def, volume_kelvin(to)); // at its temperature (Stage 67)
 			}
 		}
-		const Fill fill = fill_of(table(), world().snapshot_cell(to.cell), volume_kelvin(to.cell), &world().open_meta());
+		const Fill fill = fill_of(table(), world().snapshot_cell(to), volume_kelvin(to), &world().open_meta());
 		if (!fill.defined || fill.condensed + adds > meta.volume) {
-			why = refuse("does_not_fit_2", "that does not fit in \"{id}\"", { { "id", to.id } });
+			why = refuse("does_not_fit_2", "that does not fit in \"{id}\"", { { "id", to_id } });
 			return false;
 		}
 	}
@@ -2234,16 +2238,16 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 	const std::span<const Edge> edges = world().edges();
 	for (size_t i = 0; i < edges.size(); ++i) {
 		const Edge &e = edges[i];
-		const bool joins = (e.a == from.cell && e.b == to.cell) || (e.a == to.cell && e.b == from.cell);
+		const bool joins = (e.a == from && e.b == to) || (e.a == to && e.b == from);
 		if (e.open && joins && e.phases == HANDLED && !e.drain) {
 			edge = EdgeId{ static_cast<int32_t>(i) };
 		}
 	}
-	if (edge.index < 0 && world().connect(from.cell, to.cell, HANDLED, &edge) != Refusal::None) {
+	if (edge.index < 0 && world().connect(from, to, HANDLED, &edge) != Refusal::None) {
 		why = refuse("two_cannot_joined", "the two cannot be joined");
 		return false;
 	}
-	const Refusal refused = world().transfer(edge, from.cell, amounts, enthalpy_carried(table(), amounts, kelvin(from.cell)));
+	const Refusal refused = world().transfer(edge, from, amounts, enthalpy_carried(table(), amounts, kelvin(from)));
 	if (refused != Refusal::None) {
 		why = refusal_text(refused);
 		return false;

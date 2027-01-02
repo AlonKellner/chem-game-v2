@@ -133,21 +133,27 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		why = refuse("supply_none_left", "none of \"{id}\" is left: the bench gives {n}", { { "id", sup.id }, { "n", std::to_string(sup.stock) } });
 		return -1;
 	}
+	const int made_at = graft(*sup.made, sup.id, why);
+	supplies[s].copies += made_at >= 0 ? 1 : 0;
+	return made_at;
+}
+
+auto Lab::Impl::graft(const Pattern &pattern, const std::string &of, std::string &why) -> int {
 	if (!boundary(why)) {
 		return -1;
 	}
-	const Impl &t = *sup.made->lab->impl_; // (Stage 188: shared, only read)
+	const Impl &t = *pattern.lab->impl_; // (Stage 188: shared, only read)
 	// (Stage 188) its items' caches are filled by a view of it on another thread: read under the same lock
-	const std::lock_guard<std::mutex> viewing(sup.made->viewing);
-	const int ti = t.find(sup.id);
+	const std::lock_guard<std::mutex> viewing(pattern.viewing);
+	const int ti = t.find(of);
 	if (ti < 0) {
-		why = refuse("supply_has_no_template", "the supply \"{id}\" has no template", { { "id", sup.id } });
+		why = refuse("supply_has_no_template", "the supply \"{id}\" has no template", { { "id", of } });
 		return -1;
 	}
-	std::string id = sup.id;
+	std::string id = of;
 	const auto ever = [&](const std::string &name) { return std::any_of(items.begin(), items.end(), [&](const Item &x) { return x.id == name; }); };
-	for (int n = 2; ever(id) || find_part(id) >= 0 || find_binned(id) >= 0 || find_goal(id) >= 0 || (id != sup.id && find_supply(id) >= 0); ++n) {
-		id = sup.id + std::to_string(n);
+	for (int n = 2; ever(id) || find_part(id) >= 0 || find_binned(id) >= 0 || find_goal(id) >= 0 || (id != of && find_supply(id) >= 0); ++n) {
+		id = of + std::to_string(n);
 	}
 	World &w = world();
 	const World &tw = t.world();
@@ -165,7 +171,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			skip[static_cast<size_t>(x.cell.index)] = 1;
 		}
 	}
-	const auto renamed = [&](const std::string &name) { return name.rfind(sup.id, 0) == 0 ? id + name.substr(sup.id.size()) : id + "." + name; };
+	const auto renamed = [&](const std::string &name) { return name.rfind(of, 0) == 0 ? id + name.substr(of.size()) : id + "." + name; };
 	for (size_t c = 0; c < cells; ++c) {
 		if (cell[c] >= 0 || skip[c] || tw.meta(CellId{ static_cast<int32_t>(c) }).layer) {
 			continue;
@@ -173,7 +179,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		Refusal r = Refusal::None;
 		const CellId added = w.add_cell(renamed(tw.cell_name(CellId{ static_cast<int32_t>(c) })), tw.meta(CellId{ static_cast<int32_t>(c) }), &r);
 		if (r != Refusal::None) {
-			why = refuse("supply_cannot_taken_out_cell_refused", "the supply \"{id}\" cannot be taken out: a cell is refused", { { "id", sup.id } });
+			why = refuse("supply_cannot_taken_out_cell_refused", "the supply \"{id}\" cannot be taken out: a cell is refused", { { "id", of } });
 			return -1;
 		}
 		cell[c] = added.index;
@@ -187,7 +193,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 				Refusal r = Refusal::None;
 				const CellId added = w.add_layer_under(CellId{ cell[b] }, &r);
 				if (r != Refusal::None) {
-					why = refuse("supply_cannot_taken_out_layer_refused", "the supply \"{id}\" cannot be taken out: a layer is refused", { { "id", sup.id } });
+					why = refuse("supply_cannot_taken_out_layer_refused", "the supply \"{id}\" cannot be taken out: a layer is refused", { { "id", of } });
 					return -1;
 				}
 				cell[a] = added.index;
@@ -204,7 +210,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		}
 		const CellState &st = tw.snapshot_cell(from);
 		if (w.supply(CellId{ cell[c] }, st) != Refusal::None) {
-			why = refuse("supply_cannot_taken_out_what_holds", "the supply \"{id}\" cannot be taken out: what it holds is refused", { { "id", sup.id } });
+			why = refuse("supply_cannot_taken_out_what_holds", "the supply \"{id}\" cannot be taken out: what it holds is refused", { { "id", of } });
 			return -1;
 		}
 		in.cells.push_back(st);
@@ -226,7 +232,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		const uint8_t foot = static_cast<uint8_t>((e.port_a == 0.0 ? 1u : 0u) | (e.port_b == 0.0 ? 2u : 0u));
 		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, e.conduit, foot, &joined, e.conductance);
 		if (r != Refusal::None) {
-			why = refuse("supply_cannot_taken_out_edge_refused", "the supply \"{id}\" cannot be taken out: an edge is refused", { { "id", sup.id } });
+			why = refuse("supply_cannot_taken_out_edge_refused", "the supply \"{id}\" cannot be taken out: an edge is refused", { { "id", of } });
 			return -1;
 		}
 		if (e.conduit.count > 0) {
@@ -333,7 +339,6 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		fit_glass(items.back());
 		lay_stem(static_cast<int>(items.size() - 1), true, no);
 	}
-	++sup.copies;
 	last_taken = id;
 	read_view.valid = false;
 	return static_cast<int>(items.size() - 1);
