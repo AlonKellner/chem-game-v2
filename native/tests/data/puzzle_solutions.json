@@ -166,18 +166,17 @@
 		],
 		"nothing_takes": [
 			{
-				"do": "tip",
-				"from": "salty",
-				"to": "water",
-				"species": "quartz",
-				"all": true
+				"do": "place",
+				"item": "salty",
+				"at": [
+					31,
+					22
+				]
 			},
 			{
-				"do": "tip",
-				"from": "salty",
-				"to": "water",
-				"species": "sodium_chloride",
-				"all": true
+				"do": "fill",
+				"tap": "tap",
+				"to_ml": 150
 			},
 			{
 				"do": "tip",
@@ -195,7 +194,7 @@
 			},
 			{
 				"do": "stir",
-				"vessel": "water",
+				"vessel": "salty",
 				"on": true
 			},
 			{
@@ -209,7 +208,7 @@
 			},
 			{
 				"do": "stir",
-				"vessel": "water",
+				"vessel": "salty",
 				"on": false
 			},
 			{
@@ -251,7 +250,7 @@
 			},
 			{
 				"do": "pour",
-				"from": "water",
+				"from": "salty",
 				"to": "funnel",
 				"ml": 50
 			},
@@ -261,7 +260,7 @@
 			},
 			{
 				"do": "pour",
-				"from": "water",
+				"from": "salty",
 				"to": "funnel",
 				"ml": 50
 			},
@@ -271,7 +270,7 @@
 			},
 			{
 				"do": "pour",
-				"from": "water",
+				"from": "salty",
 				"to": "funnel",
 				"all": true
 			},
@@ -281,7 +280,7 @@
 			},
 			{
 				"do": "tip",
-				"from": "water",
+				"from": "salty",
 				"to": "funnel",
 				"species": "quartz",
 				"all": true
@@ -6557,8 +6556,33 @@
 				"seconds": 300
 			},
 			{
+				"do": "place",
+				"item": "cup_2",
+				"at": [
+					31,
+					23
+				]
+			},
+			{
+				"do": "fill",
+				"tap": "tap",
+				"to_ml": 20.5
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "place",
+				"item": "cup_2",
+				"at": [
+					15,
+					23
+				]
+			},
+			{
 				"do": "pour",
-				"from": "jug",
+				"from": "cup_2",
 				"to": "funnel",
 				"ml": 20
 			},
@@ -6567,8 +6591,33 @@
 				"seconds": 300
 			},
 			{
+				"do": "place",
+				"item": "cup_2",
+				"at": [
+					31,
+					23
+				]
+			},
+			{
+				"do": "fill",
+				"tap": "tap",
+				"to_ml": 20.5
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "place",
+				"item": "cup_2",
+				"at": [
+					15,
+					23
+				]
+			},
+			{
 				"do": "pour",
-				"from": "jug",
+				"from": "cup_2",
 				"to": "funnel",
 				"ml": 20
 			},

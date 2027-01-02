@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1938.9 (2027-01-02, Stage 1877; a tap in two rinsing puzzles)
+
+- `docs/TDD_1877_TAPS_FOR_RINSING.md`. "What nothing takes" and "No helper on the shelf" have a tap and its sink in place of their water.
+  "Wait before you pour" keeps its jug: with endless water, quick rinses win it without the wait.
+
 ## 0.1938.8 (2027-01-02, Stage 1888; a hot thing says so before the lift)
 
 - `docs/TDD_1888_HOT_BEFORE_THE_LIFT.md`. Rest the pointer on a hot vessel with bare hands and a red line under its title says "hot: it burns bare
