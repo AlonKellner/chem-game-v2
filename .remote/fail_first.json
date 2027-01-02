@@ -1,0 +1,14 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_label_pairs_1909.cpp",
+   "name": "label pairs: each jar in its rectangle, the jar's name and the rectangle's stand whole beside one another, at either view (Stage 1909)",
+   "key": "aa2e1ad8ea719fa44d9b9fcd917dfcf924edebd02d2bac026b9d4bee624dd660"
+  },
+  {
+   "file": "native/tests/game/test_label_pairs_1909.cpp",
+   "name": "label pairs: at a person's pace: three jars carried into their rectangles and put down leave every name whole (Stage 1909)",
+   "key": "f8b031386b9b2757f064c006a9cce058b2aee883a6e49db758a62de33e3e0f0c"
+  }
+ ]
+}
