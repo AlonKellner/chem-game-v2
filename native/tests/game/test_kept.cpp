@@ -240,13 +240,12 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 		bool changed = false;
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const size_t at = static_cast<size_t>(b) * L::SHAPE_BLOCK * 4;
-			changed = changed || scene.shapes[at + 33] >= scene.shapes[at + 32];
-			for (std::vector<float> *shapes : { &wide.shapes }) {
-				(*shapes)[at + 32] = (*shapes)[at + 36] = -1.0e30f;
-				(*shapes)[at + 33] = (*shapes)[at + 37] = 1.0e30f;
+			changed = changed || scene.shapes[at + 32] >= 0.0f;
+			// (every row, packed: Stage 1818; a body's own rows, and those behind it of wide bodies and of narrow ones)
+			for (const size_t rows : { size_t{ 32 }, size_t{ 36 }, size_t{ 37 } }) {
+				wide.shapes[at + rows] = 0.0f;
+				wide.shapes_exact[at + rows] = 0.0;
 			}
-			wide.shapes_exact[at + 32] = wide.shapes_exact[at + 36] = -1.0e30;
-			wide.shapes_exact[at + 33] = wide.shapes_exact[at + 37] = 1.0e30;
 		}
 		changes += changed ? 1 : 0;
 		if (std::getenv("LAB_ZONES") != nullptr && in_mark % 20 == 1) {
@@ -254,7 +253,7 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 				const size_t at = static_cast<size_t>(b) * L::SHAPE_BLOCK * 4;
 				const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
 				if (scene.shapes[at + 2] > 0.5f) {
-					std::printf("%s %d body %d rect y %.0f..%.0f turn %.2f up (%.3f, %.3f) cos %.3f sin %.3f level %.3f: tags %.0f %.0f zone %.2f..%.2f\n", mark.c_str(), in_mark, b, rect[1], rect[1] + rect[3], scene.shapes[at + 3], scene.shapes[at + 12], scene.shapes[at + 13], scene.shapes[at + 6], scene.shapes[at + 7], scene.shapes[at + 15], scene.shapes[at + 30], scene.shapes[at + 31], scene.shapes[at + 32], scene.shapes[at + 33]);
+					std::printf("%s %d body %d rect y %.0f..%.0f turn %.2f up (%.3f, %.3f) cos %.3f sin %.3f level %.3f: tags %.0f %.0f zone (packed) %.0f wide %.0f\n", mark.c_str(), in_mark, b, rect[1], rect[1] + rect[3], scene.shapes[at + 3], scene.shapes[at + 12], scene.shapes[at + 13], scene.shapes[at + 6], scene.shapes[at + 7], scene.shapes[at + 15], scene.shapes[at + 30], scene.shapes[at + 31], scene.shapes[at + 32], scene.shapes[at + 33]);
 				}
 			}
 		}
@@ -705,4 +704,73 @@ TEST_CASE("kept: through Le Chatelier's tubes in their bath, played on, kept bea
 	MESSAGE(frames << " frames, O12 at " << checked << " of them, " << held << " pixels holding kept beams");
 	CHECK(checked > 60);
 	CHECK(held > 1000);
+}
+
+TEST_CASE("kept: Le Chatelier's tubes in their bath seen close, a tube's contents changing: a beam whose rays cross the bath and a tube is kept only as the beam traced afresh (O12), and the rows it crossed in the tubes said none, O12 fires (Stage 1818)") {
+	// (a kept beam's rows are two ranges: those its rays crossed in wide bodies, held against their changes, and those
+	// in narrow ones, held against theirs; each must hold the rows its rays cross now)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "close"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "close");
+	for (int i = 0; i < 120 && ui->view_moving(); ++i) {
+		play.next(*ui);
+		ui->frame(1.0 / 120.0);
+	}
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	lab::OpticsScene scene = ui->optics();
+	for (int f = 0; f < 6; ++f) {
+		kept.frame(scene);
+	}
+	// frames on, through the tubes' changes (their colours move as their equilibria do): every kept beam the beam afresh
+	namespace L = lab::optics_layout;
+	int changed = 0, checked = 0;
+	int64_t held = 0;
+	for (int f = 0; f < 600 && changed < 2; ++f) {
+		ui->frame(1.0 / 120.0);
+		scene = ui->optics();
+		kept.frame(scene);
+		bool any = false;
+		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+			const double *lie = &scene.lies[static_cast<size_t>(b * L::SHAPE_BLOCK) * 4];
+			any = any || lie[30] != lie[31];
+		}
+		if (!any) {
+			continue;
+		}
+		++changed;
+		int64_t holds = 0;
+		INFO("frame " << f);
+		CHECK(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &holds) == "");
+		held += holds;
+		++checked;
+	}
+	MESSAGE(checked, " frames of a change checked, ", held, " pixels holding kept beams");
+	REQUIRE(checked >= 1);
+	CHECK(held > 1000);
+	// the self-test: a beam whose rays crossed both, the tubes' rows said none
+	int both = 0, fired = 0;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			bool holds = false;
+			if (kept.kept_fresh(scene, x, y, holds) && holds) {
+				kept.corrupt_walls(scene, x, y, 4);
+				bool still = false;
+				if (!kept.kept_fresh(scene, x, y, still)) {
+					++fired;
+				}
+				++both;
+			}
+		}
+	}
+	MESSAGE(fired, " of ", both, " holding pixels' beams crossed the bath and a tube");
+	CHECK(fired > 100);
+	CHECK(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP) != "");
 }

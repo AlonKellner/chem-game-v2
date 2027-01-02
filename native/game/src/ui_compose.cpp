@@ -141,15 +141,35 @@ static void mix_from(Of &v, const std::array<double, 2> &from, double s) {
 	v.liquids_mixing_ml = m[1];
 }
 
-// (Stage 1710) what is up in a vessel's liquid and what lies, and its vortex, `left` of the way back to what they were in
-// `from`: of its solids now, the share between the two held up, as the one that holds more has it (its sizes, its flocs,
+// (Stage 1906, SM1) what is left of a gap (a share of the whole) `s` seconds after it opened: its cube root goes at one pace, the
+// whole in `over_s`. A pile's height goes as that root, so the last of it is not gone in a frame; and what is left from any
+// moment on is the same law's, so a gap opened again at each of the lab's steps closes as one
+static double gap_left(double gap, double s, double over_s) {
+	const double root = std::max(chem::portable::cbrt(std::fabs(gap)) - std::max(s, 0.0) / over_s, 0.0);
+	return std::copysign(root * root * root, gap);
+}
+
+// (Stage 1906) what lies, `k` times as much of it
+static void scaled(std::vector<ItemView::Stratum> &strata, double k) {
+	for (ItemView::Stratum &st : strata) {
+		st.cm3 *= k;
+		for (auto &[species, cm3] : st.solids) {
+			cm3 *= k;
+		}
+		for (double &grains : st.grains) {
+			grains *= k;
+		}
+	}
+}
+
+// (Stage 1710) what is up in a vessel's liquid and what lies, `since_s` of the screen's clock on the way from what they were in
+// `from` (Stage 1906: by gap_left): of its solids now, the share between the two held up, as the one that holds more has it (its sizes, its flocs,
 // where it is by height); the rest lies as in the one that holds less, what is still up of that off its top. None where
 // solids float (their slabs are the lab's)
-static void hold_up(ItemView &at, const ItemView &from, double left) {
-	if (!(left > 0.0) || !(at.liquid_ml > 0.0)) {
+static void hold_up(ItemView &at, const ItemView &from, double since_s, double over_s) {
+	if (!(at.liquid_ml > 0.0)) {
 		return;
 	}
-	at.vortex += (from.vortex - at.vortex) * left;
 	if (!(at.solid_ml > 0.0) || !(from.solid_ml > 0.0) || at.off_ml > 0.0 || from.off_ml > 0.0) {
 		return;
 	}
@@ -158,7 +178,7 @@ static void hold_up(ItemView &at, const ItemView &from, double left) {
 		return;
 	}
 	const double was = up_of(from), is = std::clamp(at.suspended, 0.0, 1.0);
-	const double up = is + (was - is) * left * std::min(at.liquid_ml / from.liquid_ml, 1.0); // (what is up goes with the liquid it is in: never crowded into its last)
+	const double up = is + gap_left(was - is, since_s, over_s) * std::min(at.liquid_ml / from.liquid_ml, 1.0); // (what is up goes with the liquid it is in: never crowded into its last)
 	const ItemView now = at;
 	const ItemView &more = was > is ? from : now, &less = was > is ? now : from;
 	const double most = std::max(was, is), least = std::min(was, is);
@@ -198,10 +218,10 @@ static void hold_up(ItemView &at, const ItemView &from, double left) {
 
 // (Stage 764) whether what a liquid is changed at once, so that it is seen: its colour through TINT_PATH_CM of it, by
 // each of its species' own molar absorptivity (the scene's, `Media::spectrum`), at some wavelength by TINT_SEEN of the
-// light or more (a trace species' tenth, or a colourless one's all, is no colour)
-static bool at_once(const chem::SpeciesTable &table, const ItemView &was, const ItemView &now) {
+// light or more (a trace species' tenth, or a colourless one's all, is no colour). (Stage 1906: the most of the light, at any wavelength)
+static double tinted_by(const chem::SpeciesTable &table, const ItemView &was, const ItemView &now) {
 	if (!(was.liquid_ml > 0.0) || !(now.liquid_ml > 0.0)) {
-		return false;
+		return 0.0;
 	}
 	const chem::optics::Media &media = table.media();
 	std::vector<double> before, after;
@@ -226,12 +246,11 @@ static bool at_once(const chem::SpeciesTable &table, const ItemView &was, const 
 	absorb(now, after);
 	before.resize(std::max(before.size(), after.size()), 0.0);
 	after.resize(before.size(), 0.0);
+	double most = 0.0;
 	for (size_t k = 0; k < before.size(); ++k) {
-		if (std::fabs(chem::portable::pow(10.0, -before[k]) - chem::portable::pow(10.0, -after[k])) >= Ui::Impl::TINT_SEEN) {
-			return true;
-		}
+		most = std::max(most, std::fabs(chem::portable::pow(10.0, -before[k]) - chem::portable::pow(10.0, -after[k])));
 	}
-	return false;
+	return most;
 }
 
 // last step and the one before, a lab second's
@@ -276,9 +295,40 @@ auto Ui::Impl::spans(ItemView &at, const Flowing::Span &drawn_at) const -> void 
 	on_the_way(at.rise_held, drawn_at.rise_held);
 }
 
-// (Stage 1710) how much of the way back to it what a vessel held up is drawn: by the screen's clock, as an arrival is
+// (Stage 1710) whether what a vessel held up may still be drawn on its way (over nought): by the screen's clock, as an arrival is
 auto Ui::Impl::held_left(const Flowing &f) const -> double {
-	return 1.0 - smooth_share(std::clamp((clock - f.held.since) / ARRIVE_S, 0.0, 1.0));
+	return std::max(1.0 - (clock - f.held.since) / ARRIVE_S, 0.0);
+}
+
+// (Stage 1906) a smoothstep's; or, following the lab's steps, what is left of it goes by the same share in each moment (to an
+// e^-6 in ARRIVE_S), whenever it was begun again
+auto Ui::Impl::tint_share(const Flowing::Tint &t) const -> double {
+	const double u = eased_u(t.at);
+	return u >= 1.0 ? 1.0 : t.follows ? 1.0 - chem::portable::exp(-6.0 * u) : smooth_share(u);
+}
+
+// (Stage 1906) (none kept: mixed through, every sample its mean)
+auto Ui::Impl::by_height(const Flowing &f, std::vector<float> &is) const -> void {
+	const double u = (clock - f.profile.since) / ARRIVE_S;
+	if (f.profile.from.empty() || !(u < 1.0)) {
+		return;
+	}
+	is.resize(f.profile.from.size(), 1.0f);
+	const float left = static_cast<float>(chem::portable::exp(-6.0 * std::max(u, 0.0)));
+	for (size_t k = 0; k < is.size(); ++k) {
+		is[k] += (f.profile.from[k] - is[k]) * left;
+	}
+}
+
+// (Stage 1906)
+auto Ui::Impl::sink_left(const Flowing &f) const -> double {
+	// (a small heap closes in a part of the time: the pace is a large one's, a millilitre's)
+	return gap_left(std::max(f.sink.from - f.sink.to, 0.0), clock - f.sink.since, ARRIVE_S);
+}
+
+// (Stage 1906)
+auto Ui::Impl::spin_left(const Flowing &f) const -> double {
+	return gap_left(f.spin.from - f.spin.to, clock - f.spin.since, ARRIVE_S);
 }
 
 // (Stage 1892) evenly, so that one moved again at each of the lab's steps is never slowed to a stand between them
@@ -373,6 +423,40 @@ auto Ui::Impl::note_flows() -> void {
 				f.drip = shown && f.ticks >= 0 && (stood || seconds_of_ticks(view.ticks - f.ticks) > DRIP_JUMP_S) ? eased_now() : Flowing::Eased{};
 			}
 			f.drips = drips;
+		}
+		const bool in_view = shown && f.ticks >= 0 && seconds_of_ticks(view.ticks - f.ticks) / clock_speed() < TIP_S;
+		const double spun = f.spin.to + spin_left(f);
+		if (v.vortex != f.spin.to) { // (Stage 1906; seen for the first time, a liquid new in it, or a long wait run between two frames: as it is)
+			const bool goes_on = f.ml > 0.0 && in_view;
+			f.spin = Flowing::Spin{ clock, goes_on ? spun : v.vortex, v.vortex };
+		}
+		if (v.held_by_height != f.last.held_by_height) { // (Stage 1906)
+			const size_t n = static_cast<size_t>(ItemView::HELD_SAMPLES);
+			const auto of = [&](const std::vector<float> &h, size_t k) { return h.size() == n ? h[k] : 1.0f; };
+			bool steps = f.profile.from.size() == n && clock - f.profile.since < ARRIVE_S; // (on its way already: from there)
+			for (size_t k = 0; k < n && !steps; ++k) {
+				steps = std::fabs(static_cast<double>(of(v.held_by_height, k)) - static_cast<double>(of(f.last.held_by_height, k))) >= PROFILE_STEP;
+			}
+			if (steps && in_view && f.ml > 0.0 && v.liquid_ml > 0.0 && v.solid_ml > 0.0 && f.last.solid_ml > 0.0) {
+				std::vector<float> drawn = f.last.held_by_height;
+				by_height(f, drawn);
+				drawn.resize(n, 1.0f);
+				f.profile.from = std::move(drawn);
+				f.profile.since = clock;
+			} else {
+				f.profile.from.clear();
+			}
+		}
+		if (v.going_ml != f.sink.to) {
+			// (what was poured off or tipped out is its fall's to draw: what stays is what it held, to a fiftieth)
+			const bool stays = in_view && f.all > 0.0 && std::fabs(v.condensed_ml - f.all) < 0.02 * f.all && v.liquid_ml > 0.0;
+			f.sink.from = stays ? f.sink.to + sink_left(f) : v.going_ml;
+			f.sink.to = v.going_ml;
+			f.sink.since = clock;
+			if (!v.going.empty()) {
+				f.sink.of = v.going;
+				f.sink.strata = v.solid_ml > 1e-6 ? std::vector<ItemView::Stratum>{} : v.strata; // (with more of it there its lay is its own)
+			}
 		}
 		if (const glass::Vessel *g = glass_of(v); g != nullptr && g->syringe) { // (Stage 1892)
 			if (!shown || !f.plunger) {
@@ -520,10 +604,12 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		// (Stage 764, part 3) what its liquid is, changed at once (what came in mixed through it, or turned it): from what is
 		// drawn now. With an arrival as well, both go the same third of a second, the layer as it comes, its colour with it
-		if (at_once_seen && at_once(lab_table(), f.last, v)) {
-			const double u = eased_u(f.tint.at);
-			const bool tinting = u < 1.0;
-			const double s = tinting ? smooth_share(u) : 1.0;
+		// (Stage 1906, SM1) and where a step of the lab turns it by less, yet enough to be seen as a step (a salt dissolving at 60 times
+		// the clock): it follows (tint_share), a smoothstep begun again at each step would not get on
+		if (const double turned = at_once_seen ? tinted_by(lab_table(), f.last, v) : 0.0; turned >= TINT_SEEN || (in_view && turned >= TINT_STEP)) {
+			const double s = tint_share(f.tint);
+			const bool tinting = s < 1.0;
+			f.tint.follows = turned < TINT_SEEN || (tinting && f.tint.follows);
 			f.tint.from = tinting ? mixed(f.tint.from, f.last.contents, s) : f.last.contents;
 			f.tint.mixing = tinting ? mixed(f.tint.mixing, mixing_of(f.last), s) : mixing_of(f.last);
 			std::vector<std::vector<SubstanceView>> layers;
@@ -539,14 +625,21 @@ auto Ui::Impl::note_flows() -> void {
 			f.tint.layers_mixing = std::move(layers_mixing);
 			f.tint.at = eased_now();
 		}
-		// (Stage 1710) poured off at once: what it held up of its solids, and its vortex, go from as they are drawn to what
-		// they are as its level does, by the same clock (a stirring begun or ended by itself is the lab's own)
-		if (lost > 0.0 && (count == 0 || count == f.count)) { // (all of it, or off its top)
+		// (Stage 1710) poured off at once: what it held up of its solids goes from as it is drawn to what it is as its level
+		// does, by the same clock
+		// (Stage 1906, SM1) and where a stirring takes up what lay, or it settles, more in a step than is seen going by: a 128th of
+		// the height of all it holds
+		const auto lies = [](const ItemView &of_it) { return chem::portable::cbrt(1.0 - std::clamp(of_it.suspended, 0.0, 1.0)); };
+		const bool picked_up = in_view && f.ml > 0.0 && v.solid_ml > 0.0 && f.last.solid_ml > 0.0 && std::fabs(lies(v) - lies(f.last)) >= 1.0 / 128.0;
+		if (picked_up || (lost > 0.0 && (count == 0 || count == f.count))) { // (all of it, or off its top)
 			ItemView as_drawn = f.last;
 			as_drawn.liquid_ml = f.held.drawn_ml > 0.0 ? f.held.drawn_ml : as_drawn.liquid_ml; // (its level may still be going down)
-			hold_up(as_drawn, f.held.from, held_left(f));
+			hold_up(as_drawn, f.held.from, clock - f.held.since, ARRIVE_S);
 			f.held.from = std::move(as_drawn);
 			f.held.since = clock;
+			if (!picked_up && f.last.liquid_ml > 0.0) { // (and its vortex with its level, however long the lab took to pour)
+				f.spin = Flowing::Spin{ clock, spun, v.vortex };
+			}
 		}
 		if (const glass::Vessel *of_it = at_once_seen && (v.slabs.size() == 1 || taken_up(v)) ? glass_of(v) : nullptr; of_it != nullptr) { // (Stage 1752)
 			ItemView as_drawn = f.last;
@@ -1210,14 +1303,45 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	const bool plumes = f != flowing.end() && f->second.streaks() && f->second.mixes.size() == PLUME_SHARES.size() && !(v.split > 0.0);
 	const bool clouded = f != flowing.end() && f->second.cloud_theta > 0.0; // (Stage 1162)
 	const bool holds = f != flowing.end() && held_left(f->second) > 0.0; // (Stage 1710)
+	const bool settles = f != flowing.end() && !f->second.profile.from.empty() && clock - f->second.profile.since < ARRIVE_S && v.solid_ml > 0.0; // (Stage 1906)
+	const double spins = f != flowing.end() ? spin_left(f->second) : 0.0, sinks = f != flowing.end() && v.liquid_ml > 0.0 ? sink_left(f->second) : 0.0; // (Stage 1906)
 	const bool packs = f != flowing.end() && (v.slabs.size() == 1 || taken_up(v)) && eased_u(f->second.span.at) < 1.0; // (Stage 1752)
-	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds && !packs) {
+	if (more == 0.0 && out == 0.0 && !comes && !heaps && !grows && !plumes && !clouded && !holds && !packs && !settles && spins == 0.0 && sinks == 0.0) {
 		if (f != flowing.end()) {
 			f->second.held.drawn_ml = v.liquid_ml;
 		}
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
+	at.vortex += spins;
+	if (settles) {
+		by_height(f->second, at.held_by_height);
+	}
+	if (sinks > 0.0) {
+		const Flowing::Sink &sink = f->second.sink;
+		double was = 0.0, lay = 0.0;
+		for (const SubstanceView &s : sink.of) {
+			was += s.ml;
+		}
+		for (const ItemView::Stratum &s : sink.strata) {
+			lay += s.cm3;
+		}
+		if (was > 0.0) {
+			at.going_ml += sinks;
+			at.going = sink.of;
+			const double k = at.going_ml / was;
+			for (SubstanceView &s : at.going) {
+				s.ml *= k;
+				s.g *= k;
+				s.mol *= k;
+				s.particles = static_cast<int64_t>(static_cast<double>(s.particles) * k);
+			}
+			if (lay > 0.0 && v.solid_ml <= 1e-6) {
+				at.strata = sink.strata;
+				scaled(at.strata, at.going_ml / lay);
+			}
+		}
+	}
 	if (packs) {
 		spans(at, f->second.span);
 	}
@@ -1433,6 +1557,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const double yet = heap_yet(h);
 		at.block = at.block || (h.block && yet > 0.0); // (Stage 720: a piece tipped out goes as the piece it was)
 		const double was_ml = at.solid_ml;
+		// (Stage 1906, SM1) an emptied vessel's heap goes as it lay, beside whatever is in the vessel since: a trace of salt
+		// drying out of its last film is not what the heap is drawn as. That trace, its lay and what of it is held up are its own
+		const bool as_it_lay = yet > 0.0 && h.bare && !h.gained && std::any_of(h.strata.begin(), h.strata.end(), [](const ItemView::Stratum &st) { return st.cm3 > 0.0; });
 		for (const SubstanceView &d : yet > 0.0 ? h.of : std::vector<SubstanceView>{}) {
 			auto c = std::find_if(at.contents.begin(), at.contents.end(), [&](const SubstanceView &s) { return s.phase == 's' && !s.wall && s.species == d.species; });
 			if (c == at.contents.end()) {
@@ -1455,7 +1582,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			const double grains = c->ml > 0.0 ? static_cast<double>(c->particles) * k : std::max(-yet * static_cast<double>(d.particles), 0.0);
 			c->particles = ml > 0.0 && grains > 0.0 ? std::max<int64_t>(static_cast<int64_t>(grains + 0.5), 1) : static_cast<int64_t>(grains + 0.5); // (one grain at least while any is left)
 			for (ItemView::Held &held : at.held_sizes) {
-				if (held.species == d.species && c->ml > 0.0) {
+				if (held.species == d.species && c->ml > 0.0 && !as_it_lay) {
 					held.cm3 *= k;
 					held.grains *= k;
 				}
@@ -1474,7 +1601,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			at.off_ml = at.over_ml = 0.0;
 			at.suspended = 0.0;
 		}
-		if (was_ml > 0.0 && at.solid_ml != was_ml) {
+		if (was_ml > 0.0 && at.solid_ml != was_ml && !as_it_lay) {
 			// (what lies of it in strata, off its floor or floating: as much less, or more)
 			const double k = at.solid_ml / was_ml;
 			for (ItemView::Stratum &st : at.strata) {
@@ -1495,34 +1622,33 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			at.over_ml *= k;
 		}
 		// (an emptied vessel: what goes lies as it lay, its strata as much less)
-		const bool none_lay = std::none_of(at.strata.begin(), at.strata.end(), [](const ItemView::Stratum &st) { return st.cm3 > 0.0; });
-		if (!(was_ml > 0.0) && at.solid_ml > 0.0 && none_lay && !h.strata.empty()) {
+		if (const double going = at.solid_ml - was_ml; as_it_lay && going > 0.0) {
 			double lay = 0.0;
 			for (const ItemView::Stratum &st : h.strata) {
 				lay += st.cm3;
 			}
-			const double k = lay > 0.0 ? at.solid_ml / lay : 0.0;
-			at.strata = h.strata;
+			const double k = going / lay;
+			if (!(was_ml > 0.0)) {
+				at.strata.clear();
+			}
+			at.suspended *= was_ml / at.solid_ml;
+			std::vector<ItemView::Stratum> lies = h.strata;
+			scaled(lies, k);
+			at.strata.insert(at.strata.end(), lies.begin(), lies.end());
+			if (going < was_ml) { // (the less of the two: wet as the vessel is)
+				continue;
+			}
 			at.bed_share = h.bed_share;
 			at.liquid_ml += h.liquid_ml;
 			// (Stage 1753, the seventh review) a damp heap tipped out whole, as wet as it was while it goes: its liquid on the bed
 			// it was, not all of it on the grains drawn left; (the eighth) what stays as well as what went with it, so pieces
 			// tipped out of standing liquid go as wet; (the ninth) what stays the lab's, not as drawn: what goes is easing out
 			// of that, and would be counted twice
-			at.wet = at.block || !(lay > 0.0) ? at.wet : optics_wet_share(at, (std::max(v.liquid_ml, 0.0) + h.liquid_ml) * at.solid_ml / lay, false);
+			at.wet = at.block ? at.wet : optics_wet_share(at, (std::max(v.liquid_ml, 0.0) + h.liquid_ml) * at.solid_ml / lay, false);
 			at.condensed_ml = std::max(at.condensed_ml, at.solid_ml + h.wet_ml);
 			at.capillary_cm = h.capillary_cm;
 			at.wall_cos = h.wall_cos;
 			at.dry_cos = h.dry_cos;
-			for (ItemView::Stratum &st : at.strata) {
-				st.cm3 *= k;
-				for (auto &[species, cm3] : st.solids) {
-					cm3 *= k;
-				}
-				for (double &grains : st.grains) {
-					grains *= k;
-				}
-			}
 		}
 	}
 	// (Stage 1753, the inbox) the wetting easing in, on the bed as drawn where only dry grains are tipped (a tip that brings or
@@ -1561,15 +1687,26 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 					return ml;
 				};
 				const ItemView whole = at; // (Stage 1752: as it is before it is scaled: read as it went, what lay got another share than its contents)
+				// (Stage 1906, SM1: of the vessel's own. What a tip has yet to take or bring is its fall's, above: counted here, a
+				// trace of salt coming where a heap had lain took the heap going down to nothing)
+				const auto falling = [&](const std::string &species) {
+					double ml = 0.0;
+					for (const Flowing::Heaped &h : heaps ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
+						for (const SubstanceView &d : h.of) {
+							ml -= d.species == species ? heap_yet(h) * d.ml : 0.0;
+						}
+					}
+					return ml;
+				};
 				scale_each(at, [&](const std::string &species) {
-					const double now = ml_of(whole, species), was = ml_of(c.from, species);
-					return now > 0.0 ? std::max(now - (now - was) * left, 0.0) / now : 1.0;
+					const double now = ml_of(whole, species), was = ml_of(c.from, species), own = now - falling(species);
+					return now > 0.0 ? std::max(now - (own - was) * left, 0.0) / now : 1.0;
 				});
 				// (Stage 1162) and its grains with it, their number and size the same share of the way
 				for (SubstanceView &s : at.contents) {
 					const auto was = std::find_if(c.from.contents.begin(), c.from.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
 					const auto is = std::find_if(v.contents.begin(), v.contents.end(), [&](const SubstanceView &o) { return o.phase == 's' && !o.wall && o.species == s.species; });
-					if (s.phase == 's' && !s.wall && was != c.from.contents.end() && is != v.contents.end() && was->particles > 0 && is->particles > 0) {
+					if (s.phase == 's' && !s.wall && falling(s.species) == 0.0 && was != c.from.contents.end() && is != v.contents.end() && was->particles > 0 && is->particles > 0) {
 						toward(s, *was, *is, 1.0 - left);
 					}
 				}
@@ -1632,9 +1769,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		}
 	}
 	// (Stage 764, part 3) what its liquid is, changing at once: from what was drawn then, a share of the way
-	if (comes && eased_u(f->second.tint.at) < 1.0) {
+	if (comes && tint_share(f->second.tint) < 1.0) {
 		const Flowing::Tint &t = f->second.tint;
-		const double s = smooth_share(eased_u(t.at));
+		const double s = tint_share(t);
 		at.contents = mixed(t.from, at.contents, s);
 		mix_from(at, t.mixing, s);
 		if (t.layers.size() == at.layers.size()) {
@@ -1646,7 +1783,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	}
 	f->second.held.drawn_ml = at.liquid_ml; // (Stage 1710)
 	if (holds) {
-		hold_up(at, f->second.held.from, held_left(f->second));
+		hold_up(at, f->second.held.from, clock - f->second.held.since, ARRIVE_S);
 	}
 	// (Stage 758) a split side's liquid new at its end, coming in: each of its layers but its own liquid's (the far end's,
 	// whatever the lab cuts between) drawn as the side's own liquid as much as it has yet to come (smoothstep over
@@ -1699,6 +1836,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 	}
+
 	return at;
 }
 
@@ -1707,7 +1845,7 @@ bool Ui::Impl::arriving() const {
 		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
 			return f.second.streaks() || f.second.cloud_theta > 0.0 ||
 				(f.second.plunger && f.second.plunger->from_ml != f.second.plunger->to_ml && clock - f.second.plunger->since < 2.0 * PLUNGER_S) || // (Stage 1892: and its end drawn)
-				 std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
+				spin_left(f.second) != 0.0 || sink_left(f.second) > 0.0 || (!f.second.profile.from.empty() && clock - f.second.profile.since < ARRIVE_S) || std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; }) ||
 				std::any_of(f.second.changes.begin(), f.second.changes.end(), [this](const auto &c) { return eased_u(c.at) < 1.0; }) || eased_u(f.second.tint.at) < 1.0 || eased_u(f.second.span.at) < 1.0 || // (Stage 764; Stage 1752)
 				eased_s(f.second.stem.at) < (f.second.stem.fills ? STEM_FILLS_S : STEM_EMPTIES_S) || // (Stage 1857)
 				std::any_of(f.second.heaped.begin(), f.second.heaped.end(), [this](const auto &h) { return eased_s(h.at) < TIP_S; }) || // (Stage 720)
