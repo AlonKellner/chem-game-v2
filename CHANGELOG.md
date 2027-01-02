@@ -6,6 +6,12 @@
   Krause from 0 to 40 °C. Nothing is oxidised by it yet. A swirl that has died is forgotten, so a lab saved after it and
   loaded goes on as the one that was not (D2).
 
+## Unreleased (2027-01-02, Stage 1871; the review's own gaps closed)
+
+- `docs/TDD_1871_WHAT_THE_REVIEW_FOUND_IN_ITS_OWN_TOOLS.md`. Tools alone. An early return behind a statement, a test row out of a CMake
+  table, a raised shader budget and a check later taken away again are listed for the Judge; a test put aside is the user's alone.
+  `make claim` asks for open blockers, which it had not done when run by make.
+
 ## Unreleased (2026-12-24, Stage 773; a crop filtered, washed and dried on a suction flask)
 
 - `docs/TDD_773_WET_SOLID_FILTERED.md`. A filter's cake keeps what its drain leaves (Wakeman's curve under a pump, a paper's

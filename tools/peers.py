@@ -30,6 +30,7 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 1871: run with -I, as make does, its neighbours are not found else)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN = os.environ.get("LAND_MAIN", "main")
 CLAIM_DAYS = 14

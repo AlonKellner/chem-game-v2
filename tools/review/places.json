@@ -3,6 +3,6 @@
  "tests": ["native/tests/*", "engines/godot/tests/*", "tools/*_test.py", "tools/test_*", "tools/smell/tests/*", "native/cmake/*_test.cmake"],
  "ctest": ["native/CMakeLists.txt"],
  "guards": ["tools/changed_tests.py", "tools/review/places.json", "tools/review_rulings.py"],
- "records": ["bench/*", "data/pace.json", "data/times.json", "data/shares.json", "data/smooth.json", "native/tests/*.json", "native/tests/*.jsonl", "native/tests/data/*"],
+ "records": ["bench/*", "data/pace.json", "data/times.json", "data/shares.json", "data/smooth.json", "tools/shader_budget.json", "tools/pass_budget.json", "tools/ci/mac_only.txt", "native/tests/*.json", "native/tests/*.jsonl", "native/tests/data/*"],
  "always": ["native/tests/known_wrongs.json"]
 }

@@ -64,7 +64,7 @@ def load(branch):
         return []
     try:
         rec = json.load(open(path(branch), encoding="utf-8"))
-        whole = rec["digest"] == digest(rec) and rec["branch"] == branch and all(p["ruling"] in ("pending", *RULINGS) for p in rec["places"])
+        whole = rec["digest"] == digest(rec) and rec["branch"] == branch and all(p["ruling"] in ("pending", "lapsed", *RULINGS) for p in rec["places"])
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise ValueError(f"the rulings of {branch} cannot be read ({type(e).__name__})")
     if not whole:
@@ -192,6 +192,14 @@ def pend(branch, new, ask):
     n = ask(put)
     save(branch, places + [{**p, "request": n} for p in put])
     return n
+
+
+def lapse(branch, numbers):
+    """(Stage 1871) The rulings NUMBERS of BRANCH hold no more: what they leaned on is gone. They stay as they were given, of no place that stands, so that each is asked
+    of anew: all the branch's places."""
+    places = [{**p, "hunk": p["hunk"] + f" lapsed {p['n']}", "ruling": "lapsed", "was_ruled": p["ruling"]} if p["n"] in numbers else p for p in load(branch)]
+    save(branch, places)
+    return places
 
 
 def again(branch, numbers, mend, ask):
@@ -397,6 +405,11 @@ PUT_ASIDE = re.compile(r"should_fail|may_fail|\bskip|SKIP|\bpending\s*\(|expecte
 SPOKEN = ("GAME_SPEC.md", "docs/DATA_SOURCES.md")  # the catalogue of invariants, and the gates of measured data, each naming its tests
 
 
+def aside(p):
+    """(Stage 1871) Whether the program that lists the places says that a test may be put aside at P, or left early: what it says of them, not a word in the line."""
+    return p.get("why", "").startswith(("a test may be put aside", "a way out put into", "a skip or a known wrong"))
+
+
 def users_own(p, text_of, spoken):
     """(Stage 1788; the user's word of 2026-12-31 leaves the Judge what is obviously reasonable; the bounds are the Judge's, the same day) Why the
     place P may be made looser by the user's words alone; "" where the Judge may rule on it. SPOKEN: the text of the documents that name tests.
@@ -405,6 +418,8 @@ def users_own(p, text_of, spoken):
         return "a record or a known wrong"
     if KEPT_FILE.search(p["file"]):
         return f"{p['file']} holds records, measured data or invariants to their word"
+    if aside(p):
+        return "it puts a test aside, or a way out into one"
     if any(PUT_ASIDE.search(line) and line not in p["was"] for line in p["now"]):  # (the line whole: a decorator stands on one that begins with *)
         return "it puts a test aside"
     if m := next((m for line in [*p["was"], *p["now"]] if (m := re.search(r"\bcheck_(?:[A-Z]+\d+\w*|all)\b", line))), None):
@@ -484,6 +499,8 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
         known = lambda lines: {line.strip().rstrip(",") for line in lines}
         if p["file"] == KNOWN and known(p["now"]) - known(p["was"]):
             raise ValueError(f"not {ruling}: a known wrong put in or changed is the user's alone to accept: allowed, by their words")
+        if ruling != "reasonable" and aside(p):
+            raise ValueError(f"not {ruling}: a test may be put aside here, or left early ({p['why']}). That is the user's alone to allow, by their words; else refuse it")
         if ruling == "reasonable":
             if own := users_own(p, text_of, spoken_of(text_of)):
                 raise ValueError(f"not reasonable: {own}. Looser there is the user's own to allow, by their words")
@@ -498,6 +515,9 @@ def rule(branch, request, n, ruling, words="", why="", stage=None, text_of=lambd
         elif not p.get("record") and (less := loosens(p["was"], p["now"], {code(line) for line in text_of(p["file"])}.__contains__)):
             raise ValueError(f"not no_less: {less}. It may be a loosening, which takes the user's own words; else a refusal")
         p["ruled_by"] = by
+        if ruling in ("no_less", "stricter") and not p.get("record"):  # (Stage 1871: the checks gone from here that stand elsewhere in the file: what the ruling leans on)
+            there, here = {code(line) for line in text_of(p["file"])}, {code(line) for line in p["now"]}
+            p["leans"] = [line for line in dict.fromkeys(code(line) for line in p["was"]) if CHECKS.search(line) and line not in here and line in there]
     else:
         raise ValueError(f"a ruling is one of {', '.join(RULINGS)}")
     p.update(ruling=ruling, ruled_why=why.strip(), ruled_at=time.time())

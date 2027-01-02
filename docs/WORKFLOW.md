@@ -266,7 +266,7 @@ that the stage changes or takes out (`tools/changed_tests.py`, no model), and it
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what
-the trial is judged by on 2027-01-09. `make claim REPAIR=F12 TOPIC=` claims a repair, whose landing closes the finding; `python3 -I tools/review_landed.py refute F12 'why'` is Watch's or the Judge's.
+the trial is judged by on 2027-01-09. `make claim REPAIR=F12 TOPIC=` claims a repair, whose landing closes the finding; `python3 -I tools/review_landed.py refute F12 'why'` is Watch's or the Judge's, and so are `mended F12 STAGE`, `own F12 NAME` and `again STAGE` (Stage 1871: one left unread, read once more).
 
 What follows of who needs a review before landing is how it was until then; the rest holds where one is made.
 
