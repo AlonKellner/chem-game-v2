@@ -16,4 +16,4 @@ that panel and has both.
 
 Tests: `test_open_panels_1968.cpp`: no word of a slot ends past its edge, none has a formula, a phase or needless zeros; the help card has the
 panels' shadow in every frame, those of its fade too; the tubing's two walls are drawn. `test_goals.cpp`: a colour's name may go on in a slot's
-next line. That a part stands whole in its picture is seen in the stills, not tested.
+next line. The gesture `goal_chip` hears "calcium ion" in the slot where it heard "Ca2+". That a part stands whole in its picture is seen in the stills, not tested.

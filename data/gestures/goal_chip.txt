@@ -4,4 +4,4 @@ move <goals:dissolved>
 says all of the chalk dissolved
 wait 1
 click
-says all of the chalk dissolved in one cup Ca2+
+says all of the chalk dissolved in one cup calcium ion
