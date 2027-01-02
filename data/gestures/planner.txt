@@ -7,3 +7,8 @@ move <notebook:plan:target>
 click
 type CuSO4
 says CuSO4_
+move <notebook:plan:grams>
+click
+type 2
+says 2_
+says set it as a goal in the outbox
