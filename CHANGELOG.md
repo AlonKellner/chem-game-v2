@@ -2,7 +2,7 @@
 
 ## Unreleased (2027-01-02, Stage 1909; two things at one foot, both names whole)
 
-- `docs/TDD_1909_TWO_AT_ONE_FOOT.md`. A jar in its rectangle, or a cup under a tap, has its name beside the other's, and neither is cut: "table salt", not "table...".
+- `docs/TDD_1909_TWO_AT_ONE_FOOT.md`. A jar in its rectangle, or a cup under a tap, has its name under the other's, and neither is cut: "table salt", not "table...".
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 

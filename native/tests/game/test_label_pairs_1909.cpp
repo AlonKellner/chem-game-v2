@@ -71,6 +71,26 @@ void apart(lab::Ui &ui) {
 	}
 }
 
+// under each rectangle: its name, and under that its jar's
+void read_down(lab::Ui &ui) {
+	const std::vector<lab::a11y::Element> all = ui.elements();
+	const auto at = [&](const std::string &item) {
+		for (const lab::a11y::Element &e : all) {
+			if (e.name.rfind("label:" + item + ":given", 0) == 0) {
+				return e;
+			}
+		}
+		FAIL("no label of " << item);
+		return lab::a11y::Element{};
+	};
+	for (const auto &[jar, place] : std::map<std::string, std::string>{ { "jar_1", "place_nitre" }, { "jar_2", "place_chalk" }, { "jar_3", "place_salt" } }) {
+		const lab::a11y::Element name = at(place), powder = at(jar);
+		const float mid = powder.x + powder.w / 2; // (either may be moved a little, clear of a line beside it)
+		CHECK_MESSAGE((mid > name.x && mid < name.x + name.w), place);
+		CHECK_MESSAGE(powder.y > name.y + name.h, place);
+	}
+}
+
 } // namespace
 
 TEST_CASE("label pairs: each jar in its rectangle, the jar's name and the rectangle's stand whole beside one another, at either view (Stage 1909)") {
@@ -93,6 +113,9 @@ TEST_CASE("label pairs: each jar in its rectangle, the jar's name and the rectan
 			CHECK_MESSAGE(text.find("...") == std::string::npos, text);
 		}
 		apart(*ui);
+		if (!whole) { // (the whole view is small: there a jar's may stand at the side)
+			read_down(*ui);
+		}
 	}
 }
 
@@ -130,4 +153,5 @@ TEST_CASE("label pairs: at a person's pace: three jars carried into their rectan
 	CHECK((said.count("powder") == 1 && said.at("powder") == 3));
 	CHECK(said.count("table...") == 0);
 	apart(*ui);
+	read_down(*ui);
 }
