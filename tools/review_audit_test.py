@@ -214,6 +214,28 @@ def wider(repo, write, g, land, now):
         assert open(os.path.join(d, "prompts", "fresh_start.sh")).read() == '"ask (an address)"'
 
 
+def read_since(now):
+    """(Stage 1938) The read after a landing: given to the auditor of its stage with each finding's fate, and a line a stage in landed_reads.tsv."""
+    import review_landed as L
+    x = A.landings(now - 14 * 86400)[0]
+    kept = {n: open(L.at(n)).read() if os.path.exists(L.at(n)) else None for n in (L.READS, L.LEDGER)}
+    try:
+        for n in kept:
+            open(L.at(n), "w").close()
+        assert A.read_after(x) == "none yet." and A.landed_reads() == ""
+        A.keep(L.READS, {"at": 9e8, "tip": x["sha"], "owner": "Flow", "stages": [x["n"], x["n"]], "shas": [x["sha"], x["sha"]], "model": "m", "cost_usd": 3.0, "summary": "s"})
+        for k, severity in enumerate(("major", "minor", "minor"), 1):
+            A.keep(L.LEDGER, {"id": f"F{k}", "severity": severity, "category": "c", "file": "a", "line": k, "text": f"wrong {k}", "stage": x["n"], "at": 9e8, "owner": "Flow"})
+        A.keep(L.LEDGER, {"ref": "F2", "at": 9e8 + 1, "by": "Flow", "refuted": "it is not"})
+        said = A.read_after(x)
+        assert said.startswith("3 findings") and said.count('"fate": "open"') == 2 and '"fate": "refuted"' in said and "wrong 3" in said, said
+        row = A.landed_reads().splitlines()[1].split("\t")
+        assert (row[1], row[2], row[5:]) == (str(x["n"]), "Flow", ["1.50", "read", "0", "1", "2", "2", "0", "1"]) and int(row[4]) > 0, row
+    finally:
+        for n, text in kept.items():
+            os.remove(L.at(n)) if text is None else open(L.at(n), "w").write(text)
+
+
 def drawn(now):
     """(Stage 1924) Three of the rulings carried since the last audit are given to it, whole, with how many there were."""
     import review_rulings as W
@@ -253,7 +275,7 @@ def trended_figures(now):
     assert curve.between(day, day + 24 * h) == 24 and curve.between(day - 1, day + h) is None and curve.between(day, day + 200 * h) is None
     assert 22 <= curve.between(day + 24 * h, day + 48 * h) <= 24, "a reset counted as usage given back"
     x = lambda n, kind, at: {"n": n, "sha": str(n), "at": at, "kind": kind, "subject": f"s{n}"}
-    lands = [x(n, "game", day + n * h) for n in range(1, 13)] + [x(20, "fix", day + 5 * h), x(21, "tooling", day + 6 * h), x(22, "game", day + 50 * h), x(23, "game", day + 60 * h)]
+    lands = [x(n, "game", day + n * h) for n in range(1, 13)] + [x(20, "fix", day + 5 * h), x(21, "tooling", day + 6 * h), {**x(22, "game", day + 50 * h), "kind_before": "fix"}, {**x(23, "game", day + 60 * h), "words": True}]
     asks = [{"id": 1, "at": day + 48 * h, "stage": 22, "author": {"session": "s22"}, "history": [{"at": day + 46 * h, "verdict": "asked again"}]}, {"id": 2, "at": day + 59 * h, "stage": 23, "kind": "question"}]
     runs = [{"at": day + 49 * h, "cost_usd": 6.0}]
     f = T.figures(day, day + 24 * h, curve, lands, runs, asks)
@@ -292,7 +314,8 @@ def trended_figures(now):
     state(usage); first = make(spent); state(usage[40:]); again = make([])
     assert first == again and first["trend.tsv"] and "until" in first["strategies.tsv"], "readings or dollars lost with the monitor's"
     row = next(r.split("\t") for r in first["trend.tsv"].splitlines() if r.startswith(time.strftime("%m-%d 00:00", time.gmtime(day + 48 * h))) and r.count("\t") > 8)
-    assert row[3:7] == ["2", "1", "0", "0"] and row[9:] == ["4.0", "2.0", "25", "5", "6", "1", "0", "2", "3", "12.5", "3.0", "1.5", "2.8"], row
+    assert row[3:5] == ["2", "1"] and row[7:9] == ["0", "0"] and row[11:] == ["4.0", "2.0", "25", "5", "6", "1", "0", "2", "3", "12.5", "3.0", "1.5", "2.8"], row
+    assert row[5:7] == ["1", "1"], row  # (Stage 1938: words alone; by the rule before)
     assert T.split(day, [(day + h, "a", "m", 1.0)], lands, asks, [], title)["idle_usd"] is None, "told of a day before anyone kept who wrote a stage"
     assert "\t300\t170" in first["trend.tsv"] and T.tables(root + "x", where + "x", now, now, [], [], [], [], title) == {"trend.tsv": "", "strategies.tsv": ""}
 
@@ -480,6 +503,7 @@ def self_test():
             assert "Stage 1 as it landed" in asked[0][1] and "follow the trains" in asked[-1][1], [a[1][:60] for a in asked]
             wider(repo, write, g, land, now)
             drawn(now)
+            read_since(now)
             assert not [n for n in os.listdir(G.folder()) if n.startswith("tree-")] and len(g("worktree", "list").splitlines()) == 1
             G.load = load
             A.keep("runs.jsonl", {"at": now, "sha": "b" * 40, "branch": "stage-9", "since": "", "route": "full", "model": "claude-opus-5-6", "cost_usd": 0, "without_gate": "the pace-hold is the Mac's"})

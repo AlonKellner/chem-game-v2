@@ -1,0 +1,26 @@
+kind	ended	standing	h to an owner, median	h to its end, median
+gate_failed	206	0	0.2	0.3
+reported	58	77	0.0	9.6
+main_entry	86	11	0.0	6.6
+run_long	70	1	0.0	0.6
+out_of_queue	62	2	0.2	0.4
+known_wrong	10	35	0.0	24.3
+local_overrun	33	0	0.0	0.5
+asks_open	30	2	0.1	0.4
+train_failed	29	0	0.0	0.5
+main_red	12	4	0.1	6.3
+main_hold	13	1	0.0	3.1
+queued_behind	13	1	0.0	0.2
+session_stuck	13	0	0.5	0.8
+remote_failed	4	0	0.0	4.5
+disk_low	3	0		0.6
+checkout_off_main	3	0	0.0	0.0
+main_unverified	2	1	0.0	0.4
+held_in_queue	2	0	0.0	5.9
+main_fails	2	0	0.0	3.4
+signed_idle	2	0	0.0	7.3
+lane_idle	1	0	0.0	0.2
+no_ratio	1	0	0.1	0.1
+gate_loop	0	1	0.0	
+gesture_owed	0	1	0.0	
+not_played	0	1	22.1	

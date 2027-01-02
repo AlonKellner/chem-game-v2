@@ -1,0 +1,20 @@
+- **stage-1829, place 1**, native/tests/game/test_goal_labels_seen.cpp:321, ruled 01-01 by Judge in inbox
+  before: `CHECK(goals == 137); // (Stage 1802: "Copper, there and back" has three goals for one, two more; before it 135: was 136: Stage 1801 made "Nothing takes" three g`
+  now: `CHECK(goals == 139); // (Stage 1829: "Blue, yellow, blue" has three goals for one, two more; before it 137: Stage 1802: "Copper, there and back" has three goals`
+  why nothing is lost: An exact count of the goals the case walks: 137 before, 139 now. The same label checks are made of every goal, so two more goals of 'Blue, yellow, blue' are held to them than before, and none fewer. What passed before and would fail now: a set of puzzles with 137 goals, so the puzzle put back to one goal, or either new goal left out; and a label missing at either new goal.
+- **stage-1833, place 1**, native/tests/game/test_goal_labels_seen.cpp:321, ruled 01-01 by Judge in inbox
+  before: `CHECK(goals == 137); // (Stage 1802: "Copper, there and back" has three goals for one, two more; before it 135: was 136: Stage 1801 made "Nothing takes" three g`
+  now: `CHECK(goals == 139); // (Stage 1829: "Blue, yellow, blue" has three goals for one, two more; before it 137: Stage 1802: "Copper, there and back" has three goals`
+  why nothing is lost: Before: exactly 137 goals over all puzzles; now exactly 139, because Blue, yellow, blue has three goals for one (Stage 1829, landed, ruled the same in request 2261). What would fail now that passed before: a set of puzzles with 137 goals, the two added ones missing. Each of the two is held by the same label check; nothing is lost.
+- **stage-1834, place 1**, native/tests/game/test_goal_labels_seen.cpp:321, ruled 01-01 by Judge in inbox
+  before: `CHECK(goals == 137); // (Stage 1802: "Copper, there and back" has three goals for one, two more; before it 135: was 136: Stage 1801 made "Nothing takes" three g`
+  now: `CHECK(goals == 139); // (Stage 1829: "Blue, yellow, blue" has three goals for one, two more; before it 137: Stage 1802: "Copper, there and back" has three goals`
+  why nothing is lost: Before: exactly 137 goals over all puzzles; now exactly 139, because Blue, yellow, blue has three goals for one (Stage 1829, landed; same ruling in requests 2261 and 2266). What would fail now that passed before: a set of puzzles with 137 goals, the two added ones missing. Nothing is lost.
+- **stage-1895, place 1**, native/tests/game/test_goal_labels_seen.cpp:321, ruled 01-02 by Judge in inbox
+  before: `CHECK(goals == 139); // (Stage 1829: "Blue, yellow, blue" has three goals for one, two more; before it 137: Stage 1802: "Copper, there and back" has three goals`
+  now: `CHECK(goals == 140); // (Stage 1895: "What a balloon weighs", one more; before it 139: Stage 1829: "Blue, yellow, blue" has three goals for one, two more; befor`
+  why nothing is lost: Before: 139 goals counted, each shown with its label. Now: 140. What would fail now that passed before: a catalogue in which the new puzzle's goal shows no label, or is lost from the count, for 139 passed before and fails now. Every goal held before is held still, so nothing is lost.
+- **stage-1895, place 2**, native/tests/game/test_labelwords_1815.cpp:74, ruled 01-02 by Judge in inbox
+  before: `CHECK(bench == 80);`
+  now: `CHECK(bench == 81); // (Stage 1895: "What a balloon weighs", one more)`
+  why nothing is lost: Before: the label words held on 80 benches. Now: on 81. What would fail now that passed before: a catalogue without the new puzzle's bench, or with its labels not read, for 80 passed before and fails now. Every bench held before is held still, so nothing is lost.
