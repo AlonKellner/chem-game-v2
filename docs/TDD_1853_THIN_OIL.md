@@ -1,0 +1,40 @@
+# Stage 1853: a thin oil on boiling water (P1, X3)
+
+Found by Year1 (2027-01-02) while Stage 1852 was made: 3 g of dodecane on 46 g of water in a beaker over a flame stops the lab within minutes. Of 36 runs
+(1, 3, 6 or 15 g of oil; the flame at 0.1, 0.3 or 1; waits of 1 to 60 s) eight stopped, every one with 3 g: six on P1 at 90 to 125 s, two on X3 at 240
+and 250 s. All in one cell: the air over the beaker, which holds the steam and its mist.
+
+## 1. P1: a mist of too few quanta
+
+The mist was 1.2e7 quanta of water (12 umol) with 15 quanta of oxygen dissolved in it. The joint solve answers in fractions of a quantum and the answer is made
+whole. Half a quantum of oxygen is 4e-8 of that water, so it moves the water's activity by as much, and its balance with its vapour by 3.4e-4 J/mol. P1 allows
+what rounding leaves the gas: a quantum for each species, and one, of the steam and of the gas. With so much steam that is less.
+
+Stage 830 had met this in an oil that holds a trace of water, and sent such a cell to the step's own settling, which finishes each reaction to its quantum. Its test was
+for two liquids or more, and a fixed share, 1e-6 of the solvent. `speck_of` now asks the same of any cell with a solvent: whether what rounding takes from its
+dissolved traces, over its solvent, is more than half of what P1 allows its vapour. Stage 830's own test stays for the cells it was made for.
+
+## 2. X3: the oil counted as a solvent
+
+The mist's last water: 23 quanta, one H+, one OH-, and one quantum of dodecane. 21 of the water left and the ionic strength went to 27.75, past the 20 the activity model
+holds to. `within_range` should have stopped it. It allowed the ions for three quanta of liquid, 2 of water and 1 of dodecane: 55.5 <= 20 x 3. An ionic strength
+is by the solvent alone, 55.5 / 2, and has been since Stage 99, when a liquid first came that dissolves nothing. The range was written before (Stage 85) and kept
+counting every liquid.
+
+So the range is by what the strength is by, `CellMixtures::solvent`: the liquids that dissolve, each by its weight against water's. In `range_steps` (so
+`within_range`, `strengthens`, `liquid_freed`), the equilibrium solver's bound (`plan->range`, `range_apart`), a drain's `stays_a_solution`, `boiled_out` and
+`project()`'s test that a cell is at the edge. For water alone every number is as it was, to the bit.
+
+## 3. T1's head, read from the change
+
+Stage 1852's `head_potential` was the difference of two totals. In a sealed vessel the pressure itself moves with the gas, so a gas that took no part gave a share.
+It now takes the cell before and after, and sums each species' change times what the head adds to its potential at the state after.
+
+No check's tolerance is changed, here or in P1 or X3.
+
+## 4. Tests
+
+- `test_thin_oil_1853.cpp`: four of the runs that stopped, two on each check, past where they stopped.
+- `test_equilibrium.cpp`: the last water's cell and others like it, beside dodecane and beside ethanol: the most `within_range` lets go keeps the strength within 20,
+  and one more would pass it.
+- `test_head.cpp`: a sealed cell that tells the two forms of `head_potential` apart.

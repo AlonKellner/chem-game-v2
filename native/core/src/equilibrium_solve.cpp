@@ -310,7 +310,7 @@ Equilibrium EquilibriumSolver::solve(const SpeciesTable &table, const CellState 
 		gas_stays = gas_stays || d.phase == Phase::Gas;
 		solution_stays = solution_stays || d.phase == Phase::Liquid || d.phase == Phase::Aqueous;
 		if (d.phase == Phase::Liquid) {
-			range_apart -= MOST_IONIC_STRENGTH * out.quanta[s] * MOL_PER_QUANTUM;
+			range_apart -= d.dissolves ? MOST_IONIC_STRENGTH * d.solvent_weight * out.quanta[s] * MOL_PER_QUANTUM : 0.0;
 		}
 		for (const IonCount &ion : d.ions) {
 			if (d.phase == Phase::Aqueous && ion.count > 0) {
