@@ -300,6 +300,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.w = item.w;
 	v.h = item.h;
 	v.on = item.on;
+	v.more_papers = item.more_papers;
 	v.under = item.under;
 	v.held_by = item.held_by; // (Stage 423)
 	v.held_at = item.held_at;

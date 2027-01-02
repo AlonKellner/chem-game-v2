@@ -2,11 +2,15 @@
 // funnel, taken out with the solid on it, poured from and into; a funnel with none lets its solid through.
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <memory>
+#include <optional>
 #include <string>
 
 namespace {
@@ -223,4 +227,103 @@ TEST_CASE("measured: a paper is cellulose, 1.337 J/(g K) as Goldberg measured it
 	REQUIRE(table.has(id));
 	CHECK(table.species(id).cp / (static_cast<double>(table.molar_mass_ug(id)) * 1e-6) == doctest::Approx(1.337).epsilon(0.002));
 	CHECK(table.species(id).conductivity == doctest::Approx(0.17));
+}
+
+// ---- by hand, at a person's pace (the mouse outline's test's hand: test_mouse_outline_1808.cpp)
+
+namespace {
+
+struct Hand {
+	std::unique_ptr<lab::Ui> ui;
+	float x = 960.0f, y = 40.0f;
+	void frame(bool down = false, int mods = 0) {
+		ui->pointer(x, y, down, mods);
+		ui->frame(1.0 / 60.0);
+		ui->draw();
+	}
+	void rest(int frames) {
+		for (int k = 0; k < frames; ++k) {
+			frame();
+		}
+	}
+	void reach(float tx, float ty, double seconds = 0.7) {
+		const float ax = x, ay = y;
+		const int n = static_cast<int>(std::lround(seconds * 60.0));
+		for (int k = 1; k <= n; ++k) {
+			const double t = static_cast<double>(k) / n, s = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
+			x = ax + (tx - ax) * static_cast<float>(s);
+			y = ay + (ty - ay) * static_cast<float>(s);
+			frame();
+		}
+		rest(30);
+	}
+	void reach(const std::string &name) {
+		float tx = 0.0f, ty = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(name, tx, ty), "no " << name);
+		reach(tx, ty);
+	}
+	void click(int mods = 0) {
+		for (int k = 0; k < 5; ++k) {
+			frame(true, mods);
+		}
+		frame(false, mods);
+		rest(30);
+	}
+	lab::ItemView item(const std::string &id) const {
+		const lab::LabView v = ui->lab().view();
+		for (const lab::ItemView &i : v.items) {
+			if (i.id == id) {
+				return i;
+			}
+		}
+		FAIL("no item " << id);
+		return {};
+	}
+};
+
+} // namespace
+
+TEST_CASE("paper: in a puzzle the right button takes the paper out of its funnel into the hand, a click sets it down, another sets it back (Stage 1858)") {
+	Hand h;
+	std::string why;
+	h.ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(h.ui != nullptr, why);
+	const auto read = [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); };
+	REQUIRE_MESSAGE(h.ui->experiments(pupil::read("data/experiments.json"), why, read), why);
+	REQUIRE_MESSAGE(h.ui->puzzles(pupil::puzzles_from_one(), why, read), why);
+	REQUIRE_MESSAGE(h.ui->choose("nothing_takes", why), why);
+	h.rest(60);
+	h.reach("item:funnel");
+	float px = 0.0f, py = 0.0f;
+	CHECK_MESSAGE(h.ui->locate("hand:plate", px, py), "at rest on the funnel the mouse outline stands");
+	h.click(lab::Ui::ModRight);
+	CHECK(h.item("funnel").glassware == "funnel");
+	CHECK(h.item("paper").glassware == "filter_paper");
+	h.reach("square:40,20");
+	h.click();
+	CHECK(h.item("paper").place == "bench");
+	CHECK(h.item("paper").col > 30);
+	// and back: a click takes it, a click over the funnel sets it in
+	h.reach("item:paper");
+	h.click();
+	h.reach("item:funnel");
+	h.click();
+	CHECK(h.item("funnel").glassware == "filter_funnel");
+	CHECK(h.item("paper").place == "retired");
+}
+
+TEST_CASE("paper: on any bench a funnel's readout has its button, and the paper it takes out comes to the hand (Stage 1858)") {
+	Hand h;
+	std::string why;
+	h.ui = lab::Ui::open(bench("filter_funnel"), why);
+	REQUIRE_MESSAGE(h.ui != nullptr, why);
+	h.rest(30);
+	h.reach("item:funnel");
+	h.click(lab::Ui::ModRight); // (outside a puzzle the right button opens its details)
+	h.reach("paper:funnel");
+	h.click();
+	CHECK(h.item("funnel").glassware == "funnel");
+	h.reach("square:24,12");
+	h.click();
+	CHECK(h.item("paper").place == "bench");
 }

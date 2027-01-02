@@ -15,7 +15,7 @@ bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)-
 // (a drained paper holds a drop or two)
 // (Stage 773) a drained paper holds its pores' water and its residue's: the screen's rule (Ui::Impl::residue_only)
 // and play's (pours_into), so a wet residue is scraped, not stood on the vessel
-bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > std::max(glass_of(v)->drained_ml(v.solid_ml), glass_of(v)->holds_ml + v.pores_ml) + 0.1); }
+bool residue_only(const ItemView &v) { return has_outlet(v) && v.solid_ml > 0.0 && paper_drained(v); }
 // (Stage 185) what stands on it: a balance's pan (anything), a spectrophotometer's well (a vessel alone)
 // (its entries': a kind a vessel stands on, `under`; what is not a vessel stands on it too, its stand's `any`)
 bool is_stand(const ItemView &t) { return stand_kind(t.kind) != nullptr; }
@@ -25,7 +25,7 @@ const char *stand_words(const ItemView &t) { return stands_any(t) ? "Set it on t
 // (Stage 437) a piece of glassware wider than the other's mouth, on the bench, on that free mouth
 bool could_rest(const ItemView &a, const ItemView &b) {
 	const glass::Vessel *own = glass_of(a), *under = glass_of(b);
-	return own != nullptr && under != nullptr && a.kind == "vessel" && !a.syringe && !own->outlet && a.place == "bench" && a.on < 0 && a.holds < 0 && b.kind == "vessel" &&
+	return own != nullptr && under != nullptr && a.kind == "vessel" && !a.syringe && !own->outlet && !own->is_paper() && a.place == "bench" && a.on < 0 && a.holds < 0 && b.kind == "vessel" &&
 		   b.place == "bench" && b.holds < 0 && !b.syringe && !under->outlet && glass::rests_at(*own, under->mouth()) >= 0.0;
 }
 
@@ -71,6 +71,9 @@ void vessel_over_vessel(const ItemView &v, const ItemView &t, bool instruments, 
 	}
 	if (has_mark(t) && !has_mark(v) && v.liquid_ml > 0.0) {
 		out.push_back(PairAction{ "mark", "to the mark", "", false, true }); // (Stage 52) made up to its mark from what is over it
+	}
+	if (glass_of(v) != nullptr && glass_of(v)->is_paper()) {
+		return; // (Stage 1858) a paper cone is poured from: it stands on nothing, nor bridges two
 	}
 	if (!v.glassware.empty() && !t.glassware.empty() && v.liquid_ml > 0.0 && t.liquid_ml > 0.0 && v.place == "bench" && t.place == "bench") {
 		out.push_back(PairAction{ "bridge", "salt bridge", "", false, true }); // (Stage 110) from the one into the other
@@ -133,6 +136,11 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 	}
 	if (t.kind == "refractometer" || t.kind == "density_meter") {
 		out.push_back(drop_of("sample", "A drop on it")); // (Stage 474)
+		return out;
+	}
+	if (paper_over_funnel(v, t)) { // (Stage 1858, GAME_SPEC §13 The filter paper)
+		const bool lined = glass_of(t)->paper_herzberg_s > 0.0;
+		out.push_back(drop_of("line", "Set it in the funnel", lined ? "a paper is in it already: two run half as fast" : ""));
 		return out;
 	}
 	if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {

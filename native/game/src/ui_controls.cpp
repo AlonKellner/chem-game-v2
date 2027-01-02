@@ -431,10 +431,19 @@ auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::paper_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || draft.edit != Draft::None || !paper_to_take(v)) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
+	return true;
+}
+
 auto Ui::Impl::divider_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	Rect stir;
-	if (!stir_rect(index, stir) || v.place != "bench" || v.glassware.empty() || v.syringe || v.sealed) {
+	if (!stir_rect(index, stir) || v.place != "bench" || v.glassware.empty() || v.syringe || v.sealed || paper_to_take(v)) { // (Stage 1858: its paper's button there)
 		return false;
 	}
 	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };

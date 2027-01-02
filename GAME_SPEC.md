@@ -12085,6 +12085,25 @@ show them (`notebook:ref:<table>`, the compendium's look) are RT-B's.
   length shows its own pages; a dyes cell with two strengths draws each as a swatch 24 px high, the few drops' over the
   strong's, its name beside it and which strength it is under that, every row of a table with a second strength `REF_ROW_DEEP`
   high (`reference:dyes:swatch:<row>:<column>:few|strong`, a region of the tree: its label the strength, its value the colour's name).
+### 13.36 The filter paper
+
+(Stage 1858; the user, 2026-12-27: "I expect the paper to be a physical element"; `docs/TDD_1858_FILTER_PAPER.md`.)
+
+- **A thing of its own.** A filter paper is a vessel (`filter_paper`): a 110 mm circle folded to a 60° cone, 0.83 g of cellulose,
+  with its funnel's own paper's numbers. A supply of them is endless; none is counted, and none is spent: a used one is a
+  paper with what is left on it.
+- **Set in a funnel** (`line`: `item`, `in`): carried onto a funnel, with one click. What was on it lies in the funnel, which from here
+  on is the `filter_funnel` of §13 (Stage 59), its law, its goals and its readings unchanged. The paper's weight is its
+  funnel's on a balance.
+- **Taken out** (`unline`: `item`, a square `at`): the solid comes with it, with the liquid its pores and the paper's own keep wet; what
+  stood free runs on through the stem. In a puzzle it is the right button on a drained funnel ("take paper"), on any
+  bench the button in its readout; it comes to the hand. A paper its bench set in the funnel is taken out alike.
+- **Then a vessel**: its solid is poured from it as from any other; liquid poured into it seeps through by the funnel's
+  law with no stem's column under it, Q = k 2π tan α / cos α · h³/6, down to what it keeps wet, onto what is under it.
+- **A funnel with no paper** (`funnel`) lets its solid through with its liquid, and a notice says so.
+- **A second paper** is warned, not refused: the two pass half what one does and keep twice as much; the upper one comes out first.
+- Benches keep their paper set in their funnel; they are given a bare funnel and a supply one by one.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -12857,3 +12876,6 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 1708) A held vessel asks the gloves, coat and goggles where its liquid's pH is 2 or below or 11.5 or above (UN GHS 3.2.2.5), by the pH alone: the lab has no acid or alkaline reserve model, and the GHS weighs the reserve only at those extreme values (a liquid of pH 2 or below, or 11.5 or above, with a low reserve may be classed lower). The lab takes every extreme-pH liquid as corrosive. Face and hearing protection (P280's others) are not in the game, and no hold hazard asks the mask. | A weak acid of low pH with no reserve, or a concentrated one with a high reserve, is judged by its pH only; a liquid of extreme pH but a low reserve asks the gloves, coat and goggles though the GHS may class it lower; a liquid between the limits asks nothing, and one the GHS classes corrosive on other evidence than its pH asks no gear here. |
 | (Stage 1551) A worn glove takes ALL of the burn of anything the hand holds, however hot and however long, and never wears out: it is a switch on the hands' bar, as a worn gas mask is on the lungs' (Stage 1550, gas_mask_stops), and not a material of its own thickness and rating | Always too kind, by an amount this stage cannot put a number on: a real glove has a breakthrough time, so a hot thing held long enough burns through one (EN 407 grades contact heat by exactly that time, which this model gives as infinite); it has a thickness and a conductivity, so it slows the heat rather than stopping it, and the skin under it still warms; and it covers the palm, not the wrist or forearm a tall beaker touches. The direction is one way -- gloved hands are never hurt here where real ones would be -- so a puzzle solved in gloves may be unsolvable in life |
 | (Stage 1805) Pink rock salt's colour row is worked out once, for the pink salt puzzles' grain (1 mm): hematite's absorption as the USGS library's 2 % mixture in quartz has it, scaled by Kubelka and Munk to the salt's share and by its grains' scattering as 1/D against the quartz's stated bound of 250 um. A heap of finer or coarser pink salt keeps that one row, and the specks' hematite absorbs as GDS27's grains did in quartz | The factor of 4 for the grains is the least the quartz's bound gives: a quartz of 125 um would make it 8 and the salt's blue 0.62 where it is 0.70, a deeper pink; the salt's 1 um specks may absorb otherwise than GDS27's larger hematite grains. Crushed finer, real pink salt turns paler, which this row never does. The colour's direction (pink, blue and green taken) holds; its depth is uncertain by about that range |
+| (Stage 1858) A filter paper keeps its cone in the hand and on the bench, wet or dry, and stands on its tip; it never tears. The paper a bench sets in its funnel has no mass of its own until it is taken out, and is then 0.83 g | A wet paper sags and tears, and is laid on a watch glass; a funnel weighed with its paper reads 0.8 g more than a bench's own does |
+| (Stage 1858) Two papers in one funnel pass half what one does and keep twice as much wet; what lies in the funnel comes out with the upper one, whenever it was put in | Two papers folded into each other leave a gap in places and run faster than half; a solid poured before the second paper lies between the two |
+| (Stage 1858) A funnel with no paper lets its solid down its stem with its liquid, each in proportion; a dry powder runs at the rate a liquid as deep would | A powder bridges a narrow stem and stops, or runs at a rate of its own that its depth does not change (Beverloo) |

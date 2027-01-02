@@ -32,10 +32,26 @@ bool in_reach(const ItemView &x) {
 	return x.place == "bench" || x.place == "on" || x.place == "under" || x.place == "in" || x.place == "circuit";
 }
 
+bool paper_drained(const ItemView &f) {
+	const glass::Vessel *g = f.kind == "vessel" && !f.glassware.empty() ? glass::find(f.glassware, f.nominal_ml) : nullptr;
+	return g != nullptr && g->paper_herzberg_s > 0.0 && !(f.liquid_ml > std::max(g->drained_ml(f.solid_ml), g->holds_ml + f.pores_ml) + g->holds_ml * f.more_papers + 0.1);
+}
+
+bool paper_over_funnel(const ItemView &a, const ItemView &b) {
+	const glass::Vessel *paper = a.kind == "vessel" && !a.glassware.empty() ? glass::find(a.glassware, a.nominal_ml) : nullptr;
+	const glass::Vessel *cone = b.kind == "vessel" && !b.glassware.empty() ? glass::find(b.glassware, b.nominal_ml) : nullptr;
+	return paper != nullptr && cone != nullptr && paper->is_paper() && cone->takes_paper() && in_reach(b);
+}
+
+bool paper_to_take(const ItemView &f) {
+	const glass::Vessel *g = f.kind == "vessel" && !f.glassware.empty() ? glass::find(f.glassware, f.nominal_ml) : nullptr;
+	return g != nullptr && g->takes_paper() && f.holds < 0 && !f.clamped && (f.place == "bench" || f.place == "on") && paper_drained(f);
+}
+
 bool pours_into(const ItemView &a, const ItemView &b) {
 	const glass::Vessel *g = a.kind == "vessel" && !a.glassware.empty() ? glass::find(a.glassware, a.nominal_ml) : nullptr;
-	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a.solid_ml > 0.0 && !(a.liquid_ml > std::max(g->drained_ml(a.solid_ml), g->holds_ml + a.pores_ml) + 0.1); // (Stage 59: a funnel's residue, scraped; Stage 773: wet)
-	return g != nullptr && (!g->outlet || residue) && b.kind == "vessel" && !b.condenser && in_reach(b); // (an outlet's: a drop, Stage 52)
+	const bool residue = g != nullptr && a.solid_ml > 0.0 && paper_drained(a); // (Stage 59: a funnel's residue, scraped; Stage 773: wet)
+	return g != nullptr && (!g->outlet || residue) && b.kind == "vessel" && !b.condenser && in_reach(b) && !paper_over_funnel(a, b); // (an outlet's: a drop, Stage 52; a paper: set in it, Stage 1858)
 }
 
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to) {

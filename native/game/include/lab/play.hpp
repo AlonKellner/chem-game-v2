@@ -89,6 +89,12 @@ bool perform(Ui &ui, const TutorialGesture &gesture, std::string &missed);
 // own rule for both buttons over a vessel (a burette or a pipette delivers by its tip; a drained funnel's residue is
 // scraped out)
 bool pours_into(const ItemView &carried, const ItemView &target);
+// (Stage 1858, GAME_SPEC §13 The filter paper) whether a funnel's paper is drained: no more liquid in it than its papers and
+// what lies on them keep wet (Stage 773); whether `a` is a paper cone over a funnel it goes in; and whether `f` is a funnel
+// whose paper, drained, a hand takes out
+bool paper_drained(const ItemView &f);
+bool paper_over_funnel(const ItemView &a, const ItemView &b);
+bool paper_to_take(const ItemView &f);
 // whether a thing stands where a hand reaches it: on the bench, on, under or in another, or in an open circuit
 bool in_reach(const ItemView &thing);
 // whether an item carried onto `to` is poured or tipped into it (the right button: the menu), not put down beside it

@@ -1,0 +1,11 @@
+move <booknote:supplies>
+wait 1
+move <item:funnel>
+click
+move <square:24,23>
+click
+click right
+move <paper:funnel>
+click
+move <square:36,23>
+click

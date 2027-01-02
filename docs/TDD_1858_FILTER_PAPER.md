@@ -1,0 +1,16 @@
+# Stage 1858: a filter paper is a thing of its own
+
+**Why:** the user, 2026-12-27: "after the paper filtered the solids we may collect it and interact with it like any other vessel, pour the sediments from it, or
+pour liquids into it". The design is the Judge's answer to request 1830.
+
+**What it does:** GAME_SPEC §13.36.
+
+**How:** a placed paper makes its funnel the `filter_funnel` it always was, so no goal, hint or digest of today's benches moves. The paper itself waits, empty, in
+`Place::Lining`; lifting it moves the solid and what wets it into its own cell. A funnel whose paper came with its bench gets one made for it, counted as
+supplied. New glassware: `funnel`, `filter_paper`; new species, last in the table: `cellulose`.
+
+**Simplified** (data/simplifications.json): `filter_paper_stands`, `papers_as_resistances`, `bare_funnel_grains`.
+
+**Left out:** the puzzles' own benches (an empty funnel and papers beside it: Puzzle's and Year1's, one by one; note 15's first).
+
+**Tests:** `test_filter_paper.cpp`; gestures `take_paper`, `take_paper_button`, `set_paper`.

@@ -264,7 +264,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		const ItemView &it = view.items[static_cast<size_t>(i)];
 		const std::string &id = it.id;
 		add("item:" + id);
-		for (const char *f : { "stir:", "lock:", "screw:", "pump:", "volts:", "amps:", "light:", "snuff:", "button:", "tare:", "divider:", "clip:", "blank:", "cell:", "port:", "sense:",
+		for (const char *f : { "stir:", "paper:", "lock:", "screw:", "pump:", "volts:", "amps:", "light:", "snuff:", "button:", "tare:", "divider:", "clip:", "blank:", "cell:", "port:", "sense:",
 				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:", "relabel:" }) {
 			add(f + id);
 		}

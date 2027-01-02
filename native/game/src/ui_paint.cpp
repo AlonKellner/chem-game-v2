@@ -2418,6 +2418,9 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			if (stir_rect(i, b)) {
 				buttons.push_back(b);
 			}
+			if (paper_rect(i, b)) {
+				buttons.push_back(b);
+			}
 			if (screw_rect(i, b)) {
 				buttons.push_back(b);
 			}

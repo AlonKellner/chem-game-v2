@@ -419,6 +419,7 @@ struct ItemView {
 	// its base: 0 its floor) and how far its crack has grown across the screen's 0.3 s (0 to 1)
 	double strain = 0.0;
 	bool cracked = false;
+	int more_papers = 0; // (Stage 1858) a funnel's papers over its first
 	double crack_cm = 0.0, crack_grown = 0.0;
 	// pressure (GAME_SPEC §13, Stage 28): its own (an open one's the room's), kPa; sealed (no way out for its gas);
 	// an upright bottle's screw cap on; what it gives way at, sealed (its stopper's hold over its neck, or its

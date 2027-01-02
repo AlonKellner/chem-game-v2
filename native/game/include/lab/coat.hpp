@@ -96,6 +96,9 @@ constexpr int FROST_ARMS = 6;
 // 633 nm, Mulholland and Johnsson 1999; taken for the whole of the visible: a thin film's brown is lost)
 constexpr double SOOT_M2_G = 8.7, FILM_DEPTH = 8.0, FILM_ASLANT = 4.0, FILM_CM = 1e-4;
 double film_depth(double g_m2); // straight through it
+// (Stage 1858) a wet filter paper in its funnel, as a film's mass an area (g/cm^2) of the same law: an optical depth of 0.43
+// straight through it, a third stopped and turned back white
+constexpr double PAPER_G_CM2 = 0.43 / SOOT_M2_G * 1e-4;
 constexpr double FILM_UNSEEN = 0.002; // what a film stops, seen aslant, under which it is not drawn (half a screen's shade)
 
 // a coat's texture from a vessel's coats of one species (all liquid: drops; else crystals), each ring's coat, the drops'

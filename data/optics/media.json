@@ -613,6 +613,9 @@
 		"soot_deposit": {
 			"base": 0.04
 		},
+		"filter_paper": {
+			"base": 0.85
+		},
 		"black_card": {
 			"base": 0.047
 		},

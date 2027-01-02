@@ -181,6 +181,8 @@ auto Ui::Impl::drop_to(int index, float x, float y) -> void {
 		} else if ((t.kind == "refractometer" || t.kind == "density_meter") && v.kind == "vessel") {
 			// (Stage 474) a vessel carried onto a refractometer, or a density meter: drops on its prism, or its pump's sample
 			act({ { "do", "sample" }, { t.kind, t.id }, { "from", v.id } });
+		} else if (paper_over_funnel(v, t)) {
+			act({ { "do", "line" }, { "item", v.id }, { "in", t.id } }); // (Stage 1858) a paper set in a funnel
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
 			// the vessel, its tip in the mouth, and drains into it. (Stage 85, 1631) Empty is no more than its `empty_ml` (a pipette's tolerance; a dropper's, under a drop): what
@@ -642,6 +644,13 @@ auto Ui::Impl::press(float x, float y) -> void {
 			act({ { "do", "divider" }, { "vessel", id(i) }, { "on", !(view.items[static_cast<size_t>(i)].divider_mm > 0.0) } });
 			return;
 		}
+		if (paper_rect(i, r) && r.has(x, y)) { // (Stage 1858)
+			if (!allowed_click("paper:" + id(i))) {
+				return;
+			}
+			take_paper(i);
+			return;
+		}
 		if (stir_rect(i, r) && r.has(x, y)) {
 			if (!allowed_click("stir:" + id(i))) {
 				return;
@@ -1037,6 +1046,9 @@ std::string Ui::Impl::right_action(int index) const {
 		}
 		return v.valve > 0.0 ? "flame off" : "flame on";
 	}
+	if (paper_to_take(v)) { // (Stage 1858, GAME_SPEC §13 The filter paper) a drained funnel's paper, with what lies on it
+		return "take paper";
+	}
 	if (Rect track; v.kind == "vessel" && !valve_rect(index, track) && (v.place == "bench" || v.place == "in") && v.liquid_ml > 0.0 && v.glassware != "thermometer") {
 		return v.stirred ? "stop stirring" : "stir";
 	}
@@ -1057,10 +1069,36 @@ bool Ui::Impl::right_act(int index) {
 		if (allowed_click("valve:" + id(index))) {
 			act({ { "do", "valve" }, { "burner", id(index) }, { "to", what == "flame on" ? 0.5 : 0.0 } });
 		}
+	} else if (what == "take paper") {
+		if (allowed_click("paper:" + id(index))) {
+			take_paper(index);
+		}
 	} else if (allowed_click("stir:" + id(index))) {
 		act({ { "do", "stir" }, { "vessel", id(index) }, { "on", !v.stirred } });
 	}
 	return true;
+}
+
+// (Stage 1858, GAME_SPEC §13 The filter paper) a funnel's paper taken out of it into the hand, as a supply's copy comes: it
+// rises from where it lay in the funnel. Put nowhere, it is in Storage
+void Ui::Impl::take_paper(int index) {
+	const Rect cone = drawn(index);
+	if (!act({ { "do", "unline" }, { "item", id(index) } })) {
+		return;
+	}
+	const int paper = item_index(lab->last_taken());
+	if (paper < 0) {
+		return;
+	}
+	choose_only(paper);
+	const glass::Vessel *own = glass_of(view.items[static_cast<size_t>(paper)]), *in = glass_of(view.items[static_cast<size_t>(index)]);
+	const float scale = in != nullptr ? cone.h / static_cast<float>(in->height) : 1.0f;
+	const float w = own != nullptr ? static_cast<float>(own->diameter) * scale : cone.w, h = own != nullptr ? static_cast<float>(own->height) * scale : cone.h;
+	const Rect lay{ cone.cx() - 0.5f * w, in != nullptr ? cone.y + cone.h - static_cast<float>(in->stem) * scale - h : cone.y, w, h };
+	// (held where the pointer has it, so that it stays where it lay; from its button, by its middle)
+	const bool on_it = cone.has(px, py);
+	grab(paper, on_it ? px : lay.cx(), on_it ? py : lay.y + 0.5f * lay.h, lay);
+	carrying = true;
 }
 
 } // namespace lab

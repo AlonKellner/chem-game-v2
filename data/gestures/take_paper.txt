@@ -1,0 +1,4 @@
+move <item:funnel>
+click right
+move <square:40,20>
+click

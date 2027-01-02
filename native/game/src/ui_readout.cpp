@@ -800,6 +800,12 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 			y += 42;
 		}
+		if (Rect paper; paper_rect(showing, paper)) { // (Stage 1858) in the row of its stirring
+			button(paper, "take paper", false, 15);
+			if (Rect other; !stir_rect(showing, other) && !screw_rect(showing, other)) {
+				y += 42;
+			}
+		}
 		if (Rect lock; lock_rect(showing, lock)) { // (Stage 79) in the row of its stirring and its cap
 			button(lock, v.plunger_locked ? "plunger locked" : "lock plunger", v.plunger_locked, 15);
 			Rect other;

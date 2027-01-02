@@ -2854,6 +2854,20 @@ auto Ui::Impl::compose() -> void {
 					bodies[k].print = &line;
 				}
 			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && g->takes_paper() && g->paper_herzberg_s > 0.0 && g->height > 0.0) {
+				// (Stage 1858, GAME_SPEC §13 The filter paper) the paper in its cone: a white sheet on its inside up to its own
+				// edge, wet, so that what lies in it shows through
+				walls::Ring cone;
+				cone.from = g->floor;
+				cone.to = g->floor + g->paper_height;
+				cone.inside_cm2 = 1.0;
+				const std::vector<print::Coat> sheet{ print::Coat{ 0, 0.0, false, false, 1.0, coat::PAPER_G_CM2 } };
+				OpticsPrint &coat = prints[who + "/paper"];
+				coat.own = true;
+				const Rect box = placed_coat(coat, coat::of(*g, { cone }, sheet, coat::Kind::Film, 0, 0.0, 1.0, 0.0), g->height, 0.0);
+				const size_t k = thing(who, "paper", OpticsBody::Print, box, 0.0f, "filter_paper", nullptr, in_hand);
+				bodies[k].print = &coat;
+			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
 				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
 				std::vector<print::Coat> coats;

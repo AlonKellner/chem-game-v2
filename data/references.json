@@ -8500,6 +8500,68 @@
 			}
 		},
 		{
+			"id": "goldberg2015cellulose",
+			"type": "article-journal",
+			"title": "A thermodynamic investigation of the cellulose allomorphs: Cellulose(am), cellulose Iβ(cr), cellulose II(cr), and cellulose III(cr)",
+			"author": [
+				{
+					"family": "Goldberg",
+					"given": "Robert N."
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2015
+					]
+				]
+			},
+			"container-title": "The Journal of Chemical Thermodynamics",
+			"volume": "81",
+			"page": "184-226",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
+			"id": "guerin2001paper",
+			"type": "paper-conference",
+			"title": "Thermal conductivity of handsheets, papers and model coating layers",
+			"author": [
+				{
+					"family": "Guérin",
+					"given": "David"
+				},
+				{
+					"family": "Morin",
+					"given": "Véronique"
+				},
+				{
+					"family": "Chaussy",
+					"given": "Didier"
+				},
+				{
+					"family": "Auriault",
+					"given": "Jean-Louis"
+				}
+			],
+			"issued": {
+				"date-parts": [
+					[
+						2001
+					]
+				]
+			},
+			"container-title": "The science of papermaking, Transactions of the XIIth Fundamental Research Symposium, Oxford",
+			"page": "927-945",
+			"DOI": "10.15376/frc.2001.2.927",
+			"custom": {
+				"access": "open copy",
+				"licence": "facts"
+			}
+		},
+		{
 			"id": "sun2005true",
 			"type": "article-journal",
 			"title": "True density of microcrystalline cellulose",

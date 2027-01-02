@@ -19,6 +19,7 @@
 #include "chem/math.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
+#include "lab/play.hpp"
 
 #include "lab/flame.hpp"
 #include "lab/lamps.hpp"
@@ -4365,7 +4366,7 @@ struct Ui::Impl {
 	static bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 	// a filter funnel drained, its residue on its paper (Stage 59): carried onto a vessel, it is scraped into it, not
 	// stood on it
-	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > std::max(glass_of(v)->drained_ml(v.solid_ml), glass_of(v)->holds_ml + v.pores_ml) + 0.1); } // (a drained paper holds its pores' water and its residue's, Stage 773, and a drop or two)
+	static bool residue_only(const ItemView &v) { return has_outlet(v) && v.solid_ml > 0.0 && paper_drained(v); }
 	// a burner's valve, or a vessel's cap set upside down over another (Stage 27): one slider, shut to open; and a
 	// burette's stopcock (Stage 52)
 	bool valve_rect(int index, Rect &r) const;
@@ -4383,6 +4384,9 @@ struct Ui::Impl {
 	// (Stage 1808 A) what the right button does on a thing with an empty hand: "stir", "light", "snuff", "flame on", "flame off" ("": it chooses it and opens its controls, as before)
 	std::string right_action(int index) const;
 	bool right_act(int index);
+	// (Stage 1858) a funnel's paper: its button in its readout, and taken out into the hand
+	bool paper_rect(int index, Rect &r) const;
+	void take_paper(int index);
 	void paint_hand_words(int index);
 	Rect hand_settings{}; // (Stage 1808 A) the outline's "settings" words, where they stand (w 0: none), and whose
 	int hand_settings_of = -1;

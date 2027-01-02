@@ -1128,6 +1128,18 @@ previews); the shapes within the standards' words.
 **A foam cup** (the calorimeter's): an 8 oz expanded-polystyrene cup, 81 mm across its top, 51 mm its base, 89 mm
 high (a cup maker's listing), its wall about 2.5 mm (J. Chem. Educ. 2025, 102, 1281: 5.09 mm for two nested cups).
 
+## The filter paper (Stage 1858)
+
+The filter funnel's paper (below) as a thing of its own, its wall the species `cellulose`.
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| Its heat capacity | 1.337 J/(g K) at 298.15 K (± 0.021), so 216.8 J/(mol K) of C₆H₁₀O₅ | Goldberg et al. 2015, *J. Chem. Thermodyn.* 81, 184–226, Table 16, cellulose Iβ as measured (read 2027-01-02 in NIST's copy) | `measured: a paper is cellulose` |
+| Its conductivity | 0.17 W/(m K) | Guérin et al. 2001, 12th Fundamental Research Symposium, Oxford, 927–945, Table 2: a handsheet of softwood bleached kraft pulp, 62 % pores (read 2027-01-02). Tables of common materials give 0.05 to 0.125 with no density named | the same |
+| Its mass | π (55 mm)² × 87 g/m² = 0.827 g | derived from the row below | — |
+| Its emittance | 0.92 | **Estimated (stand-in)**: none read; glazed porcelain's | — |
+| Its look | half the light through on its own; in its funnel a white film that stops a third | calibrated, not measured | — |
+
 ## A filter funnel (Stage 59)
 
 | What | Value | Source | Held by |

@@ -3835,6 +3835,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return i >= 0 && m.divider_rect(i, r) && centre(r);
 	}
+	if (after("paper:", rest)) {
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.paper_rect(i, r) && centre(r);
+	}
 	if (after("stir:", rest)) {
 		const int i = index_of(rest);
 		Rect r;

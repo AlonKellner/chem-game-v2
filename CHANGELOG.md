@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1858; a filter paper is a thing of its own)
+
+- A filter paper is taken from a supply, set in a funnel, and taken out again with the solid on it, to be poured from or into (GAME_SPEC
+  §13.36; `docs/TDD_1858_FILTER_PAPER.md`). A funnel without one lets its solid through and says so; a second one is warned.
+  The paper in a funnel is drawn. Every bench keeps its paper where it was.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
