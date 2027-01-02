@@ -294,6 +294,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1973.3 (2027-01-02, Stage 1949; the rectangles of two puzzles closer)
+
+- `docs/TDD_1949_RECTANGLES_CLOSER.md`. In "A pinch of each" and "Sooner or later" the rectangles are smaller and stand close under the jars and cups, so the bench
+  opens larger. Nothing else of the puzzles changes.
+
 ## 0.1973.2 (2027-01-02, Stage 1967; an open panel stands whole over the flat room)
 
 - `docs/TDD_1967_THE_FLAT_ROOM_UNDER_A_PANEL.md`. While the graphics get ready after a start, or where they cannot run, the bench's front no longer

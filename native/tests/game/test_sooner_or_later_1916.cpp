@@ -49,7 +49,7 @@ void pour(lab::Lab &l, const char *from, const std::string &to, double ml) {
 }
 void put(lab::Lab &l, const std::string &cup, const std::string &place) {
 	const lab::ItemView c = item(l, cup), r = item(l, place);
-	must(l, { { "do", "move" }, { "items", { cup } }, { "by", { r.col + 3 - c.col, r.row + 1 - c.row } } });
+	must(l, { { "do", "move" }, { "items", { cup } }, { "by", { r.col + (r.w - c.w) / 2 - c.col, r.row + r.h - c.h - c.row } } });
 	wait(l, 0.5);
 }
 double white(const lab::Lab &l, const std::string &cup) {
