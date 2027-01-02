@@ -193,9 +193,9 @@ TEST_CASE("measured: a loop carries 10 uL of its solution; a line's depth is a p
 	const double column = n * 1.3; // atoms / cm^2
 	const double lam = 766.491e-7, f = 1.4992 * lam * lam * 4.0 * 3.87e7 / 2.0;
 	const double width_hz = std::sqrt(2.0 * K_B * T / (39.098 * AMU)) * 100.0 / lam;
-	// (Stage 1296) of its atoms, its free ones alone (Halls 1977: 0.85 of potassium's free in an air-acetylene flame)
-	CHECK(lab::flame::free_fraction("K") == doctest::Approx(0.85));
-	const double tau = 0.02654 * f * column * 0.85 / (std::sqrt(3.14159265358979323846) * width_hz);
+	// (Stage 1296) of its atoms, its free ones alone (Stage 1936: the burner's own, by equilibrium, held below)
+	const double beta = lab::flame::free_fraction("K", T);
+	const double tau = 0.02654 * f * column * beta / (std::sqrt(3.14159265358979323846) * width_hz);
 	MESSAGE("potassium's 766.5 nm at a loop's drop: depth " << lab::flame::optical_depth("K", 766.491, T) << ", by hand " << tau << " (" << column << " atoms/cm2)");
 	CHECK(lab::flame::optical_depth("K", 766.491, T) == doctest::Approx(tau).epsilon(0.02));
 	// van Trigt, Hollander and Alkemade (1965), Table 2: a' 0.41 for sodium (air-acetylene, 2389 K), 0.78 for potassium
@@ -206,16 +206,47 @@ TEST_CASE("measured: a loop carries 10 uL of its solution; a line's depth is a p
 	CHECK(lab::flame::damping_of("K", 766.491, 2200.15) == doctest::Approx(0.78 * std::pow(2200.15 / 1964.15, -1.2)));
 }
 
-TEST_CASE("measured: each metal's free-atom fraction is its measured one in an air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)") {
-	// Halls 1977 (sodium, potassium, lithium), de Galan and Winefordner 1967 (copper, completely), Saturday and Hieftje 1980
-	// (barium); calcium Saturday and Hieftje's helium-oxygen-acetylene pair's mean times barium's air over its helium-oxygen
-	CHECK(lab::flame::free_fraction("Na") == doctest::Approx(0.98));
-	CHECK(lab::flame::free_fraction("K") == doctest::Approx(0.85));
-	CHECK(lab::flame::free_fraction("Li") == doctest::Approx(0.26));
-	CHECK(lab::flame::free_fraction("Cu") == doctest::Approx(1.0));
-	CHECK(lab::flame::free_fraction("Ba") == doctest::Approx(0.0035));
-	CHECK(lab::flame::free_fraction("Ca") == doctest::Approx(0.5 * (0.22 + 0.15) * 0.0035 / 0.0089));
-	CHECK(lab::flame::free_fraction("Sr") == doctest::Approx(lab::flame::free_fraction("Ca")));
+TEST_CASE("measured: each metal's free atoms by equilibrium with its flame's burnt gas are the measured ones, in an air-acetylene flame and in a methane flame lean and rich (Stage 1936)") {
+	using lab::flame::free_fraction;
+	const auto within = [](const char *what, double law, double measured, double times) {
+		MESSAGE(what << ": " << law << " by the law, " << measured << " measured");
+		CHECK_MESSAGE(law > measured / times, what);
+		CHECK_MESSAGE(law < measured * times, what);
+	};
+	// air-acetylene at 2515 K, 1.3 L of acetylene in 10.8 L of air a minute, so 1.45 times what its oxygen burns (Saturday and
+	// Hieftje 1980's leaner flame, Figs. 1 and 4's captions, Table 4; copper their unit, theirs there 0.86)
+	const lab::flame::FuelAir acetylene{ 2.0, 2.0, 1.45 };
+	within("calcium", free_fraction("Ca", 2515.0, acetylene), 0.079, 1.5);
+	within("strontium", free_fraction("Sr", 2515.0, acetylene), 0.090, 1.5);
+	within("barium", free_fraction("Ba", 2515.0, acetylene), 0.0014, 2.0);
+	within("copper", free_fraction("Cu", 2515.0, acetylene), 1.0, 1.1);
+	// the alkalis in an air-acetylene flame whose mixture its abstract does not give (Halls 1977): the same taken
+	within("sodium", free_fraction("Na", 2515.0, acetylene), 0.98, 1.1);
+	within("potassium", free_fraction("K", 2515.0, acetylene), 0.85, 1.1);
+	within("lithium", free_fraction("Li", 2515.0, acetylene), 0.26, 1.5);
+	// methane and air, potassium carbonate fed (Weng et al. 2019): atoms 1.7e18 /m3 in Flame 1 (0.67, 1768 K), 4.87e19 in
+	// Flame 5 (1.12, 1843 K), the hydroxide in the first nearly twice the second's (twice taken): so 0.018 and 0.51 free
+	const double lean = 1.7e18, rich = 4.87e19, hydroxide = 2.0 * (rich - lean); // (the metal the same in both: h + lean = h / 2 + rich)
+	within("potassium, lean", free_fraction("K", 1768.0, { 1.0, 4.0, 0.67 }), lean / (hydroxide + lean), 1.5);
+	within("potassium, rich", free_fraction("K", 1843.0, { 1.0, 4.0, 1.12 }), rich / (hydroxide + lean), 2.0);
+}
+
+TEST_CASE("free atoms: the bench burner's flame frees fewer of each metal than the analyst's hotter one, and fewer the cooler it is; sodium most, barium least (Stage 1936)") {
+	using lab::flame::free_fraction;
+	double last = 1.0;
+	for (const char *el : { "Na", "K", "Li", "Sr", "Ca", "Ba" }) {
+		const double here = free_fraction(el, 2200.15);
+		MESSAGE(el << ": " << here << " at the burner's 1927 C, " << free_fraction(el, 1900.0) << " at 1900 K");
+		CHECK_MESSAGE(here < last, el);
+		CHECK_MESSAGE(here < free_fraction(el, 2515.0, { 2.0, 2.0, 1.45 }), el);
+		for (double t = 1225.0; t < 2800.0; t += 50.0) {
+			CHECK_MESSAGE(free_fraction(el, t) > free_fraction(el, t - 25.0), el << " at " << t);
+		}
+		// the table between its rows is the law itself
+		CHECK(free_fraction(el, 2211.0) == doctest::Approx(free_fraction(el, 2211.0, { 1.0, 4.0, 1.0 })).epsilon(0.01));
+		last = here;
+	}
+	CHECK(free_fraction("Mn", 2200.15) == 1.0); // one shown by no molecule
 }
 
 TEST_CASE("brightness: a salt's flame at its middle is as bright as its glow there, and falls from it; most of a sodium flame within the display (Stage 1222)") {

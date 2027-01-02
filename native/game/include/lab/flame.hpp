@@ -95,8 +95,13 @@ void loop_after(Bead &bead, std::vector<std::pair<std::string, double>> &load, c
 // Lorentz half width over its Doppler 1/e width (data/flame.json's "damping")
 double optical_depth(const std::string &element, double nm, double kelvin, double mol = -1.0);
 // (Stage 1296) an element's free-atom fraction in the flame: of its atoms, those free and neutral, which alone emit and take
-// back its lines (its molecules' bands keep the rest)
-double free_fraction(const std::string &element);
+// back its lines (its molecules' bands keep the rest). (Stage 1936) At a flame's temperature (K), by equilibrium with its burnt gas:
+// the bench burner's, or a fuel's (its carbons and hydrogens) burnt in air at an equivalence ratio (above 1: too little air)
+struct FuelAir {
+	double c = 1.0, h = 4.0, phi = 1.0;
+};
+double free_fraction(const std::string &element, double kelvin);
+double free_fraction(const std::string &element, double kelvin, const FuelAir &gas);
 double damping_of(const std::string &element, double nm, double kelvin);
 
 // (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's

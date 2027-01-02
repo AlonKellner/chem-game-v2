@@ -53,9 +53,22 @@ struct Data {
 	// (Stage 1222) a flame photometer's feed: its solution's uptake (mL/min), the share of it that reaches the flame, its
 	// air (L/min) and the room's temperature that air is metered at (K)
 	double feed_ml_min = 0.0, feed_reaching = 0.0, feed_air_l_min = 0.0, feed_room_k = 0.0;
-	// (Stage 1296) each element's free-atom fraction, beta: of its atoms in the flame, those free and neutral (the rest in its
-	// molecules, MOH, MO, MCl, or ions), which alone emit and take back its lines
-	std::map<std::string, double> free;
+	// (Stage 1296; Stage 1936: by equilibrium) what an element's free-atom fraction is made of: log10 of the constants of formation
+	// of the burnt gas's molecules, of each metal's atoms and of the molecules that bind them (its hydrogens and oxygens), at
+	// `free_k`, and the bench burner's fuel and mixture
+	struct Bound {
+		int h = 0, o = 0;
+		std::vector<double> log10_k;
+	};
+	struct Metal {
+		std::vector<double> atom;
+		std::vector<Bound> bound;
+	};
+	std::vector<double> free_k;
+	std::map<std::string, std::vector<double>> burnt;
+	std::map<std::string, Metal> metals;
+	FuelAir burner_gas;
+	double n2_per_o2 = 0.0;
 	// (Stage 1195) a line's optical depth at its centre per unit of its strength (line_strength) and per mol of its atoms
 	// in the flame; a loop's drop of the measured solution in the flame (mol); sodium's light so taken back there, the unit
 	double drop_mol = 0.0;
@@ -204,10 +217,95 @@ double line_strength(double mass, double ground_g, const std::array<double, 4> &
 
 const Data &data();
 
-// (Stage 1296) an element's free-atom fraction (1 where none is given: an element shown by no molecule)
-double free_share(const std::string &el) {
-	const auto found = data().free.find(el);
-	return found == data().free.end() ? 1.0 : found->second;
+// (Stage 1936) a constant of formation between its rows: its log straight in 1/T, the ends' past them
+double formed(const std::vector<double> &log10_k, double kelvin) {
+	const std::vector<double> &at = data().free_k;
+	const double t = std::clamp(kelvin, at.front(), at.back());
+	size_t i = 0;
+	while (i + 2 < at.size() && at[i + 1] < t) {
+		++i;
+	}
+	const double f = (1.0 / t - 1.0 / at[i]) / (1.0 / at[i + 1] - 1.0 / at[i]);
+	return chem::portable::exp((log10_k[i] + (log10_k[i + 1] - log10_k[i]) * f) * 2.302585092994046);
+}
+
+// (Stage 1936) the roots of the hydrogen's and the oxygen's pressures (bar) in a fuel's burnt gas at equilibrium at 1 bar:
+// its carbon as CO2 and CO, its hydrogen as H2O, H2, H and OH, its oxygen with them as O2 and O, and the air's nitrogen
+struct Burnt {
+	double h = 0.0, o = 0.0;
+};
+Burnt burnt_gas(const FuelAir &gas, double kelvin) {
+	const Data &d = data();
+	const auto k = [&](const char *is) { return formed(d.burnt.at(is), kelvin); };
+	const double k_h = k("H"), k_o = k("O"), k_oh = k("OH"), k_h2o = k("H2O"), k_co = k("CO"), k_co2 = k("CO2");
+	const double o2 = (gas.c + 0.25 * gas.h) / gas.phi; // mol a mol of fuel
+	double whole = 0.0, oxygen = 0.0; // the gas's pressure, and its oxygen atoms to its hydrogen's
+	const auto made_of = [&](double h, double o) {
+		const double water = k_h2o * h * h * o, oh = k_oh * h * o, atoms_h = k_h * h, atoms_o = k_o * o;
+		const double hydrogens = 2.0 * h * h + atoms_h + 2.0 * water + oh, carbon = hydrogens * gas.c / gas.h;
+		const double to_co2 = k_co2 * o / (k_co + k_co2 * o);
+		whole = h * h + o * o + atoms_h + atoms_o + water + oh + carbon + hydrogens * o2 * d.n2_per_o2 / gas.h;
+		oxygen = (2.0 * o * o + atoms_o + water + oh + carbon * (1.0 + to_co2)) / hydrogens;
+	};
+	constexpr int HALVINGS = 60;
+	Burnt out;
+	double o_least = 1e-10, o_most = 1.0;
+	for (int n = 0; n < HALVINGS; ++n) {
+		out.o = std::sqrt(o_least * o_most);
+		double h_least = 1e-10, h_most = 2.0;
+		for (int q = 0; q < HALVINGS; ++q) {
+			out.h = std::sqrt(h_least * h_most);
+			made_of(out.h, out.o);
+			(whole > 1.0 ? h_most : h_least) = out.h;
+		}
+		(oxygen > 2.0 * o2 / gas.h ? o_most : o_least) = out.o;
+	}
+	return out;
+}
+
+double free_in(const std::string &el, const Burnt &gas, double kelvin) {
+	const auto found = data().metals.find(el);
+	if (found == data().metals.end()) {
+		return 1.0; // (an element shown by no molecule)
+	}
+	const double atom = formed(found->second.atom, kelvin);
+	double bound = 0.0;
+	for (const Data::Bound &b : found->second.bound) {
+		double p = formed(b.log10_k, kelvin);
+		for (int n = 0; n < b.h; ++n) {
+			p *= gas.h;
+		}
+		for (int n = 0; n < b.o; ++n) {
+			p *= gas.o;
+		}
+		bound += p;
+	}
+	return atom / (atom + bound);
+}
+
+// (Stage 1296; Stage 1936) an element's free-atom fraction in the bench burner's burnt gas at a temperature: from a table made
+// once, a row each FREE_STEP kelvin, its log straight between two
+double free_share(const std::string &el, double kelvin) {
+	constexpr double FREE_STEP = 25.0;
+	static const std::map<std::string, std::vector<double>> table = [] {
+		std::map<std::string, std::vector<double>> out;
+		const Data &d = data();
+		for (double t = d.free_k.front(); t <= d.free_k.back() + 0.5; t += FREE_STEP) {
+			const Burnt gas = burnt_gas(d.burner_gas, t);
+			for (const auto &[metal, rows] : d.metals) {
+				(void)rows;
+				out[metal].push_back(chem::portable::log(free_in(metal, gas, t)));
+			}
+		}
+		return out;
+	}();
+	const auto found = table.find(el);
+	if (found == table.end()) {
+		return 1.0;
+	}
+	const double x = std::clamp((kelvin - data().free_k.front()) / FREE_STEP, 0.0, static_cast<double>(found->second.size() - 1));
+	const size_t i = std::min(static_cast<size_t>(x), found->second.size() - 2);
+	return chem::portable::exp(found->second[i] + (found->second[i + 1] - found->second[i]) * (x - static_cast<double>(i)));
 }
 
 double damping(const std::string &el, const std::array<double, 4> &, double kelvin) {
@@ -330,30 +428,20 @@ const Data &data() {
 		}
 		o.fade = m.at("fade_s").get<double>();
 		{
-			// (Stage 1296) the free-atom fractions measured in an air-acetylene flame; an element measured only in a hotter
-			// flame, that flame's (the mean of its figures) times the ratio of the two flames' for the element measured in
-			// both (`by`); one with neither, another's (`like`)
-			const nlohmann::json &f = m.at("free_atoms");
-			for (const auto &[el, b] : f.at("beta").items()) {
-				o.free[el] = b.get<double>();
+			// (Stage 1936) the free atoms' constants (data/flame.json's "free_atoms")
+			const nlohmann::json &f = m.at("free_atoms"), &burner = f.at("burner");
+			o.free_k = f.at("kelvin").get<std::vector<double>>();
+			o.burner_gas = FuelAir{ burner.at("c").get<double>(), burner.at("h").get<double>(), burner.at("phi").get<double>() };
+			o.n2_per_o2 = burner.at("n2_per_o2").get<double>();
+			for (const auto &[gas, rows] : f.at("gas").items()) {
+				o.burnt[gas] = rows.get<std::vector<double>>();
 			}
-			const nlohmann::json &hot = f.at("hotter");
-			const auto mean = [](const nlohmann::json &v) {
-				double sum = 0.0;
-				for (const auto &x : v) {
-					sum += x.get<double>();
+			for (const auto &[el, metal] : f.at("metals").items()) {
+				Data::Metal &to = o.metals[el];
+				to.atom = metal.at("atom").get<std::vector<double>>();
+				for (const auto &b : metal.at("bound")) {
+					to.bound.push_back(Data::Bound{ b.at("h").get<int>(), b.at("o").get<int>(), b.at("log10_k").get<std::vector<double>>() });
 				}
-				return sum / static_cast<double>(v.size());
-			};
-			const std::string by = hot.at("by").get<std::string>();
-			const double ratio = o.free.at(by) / mean(hot.at("beta").at(by));
-			for (const auto &[el, v] : hot.at("beta").items()) {
-				if (o.free.count(el) == 0) {
-					o.free[el] = mean(v) * ratio;
-				}
-			}
-			for (const auto &[el, other] : f.at("like").items()) {
-				o.free[el] = o.free.at(other.get<std::string>());
 			}
 		}
 		{
@@ -552,12 +640,12 @@ const Taken &taken() {
 		const double tau = 0.026540 * f * n_cm3 * path_cm / (SQRT_PI_ * dnu); // (a resonance line: its lower level the ground)
 		out.depth = tau / (o.drop_mol * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), *d2, REFERENCE_K));
 		// (Stage 1296) `depth` is a mol of free atoms'; sodium's drop holds beta of it free
-		const double na_free = o.drop_mol * free_share("Na");
+		const double na_free = o.drop_mol * free_share("Na", REFERENCE_K);
 		double sum = 0.0;
 		for (const std::array<double, 4> &l : o.lines.at("Na")) {
 			sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / REFERENCE_K) / l[0] * kept(out.depth * na_free * line_strength(o.mass.at("Na"), o.ground_g.at("Na"), l, REFERENCE_K), damping("Na", l, REFERENCE_K));
 		}
-		out.sodium = free_share("Na") * sum / o.ground_g.at("Na");
+		out.sodium = free_share("Na", REFERENCE_K) * sum / o.ground_g.at("Na");
 		double lum = 0.0;
 		for (size_t k = 0; k < chem::optics::d65().size(); ++k) {
 			lum += chem::optics::d65()[k] * chem::optics::ybar()[k];
@@ -576,7 +664,7 @@ const Taken &taken() {
 
 double line_kept(const std::string &el, const std::array<double, 4> &l, double kelvin, double mol) {
 	const Data &d = data();
-	return kept(taken().depth * free_share(el) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(el), d.ground_g.at(el), l, kelvin), damping(el, l, kelvin));
+	return kept(taken().depth * free_share(el, kelvin) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(el), d.ground_g.at(el), l, kelvin), damping(el, l, kelvin));
 }
 
 // Boltzmann's sum over an element's lines at T: sum of g_k A_ki exp(-hc E_k / kT) / lambda, over its ground level's g,
@@ -587,7 +675,7 @@ double atom_sum(const std::string &el, double kelvin, double mol) {
 	for (const auto &l : d.lines.at(el)) {
 		sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol);
 	}
-	return free_share(el) * sum / d.ground_g.at(el);
+	return free_share(el, kelvin) * sum / d.ground_g.at(el);
 }
 
 } // namespace
@@ -626,14 +714,18 @@ double optical_depth(const std::string &element, double nm, double kelvin, doubl
 	}
 	for (const std::array<double, 4> &l : found->second) {
 		if (l[0] == nm) {
-			return taken().depth * free_share(element) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(element), d.ground_g.at(element), l, kelvin);
+			return taken().depth * free_share(element, kelvin) * (mol >= 0.0 ? mol : d.drop_mol) * line_strength(d.mass.at(element), d.ground_g.at(element), l, kelvin);
 		}
 	}
 	return 0.0;
 }
 
-double free_fraction(const std::string &element) {
-	return free_share(element);
+double free_fraction(const std::string &element, double kelvin) {
+	return free_share(element, kelvin);
+}
+
+double free_fraction(const std::string &element, double kelvin, const FuelAir &gas) {
+	return free_in(element, burnt_gas(gas, kelvin), kelvin);
 }
 
 double fade_s() {
@@ -694,7 +786,7 @@ std::vector<Part> parts(const std::string &el, double kelvin, double chloride_mo
 	}
 	const double total = brightness(el, kelvin, chloride_mol, mol);
 	for (const auto &l : d.lines.at(el)) {
-		out.push_back(Part{ l[0], 0.0, free_share(el) * l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol) / d.ground_g.at(el) / taken().sodium / total }); // (Stage 1296: its free atoms')
+		out.push_back(Part{ l[0], 0.0, free_share(el, kelvin) * l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] * line_kept(el, l, kelvin, mol) / d.ground_g.at(el) / taken().sodium / total }); // (Stage 1296: its free atoms')
 	}
 	for (const BandLight &b : band_lights(el, kelvin, chloride_mol)) {
 		out.push_back(Part{ b.nm, 0.5 * (b.left + b.right), b.light / total, b.left, b.right });

@@ -642,29 +642,27 @@
 		]
 	},
 	"model": {
-		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated. (Stage 1222) A line's light at the flame's middle is Planck's law at the flame's temperature times its equivalent width (a Doppler line's curve of growth at its depth there), against the room's white (D65 at the lab's 100 cd/m2): no factor set by eye. feed, a flame photometer's (Jenway PFP7's manual: uptake 2 to 6 mL/min, air 6 L/min; Harvey: as much as 95 % of a nebulised solution never reaches the flame): the free atoms the measured colour's depth asks for, against the feed's, are told (a check, not a factor). Every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature, a loop's drop of 0.1 M in the flame (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; copper's atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds, an estimate: data/simplifications.json); drop_ml, what a loop carries (Stage 1222: a 4 mm loop's 10 uL, Leica's; Albers and Fletcher's calibrated loops). (Stage 1195) A molecule's bands are its measured spectrum read at its peaks: straight between two peaks of one molecule within band_gap_nm of each other, falling to nought band_edge_nm past a peak with none so near (each peak's light the area of its own hat: Meyerriecks and Kosanke's Table 2 so read gives their Table 3's colours). taken_back: every line's light is taken back by its own atoms on its way out of the flame (its curve of growth: what leaves is the thin light times W(tau)/tau; Stage 1222: a Voigt line's, its damping `damping`, van Trigt, Hollander and Alkemade's measured a' at a temperature, as T to `power`, an element unmeasured `else`'s), tau at its centre 0.02654 f N over sqrt(pi) its Doppler width, N (Stage 1222) a photometer's feed (`feed`) of a `molar` solution through the bench burner's bore, (Stage 1296) its free atoms alone, `free_atoms`' share of it (each metal's measured beta in an air-acetylene flame; one measured only in a `hotter` flame, that times the ratio of `by`'s two; one with none, `like`'s): they alone emit and take back its lines, its molecules' bands keeping the rest (Stage 1195's fit to potassium's colour gone); a loop's drop is the feed's column; sodium's D lines so taken back at a drop are the unit of brightness; mass, each atom's (g/mol). chloride, a metal's chloride beside its hydroxide (`bands`: each metal's chloride's): where the flame holds `at_umol` of chloride, its chloride's strongest band's peak `peak` of its hydroxide's (copper's, measured; the others' taken as copper's), and in proportion to the chloride, the metal's band light in all kept.",
+		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated. (Stage 1222) A line's light at the flame's middle is Planck's law at the flame's temperature times its equivalent width (a Doppler line's curve of growth at its depth there), against the room's white (D65 at the lab's 100 cd/m2): no factor set by eye. feed, a flame photometer's (Jenway PFP7's manual: uptake 2 to 6 mL/min, air 6 L/min; Harvey: as much as 95 % of a nebulised solution never reaches the flame): the free atoms the measured colour's depth asks for, against the feed's, are told (a check, not a factor). Every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature, a loop's drop of 0.1 M in the flame (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; copper's atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds, an estimate: data/simplifications.json); drop_ml, what a loop carries (Stage 1222: a 4 mm loop's 10 uL, Leica's; Albers and Fletcher's calibrated loops). (Stage 1195) A molecule's bands are its measured spectrum read at its peaks: straight between two peaks of one molecule within band_gap_nm of each other, falling to nought band_edge_nm past a peak with none so near (each peak's light the area of its own hat: Meyerriecks and Kosanke's Table 2 so read gives their Table 3's colours). taken_back: every line's light is taken back by its own atoms on its way out of the flame (its curve of growth: what leaves is the thin light times W(tau)/tau; Stage 1222: a Voigt line's, its damping `damping`, van Trigt, Hollander and Alkemade's measured a' at a temperature, as T to `power`, an element unmeasured `else`'s), tau at its centre 0.02654 f N over sqrt(pi) its Doppler width, N (Stage 1222) a photometer's feed (`feed`) of a `molar` solution through the bench burner's bore, (Stage 1296) its free atoms alone, `free_atoms`' share of it (Stage 1936: by equilibrium with the burnt gas): they alone emit and take back its lines, its molecules' bands keeping the rest (Stage 1195's fit to potassium's colour gone); a loop's drop is the feed's column; sodium's D lines so taken back at a drop are the unit of brightness; mass, each atom's (g/mol). chloride, a metal's chloride beside its hydroxide (`bands`: each metal's chloride's): where the flame holds `at_umol` of chloride, its chloride's strongest band's peak `peak` of its hydroxide's (copper's, measured; the others' taken as copper's), and in proportion to the chloride, the metal's band light in all kept.",
 		"free_atoms": {
-			"beta": {
-				"Na": 0.98,
-				"K": 0.85,
-				"Li": 0.26,
-				"Cu": 1.0,
-				"Ba": 0.0035
+			"note": "(Stage 1936) each metal's free-atom fraction at a flame's temperature: the burnt gas at equilibrium, a trace of the metal shared between its atoms and the molecules here. log10 of each one's equilibrium constant of formation (bar) at `kelvin`, straight in 1/T between two: NIST-JANAF. `burner`: the bench's, methane (C 1, H 4) in air in proportion, where a gas flame is hottest. Left out: ions, superoxides, strontium's oxide and copper's hydroxide (no table read)",
+			"kelvin": [1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800],
+			"burner": {"c": 1, "h": 4, "phi": 1.0, "n2_per_o2": 3.76},
+			"gas": {
+				"H": [-6.705, -5.313, -4.264, -3.446, -2.788, -2.249, -1.798, -1.415, -1.087],
+				"O": [-7.601, -6.024, -4.839, -3.915, -3.175, -2.568, -2.062, -1.633, -1.265],
+				"OH": [-0.891, -0.656, -0.482, -0.347, -0.240, -0.153, -0.082, -0.021, 0.030],
+				"H2O": [7.897, 6.346, 5.179, 4.269, 3.540, 2.942, 2.443, 2.021, 1.658],
+				"CO": [9.481, 8.774, 8.236, 7.813, 7.470, 7.186, 6.946, 6.741, 6.562],
+				"CO2": [17.242, 14.784, 12.939, 11.502, 10.351, 9.408, 8.622, 7.955, 7.383]
 			},
-			"hotter": {
-				"by": "Ba",
-				"beta": {
-					"Ba": [
-						0.0089
-					],
-					"Ca": [
-						0.22,
-						0.15
-					]
-				}
-			},
-			"like": {
-				"Sr": "Ca"
+			"metals": {
+				"Na": {"atom": [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000], "bound": [{"is": "NaOH", "h": 1, "o": 1, "log10_k": [8.429, 6.539, 5.122, 4.022, 3.143, 2.425, 1.827, 1.322, 0.889]}]},
+				"K": {"atom": [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000], "bound": [{"is": "KOH", "h": 1, "o": 1, "log10_k": [9.220, 7.226, 5.733, 4.573, 3.646, 2.889, 2.258, 1.725, 1.268]}]},
+				"Li": {"atom": [-1.666, -0.744, -0.059, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000], "bound": [{"is": "LiOH", "h": 1, "o": 1, "log10_k": [10.424, 8.901, 7.752, 6.387, 5.249, 4.318, 3.544, 2.888, 2.327]}]},
+				"Ca": {"atom": [-2.163, -1.194, -0.480, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000], "bound": [{"is": "CaOH", "h": 1, "o": 1, "log10_k": [9.403, 8.060, 7.041, 6.175, 5.099, 4.220, 3.487, 2.868, 2.337]}, {"is": "Ca(OH)2", "h": 2, "o": 2, "log10_k": [21.503, 17.595, 14.658, 12.304, 10.041, 8.193, 6.657, 5.358, 4.247]}, {"is": "CaO", "h": 0, "o": 1, "log10_k": [1.641, 1.771, 1.855, 1.848, 1.461, 1.149, 0.893, 0.682, 0.507]}]},
+				"Sr": {"atom": [-1.783, -0.885, -0.229, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000], "bound": [{"is": "SrOH", "h": 1, "o": 1, "log10_k": [9.781, 8.383, 7.319, 6.211, 5.143, 4.270, 3.542, 2.927, 2.400]}, {"is": "Sr(OH)2", "h": 2, "o": 2, "log10_k": [21.185, 17.391, 14.534, 12.037, 9.860, 8.083, 6.604, 5.356, 4.287]}]},
+				"Ba": {"atom": [-2.787, -1.841, -1.148, -0.620, -0.206, 0.000, 0.000, 0.000, 0.000], "bound": [{"is": "BaOH", "h": 1, "o": 1, "log10_k": [10.392, 8.819, 7.623, 6.681, 5.919, 5.159, 4.351, 3.662, 3.067]}, {"is": "Ba(OH)2", "h": 2, "o": 2, "log10_k": [22.423, 18.393, 15.360, 12.993, 11.094, 9.408, 7.829, 6.490, 5.339]}, {"is": "BaO", "h": 0, "o": 1, "log10_k": [8.403, 7.458, 6.730, 6.150, 5.675, 5.148, 4.532, 4.006, 3.548]}]},
+				"Cu": {"atom": [-7.911, -5.870, -4.400, -3.265, -2.364, -1.633, -1.027, -0.519, -0.085], "bound": [{"is": "CuO", "h": 0, "o": 1, "log10_k": [-8.332, -6.486, -5.164, -4.145, -3.337, -2.683, -2.143, -1.690, -1.306]}]}
 			}
 		},
 		"feed": {

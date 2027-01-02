@@ -6717,6 +6717,26 @@ GAME_SPEC §12.5. Read 2026-12-25 (`docs/TDD_1296_FLAMES_WALK.md`). `data/flame.
   2000 K than at 2400 K in methane-oxygen). Gate: `measured: each metal's free-atom fraction is its measured one in an
   air-acetylene flame, an alkaline earth measured only in a hotter flame scaled by barium's two (Stage 1296)`.
 
+## Free atoms in a flame (Stage 1936)
+GAME_SPEC §12.5. Read 2027-01-02 (`docs/TDD_1936_FREE_ATOMS.md`). `data/flame.json` "model" "free_atoms"; `lab::flame::free_fraction`.
+In place of Stage 1296's shares, which were a hotter flame's (above; its measured figures are now the law's gate).
+- **The law**: the burnt gas at equilibrium at the flame's temperature (H2, O2, H, O, OH, H2O, CO, CO2, N2), a trace of the metal
+  shared between its atoms and its hydroxides and oxide. Constants: NIST-JANAF [@chase1998janaf], log Kf each 200 K from 1200 to
+  2800 K, `https://janaf.nist.gov/tables/H-012.txt` and its fellows (named in `data/sources.json`), **read in full**.
+- **Saturday and Hieftje 1980** [@saturday1980free], now **read in full** (the report, DTIC ADA066153): Table 4, air-acetylene at
+  fuel to oxygen 0.58 (1.45 times what its oxygen burns; Fig. 1, 2515 K): calcium 0.079, strontium 0.090, barium 0.0014; the law
+  0.077, 0.076, 0.0021. Their richer flame (0.84: 2.1 times; 2485 K) 0.065, 0.080, 0.0035; the law 0.39, 0.37, 0.017, **not
+  matched**: air mixes into so rich a flame, which the law has not. Stage 1296 had calcium 0.073 and strontium by inference.
+- **Halls 1977** [@halls1977atomisation] (the abstract alone, no mixture): sodium 0.98, potassium 0.85, lithium 0.26; the law in
+  the same 1.45 flame 0.90, 0.78, 0.18.
+- **Weng et al. 2019** [@weng2019potassium], the open copy **read in full**: methane and air with potassium carbonate; potassium
+  atoms 1.7e18 /m³ at an equivalence ratio of 0.67 and 1768 K, 4.87e19 at 1.12 and 1843 K, the hydroxide in the first "nearly
+  double" the second's. Taken as double, and the potassium the same in both: 0.018 and 0.51 free; the law 0.016 and 0.28.
+  Leffler et al. 2017 (Fuel 203, 802, an open copy read): the same trend at 1400 to 1500 K, and the rich flame short of equilibrium.
+- **At the bench burner's 2200 K** (the law): sodium 0.50, potassium 0.25, lithium 0.013, strontium 6e-4, calcium 4e-4, barium
+  2e-5, copper 1. No measurement at that temperature in methane was found.
+- **Sought, not found** (one search): the bands of CaOH and CuOH measured one against another, beyond Stage 1195's source.
+
 ## The screen's font (Stage 1240)
 GAME_SPEC §13.25. Read 2026-12-24. `data/fonts/` (the font files and `OFL.txt`), `data/font_metrics.json`;
 `lab::typeset::width` (`lab/text_metrics.hpp`).

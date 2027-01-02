@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1936; fewer of a salt's atoms shine in the burner's flame)
+
+- `docs/TDD_1936_FREE_ATOMS.md`. How many of a metal's atoms are free in the flame, and so shine, is worked out from the flame's own
+  gas and temperature, where it was a hotter acetylene flame's. A lithium flame is a quarter as bright, potassium's half,
+  the others 0.7 of what they were; their colours stay.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
