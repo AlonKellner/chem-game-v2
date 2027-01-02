@@ -30,6 +30,13 @@ which one washing with all of the oil still fails (some 1.7 µmol in 40 g, again
 
 passes on base: puzzle labels: no vessel's plate is cut at the opening view or the whole view (Stage 1815): this stage only adds `some_for_each` to its list `crowded`, and main has no such puzzle to be cut; with the puzzle and without that word the case fails (seen on this branch, 2027-01-02).
 
+**Found by the train (2027-01-02, Watch).** This bench is the first with a separating funnel. The search for "funnel" finds it, rightly, and Stage 1860's test expected filter funnels alone. In `test_puzzle_search_1860.cpp` a funnel is now either
+kind, in what must be found and in what may be: it asks more than it did, as a bench with a separating funnel that "funnel" misses now fails. The gate had left that file out; every file that reads the whole catalogue is run by name from here on.
+
+passes on base: puzzle search: a piece of equipment finds every puzzle that has it and no other (Stage 1860): main has no bench with a separating funnel; with this puzzle and the old words it fails (train 6c99fd766, run 53327746524).
+
+passes on base: puzzle search: a substance by its everyday name, its scientific name or its formula finds every puzzle that shows it (Stage 1860): no bench holds both saltpetre and a separating funnel yet; its words follow the first case's.
+
 ## Not covered
 
 The table's numbers are of scripted commands. The puzzle was also played by hand, by the text player (`tools/play.py --hand`), and solved on the fourth try: 9.7 mL of oil, stirred 40 s, the water let out at the
