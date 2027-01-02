@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1969; the run that an ask tells of counts)
-
-- `docs/TDD_1969_THE_PRINTED_COMMAND_COUNTS.md`. The command an ask prints for the tests its gate left out made a run that the next ask
-  refused, for it is sampled as the gate is. It counts where the test's file thins nothing; for the others the command asks every sample.
-
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -293,6 +288,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1969.0 (2027-01-02, Stage 1969; the run that an ask tells of counts)
+
+- `docs/TDD_1969_THE_PRINTED_COMMAND_COUNTS.md`. The command an ask prints for the tests its gate left out made a run that the next ask
+  refused, for it is sampled as the gate is. It counts where the test's file thins nothing; for the others the command asks every sample.
 
 ## 0.1955.1 (2027-01-02, Stage 1953; GAME_SPEC §12.3)
 
