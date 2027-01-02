@@ -32,7 +32,13 @@
 				"hydrochloric_acid_aq": {
 					"mol": 0.025
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "cup_b",
@@ -53,7 +59,13 @@
 				"sodium_hydroxide_aq": {
 					"mol": 0.035
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "cup_e",
@@ -74,7 +86,13 @@
 				"potassium_nitrate_aq": {
 					"mol": 0.04
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "cup_c",
@@ -95,7 +113,13 @@
 				"sodium_chloride_aq": {
 					"mol": 0.015
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "cup_d",
@@ -113,7 +137,13 @@
 				"water": {
 					"g": 20
 				}
-			}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "clear liquid"
+				}
+			]
 		},
 		{
 			"id": "t1",
