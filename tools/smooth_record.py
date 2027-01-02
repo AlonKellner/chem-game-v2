@@ -21,7 +21,7 @@ once its row is taken; the record made again keeps it on the row while the row s
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
   smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples;
-                                        # (Stage 1688) K `long1`, `long2`, `long3`: the walks measured past WALK_LIMIT_S, which no numbered share holds
+                                        # (Stage 1688) K `long1` to `long7`: the walks measured past WALK_LIMIT_S, which no numbered share holds
   smooth_record.py limit ID             # (Stage 1136) the seconds ID's walk may take
   smooth_record.py not-walked           # (Stage 695) the experiments the walk leaves out, and why
   smooth_record.py walk [--ids A,B] [--write [--approved]] [--again WHY]
@@ -302,7 +302,8 @@ def shared(costs, n):
 WALK_LIMIT_S = 4500
 LIMIT_X = 1.35
 LIMIT_MOST_S = 10800
-LONGS = ("long1", "long2", "long3")  # (Stage 1748: the third) four walks at most in each, as a runner has threads
+LONGS = tuple(f"long{k}" for k in range(1, 8))  # four walks at most in each, as a runner has threads (Stage 1748: three; Stage 1896: 26 walks are long now)
+SHARDS = 6  # (Stage 1896; before, eight) smooth.yml's numbered shares
 
 
 # (Stage 1688) a walk past three hours is cut in parts by the tutorial's steps, each walked by itself (`chem_tool smooth
@@ -606,16 +607,20 @@ def self_test():
         assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]
         assert costs_of(["x", "y"], kept, seconds={}) == {"x": 7, "y": 30}
         # every experiment once, the long ones in shares of their own
-        cut = [shard_of(k, 8) for k in (*range(8), *LONGS)]
+        cut = [shard_of(k, SHARDS) for k in (*range(SHARDS), *LONGS)]
         assert sorted(sum(cut, [])) == sorted(items_of(experiments())), cut
         assert limit_of("nothing") == WALK_LIMIT_S
         with open(os.path.join(ROOT, ".github", "workflows", "smooth.yml")) as f:  # (every long shard has its job there)
-            assert "shard: [" + ", ".join(LONGS) + ", 0, 1," in f.read()
+            text = f.read()
+            assert "shard: [" + ", ".join(LONGS) + ", 0, 1," in text
+            assert "shard: [" + ", ".join([*LONGS, *map(str, range(SHARDS))]) + "]" in text and f"${{{{ matrix.shard }}}} {SHARDS} |" in text, "(Stage 1896) every numbered one too"
         assert set(PARTS) <= set(experiments()) and all(f[0] == 1 and list(f) == sorted(set(f)) for f in PARTS.values())
         # (Stage 1688) a limit by what was measured; the shards that walk the long ones stay inside their job's minutes, by
         # the measure and by the limits: four at once on a runner, so no more than four in one
         assert [limit_of("x", {"x": v}) for v in (100, 4000, 9900)] == [4500, 5400, 10800]
         assert all(len(c) <= 4 for c in cut[8:]), [len(c) for c in cut[8:]]
+        # (Stage 1896) and by their own place behind the numbered shards, however many those are
+        assert all(len(c) <= 4 for c in cut[SHARDS:]), [len(c) for c in cut[SHARDS:]]
         # (Stage 748) by a walk's seconds where known, kept over the seed's, half each
         assert costs_of(["x", "y"], kept, seconds={"x": 132}) == {"x": 10.0, "y": 30}
         seed, mine = os.path.join(d, "seed.json"), os.path.join(d, "mine.json")

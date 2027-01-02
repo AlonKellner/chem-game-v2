@@ -225,7 +225,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 		add("spoilt:again"); // (Stage 1209)
 		add("spoilt:on");
 	}
-	if (sort_again_shown() != nullptr) {
+	if (const Goal *again = sort_again_shown(); again != nullptr && !label_covered(Rect{ sort_again_rect(*again).cx(), sort_again_rect(*again).cy(), 1.0f, 1.0f })) { // (Stage 1882: not under a panel)
 		add("sorted:again"); // (Stage 1825) a failed sorting goal's button
 	}
 	if (goal_strip_told()) { // (Stage 1513) the goal strip's chips, before the bench's labels
@@ -439,6 +439,13 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.value = text_of("%.0f mL in it", said.held);
 		for (const double at : said.bounds) {
 			e.value += text_of("; a boundary at %.0f mL", at);
+		}
+		// (Stage 1862) which liquid is which: each layer's title as its card has it, from the top; none where the bench keeps what it holds
+		const ItemView &v = view.items[static_cast<size_t>(bar->item)];
+		if (v.layers.size() > 1 && !view.instruments && !(view.secret && view.limits.hides(v.id, "contents"))) {
+			for (size_t k = 0; k < v.layers.size(); ++k) {
+				e.value += (k == 0 ? "; from the top: " : ", then ") + layer_title_of(v, static_cast<int>(k)).words();
+			}
 		}
 		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
 		out.push_back(std::move(e));
