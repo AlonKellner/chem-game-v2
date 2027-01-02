@@ -1946,7 +1946,7 @@
           "type": "string"
         },
         "measure": {
-          "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)",
+          "description": "how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap, and spent_g, the two together (Stage 1854): what its sink holds, what has gone down its drain)",
           "type": "string"
         },
         "item": {
@@ -1982,7 +1982,7 @@
           }
         },
         "left": {
-          "description": "a vessel holding under this share of its first liquid is wrong there, whatever it was, 0 to 1 (none: no vessel is)",
+          "description": "a vessel holding under this share of what it first held, by mass, is wrong there, whatever it was, 0 to 1 (none: no vessel is)",
           "type": "number"
         }
       },
@@ -2017,7 +2017,7 @@
           }
         },
         "item": {
-          "description": "a vessel of the bench judged where it stands, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)",
+          "description": "a vessel of the bench judged where it stands, (Stage 1854) a water tap by what its sink and drain hold, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)",
           "type": "string"
         },
         "for_s": {
@@ -2665,6 +2665,10 @@
             "vessel": {
               "description": "the vessel over it",
               "type": "string"
+            },
+            "onto": {
+              "description": "(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3500,6 +3504,10 @@
             "item": {
               "description": "(Stage 1559) the thing on the bench taken into the hand (the screen's carry)",
               "type": "string"
+            },
+            "led": {
+              "description": "(Stage 1883) a lesson leads as it is lifted: a hot wall's word is not said, the hand burns all the same",
+              "type": "boolean"
             }
           },
           "required": [

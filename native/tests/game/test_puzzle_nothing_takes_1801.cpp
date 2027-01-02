@@ -68,17 +68,21 @@ std::vector<J> through(const char *cup, double ml) {
 	}
 	return out + std::vector<J>{ { { "do", "pour" }, { "from", cup }, { "to", "funnel" }, { "all", true } }, wait(60), tip(cup, "funnel", "quartz"), wait(180) };
 }
+// (Stage 1877: a tap and its sink in place of the beaker of water) a cup under the tap, `ml` of water run into it, and back to its place
+std::vector<J> watered(const std::string &cup, double ml) {
+	return { { { "do", "place" }, { "item", cup }, { "at", { 31, 22 } } }, { { "do", "fill" }, { "tap", "tap" }, { "to_ml", ml } }, wait(10), { { "do", "place" }, { "item", cup }, { "at", { cup == "salty" ? 14 : 18, 22 } } } };
+}
 // so much of a liquid into a cup, stirred four minutes, and the cup with its sand over the paper
 std::vector<J> taken(const char *liquid, const char *cup, double ml) {
-	return std::vector<J>{ pour(liquid, cup, ml), stir(cup, true), wait(240), stir(cup, false) } + through(cup, ml);
+	return (std::string(liquid) == "water" ? watered(cup, ml) : std::vector<J>{ pour(liquid, cup, ml) }) + std::vector<J>{ stir(cup, true), wait(240), stir(cup, false) } + through(cup, ml);
 }
 // (Stage 1824) the user's own way, 2027-01-01: "pouring the chalk mix to acid, the salt mix to water, and then pouring both through the funnel"
 std::vector<J> put_in(const char *cup, const char *partner, const char *liquid) {
 	return { tip(cup, liquid, "quartz"), tip(cup, liquid, partner), stir(liquid, true), wait(240), stir(liquid, false) };
 }
 constexpr double ACID = 69.0; // all of it but what its cup's wall keeps
-std::vector<J> rinsed() {
-	return { pour("water", "funnel", 20), wait(120) };
+std::vector<J> rinsed() { // (the salt's cup, empty by then, filled again at the tap)
+	return watered("salty", 21) + std::vector<J>{ pour("salty", "funnel", 20), wait(120) };
 }
 
 } // namespace
@@ -124,10 +128,10 @@ TEST_CASE("puzzle nothing_takes: not won by one cup alone, by the dry piles, by 
 // acid, the salt mix to water, and then pouring both through the funnel") the plain way wins with no rinse, a third to spare on each term
 TEST_CASE("puzzle nothing_takes: each pile put into its own liquid, or the liquid onto it, and both through the paper win unrinsed, in either order, a third to spare (Stage 1824)") {
 	const J terms = J::parse(pupil::read("data/puzzles/nothing_takes.json")).at("goals").at(0).at("terms");
-	const std::vector<J> both = std::vector<J>{ SET_UP } + put_in("salty", "sodium_chloride", "water") + put_in("chalky", "calcium_carbonate", "acid");
+	const std::vector<J> both = std::vector<J>{ SET_UP } + put_in("chalky", "calcium_carbonate", "acid"); // (the chalk's put into the acid, the salt's given its water at the tap)
 	const std::vector<J> salt_first = std::vector<J>{ SET_UP } + taken("water", "salty", 120) + taken("acid", "chalky", ACID);
 	const std::vector<J> chalk_first = std::vector<J>{ SET_UP } + taken("acid", "chalky", ACID) + taken("water", "salty", 120);
-	for (const std::vector<J> &way : { both + through("water", 150) + through("acid", 70), both + through("acid", 70) + through("water", 150), salt_first, chalk_first }) {
+	for (const std::vector<J> &way : { both + taken("water", "salty", 150) + through("acid", 70), both + through("acid", 70) + taken("water", "salty", 150), salt_first, chalk_first }) {
 		const auto l = played(way);
 		CHECK(won(*l));
 		for (const J &t : terms) {

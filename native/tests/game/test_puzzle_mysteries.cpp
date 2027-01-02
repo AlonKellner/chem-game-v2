@@ -78,6 +78,7 @@ const std::vector<Mystery> &mysteries() {
 	static const std::vector<std::string> acid_base = { "hydrochloric", "chloride", "hcl", "sodium", "hydroxide", "naoh", "acid", "caustic" };
 	static const std::vector<Mystery> all = {
 		{ "hold_salt", { "cup_1", "cup_2", "cup_3", "cup_4", "cup_5", "cup_6" }, { "sodium", "chloride", "nacl", "salt" } }, // (its salt water reads pH 5.59 to 5.65 as told, its water 5.69 to 5.74)
+		{ "pinch_of_each", { "jar_1", "jar_2", "jar_3" }, { "sodium", "chloride", "nacl", "potassium", "nitrate", "kno3", "calcium", "carbonate", "caco3" } }, // (Stage 1864)
 		{ "full_or_not", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "saturat", "thin", "dilute", "nacl" } }, // (Stage 1609: "salt" is no answer word here, every cup holds salt)
 		{ "same_room", { "lump_1", "lump_2", "lump_3" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
 		{ "same_weight", { "lump_1", "lump_2", "lump_3" }, { "aluminium", "iron", "lead", "al(s)", "fe(s)", "pb(s)" } },
@@ -89,6 +90,7 @@ const std::vector<Mystery> &mysteries() {
 		{ "one_dye_a_little_base", { "cup_1", "cup_2", "cup_3", "cup_4" }, acid_base },
 		{ "rust_tells", { "cup_1", "cup_2", "cup_3", "cup_4" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak", "acid" } }, // ("strong acid" is the guess all four wear: taken off before it is looked for)
 		{ "who_goes_first", { "black", "grey", "dish" }, { "oxide", "cuo", "fe(s)", "cu(s)" } }, // (their labels name the powders; what is left of them is test_puzzles_1760.cpp's)
+		{ "white_and_white", { "cloudy" }, { "quartz", "sio2", "potassium", "nitrate", "kno3", "saltpet", "calcium", "carbonate", "caco3", "chalk" } }, // (Stage 1900; the goal asks for the sand by name)
 		{ "sharp_or_deep", { "cup_a", "cup_b" }, { "hydrochloric", "chloride", "hcl", "acetic", "acetate", "vinegar", "strong", "weak" } },
 		{ "what_a_balloon_weighs", { "full", "empty", "flask" }, { "carbon", "dioxide", "co2", "nitrogen", "oxygen" } }, // (Stage 1895: the flask too, which a balloon on it breathes into)
 	};

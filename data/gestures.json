@@ -242,6 +242,8 @@
 		{"id": "element_slot", "since": 1411, "at": "fizz", "does": "look at a substance of copper, then find copper in the periodic table and open its page", "marks": ["click ptable"]},
 		{"id": "tap_stand", "since": 1400, "at": "tap", "does": "fill the beaker that stands under the tap, part of the way", "marks": ["click fill", "do fill"]},
 		{"id": "tap_held", "since": 1398, "at": "tap", "does": "hold the small beaker under the tap in your hand, and let the tap fill it part of the way", "marks": ["drag item", "do fill"]},
-		{"id": "goal_chip", "since": 1513, "at": "sharp_or_deep", "does": "press a goal's chip at the top of the bench, and see its slot in Storage", "marks": ["click goals"]}
+		{"id": "goal_chip", "since": 1513, "at": "sharp_or_deep", "does": "press a goal's chip at the top of the bench, and see its slot in Storage", "marks": ["click goals"]},
+		{"id": "situation", "since": 1870, "at": "fizz", "does": "save the situation for a report from the clock's menu", "marks": ["click situation"]},
+		{"id": "situation_key", "since": 1870, "at": "fizz", "does": "save the situation for a report with the F5 key", "marks": ["key report"]}
 	]
 }

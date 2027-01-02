@@ -403,6 +403,9 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	if (q.what == "hands") {
 		return hands_bar;
 	}
+	if (q.what == "caution") { // (Stage 1874)
+		return caution_bar;
+	}
 	// (Stage 1550) where a vessel STANDS: on the bench only, not in the cabinet, the outbox or the trash, not on
 	// another's mouth, not standing in one, and (Stage 1559) not in the hand: the screen tells the lab of a carry
 	// (`lift`, `set_down`), so a vessel carried reads nothing, never the square it is over: a goal asking for a mark
@@ -595,11 +598,11 @@ auto Lab::Impl::goal_turn(const Goal &g) const -> bool {
 // stands nowhere (on_mark), so the last one is judged as it is let go, not as it is carried over
 auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge` false, after a load: read again, never judged by it)
 	GoalSort &s = g.sort;
-	const auto liquid = [&](const std::string &id) { return reading(Quantity{ id, "liquid_ml", "" }).value_or(0.0); };
+	const auto held = [&](const std::string &id) { return reading(Quantity{ id, "mass_g", "" }).value_or(0.0); }; // (Stage 1864: all it holds, by mass: a jar of powder too)
 	if (s.first.size() != s.of.size()) { // as the bench is opened
 		s.first.clear();
 		for (const std::string &id : s.of) {
-			s.first.push_back(liquid(id));
+			s.first.push_back(held(id));
 		}
 	}
 	s.standing.clear();
@@ -614,7 +617,7 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge`
 		const Item &i = items[static_cast<size_t>(at)], &mark = items[static_cast<size_t>(m)];
 		if (i.place == Place::Bench && i.col >= 0 && i.row >= 0 && !i.in_hand && middle_in(i.col, i.row, i.w, i.h, mark.col, mark.row, mark.w, mark.h)) {
 			s.standing.push_back(s.of[k]);
-			if (liquid(s.of[k]) < s.left * s.first[k]) {
+			if (held(s.of[k]) < s.left * s.first[k]) {
 				s.low.push_back(s.of[k]);
 			}
 		}
@@ -629,7 +632,7 @@ auto Lab::Impl::sort_goal(Goal &g, bool quiet, bool judge) -> void { // (`judge`
 	if (g.lost) {
 		const size_t good = s.good(), few = s.few.size(), bad = s.in.size() - good - few;
 		std::string &says = g.lost_says;
-		says = good == 0 && few == 0 ? "None of these belongs here" : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
+		says = good == 0 && few == 0 ? (s.in.size() == 1 ? "This does not belong here" : "None of these belongs here") : good == 0 ? "" : std::to_string(good) + (good == 1 ? " of these belongs here" : " of these belong here");
 		const auto add = [&](const std::string &part) { says += (says.empty() ? "" : ", ") + part; };
 		if (bad > 0 && good > 0) {
 			add(std::to_string(bad) + (bad == 1 ? " does not" : " do not"));
@@ -898,13 +901,15 @@ auto Lab::Impl::all_goals_met() const -> bool {
 // and not the goals as they stand: the lift that scalds the hand takes the beaker off its mark in the same command,
 // so the goals read "not met" at every fall and reading them here told a solved player to start again anyway.
 auto Lab::Impl::said_fell(const std::string &what, bool solved) -> std::string {
-	const std::string said = "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back.";
+	const std::string said = what == "caution" // (Stage 1874: nothing reached anyone)
+			? std::string("You held something dangerous without the gear it asks, and this puzzle asks that you never do. Waiting does not take it back.")
+			: "Something reached your " + what + ", and this puzzle asks that nothing does. Waiting does not take it back.";
 	return solved ? said : said + " Start the puzzle again.";
 }
 
 // (Stage 1644, GAME_SPEC §13.24) the person's own four, which fill again and so are judged by their worst
 auto Lab::Impl::safety_bar(const std::string &what) -> bool {
-	return what == "hands" || what == "eyes" || what == "body" || what == "lungs";
+	return what == "hands" || what == "eyes" || what == "body" || what == "lungs" || what == "caution";
 }
 
 // (Stage 1644) every safety term's worst reading kept, before the goals and spoils are judged by it

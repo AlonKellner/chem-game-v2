@@ -724,19 +724,7 @@ TEST_CASE("puzzles: 7, the cloud that never settles: poured through the paper th
 }
 
 // (Stage 1259) puzzles 11 and 12, a liquid gets full
-TEST_CASE("puzzles: 11, too much salt: in one cup nearly 3 g stay however long it is stirred; the second cup poured in, all goes (Stage 1259)") {
-	auto l = bench_of("data/puzzles/too_much_salt.json");
-	must(*l, tip("salt", "cup", "sodium_chloride"));
-	must(*l, stir("cup"));
-	must(*l, wait_s(900));
-	MESSAGE("one cup: " << grams_in(*l, "cup", "sodium_chloride") << " g of salt lies there");
-	CHECK(grams_in(*l, "cup", "sodium_chloride") > 2.0);
-	CHECK_FALSE(l->view().goals[0].met);
-	must(*l, pour("more", "cup"));
-	must(*l, wait_s(600));
-	CHECK(all_met(*l));
-}
-
+// (puzzle 11: test_puzzles_1854.cpp, a tap and its sink in place of its two cups)
 TEST_CASE("puzzles: 12, two solids, two small cups: a cup for each keeps a rest of both; half of each in each cup, both clear (Stage 1259)") {
 	auto bad = bench_of("data/puzzles/two_small_cups.json");
 	must(*bad, tip("salt", "cup_1", "sodium_chloride"));

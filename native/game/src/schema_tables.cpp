@@ -324,7 +324,7 @@ const Object &goal_quantity() {
 	static const Object o{ .name = "a goal's quantity",
 		.keys = {
 			K("what", STRING).req().d("the quantity, or a species"),
-			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap: what its sink holds, what has gone down its drain)"),
+			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity; (Stage 1802) solid_share, its percent of the solids there; sink_g and drain_g, of a water tap, and spent_g, the two together (Stage 1854): what its sink holds, what has gone down its drain)"),
 			K("item", STRING).d("(Stage 1840) a spoil's term alone: the thing of the bench it reads, its spoil's own where none is named"),
 		} };
 	return o;
@@ -362,7 +362,7 @@ const Object &goal_sort() {
 			K("place", STRING).req().d("the rectangle they are put in: a mark of the bench with a \"size\""),
 			K("of", ARRAY).req().el(STRING).d("the vessels it counts"),
 			K("right", ARRAY).req().el(STRING).d("those of them that belong there; as many standing there are judged, once"),
-			K("left", NUMBER).d("a vessel holding under this share of its first liquid is wrong there, whatever it was, 0 to 1 (none: no vessel is)"),
+			K("left", NUMBER).d("a vessel holding under this share of what it first held, by mass, is wrong there, whatever it was, 0 to 1 (none: no vessel is)"),
 		} };
 	return o;
 }
@@ -393,7 +393,7 @@ const Object &spoil() {
 			K("name", STRING).req().d("what the mistake is called, said when it spoils the bench"),
 			K("hint", STRING).req().d("the hint offered when it spoils the bench"),
 			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met: then the bench is spoilt"),
-			K("item", STRING).d("a vessel of the bench judged where it stands, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
+			K("item", STRING).d("a vessel of the bench judged where it stands, (Stage 1854) a water tap by what its sink and drain hold, or \"any\": some one vessel of which all its terms hold (Stage 1840); none: a term of a substance in g reads every vessel there is, Storage's too (Stage 1840)"),
 			K("for_s", NUMBER).u("s").d("spoilt once its terms have held this long without a break, on the lab's clock"),
 		} };
 	return o;
@@ -596,6 +596,7 @@ const Object &command() {
 		.keys = {
 			K("burner", STRING).req().d("a burner, spirit burner or oven"),
 			K("vessel", STRING).req().d("the vessel over it"),
+			K("onto", BOOL).d("(Stage 1863) the vessel put onto it where it stands, where there is room (else it goes under the vessel)"),
 		} };
 	static const Object unheat{ .name = "unheat", .keys = { K("burner", STRING).req().d("the burner taken away") } };
 	static const Object weigh{ .name = "weigh",
@@ -808,7 +809,8 @@ const Object &command() {
 	static const Object wear{ .name = "wear",
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece put on") } };
 	// (Stage 1559, GAME_SPEC §13.24) the person's hand: what the screen carries, lifted, and set down where it goes
-	static const Object lift{ .name = "lift", .keys = { K("item", STRING).req().d("(Stage 1559) the thing on the bench taken into the hand (the screen's carry)") } };
+	static const Object lift{ .name = "lift", .keys = { K("item", STRING).req().d("(Stage 1559) the thing on the bench taken into the hand (the screen's carry)"),
+		K("led", BOOL).d("(Stage 1883) a lesson leads as it is lifted: a hot wall's word is not said, the hand burns all the same") } };
 	static const Object set_down{ .name = "set_down", .keys = { K("item", STRING).req().d("(Stage 1559) the thing in the hand set down, where it now stands") } };
 	static const Object take_off{ .name = "take_off",
 		.keys = { K("gear", STRING).req().words({ "goggles", "lab_coat", "gloves", "gas_mask" }).d("(Stage 1550) the piece taken off") } };
@@ -1168,7 +1170,7 @@ const Object &condition() {
 		self = Object{ .name = "a condition",
 		.keys = {
 			K("item", STRING).d("the item its keys test"),
-			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held" }).d("where the item is (Stage 468: held, in a centrifuge)"),
+			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held", "trash" }).d("where the item is (Stage 468: held, in a centrifuge; Stage 1913: trash, thrown out)"),
 			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
 			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
 			K("probe_in_flame", STRING).d("(Stage 1027) a viewer's probe rests in this burner's flame, over its mouth"),
