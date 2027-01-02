@@ -1,15 +1,16 @@
 // the puzzles' help (Stage 1171, GAME_SPEC §13.7 Puzzles): hints one at a time, the walk-through after a question, and a
 // section's summary once its puzzles are all solved. One layout is painted, pressed, located and read.
+#include "lab/look_b.hpp"
 #include "ui_impl.hpp"
 
 namespace lab {
 
 namespace {
 
-constexpr float HELP_X = 700, HELP_Y = 72, HELP_W = 540; // between Supplies' panel and the details'
+constexpr float HELP_X = 700, HELP_Y = 72, HELP_W = 540; // between Supplies' panel and the details', under its button
+constexpr float HELP_UNDER_NEXT = NEXT_SOLVED.y + NEXT_SOLVED.h + 6 - HELP_Y; // (Stage 1941) further down by this while the next puzzle's button stands over it
 constexpr float CARD_X = 660, CARD_Y = 140, CARD_W = 620; // a section's summary's
 constexpr float HELP_LINE = 20, HELP_PAD = 12;
-constexpr float HELP_TAB_W = 120, HELP_TAB_H = 32; // (Stage 1382) the card's tab, folded
 constexpr size_t HELP_CHARS = 62, CARD_CHARS = 70; // wrapped at these, at size 16
 
 uint32_t faded(uint32_t colour, float share) {
@@ -57,22 +58,21 @@ auto Ui::Impl::help_layout_as(bool open) const -> std::vector<HelpPart> {
 		return out;
 	}
 	const float x = section != nullptr ? CARD_X : HELP_X, w = section != nullptr ? CARD_W : HELP_W;
-	const float top = section != nullptr ? CARD_Y : HELP_Y;
+	const float top = section != nullptr ? CARD_Y : HELP_Y + (next_modal() ? 0.0f : next_alpha * HELP_UNDER_NEXT); // (Stage 1941: eased, as the button fades)
 	float y = top + HELP_PAD;
 	out.push_back(HelpPart{}); // the card itself, sized at the end
-	if (section == nullptr) { // (Stage 1382) its tab, first: the card hangs under it
+	if (section == nullptr) { // (Stage 1382) its tab, first (Stage 1941: a question mark's button in the top row): the card stands under it
 		HelpPart tab;
 		tab.name = "booknote:help";
 		tab.label = "help";
 		tab.value = help_fold.told();
 		tab.button = true;
-		tab.at = Rect{ x, top, HELP_TAB_W, HELP_TAB_H };
+		tab.at = HELP_BUTTON;
 		out.push_back(tab);
 		if (!open) {
 			out.front().at = tab.at;
 			return out;
 		}
-		y = top + HELP_TAB_H + HELP_PAD;
 	}
 	const auto words = [&](std::string name, std::string label, const std::vector<std::string> &paragraphs, uint32_t color) {
 		HelpPart p;
@@ -166,7 +166,7 @@ auto Ui::Impl::help_layout_as(bool open) const -> std::vector<HelpPart> {
 
 auto Ui::Impl::help_at(float x, float y) const -> bool {
 	const std::vector<HelpPart> parts = help_layout();
-	return !parts.empty() && parts.front().at.has(x, y);
+	return !parts.empty() && (parts.front().at.has(x, y) || (parts.size() > 1 && parts[1].name == "booknote:help" && parts[1].at.has(x, y))); // (Stage 1941: its button stands apart)
 }
 
 // a press on the card (the screen's own point) is the card's
@@ -175,7 +175,7 @@ auto Ui::Impl::help_press(float x, float y) -> bool {
 		return false; // with something in hand, a press is where it goes
 	}
 	const std::vector<HelpPart> parts = help_layout();
-	if (parts.empty() || !parts.front().at.has(x, y)) {
+	if (parts.empty() || !help_at(x, y)) {
 		return false;
 	}
 	if (parts.size() > 1 && parts[1].name == "booknote:help" && help_fold.press(parts[1].at, x, y, a11y_clock)) {
@@ -299,7 +299,7 @@ auto Ui::Impl::paint_help() -> void {
 	const double fade = folds ? help_fold.fade(a11y_clock) : 1.0;
 	const double card_seen = folds ? (help_fold.shown() ? fade : 1.0 - fade) : 1.0;
 	const std::vector<HelpPart> parts = folds && card_seen > 0.0 ? help_layout_as(true) : help_now;
-	const size_t card_from = list.commands.size();
+	const size_t painted_from = list.commands.size(), card_from = painted_from;
 	if (!folds || card_seen > 0.0) {
 		rect_fill(parts.front().at, PANEL_FILL);
 		outline(parts.front().at, GRID, 1);
@@ -323,11 +323,20 @@ auto Ui::Impl::paint_help() -> void {
 		c = (c & ~0xffu) | static_cast<uint32_t>(std::lround(static_cast<double>(c & 0xffu) * card_seen));
 	}
 	if (folds) {
-		button(help_now[1].at, help_now[1].label, help_fold.shown(), 16);
+		look_b_from(painted_from); // (Stage 1918)
+		// (Stage 1941) a white square beside the bars, blue while its card is open, as the clock's
+		const Rect &r = help_now[1].at;
+		const bool on = help_fold.shown();
+		const uint32_t ink = on ? look_b::HEADING_INK : look_b::LINK;
+		constexpr float MARK = 34.0f;
+		card(r, on ? look_b::HEADING : look_b::CARD, look_b::corner_of(r.h), 8);
+		bold(r.cx() - 0.5f * static_cast<float>(typeset::width("?", MARK, typeset::Face::Bold)), r.cy() + 0.36f * MARK, "?", ink, MARK);
 		if (help_fold.pinned) {
-			circle(help_now[1].at.x + help_now[1].at.w - 10.0f, help_now[1].at.y + 10.0f, 3.0f, INK); // (pinned open, as a booknote's)
+			circle(r.x + r.w - 9.0f, r.y + 9.0f, 3.0f, ink); // (pinned open, as a booknote's)
 		}
+		return;
 	}
+	look_b_from(painted_from); // (Stage 1918)
 }
 
 } // namespace lab

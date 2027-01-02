@@ -6,6 +6,21 @@
   goes now (mg and mmol a second, watts), what it does to the volume, mass, temperature and pH, why it happens, its substances
   as links and its sources. Where a puzzle keeps the products to be found out, so does the page.
 
+## Unreleased (2027-01-02, Stage 1941; the puzzle's help is a question mark in the top row)
+
+- `docs/TDD_1941_HELP_TOP.md`. A small square with a question mark beside the bars of health and the clock opens a puzzle's hints and
+  walk-through, in place of the "help" tab over the room. Its card stands under it, with the same contents.
+
+## Unreleased (2027-01-02, Stage 1918; the top of the screen in look B)
+
+- `docs/TDD_1918_LOOK_B_TOP.md`. The clock and its menu, the bars of the air and the person, a puzzle's help, "fit", "whole" and the spoilt
+  bench's card are white cards in look B's colours; the clock's menu stands clear of the side tabs.
+
+## Unreleased (2027-01-02, Stage 1917; the names in Supplies)
+
+- `docs/TDD_1917_SUPPLY_NAMES.md`. Each tile of Supplies says its everyday name, whole: washing soda, silver nitrate, phenolphthalein. Two of
+  one name tell their strength (caustic soda, 0.1 M and 2 M).
+
 ## Unreleased (2027-01-02, Stage 1878; Supplies and Storage in look B)
 
 - `docs/TDD_1878_SUPPLIES_STORAGE.md`. Supplies and Storage are white cards, their tabs, searches, goals and trash in look B's colours.

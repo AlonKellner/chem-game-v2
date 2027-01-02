@@ -23,7 +23,7 @@ inline double luminance(uint32_t c) {
 }
 
 // each text of the open panel against what it stands on: at least 4.5 to 1; and no dark ground
-// (the panel: the last card painted at X, Y, W wide)
+// (the panel: the first white card painted at X, Y, W wide)
 inline void readable(const lab::DrawList &d, float px, float py, float pw, const std::string &where) {
 	size_t from = d.commands.size();
 	lab::DrawCommand panel{};

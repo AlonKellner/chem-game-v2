@@ -486,7 +486,8 @@ auto Ui::Impl::paint_menu_tabs() -> void {
 
 // (Stage 1865) The list's other panels (settings, packs, models, replays; Stage 1875: the tables' panel) are painted with the dark look's colours; on the white card
 // each is turned to look B's: what fills by its part, what is written by what it stands on. A colour of its own (a picture's) stays.
-auto Ui::Impl::look_b_from(size_t at) -> void {
+// (Stage 1918) ONLY, where given: what starts in it alone (the clock's menu, whose buttons several painters draw).
+auto Ui::Impl::look_b_from(size_t at, const Rect *only) -> void {
 	namespace b = look_b;
 	const auto turned = [](uint32_t c, std::initializer_list<std::pair<uint32_t, uint32_t>> pairs) {
 		for (const auto &[was, into] : pairs) {
@@ -509,6 +510,9 @@ auto Ui::Impl::look_b_from(size_t at) -> void {
 	};
 	for (size_t k = at; k < list.commands.size(); ++k) {
 		DrawCommand &c = list.commands[k];
+		if (only != nullptr && !only->has(c.x, c.y)) {
+			continue;
+		}
 		if (c.type == DrawCommand::Text) {
 			const bool dark = on_dark(c.x, c.y - c.h * 0.3f);
 			const uint32_t own = c.color;
