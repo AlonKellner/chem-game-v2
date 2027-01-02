@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1962; a film of liquid thinner than light's wavelength bends none of it)
+
+- `docs/TDD_1962_A_FILM_BENDS_BY_ITS_DEPTH.md`. A trace of water on a vessel's floor was drawn as a liquid, and the floor turned from
+  wet to dry in one frame as it went (heating_curve's ice jar). A film's refraction now goes with its depth, to none.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and

@@ -3844,6 +3844,10 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
   hang from; the neck its drop leaves by is the liquid's own, its capillary length `sqrt(γ / ρg)` (water 2.7 mm),
   and the drop that rim gives by the same law is 0.07 mL of water. That rim is chosen, not measured: no source
   was read for a drop leaving a beaker's lip.
+- **A thin film seen** (Stage 1962, `SM1`) A liquid standing over an upright vessel's floor bends light by a share of its
+  refraction (its index drawn 1 + s (n - 1)) that goes with its depth over the floor: none at the longest wavelength seen,
+  0.78 um, or under it, where no ray turns in it; all of it from ten of them; smoothly between. So a floor that dries, or is
+  first wetted by a trace, does not turn in one frame. A film's interference colours are not modelled.
 - **A falling drop seen** (Stage 1087; the user: "I can't see the drops as they are falling and reaching the
   surface"). (Stage 1190; the user: "a sudden shift in colour, shape and size ... flat and cartoonish") A drop in the
   air from a tip or a lip is the body that hung, of the optical pass as it was: its liquid's own colour through its own

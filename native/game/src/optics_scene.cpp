@@ -119,6 +119,14 @@ constexpr double BED_SEEN_CM = 0.1, BED_OPAQUE = 16.0, BED_LEAST = 1e-4, BED_STE
 // past BED_OPAQUE (a thick one as before, bit for bit). Its share uncovered in lie 19's fraction (1 + COVER_SPAN of it,
 // the pass's and the truth's `covers`), to a COVER_STEPS-th (a growing film retraced by steps, not at every frame)
 constexpr double COVER_SPAN = 0.49, COVER_STEPS = 1024.0;
+// (Stage 1962, GAME_SPEC §12.3, SM1) the share of its liquid's refraction a film over an upright vessel's floor bends by, as a
+// falling drop's (OpticsBody::bends): none thinner than the longest wavelength seen, which no ray turns in, all of it from ten
+// of them; to a 64th, so a film drying slowly keeps its pixels between. Its surface's two sides met the glass in one frame else
+constexpr double FILM_NONE_CM = 0.78e-4, FILM_WHOLE_CM = 7.8e-4;
+double film_share(const glass::Vessel &made, double liquid_ml) {
+	const double deep = made.level(liquid_ml) - made.floor, u = std::clamp((deep - FILM_NONE_CM) / (FILM_WHOLE_CM - FILM_NONE_CM), 0.0, 1.0);
+	return std::round(64.0 * u * u * (3.0 - 2.0 * u)) / 64.0;
+}
 double bed_code(double wet_cm, double dry_cm) {
 	const auto code = [](double per_cm) {
 		return per_cm * BED_SEEN_CM >= BED_OPAQUE ? 4000.0 : std::min(std::max(std::round(std::log(std::max(per_cm, BED_LEAST) / BED_LEAST) / BED_STEP) + 1.0, 1.0), 3999.0);
@@ -2229,9 +2237,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				Solutes solutes;
 				count_solutes(species_table, v.contents, v.solutes_mixing_ml, v.liquids_mixing_ml, solutes);
 				add_solutes(solutes, water_n, liquid_index);
-				if (body.bends < 1.0f) { // (Stage 1190: a falling drop's share of its liquid's refraction)
+				const glass::Vessel *film_in = v.liquid_ml > 0.0 && !body.flipped && body.tubing == nullptr && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+				const float bent_share = std::min(body.bends, film_in != nullptr ? static_cast<float>(film_share(*film_in, v.liquid_ml)) : 1.0f); // (Stage 1962)
+				if (bent_share < 1.0f) { // (Stage 1190: a falling drop's share of its liquid's refraction)
 					for (size_t i = 0; i < water_n.size(); ++i) {
-						liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * std::max(body.bends, 0.0f);
+						liquid_index[i] = 1.0f + (liquid_index[i] - 1.0f) * std::max(bent_share, 0.0f);
 					}
 				}
 			}

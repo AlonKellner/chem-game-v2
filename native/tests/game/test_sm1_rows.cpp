@@ -191,3 +191,12 @@ TEST_CASE("hydrate, heating_curve: what still falls as its vessel is set down st
 		CHECK_MESSAGE(w.verdict.empty(), w.verdict);
 	}
 }
+
+TEST_CASE("heating_curve: the trace of water by the ice freezes, and its jar's floor does not turn from wet to dry at once (Stage 1962)") {
+	// main's walk: step 5 by 8.3 on its first frame, 1.4 uL (0.4 um over the floor) gone in the lab's first tick
+	const sm1::Walked w = sm1::walked("data/benches/heating_curve.json", "data/tutorials/heating_curve.json", 5, 0.0, 5, 1.0e9, 0.02, false);
+	CHECK(w.report.shown > 0);
+	CHECK(w.report.unresolved == 0);
+	CHECK(w.failure.empty());
+	CHECK_MESSAGE(w.verdict.empty(), w.verdict);
+}
