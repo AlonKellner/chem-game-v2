@@ -152,4 +152,9 @@ std::vector<std::string> guards(std::string_view hazard) {
 	return out;
 }
 
+double caution_rate(double burn_a_second, bool corrosive) {
+	const double most = 1.0 / file().at("caution").at("empty_s").get<double>();
+	return corrosive ? most : std::clamp(burn_a_second, 0.0, most);
+}
+
 } // namespace lab::burn

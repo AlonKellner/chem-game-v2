@@ -1955,6 +1955,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(num<M>("bar_eyes", LAB(eyes_bar)).when([](const M &m) { return m.eyes_bar != 1.0; }).since(1550));
 	f.push_back(num<M>("bar_body", LAB(body_bar)).when([](const M &m) { return m.body_bar != 1.0; }).since(1550));
 	f.push_back(num<M>("bar_hands", LAB(hands_bar)).when([](const M &m) { return m.hands_bar != 1.0; }).since(1550));
+	f.push_back(num<M>("bar_caution", LAB(caution_bar)).when([](const M &m) { return m.caution_bar != 1.0; }).since(1874));
 	f.push_back(whole<M>("eyes_said", LAB(eyes_said)).when([](const M &m) { return m.eyes_said != 0; }).since(1550));
 	f.push_back(whole<M>("body_said", LAB(body_said)).when([](const M &m) { return m.body_said != 0; }).since(1550));
 	f.push_back(whole<M>("hands_said", LAB(hands_said)).when([](const M &m) { return m.hands_said != 0; }).since(1550));

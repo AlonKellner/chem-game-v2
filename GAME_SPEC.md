@@ -11482,6 +11482,11 @@ limits and by how much of it is in the air.
   The room's air is a bar in a pill of its own, further left: a mask spares the person, not the room. The tree says
   each piece (`gear:goggles` ... `gear:gas_mask`: "worn", "not worn" or "not on this bench") and whose each bar is
   (`safety:eyes`, `safety:body`, `safety:hands`, `safety:lungs`, `safety:room`).
+- **The caution bar** (Stage 1874, `docs/TDD_1874_THE_CAUTION_BAR.md`; `LabView::caution`, state, the quantity `caution`; `safety:caution`
+  on screen, under the air): no injury. One rule: what the hand holds asks a piece of gear (`hold_asks`), it is not worn,
+  and caution falls, whole in `caution.empty_s` (30 s, a declared choice) for a corrosive, a hot wall by its burn and no
+  faster; the worst of what is held, not the sum. It fills as the other bars do; a goal keeps its worst. Amber below full,
+  never red. Nothing is refused and nothing more is said: the lift names the pieces. Read of a hold alone for now.
 - **The lungs' bar** (`LabView::lungs`, state): full at 1. Over a gas's short-term limit it falls by how far over the
   air is, as a share of the way from that limit to the IDLH, over the law's `empty_s`: air at the IDLH empties it in
   thirty seconds, twice as far over twice as fast. Under the long-term limits it fills again over `recover_s`, ten

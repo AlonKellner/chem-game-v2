@@ -54,5 +54,8 @@ bool gloves_stop();
 bool corrosive(double ph);
 // (Stage 1708, GHS Annex 3 P280) the worn pieces a hazard ("heat", "corrosive") asks of whoever holds the vessel
 std::vector<std::string> guards(std::string_view hazard);
+// (Stage 1874) what a hold that asks a piece not worn takes from the caution bar a second: whole in caution.empty_s (a
+// declared choice) for the worst, a corrosive; a hot wall by its burn (`damage_rate`'s share a second) where that is slower
+double caution_rate(double burn_a_second, bool corrosive);
 
 } // namespace lab::burn
