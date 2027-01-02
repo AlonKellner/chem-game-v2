@@ -3504,7 +3504,7 @@ auto Lab::Impl::falling(const Air::Aloft &a, std::string into) -> Air::Fell {
 
 auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
 	x.plan_over = x.plan_ml_s == 0.0 || x.plan_ended;
-	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3, 0.0), 0.0);
+	x.plan_room_m3 = std::max(liquid_m3(x) - std::max(x.plan_keep_m3 > 0.0 ? x.plan_keep_m3 - solid_m3(x) : 0.0, 0.0), 0.0); // (Stage 1849: the line counts what the vessel holds, its solid too, as the bar does: the liquid over a bed has the line less the bed)
 	return aired(x, x.id, x.cell, o, from, under >= 0 ? poured_cell(items[static_cast<size_t>(under)]) : CellId{}, under, -1.0);
 }
 
@@ -4040,7 +4040,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		}
 		// (Stage 1754) a hand's pour is told the line: a step moves at most what is above it, however long the step, so that none goes beyond
 		if (x.plan_keep_m3 >= 0.0 && p.liquid > 0.0) {
-			const double most = std::max(liquid_m3(x) - x.plan_keep_m3 - x.owed_m3, 0.0) / sim->step_seconds(); // (what a drop in the making is owed is still in the vessel: it leaves with the drop)
+			const double most = std::max(liquid_m3(x) - std::max(x.plan_keep_m3 - solid_m3(x), 0.0) - x.owed_m3, 0.0) / sim->step_seconds(); // (what a drop in the making is owed is still in the vessel: it leaves with the drop)
 			if (p.liquid > most) {
 				p.runs_ml_s *= most / p.liquid;
 				p.liquid = most;
@@ -4103,7 +4103,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		// (Stage 1754, the user: "target line strictly enforced") a hand given a line: the bed gives per step at most what of the
 		// contents stands over it (its liquid first, so that this is the bed's own, down to the line), however quick the flow
 		if (x.plan_keep_m3 > 0.0) {
-			if (liquid_m3(x) <= x.plan_keep_m3 + x.owed_m3) { // (the liquid is down to the line, as the line counts it: the bed's own volume, its pores' liquid in it)
+			if (liquid_m3(x) <= std::max(x.plan_keep_m3 - solid_m3(x), 0.0) + x.owed_m3) { // (the liquid is down to the line, as the line counts it: the bed's own volume, its pores' liquid in it)
 				p.solids = std::min(p.solids, std::max(sediment - x.plan_keep_m3 * 1e6, 0.0) * 1e-6 / sim->step_seconds());
 			}
 		}

@@ -6780,6 +6780,12 @@ engine's 12.36 and 7.34 at none) are cited only in `data/sources.json`'s free te
 the engine's own constants for the first two were set from them. Hypochlorous and hypobromous acid's come from NBS's free
 energies alone; no measured pKa of theirs is read.
 
+## The reactions' names (Stage 1867)
+
+GAME_SPEC §13.24 "Its name". `data/reaction_names.json`; `lab::reaction_name_of` (`lab/reaction_names.hpp`). No number, nothing
+fetched: each name is the game's own words, written by hand under the licence of the game's own data (CC BY 4.0); a substance is
+called as `data/names.json` calls it. The textbook's word beside it (precipitation, displacement, combustion) is common usage.
+
 ## The compendium's labels (Stage 1277)
 
 GAME_SPEC §13.27. Read 2026-12-24. `data/labels.json`; `lab::compendium::labels_of` (`lab/compendium.hpp`). No number:
