@@ -11360,10 +11360,12 @@ forms (`docs/TDD_1367_REACTION_SIGNS_SCREEN.md`); the atoms' colours come after 
 - **Its name** (Stage 1867, the user 2027-01-01: "a simple name, just like the compounds have"; `docs/TDD_1867_REACTION_NAMES.md`):
   over its equation the panel says what one sees in plain words of at most 28 characters, "Chalk and acid", "Table salt
   dissolving", "Rusting", and after them, small, the textbook's word ("precipitation"). `data/reaction_names.json` has one for
-  each reaction of the tables for each way it runs, none twice. A sign is a net of several: it is named by the one that is no
-  mere step (an acid giving up its hydrogen, a gas dissolving, a part joining an ion); of several such, by the one the sign's
-  own equation has most of the terms of, the same way (of those that turn at least a tenth of the most: chalk in acid is its
-  reaction with the acid, not its dissolving into an ion that goes on), then the one that turns most a second; of steps alone likewise; a name shown stands 2 s before another takes its place. Where a bench hides what forms, its
+  each reaction of the tables for each way it runs, none twice. A sign is a net of several: it is named by the
+  reaction that says most of its own equation (the most of its terms, the same way, water and its ions counted last), no mere step
+  (an acid giving up its hydrogen, a gas dissolving, a part joining an ion) where another is, then by the one that turns most
+  a second. Asked are its own reactions and every fast equilibrium among the species those touch: equilibria are solved
+  together and told as any independent set of them, and chalk in acid is told as chalk dissolving and its carbonate taken up;
+  a name shown stands 2 s before another takes its place. Where a bench hides what forms, its
   kind alone ("Something clouds out"), which names no substance; on a secret bench, nothing. Its label in the tree begins with it.
 - **A press on a badge is the sign's**: its box is exactly the badge, so a press there pins the panel and takes nothing
   up, while a press a pixel off it, on the glass, takes the vessel up (Stage 1248).

@@ -152,8 +152,8 @@ struct ReactionSign {
 	};
 	std::vector<Change> changes; // by species
 	std::vector<std::string> reactions; // the kernel's reactions it is made of, by id, in the simulation's order
-	// (Stage 1867, §13.24 "Its name") the one that names it (lab/reaction_names.hpp) and whether it runs backward: of those that
-	// are no mere step, as they run, the one that turns most a second; of all where each is a step
+	// (Stage 1867, §13.24 "Its name") the reaction of the tables that names it (lab/reaction_names.hpp) and whether it runs
+	// backward: the one that says most of this sign's equation, of these or of the equilibria among the same species
 	std::string main;
 	bool backward = false;
 	std::string equation, ionic, molecular;

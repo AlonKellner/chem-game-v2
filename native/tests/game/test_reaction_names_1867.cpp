@@ -38,7 +38,7 @@ std::set<std::string> names_in(const std::string &contents, double seconds, cons
 		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 1})", why), why);
 		const lab::LabView v = l->view();
 		for (const lab::ReactionSign &s : v.items.front().reactions) {
-			CHECK(std::find(s.reactions.begin(), s.reactions.end(), s.main) != s.reactions.end());
+			CHECK(lab::reaction_name_of(s.main) != nullptr);
 			out.insert(lab::name_of(s, false).name);
 		}
 	}

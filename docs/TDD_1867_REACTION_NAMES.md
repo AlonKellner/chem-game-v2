@@ -5,7 +5,7 @@ user's behalf) took the rules below from ten samples.
 
 ## 1. The names
 
-`data/reaction_names.json`: each of the 207 reactions of `data/reactions.json` and the 26 the tables make from a substance's phases, forward and backward (the kernel runs any of them
+`data/reaction_names.json`: each of the 207 reactions of `data/reactions.json` and the 102 the tables make (a substance's changes of phase, the salts' precipitations, the metal ions' hydrolyses), forward and backward (the kernel runs any of them
 past its equilibrium, so each needs both). At most 28 characters, none twice, in the words of `data/names.json` where a substance
 has an everyday name. Written by hand; the game's own words, no source.
 
@@ -25,10 +25,14 @@ Five reactions are one to the eye, iron(II) going to rust in air by five ways of
 ## 2. A sign's name
 
 A sign is a net of several reactions. It is named by the one that is no mere step: a step is an acid giving up its hydrogen, a gas
-dissolving, a part joining an ion. Of several such, the one whose own terms the sign's equation has
-most of, the same way, among those that turn at least a tenth of the most; then the one that turns most mol a second. By turns
-alone, chalk in hydrochloric acid was "Chalk dissolving": its dissolving into carbonate, which goes on at once to carbon
-dioxide, turned more than its reaction with the acid, and the equation the panel shows has the acid in it. Baking soda and vinegar are steps alone; the
+dissolving, a part joining an ion. It is the one that says most of the
+sign's own equation: the most of its terms, the same way, water and its ions counted last; then the one that turns most.
+
+The one that turns most, by itself, is no rule. The fast equilibria are solved together, and what each turned is told for an
+independent set of them, any that will do. Chalk in hydrochloric acid is told as neutralisation, carbon dioxide leaving, carbonic
+acid, bicarbonate and chalk dissolving: its reaction with the acid is not among them, and by turns it was "Chalk dissolving". So every
+equilibrium whose species the sign's reactions all touch is asked beside its own.
+Baking soda and vinegar are steps alone; the
 one of them that says both, carbonic acid forming, is marked as no step that way ("Acid and baking soda").
 
 A name shown stands 2 s (`NAME_HOLD_S`) before another of the same sign takes its place.
