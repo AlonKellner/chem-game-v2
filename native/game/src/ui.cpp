@@ -3334,6 +3334,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return m.goal_chip_of(std::string(what), r) != nullptr && centre(r);
 	}
+	if (what.substr(0, 10) == "goalplate:") { // (Stage 1850) a goal's plate that hangs on no vessel
+		Rect r;
+		return m.goal_plate_of(std::string(what), r) != nullptr && centre(r);
+	}
 	if (what == "sorted:again") { // (Stage 1825)
 		const Goal *again = m.sort_again_shown();
 		if (again == nullptr) {
