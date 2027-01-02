@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1850; goals of the whole grid stand on a rectangle round it)
-
-- `docs/TDD_1850_WHOLE_GRID_GOALS.md`. A goal that hangs on no vessel (of what every vessel holds, of a slot, of the person) has its label: the
-  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 145 goals with no skip. The level's plate is also pushed clear of the help tab (request 2491).
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
@@ -286,6 +281,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1950.9 (2027-01-02, Stage 1850; goals of the whole grid stand on a rectangle round it)
+
+- `docs/TDD_1850_WHOLE_GRID_GOALS.md`. A goal that hangs on no vessel (of what every vessel holds, of a slot, of the person) has its label: the
+  whole-grid goals on a dashed rectangle round the grid, slot goals beside the Storage tab. GL1 covers all 145 goals with no skip. The level's plate is also pushed clear of the help tab (request 2491).
 
 ## 0.1950.8 (2027-01-02, Stage 1939; a drain's rate refused is never passed over)
 
