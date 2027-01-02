@@ -23,7 +23,7 @@ division wins, and teaches the same. How long it is shaken (5, 20 or 60 s) chang
 
 ## Tests
 
-`test_some_for_each_1960.cpp`: the four rows above. PZ1 plays the solution. Its name joins the list of `test_puzzle_labels.cpp`.
+`test_some_for_each_1960.cpp`: the four rows above. PZ1 plays the solution. Its goal is a row of `native/tests/data/puzzle_goals.txt`.
 
 **Three rules of every puzzle, met after the first run by name (2027-01-02).** Its things stood in a row 26 squares wide, 1.9 times the least; now 19, 1.17 times. It asked 42 g of the 44.9 g its solution gives, under 8 % to spare; now 40 g,
 which one washing with all of the oil still fails (some 1.7 µmol in 40 g, against 1.0). At the whole view one plate is cut, so the puzzle is on the list `crowded` of `test_labelwords_1815.cpp`; at the opening view none is.
