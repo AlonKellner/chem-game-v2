@@ -2443,6 +2443,13 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None, beside=main_pace,
     return True
 
 
+def takes_its_place(mine, tip, request, holds=None):
+    """(Stage 1970) Whether TIP, signed by REQUEST, takes the place of MINE, its branch's queued entry: not where that holds TIP
+    (its sign-off commit, the session's own later land), nor where a later request queued it."""
+    holds = holds or (lambda top, base: git("merge-base", "--is-ancestor", base, top, check=False).returncode == 0)
+    return not holds(mine["tip"], tip) and int((mine.get("signoff") or {}).get("request") or 0) <= int(request)
+
+
 def queue_signed(b, tip, request):
     """(Stage 1018; the inbox's answer to q734 and its rejection of 736) B's TIP, signed by the inbox's REQUEST, queued
     by the sign-off itself with no worktree touched: the checks of a land that need none (the records' scope, the
@@ -2465,11 +2472,14 @@ def queue_signed(b, tip, request):
         print(f"land: queue-signed: {b} at {tip[:9]} is in main already")
         return 0
     with train.Queue() as q:
-        mine = [it for it in q.items if it["branch"] == b]
-        ahead = [it for it in q.items if it["branch"] != b]
-    if mine:
+        at = next((i for i, it in enumerate(q.items) if it["branch"] == b), len(q.items))
+        mine, ahead = q.items[at:at + 1], q.items[:at]
+    if mine and not takes_its_place(mine[0], tip, request):
         print(f"land: queue-signed: {b} is queued already (at {mine[0]['tip'][:9]}): left as it is")
         return 0
+    # (Stage 1970, docs/TDD_1970_THE_NEWER_SIGNED_TIP.md) an older tip gives its place to the one signed now; where that one is
+    # refused below, the older stays, signed as it is
+    was = f" in the place of its older tip {mine[0]['tip'][:9]}" if mine else ""
     refused = records_scope.check(tip=tip)
     if refused:
         print(f"land: queue-signed: {refused}")
@@ -2488,7 +2498,7 @@ def queue_signed(b, tip, request):
     trees, _ = worktrees()
     place = train.enqueue(b, tip, trees.get(b, ROOT), None, None, behind=[x for x, _ in found],
                           signoff={"request": int(request), "by": "inbox"})
-    print(f"land: queue-signed: {b} at {tip[:9]} queued by its sign-off (inbox request {request}), {place} in the "
+    print(f"land: queue-signed: {b} at {tip[:9]} queued by its sign-off (inbox request {request}){was}, {place} in the "
           "queue; the conductor " + ("starts" if train.start_conductor() else "runs already"))
     return 0
 
@@ -3188,6 +3198,67 @@ def self_test_1059():
     assert land_names("stage-9", lanes, {**env, "LAND_PRIORITY": "x", "LAND_LANE_OF": "sky", "LAND_CARRIES": "9"}) == {}
 
 
+def self_test_1970():
+    """(Stage 1970) A tip signed while an older one of its branch is queued takes its place, and the place only: 1889's second
+    sign-off of 2027-01-02 was left aside. One that the queued tip holds, one signed before it, and one refused change nothing."""
+    import contextlib
+    import io
+    import types
+    import inbox
+    import records_scope
+    import review_gate
+    import train
+
+    class Held:
+        items = []
+
+        def __enter__(self):
+            return Held
+
+        def __exit__(self, *a):
+            return False
+    holds = {("new+", "new"), ("new", "new"), ("old", "old")}  # (new+: the sign-off commit on new; new was made on a merge, not on old)
+    asked, gate = [], ["passed"]
+    answer = lambda rc: types.SimpleNamespace(returncode=rc, stdout="")
+    here = globals()
+    saved = {k: here[k] for k in ("git", "out", "worktrees", "queue_conflicts")}
+    fakes = [(inbox, "load", lambda n: {}), (inbox, "not_signed", lambda *a: ""), (review_gate, "lock", lambda *a: ""), (records_scope, "check", lambda **k: ""),
+             (train, "own_gate", lambda tip: (gate[0],)), (train, "own_gate_said", lambda b, got: "its gate failed"), (train, "Queue", Held),
+             (train, "outcome", lambda *a, **k: None), (train, "start_conductor", lambda: False)]
+    were = [(m, k, getattr(m, k)) for m, k, _ in fakes]
+
+    def signed(tip, request, *items):
+        Held.items = [dict(i) for i in items]
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            rc = queue_signed("stage-7", tip, request)
+        return rc, Held.items, said.getvalue()
+    try:
+        here.update(git=lambda *a, **k: answer(0 if a[0] == "merge-base" and (a[3], a[2]) in holds else 1), out=lambda *a: "M",
+                    worktrees=lambda: ({}, ""), queue_conflicts=lambda tip, m, ahead: asked.append([e["branch"] for e in ahead]) or ([], []))
+        for m, k, f in fakes:
+            setattr(m, k, f)
+        first, last = {"branch": "stage-5", "tip": "x"}, {"branch": "stage-9", "tip": "y"}
+        mine = {"branch": "stage-7", "tip": "old", "at": 5, "priority": 1, "signoff": {"request": 10, "by": "inbox"}}
+        rc, got, said = signed("new", 11, first, mine, last)
+        assert rc == 0 and [e["branch"] for e in got] == ["stage-5", "stage-7", "stage-9"], got
+        assert (got[1]["tip"], got[1]["at"], got[1]["priority"], got[1]["signoff"]["request"]) == ("new", 5, 1, 11), got[1]
+        assert asked == [["stage-5"]] and "in the place of its older tip old" in said, (asked, said)
+        for tip, request, queued in (("new", 11, {**mine, "tip": "new+"}), ("old", 10, mine), ("old", 9, {**mine, "tip": "later"})):
+            rc, got, said = signed(tip, request, first, queued, last)
+            assert rc == 0 and got == [first, queued, last] and "left as it is" in said, (tip, got, said)
+        gate[0] = "failed"
+        rc, got, said = signed("new", 11, first, mine, last)
+        assert rc == 1 and got == [first, mine, last], "the new tip's gate failed: the older one, signed, keeps its place"
+        gate[0] = "passed"
+        rc, got, said = signed("new", 11, first)
+        assert rc == 0 and got[1]["tip"] == "new" and "older" not in said, (got, said)
+    finally:
+        here.update(saved)
+        for m, k, f in were:
+            setattr(m, k, f)
+
+
 def self_test_1023():
     """(Stage 1023) A game branch's pace held at its land where LAND_PACE_BRANCH is 1; 0 (the default since Stage 1272): only
     where its gate's ARM job did not."""
@@ -3414,6 +3485,7 @@ def self_test(args):
     self_test_1127()
     self_test_1023()
     self_test_1059()
+    self_test_1970()
     self_test_1447()
     self_test_1479()
     self_test_1516()

@@ -27,16 +27,6 @@
    "owner": "Year1",
    "until": "2027-01-19"
   },
-  "M54-identify-the-acid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
-  "M61-identify-the-salt": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M72-replicate-the-gas": {
    "reason": "the sharp gas needs the fume hood, as puzzle 70 does (the Judge, request 2318)",
    "owner": "Year1",
@@ -169,31 +159,31 @@
   "17a": {
    "id": "same_room",
    "text": "b699bcc057209c03",
-   "bench": "cfc31f7d1b46517d",
+   "bench": "5198718891c15065",
    "says": "same"
   },
   "17b": {
    "id": "same_weight",
    "text": "be106917eacd799c",
-   "bench": "5169c5c0d4e87771",
+   "bench": "0adfe4fa4fb8c0a1",
    "says": "same"
   },
   "18": {
    "id": "heavier_for_size",
    "text": "ea136bb9885e13ed",
-   "bench": "fe33ba80c6a04ad4",
+   "bench": "6d21fbdb59176317",
    "says": "same"
   },
   "19": {
    "id": "bead_hangs",
    "text": "438ad22c1345e575",
-   "bench": "d01329e23ac76340",
+   "bench": "dc5bb923f22e9f44",
    "says": "same"
   },
   "19a": {
    "id": "heavier_water",
    "text": "d9490a191b493fe3",
-   "bench": "caf5df85e51a15cd",
+   "bench": "cc69cfe185b4408a",
    "says": "same"
   },
   "20": {
@@ -311,7 +301,7 @@
   "38": {
    "id": "acid_water_base",
    "text": "07982e06c73d44aa",
-   "bench": "b62cc99bf5006c9d",
+   "bench": "6e413d05227cf3b8",
    "says": "same"
   },
   "39": {
@@ -329,7 +319,7 @@
   "41": {
    "id": "four_clear_cups",
    "text": "36eab672c5e33e94",
-   "bench": "3518a50fc2ec01b2",
+   "bench": "301904c3f95150f0",
    "says": "differs",
    "differs": "the names are to be written on second labels; the bench has five jugs with names instead, six test tubes for ten, and two pans and a pipette the text does not name",
    "allowed": "the Judge, 2027-01-01"
@@ -343,7 +333,7 @@
   "44": {
    "id": "two_dyes",
    "text": "191b1110880acbcb",
-   "bench": "2153ea4242216eb1",
+   "bench": "c2d4ce1087ca6d21",
    "says": "same"
   },
   "45": {
@@ -402,6 +392,12 @@
    "bench": "ab34fad18ede6fb0",
    "says": "same"
   },
+  "54a": {
+   "id": "sharp_and_deep",
+   "text": "7b14905c9d4a0489",
+   "bench": "59c1d69ab9697ee5",
+   "says": "same"
+  },
   "55": {
    "id": "clean_chalk",
    "text": "5bf2a5d92cdd1003",
@@ -453,6 +449,14 @@
    "text": "74109f0fc8a8d9e9",
    "bench": "956e1d510713debc",
    "says": "same"
+  },
+  "61a": {
+   "id": "other_half",
+   "text": "3f3ae9f8b6ee8981",
+   "bench": "4573faa08b9cfac3",
+   "says": "differs",
+   "differs": "the bottle is labelled barium, not barium water: it holds barium chloride, barium water is another thing (its hydroxide), and the short word stands whole on the screen",
+   "allowed": "the Judge, 2027-01-02, request 2372"
   },
   "62": {
    "id": "copper_from_dust",
@@ -519,13 +523,13 @@
   "67": {
    "id": "white_vanishes",
    "text": "72d35a07127e26a3",
-   "bench": "1166aaf46905e422",
+   "bench": "8a62be3426ff9123",
    "says": "same"
   },
   "68": {
    "id": "too_much",
    "text": "c25442567d9fb0f5",
-   "bench": "6c6db45c20a73a14",
+   "bench": "c52adc86a3d1ce12",
    "says": "same"
   },
   "69": {
