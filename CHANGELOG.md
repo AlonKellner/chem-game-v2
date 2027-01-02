@@ -282,6 +282,11 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1950.4 (2027-01-02, Stage 1942; the last ten games' journals stay)
+
+- `docs/TDD_1942_LAST_TEN_JOURNALS.md`. The journals of the last ten games stay on this computer without asking, so that a fault noticed late can be
+  played again. What you keep yourself is never counted nor touched, and "never kept" in the settings still keeps none.
+
 ## 0.1950.3 (2027-01-02, Stage 1906; what one step of the lab moves, drawn smoothly)
 
 - `docs/TDD_1906_WHAT_A_LAB_STEP_MOVES_AT_ONCE.md`. At a fast clock a stirrer's whirl, a powder taken up, the last of a pile that dissolves and a colour that

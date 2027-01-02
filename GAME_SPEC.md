@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1950.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1950.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -10143,8 +10143,12 @@ student collected leaves the game as files another program reads, so the data is
     (`seek_by_saves`: exact since D2 holds mid-reaction, Stage 202).
   - **Kept with the player's approval** (the user's choice, 2026-12-05): as the window closes, the screen asks "Keep
     this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
-    renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
+    renames the `.part` to `.jsonl`, discard sets it aside (below), then the game closes. A run in which no command was given is
     not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **The last ten games'** (Stage 1942; the user, 2027-01-02, of "The game keeps the journals of the last ten games on this Mac without asking,
+    and deletes the older ones": "Recommendations approved"). A journal not kept goes to `recent/` in the journals' folder, where the newest ten
+    stay, so that a fault noticed late can be played again. They are in no list of the game's and leave the computer by nothing it does. The kept
+    ones are neither counted nor touched, nor is a file the game did not name. A player whose setting is "never kept" has none.
   - **A report** (Stage 1870; the user, 2027-01-01: "How do I export a situation for you to inspect"). F5, or the clock's menu's "save the
     situation for a report", writes one folder, `user://reports/<date>_<time>/`: the lab and the screen's work (`lab.json`, a resume
     point), the last frame drawn (`screen.png`), the journal so far (`journal.jsonl`) and the build (`about.txt`), and the screen's corner says
