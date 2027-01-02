@@ -281,11 +281,11 @@ TEST_CASE("sink: rested over it, the faint pair of bars stands as over a vessel,
 	REQUIRE(h.ui->locate("panel:pair:tl", l, top));
 	REQUIRE(h.ui->locate("panel:pair:br", r, foot));
 	REQUIRE(foot > top + 50.0f);
-	const float x = 0.5f * (l + r), y = 0.5f * (top + foot);
+	const float x = 0.5f * (l + r), y = foot - 0.2f * (foot - top); // (under its liquid's level, 150 mL of the bar's 300)
 	CHECK_FALSE(h.ui->locate("panel:cancel", none, none));
 	const double was = h.of("beaker").liquid_ml;
 	h.glide(x, y, false);
-	h.press(600); // (the middle of the bar: some stays)
+	h.press(600); // (a fifth up the bar: some stays)
 	const double left = h.of("beaker").liquid_ml;
 	h.release(120);
 	MESSAGE(was << " mL, " << left << " left");

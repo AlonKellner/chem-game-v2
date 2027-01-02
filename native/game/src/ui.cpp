@@ -4120,7 +4120,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		return m.has_chip("invert") && centre(m.invert_button()); // (Stage 738: the chips hide it in a guided step that does not ask)
 	}
 	if (what == "panel:cancel") {
-		return centre(m.cancel_button());
+		return m.has_chip("cancel") && centre(m.cancel_button());
 	}
 	if (what == "panel:mark") { // (Stage 52)
 		return pours && Impl::has_mark(m.view.items[static_cast<size_t>(m.pair_to())]) && !Impl::has_mark(m.view.items[static_cast<size_t>(m.pair_from())]) && centre(m.mark_button());
