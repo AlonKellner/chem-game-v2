@@ -268,6 +268,10 @@ cone, 0.1 pixel high and then 4.7 in one frame, by 91 on the eye's measure. What
 | `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s (98 s) | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before, when it steamed at 15 s |
 | `shimmer: in the game, a beaker of water over a Bunsen is a source` | over the flame its outside gives the air what the walls' law has for all of it, within a tenth | what the law has for the part the flame's gas does not wash, within a tenth; the flame shut, for all of it, within a tenth | where the flame's gas washes a wall the room's air does not (the inbox, 2290) |
 
+And one more, found after those rulings and put to the Judge at the ask. `ui: the three stages of the demo, played with the pointer alone` watches the flask pass 95 C at 60 times the clock, where it watched at 600; no limit of
+it moves. At 600 a frame is ten seconds of the flame, and the first seen over 95 C was 98.3 C here, 96.9 on main. The flask climbs on by 2.3 K once the flame is off (1.9 on main): to 100.5 C, where it boils and loses its air, and it
+bumped as it was boiled again unstirred, warned of twice; on main to 98.8 C, short of its boil. One who shuts the flame at 95 C, as the lesson says, stays under 98 C in both. The lesson's own play does not bump.
+
 Four lessons' reading times and `boiling`'s time are made again: their cards have a sentence more. `boiling` takes a person 7 min, 8 before, and `oxygen_chlorate` 9, 8 before.
 
 `mountain`'s shares were measured when "the water boils at" read 89.653 C; it reads 89.767 (the gap it is held to: 0.060). They are measured again on main after the land
@@ -278,8 +282,9 @@ word of 2026-12-23 on pace), owed under flamepace (Speed, 01-20).
 
 ## Run on main without the stage
 
-The two cases of the dry beaker and the tube, the rim's line and the porcelain's loss fail there. These five are main's own, changed in when they are read:
+The two cases of the dry beaker and the tube, the rim's line and the porcelain's loss fail there. These six are main's own, changed in when they are read:
 
+passes on base: ui: the three stages of the demo, played with the pointer alone (Stage 9): main's own case; it watches the flask near its boil at 60 times the clock, and main's, read at 600, was short of its boil too
 passes on base: crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111): main's own case; its lid is off for a minute where it was ten seconds, as the crucible's floor is cooler with this stage, and main's hotter one meets the same limits in the longer time
 passes on base: puzzles: 62b, only the red: burnt dry first, most of the red turns black too, and too little is left (Stage 1760): main's own case; it waits 1800 s where it waited 900, as the porcelain is cooler with this stage; on main the red has turned black sooner and stays so
 passes on base: puzzles: 59, saltpetre from two salts: the rinsing water boiled down, with the pinch, holds less than is asked (Stage 1762): main's own case; its rinse is poured before it is tipped, as it boils slower with this stage; on main the pour finds less to pour and the yield is the same

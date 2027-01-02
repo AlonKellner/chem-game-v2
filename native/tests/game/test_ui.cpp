@@ -629,8 +629,12 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.item("flask").stirred);
 	p.click("valve:burner@0.2");
 	p.click("collar:burner@1"); // (Stage 538: its air open: a blue flame, no soot on the flask)
+	// (Stage 1839) watched at 60 times: at 600 a frame is ten seconds of the flame, and the first seen over 95 C was 98.3 C; it then boiled,
+	// lost its air, and bumped as it was boiled again unstirred
+	p.click("speed:60");
 	p.watch([&] { return p.item("flask").celsius > 95.0; }, 3600);
 	p.click("valve:burner@0"); // (Stage 514: near boiling, its flame put out, as the tutorial: left on, it boils the water away)
+	p.click("speed:600");
 	p.watch([&] { return p.grams("flask", "copper_oxide") < 0.1; }, 3600); // (Stage 441: the last of it goes as the flask boils again, below: no oxide in its crystals)
 	p.click("stir:flask");
 	CHECK_FALSE(p.item("flask").stirred);
