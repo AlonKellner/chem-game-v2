@@ -1,11 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1953; GAME_SPEC §12.3)
-
-- The picture of one program no longer turns on where its vessels lie in memory: a body's shape tag is made of its vessel's
-  shape. `pass_limits` gave one of two digests by chance. A new test plays the sample plays in four processes and holds the
-  scene given to the optical pass equal in each (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md).
-
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -294,6 +288,12 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1955.1 (2027-01-02, Stage 1953; GAME_SPEC §12.3)
+
+- The picture of one program no longer turns on where its vessels lie in memory: a body's shape tag is made of its vessel's
+  shape. `pass_limits` gave one of two digests by chance. A new test plays the sample plays in four processes and holds the
+  scene given to the optical pass equal in each (docs/TDD_1953_A_TAG_FROM_AN_ADDRESS.md).
 
 ## 0.1955.0 (2027-01-02, Stage 1955; a test alone)
 
