@@ -309,11 +309,6 @@ auto Ui::Impl::rules_taken(const LevelView &level) -> void {
 }
 
 auto Ui::Impl::settings_press(float x, float y) -> bool {
-	if (settings_button().has(x, y)) {
-		menu_settings = !menu_settings;
-		settings_naming = false;
-		return true;
-	}
 	if (!menu_settings) {
 		return false;
 	}
@@ -606,7 +601,7 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		if (name == std::string("settings:format:") + EXPORT_FORMATS[k]) {
-			return Rect{ r.x + 24 + 92 * static_cast<float>(k), row(4.9f), 84, h };
+			return Rect{ x + 67 * static_cast<float>(k), row(4.9f), 61, h };
 		}
 	}
 	if (name == "settings:edit_copy") {
@@ -688,7 +683,7 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 
 auto Ui::Impl::paint_settings() -> void {
 	const Rect r = menu_rect();
-	text(r.x + 20, r.y + 34, "Settings: yours, kept between runs", INK, 20);
+	text(r.x + 20, r.y + 74, "Settings: yours, kept between runs", INK, 18); // (Stage 1865: under the tabs)
 	const auto label = [&](const char *name, const std::string &words) {
 		const Rect c = settings_rect(name);
 		text(r.x + 24, c.y + 24, words, INK, 16);
@@ -725,7 +720,7 @@ auto Ui::Impl::paint_settings() -> void {
 	button(settings_rect("settings:gas_aid"), pref_gas_aid ? "gases tinted: on" : "gases tinted: off", pref_gas_aid, 15);
 	label("settings:journals", "a session's journal, as the game closes");
 	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
-	text(r.x + 24, settings_rect("settings:format:docx").y - 8, "the notebook's export writes", INK, 16);
+	label("settings:format:docx", "the notebook's export writes"); // (Stage 1865: beside its buttons; it lay on the line over them)
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		const std::string name = std::string("settings:format:") + EXPORT_FORMATS[k];
 		button(settings_rect(name), EXPORT_FORMATS[k], export_on[static_cast<size_t>(k)], 15);
