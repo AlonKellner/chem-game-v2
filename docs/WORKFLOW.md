@@ -313,7 +313,8 @@ the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, 
 none, and it is not asked, or INCOMPLETE; words that claim one that did not pass are refused.
 (Stage 1947, `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`.) It then reads which tests that gate left out for their time, and names
 those the stage is about (`tools/left_tests.py`): a test file the change touches or its document names, and a test of a stage that the
-changed places of the code name. They run by name first: it prints the one command. `python3 -I tools/left_tests.py` says it beforehand.
+changed places of the code name. They run by name first: it prints the one command. (Stage 1969: its run is sampled as the gate is, and counts but for a file that
+calls `sparse()`, where the command says `SPARSE=1`.) `python3 -I tools/left_tests.py` says it beforehand.
 (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`.) `make ask-wait ID=n COMMIT=1 && make land` in the background: the wait
 makes the sign-off commit itself, only where the request is signed. Put no pipe after the wait: it hides a rejection.
 `make land` looks every sign-off's request up, the user's too, and refuses one that names none.
