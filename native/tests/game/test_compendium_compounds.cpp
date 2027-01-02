@@ -559,13 +559,14 @@ TEST_CASE("compounds: a state at 25 C is told only where the table can tell it: 
 	CHECK(state("methane") == 'g');
 	CHECK(state("sulfur_dioxide") == 'g');
 	CHECK(state("hydrogen_chloride") == 'g');
-	// the counts (the TDD's): each substance's state, of the table's own
+	// the counts (the TDD's): each substance's state, of the table's own (Stage 1932: calcium chloride's monohydrate and dry salt are
+	// solids, and the dry one is the dissolved one's substance, which was told in solution alone)
 	std::map<char, int> counts;
 	for (const cp::Substance &s : cp::substances(table)) {
 		++counts[s.state];
 	}
 	CHECK_MESSAGE(counts['n'] == 1, "none told: " << counts['n'] << " (bromine alone)");
-	CHECK_MESSAGE((counts['s'] == 138 && counts['l'] == 8 && counts['g'] == 12 && counts['a'] == 156), "s " << counts['s'] << ", l " << counts['l'] << ", g " << counts['g'] << ", a " << counts['a']);
+	CHECK_MESSAGE((counts['s'] == 140 && counts['l'] == 8 && counts['g'] == 12 && counts['a'] == 155), "s " << counts['s'] << ", l " << counts['l'] << ", g " << counts['g'] << ", a " << counts['a']);
 	CHECK(state("sodium_hydroxide_aq") == 'a'); // (a solid in the lab only in solution: no state of matter)
 	CHECK(state("sulfuric_acid_aq") == 'a');
 	CHECK(state("acetic_acid_aq") == 'a');

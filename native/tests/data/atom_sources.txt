@@ -374,3 +374,11 @@ HIO3(aq) -> IO3-1(aq) + H+1(aq)
     Fe(OH)3[Fe: Fe+2; O: 0.167 O2, 0.833 H2O; H: H2O]  HCO3-1[H: H2O; C: CO3-2; O: CO3-2]
 4 Fe+2(aq) + O2(aq) + 4 CO3-2(aq) + 4 OH-1(aq) + 6 H2O(l) -> 4 Fe(OH)3(s) + 4 HCO3-1(aq)
     Fe(OH)3[Fe: Fe+2; O: 0.167 O2, 0.333 OH-1, 0.500 H2O; H: 0.333 OH-1, 0.667 H2O]  HCO3-1[H: H2O; C: CO3-2; O: CO3-2]
+CaCl2.2H2O(s) -> CaCl2.H2O(s) + H2O(g)
+    CaCl2.H2O[Ca: CaCl2.2H2O; Cl: CaCl2.2H2O; H: CaCl2.2H2O; O: CaCl2.2H2O]  H2O[H: CaCl2.2H2O; O: CaCl2.2H2O]
+CaCl2.H2O(s) -> CaCl2(s) + H2O(g)
+    CaCl2[Ca: CaCl2.H2O; Cl: CaCl2.H2O]  H2O[H: CaCl2.H2O; O: CaCl2.H2O]
+Ca+2(aq) + 2 Cl-1(aq) + H2O(l) -> CaCl2.H2O(s)
+    CaCl2.H2O[Ca: Ca+2; Cl: Cl-1; H: H2O; O: H2O]
+Ca+2(aq) + 2 Cl-1(aq) -> CaCl2(s)
+    CaCl2[Ca: Ca+2; Cl: Cl-1]

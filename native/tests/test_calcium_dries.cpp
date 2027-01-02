@@ -66,7 +66,7 @@ TEST_CASE("sources: calcium chloride's dry salts have the rows cited (Stage 1932
 		double hf_kj, s0, cp, g_cm3;
 	} rows[] = {
 		{ builtin::calcium_chloride, -795.8, 104.6, 72.59, 2.187 }, // NBS 1982 p. 2-267
-		{ builtin::calcium_chloride_monohydrate, -1099.8, 147.6, 111.5, 2.316 }, // (estimated: see its source's row)
+		{ builtin::calcium_chloride_monohydrate, -1102.7, 155.1, 111.5, 2.316 }, // (estimated: see its source's row)
 	};
 	const SpeciesTable &t = builtin_species();
 	for (const auto &row : rows) {
@@ -94,13 +94,14 @@ TEST_CASE("sources: calcium chloride's drying has Kato's rates (Stage 1932)") {
 }
 
 TEST_CASE("measured: calcium chloride's dihydrate loses its first water where Eberbach's did, and the monohydrate its last one hotter (Stage 1932)") {
-	// Eberbach and others 2025: under 12 mbar the first water goes between 60 and 81 C. The monohydrate's heat is set by it
+	// Eberbach and others 2025, under 12 mbar, 12 h at each temperature: the monohydrate the stable one from 67 to 61 C, the dihydrate
+	// forming at 59. The monohydrate's heat is set by it. The last water was gone by 110 C: that is not set, it follows
 	const double first = stands_at(step_of(0), 0.012), last = stands_at(step_of(1), 0.012);
 	MESSAGE("under 12 mbar: 2 to 1 at " << first << " C, 1 to 0 at " << last << " C");
-	CHECK(first > 60.0);
-	CHECK(first < 81.0);
+	CHECK(first > 59.0);
+	CHECK(first < 61.0);
 	CHECK(last > first);
-	CHECK(last < 81.0);
+	CHECK(last < 110.0);
 }
 
 TEST_CASE("calcium chloride's dihydrate keeps its water in a room and loses it on a hot pan, its calcium kept (Stage 1932)") {

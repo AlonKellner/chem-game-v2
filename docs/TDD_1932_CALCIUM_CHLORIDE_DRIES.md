@@ -125,3 +125,22 @@ activity at 40 to 60 C rests on Pitzer and Shi's abstract.
   then goes at 67.4 C. The range that satisfies both (the first step at 60 C or over, the last one hotter) is some 5 C wide.
 - **The scene** (`test_calcium_boiled_dry_1932.cpp`): 0.01 mol in 40 g of water, a silica dish, half a flame. It boils at 101 C, is dry in the eighth minute, 1.110 g of the dry salt, and is dry yet after 20 minutes' cooling.
 - **Left out**: the dry salt takes no water back from damp air (one with a tenth of monohydrate takes 1 % more in an hour); a real one grows wet. A law for it is wanted for nickel's and copper's salts too.
+
+## The second gate: the temperature terms at the same edge (2027-01-02 15:30Z; its numbers take the place of those above)
+
+The gate found the dihydrate's solubility wrong, +40 % at 45.5 C and -28 % at 100 C (17 % allowed, `test_solubility.cpp`): only the 25 C terms had the pair's edge. Their slope and curve in T were still held at
+ionic strength 10, 3.3 mol/kg, as every salt's, and the heat of dilution near saturation (11.7 to 14.2 mol/kg) was cut short by as much. I had run the excess's tests and the stage's own here, not the solubility's.
+They go by the same formula at the same edge now. A sum apart from the kernel, by differences of G, gave the fault to within a point (+41.1, -27.6) and the mend 8.9 % at most; the kernel reads:
+
+| % off the measured | | | | |
+|---|---|---|---|---|
+| hexahydrate | 0 C +2.6 | 10 C +1.1 | 20 C -2.6 | 25 C -5.1 |
+| tetrahydrate | 30 C +4.5 | 35 C +1.3 | 40 C -1.5 | 45.5 C -7.7 |
+| dihydrate | 45.5 C +8.2 | 60 C +1.3 | 80 C -4.6 | 100 C -6.5 |
+
+Nothing was fitted to get them. The entropies from them: hexahydrate 351.6, tetrahydrate 271.8, dihydrate 205.6 J/(mol K); the last is over the 185 to 198 expected by a rule of thumb. Under 12 mbar, by the numbers at 25 C:
+6 to 4 at 35.5 C, 4 to 2 at 46.4 C, both of the last waters at a mean of 79.4 C.
+
+Eberbach's paper read again: under 12 mbar, 12 h at each temperature, the monohydrate is the stable one from 67 down to 61 C and the dihydrate forms at 59 C. So their balance is at about 60 C, and the 81 C at which
+the first water left on heating (0.1 K/min) is the crystal's lag, not the line, as section 2 took it. The last water is gone at 110 C. The monohydrate is set by the first alone, at 60 C: entropy 155.1, halfway between
+its neighbours', heat -1102.7 kJ/mol. The last water then stands at 99 C, under the 110 seen, which nothing set. With the temperature terms at 10 that step had come out at 67 C, far under what was seen.

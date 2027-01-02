@@ -6426,12 +6426,13 @@ that could be read gives a whole rate for one sample. Tests: `native/tests/test_
 
 CaCl₂·2H₂O loses its water in two steps, 2 → 1 → 0. Tests: `native/tests/test_calcium_dries.cpp`, `test_excess_models.cpp`; `docs/TDD_1932_CALCIUM_CHLORIDE_DRIES.md`.
 
-- **The solution past 6.5 mol/kg**: the pair's own fit goes on rising there; it is held at its value at the edge (`edge` 19.5, an ionic strength). Staples and Nuttall 1977 (JPCRD 6, 385),
+- **The solution past 6.5 mol/kg**: the pair's own fit goes on rising there; it is held at its value at the edge (`edge` 19.5, an ionic strength), at every temperature. Staples and Nuttall 1977 (JPCRD 6, 385),
   Table 26, 25 °C: osmotic coefficient 2.583 at 5, 2.8932 at 6, 3.083 at 7 (by Table 27), 3.1592 at 8, 3.171 at 9, 3.176 at 10 mol/kg; the game is within 2.5 % from 1 to 10. Past it Pitzer and Shi 1993
   (the abstract): constant to saturation, 25 to 100 °C.
 - **The dry salt**: NBS 1982, p. 2-267, read on the scanned page: −795.8 kJ/mol, S° 104.6, Cp 72.59 J/(mol K). Density 2.187 g/cm³ by its cell (van Bever and Nieuwenkamp 1935, COD 1011280).
-- **The monohydrate's heat is an estimate**, −1099.8 kJ/mol, and its entropy, 147.6 J/(mol K), halfway between its neighbours'. The NBS table's −1109.2 would put the dihydrate and the monohydrate
-  together under a room's 12 mbar between −1 and 22 °C; Eberbach and others 2025 saw the first water leave at 60 to 81 °C. The estimate puts it at 62.5 °C. Density 2.316 by Eberbach's cell.
+- **The monohydrate's heat is an estimate**, −1102.7 kJ/mol, and its entropy, 155.1 J/(mol K), halfway between its neighbours'. The NBS table's −1109.2 would put the dihydrate and the
+  monohydrate together under a room's 12 mbar near room temperature; Eberbach and others 2025 (12 h at each
+  temperature) found the monohydrate stable from 67 to 61 °C and the dihydrate forming at 59 °C. The estimate puts the line at 60 °C; the last water then goes at 99 °C (gone by 110 °C there, which set nothing). Density 2.316 by Eberbach's cell.
 - **The rates**: Kato and Koga 2024 (PCCP 26, 12358), Table 2, grains of 300 to 500 µm in dry nitrogen: 72.5 kJ/mol, 1.16e8 /s; 81.5 kJ/mol, 1.06e9 /s. Each has a fitted shape of its own there; **first order here**.
 - **Not modelled**: the third-hydrate; the outermost layer drying at once to the dry salt; the hexahydrate and tetrahydrate drying as solids; the dry salt
   taking water back from damp air (with a tenth of it monohydrate, 1 % more in an hour; wholly dry, none).

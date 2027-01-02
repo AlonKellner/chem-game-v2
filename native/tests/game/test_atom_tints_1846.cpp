@@ -221,8 +221,8 @@ TEST_CASE("atom colours: over every reaction of the tables each letter takes its
 		CHECK(first == want_first);
 		CHECK(second == want_second);
 	}
-	CHECK(told == 188);
-	CHECK(tinted == 187);
+	CHECK(told == 192); // (188 until calcium chloride's two dryings and two crystallizations, Stage 1932)
+	CHECK(tinted == 191);
 	CHECK(split > 50);
 }
 
