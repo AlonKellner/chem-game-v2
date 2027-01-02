@@ -1,7 +1,7 @@
 # TDD 1896: main's walk is judged whole
 
 Tooling only: no behaviour of the lab, no digest and no golden moves. `smooth.yml` walks every experiment for what changes at once (SM1) and was
-red in every run since 12-16, whatever it saw. Three causes, found by joining its shards by hand since 12-29:
+red in every run that ended from 12-29 to 01-01 (fourteen), whatever it saw. Three causes, found by joining its shards by hand since 12-29:
 
 | Cause | Mend |
 |---|---|
