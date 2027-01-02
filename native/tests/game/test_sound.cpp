@@ -999,8 +999,8 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 		++mine;
 		const nlohmann::json v = nlohmann::json::parse(vessels[n]);
 		const std::string kind = v.at("glassware");
-		// (Stage 1893) what does not stand in a 2 L beaker, and no other: what has an outlet or no foot, and the two too wide for it
-		const bool goes_in = !(std::set<std::string>{ "dropper", "pipette", "burette", "filter_funnel", "filter_crucible", "separating_funnel", "bell_jar" }.contains(kind) || (kind == "beaker" && v.at("volume_ml") == 2000));
+		// (Stage 1893) what does not stand in a 2 L beaker, and no other: what has an outlet or no foot, and the two too wide for it (Stage 1858: a bare funnel, and a paper)
+		const bool goes_in = !(std::set<std::string>{ "dropper", "pipette", "burette", "funnel", "filter_paper", "filter_funnel", "filter_crucible", "separating_funnel", "bell_jar" }.contains(kind) || (kind == "beaker" && v.at("volume_ml") == 2000));
 		for (const Place &p : places) {
 			std::vector<double> x = placed_heard(vessels[n] + p.with, p.on);
 			if (x.empty()) {
@@ -1012,7 +1012,8 @@ TEST_CASE("sound: no placing is louder than 16 sone at its loudest (ISO 532-1), 
 			const std::vector<double> loud = iso532::loudness(x);
 			const double sone = *std::max_element(loud.begin(), loud.end()), peak = std::abs(x[loudest(x)]);
 			heard[p.name].push_back({ sone, std::to_string(peak) + " Pa, " + vessels[n] });
-			CHECK_MESSAGE(peak > 0.0, vessels[n]);
+			const bool paper = vessels[n].find("\"filter_paper\"") != std::string::npos; // (Stage 1858: a sheet of paper does not ring: it is silent)
+			CHECK_MESSAGE((peak > 0.0) == !paper, vessels[n]);
 			CHECK_MESSAGE(sone <= MOST_SONE, p.name << ": " << vessels[n]);
 			CHECK_MESSAGE(peak < limit, p.name << ": " << vessels[n]);
 		}

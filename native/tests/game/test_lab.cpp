@@ -828,6 +828,8 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 		{ "water_bottle", "bottle" },
 		// (Stage 1167) and its filter funnel: crystals poured off are wet
 		{ "funnel", "filter_funnel" },
+		// (Stage 1858) and its filter papers
+		{ "paper", "filter_paper" },
 		// (Stage 773) the demo's suction flask and filter crucible, its ice bath and wash water
 		{ "suction", "conical_flask" }, { "crucible", "filter_crucible" }, { "bath", "beaker" }, { "wash", "beaker" } };
 	int vessels = 0;

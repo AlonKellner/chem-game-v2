@@ -1,0 +1,9 @@
+{
+ "cases": [
+  {
+   "file": "native/tests/game/test_sound.cpp",
+   "name": "sound: no placing is louder than 16 sone at its loudest (ISO 532-1), nor reaches the limiter at the volume the game starts with: every vessel of the palette, empty and full of water, on the bench, in a beaker, on a burner's stand (Stage 1810)",
+   "key": "ee7a5900e05669da9999d87706c0763d2cd61a159fd7908a2222bd68b22c634e"
+  }
+ ]
+}
