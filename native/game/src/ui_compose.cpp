@@ -2534,7 +2534,7 @@ auto Ui::Impl::compose() -> void {
 		const float side = r.w;
 		thing(who, "face", OpticsBody::Slab, r, 5.0f * ks, part_look::CASE, nullptr, in_hand);
 		const float foot = part_look::STRIP * side;
-		thing(who, "strip", OpticsBody::Slab, Rect{ r.x + 0.06f * side, r.y + r.h - 1.6f * foot, 0.88f * side, foot }, 0.5f * foot, face_of(kind), nullptr, in_hand);
+		thing(who, "strip", OpticsBody::Slab, Rect{ r.x, r.y + r.h - foot, side, foot }, 0.5f * foot, face_of(kind), nullptr, in_hand);
 		if (part_look::has_figure(kind)) {
 			Picture &shows = meters["part/" + who];
 			instruments::plot_display(figure, shows, part_look::DISPLAY_PX);
@@ -2555,11 +2555,12 @@ auto Ui::Impl::compose() -> void {
 			bodies[k].image_hash = shows.hash;
 		}
 		const std::array<float, 3> at = part_look::sign_at(kind);
-		const float cx = r.x + at[0] * side, cy = r.y + at[1] * side, half = at[2] * side, pen = 0.022f * side;
+		const float cx = r.x + at[0] * side, cy = r.y + at[1] * side, half = at[2] * side;
 		OpticsPrint &print = prints["part/" + who];
 		print.strokes.clear();
 		float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
-		for (const std::array<float, 4> &st : part_look::sign(kind)) {
+		for (const std::array<float, 5> &st : part_look::sign(kind)) {
+			const float pen = st[4] * side;
 			const std::array<float, 8> seen{ cx + st[0] * half, cy + st[1] * half, cx + st[2] * half, cy + st[3] * half, pen, 0.0f, 0.0f, 1.0f };
 			lo_x = std::min({ lo_x, seen[0] - pen, seen[2] - pen });
 			lo_y = std::min({ lo_y, seen[1] - pen, seen[3] - pen });

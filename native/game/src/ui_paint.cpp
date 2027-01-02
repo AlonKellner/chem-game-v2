@@ -95,9 +95,9 @@ auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
 		text(at.x + 2, at.y + at.h - 1, part_figure(v), 0x46ebbeffu, 9);
 	}
 	const std::array<float, 3> sign = part_look::sign_at(v.kind);
-	for (const std::array<float, 4> &st : part_look::sign(v.kind)) {
+	for (const std::array<float, 5> &st : part_look::sign(v.kind)) {
 		const float cx = r.x + sign[0] * r.w, cy = r.y + sign[1] * r.h, half = sign[2] * r.w;
-		line(cx + st[0] * half, cy + st[1] * half, cx + st[2] * half, cy + st[3] * half, part_colour(v.kind), 1.5f);
+		line(cx + st[0] * half, cy + st[1] * half, cx + st[2] * half, cy + st[3] * half, part_colour(v.kind), std::max(1.5f, 1.4f * st[4] * r.w));
 	}
 	circle(r.x + 0.88f * r.w, r.y + 0.77f * r.h, 2.5f, ringing ? WARN : lit ? GOOD : BUTTON);
 	if (v.kind == "circuit") {

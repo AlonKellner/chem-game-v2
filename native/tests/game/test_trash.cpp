@@ -400,7 +400,7 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	CHECK(item(v, "timer1").row == 15);
 	CHECK(item(v, "timer1").part.preset == 120 * lab::STEP_TICKS);
 	CHECK(item(v, "timer1").part.left == 60 * lab::STEP_TICKS);
-	CHECK(item(v, "monitor1").col == 16);
+	CHECK(item(v, "monitor1").col == 18);
 	CHECK(item(v, "monitor1").part.watching);
 	CHECK(item(v, "monitor1").part.comparison.a == 10.0);
 	CHECK(item(v, "writer1").part.says == "the flask is warm");
@@ -479,7 +479,7 @@ TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wir
 	CHECK(item(v, "timer1").part.in == "circuit1");
 	CHECK(item(v, "timer1").part.preset == 120 * lab::STEP_TICKS);
 	CHECK(item(v, "monitor1").part.in == "circuit1");
-	CHECK(item(v, "monitor1").col == 2); // as they lay in it
+	CHECK(item(v, "monitor1").col == 4); // as they lay in it
 	CHECK(item(v, "monitor1").row == 1);
 	CHECK(item(v, "monitor1").part.comparison.a == 30.0);
 	CHECK(v.wires == std::vector<lab::Wire>{ lab::Wire{ "timer1", "monitor1" }, lab::Wire{ "monitor1", "alarm1" } });

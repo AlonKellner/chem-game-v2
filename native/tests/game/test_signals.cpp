@@ -376,7 +376,7 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [23, 24]})").find("\"flask\" stands there") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [56, 0]})").find("off the bench") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "part", "kind": "kettle", "at": [5, 0]})").find("\"kettle\" is not one of \"timer\", \"monitor\", \"alarm\", \"notice\", \"writer\"") != std::string::npos);
-	CHECK(refused(*l, R"({"do": "part", "kind": "timer", "at": [5, 0], "id": "flask"})").find("taken") != std::string::npos);
+	CHECK(refused(*l, R"({"do": "part", "kind": "timer", "at": [8, 0], "id": "flask"})").find("taken") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "place", "item": "flask", "at": [0, 0]})").find("monitor1") != std::string::npos);
 	must(*l, R"({"do": "wire", "from": "monitor1", "to": "alarm1"})");
 	must(*l, R"({"do": "wire", "from": "monitor1", "to": "monitor1"})"); // a loop on itself is well defined
@@ -395,7 +395,7 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 	must(*l, R"({"do": "set", "part": "egg", "seconds": 180})");
 	CHECK(item(l->view(), "egg").part.preset == 180 * 60 * lab::STEP_TICKS);
 	must(*l, R"({"do": "move", "items": ["monitor1", "alarm1", "egg", "burner"], "by": [1, 0]})"); // with equipment, together
-	CHECK(item(l->view(), "egg").col == 3);
+	CHECK(item(l->view(), "egg").col == 5);
 	CHECK(item(l->view(), "burner").col == 35);
 	must(*l, R"({"do": "place", "item": "egg", "at": [54, 0]})");
 	must(*l, R"({"do": "rig", "from": "monitor1", "item": "egg", "control": "reset", "on": true})");

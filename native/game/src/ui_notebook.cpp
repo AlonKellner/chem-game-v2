@@ -1,5 +1,6 @@
 // the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "part_look.hpp"
 #include "chem/math.hpp"
 
 #include <bit>
@@ -942,7 +943,7 @@ auto Ui::Impl::part_picture_key(int k) const -> const std::string & {
 		return kept;
 	}
 	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134) (Stage 1905: 6, a new look)
-	const json j = { { "pictures", 6 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
+	const json j = { { "pictures", 6 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) }, { "look", part_look::look() } };
 	return kept = key_text(j.dump());
 }
 

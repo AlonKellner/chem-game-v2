@@ -41,3 +41,20 @@ Main's tests changed, all for the footprint alone: parts set side by side are se
 `test_notices`, `test_trash`, `test_goals`, `test_sensing`, `test_debug`, `test_a11y_spectra`, `test_tables`, `test_controller`,
 `test_centrifuge`, `test_clock`, `test_view`, `test_wall_pixels`); a circuit's inside reads 12 by 8 where it read 6 by 4; the
 bench of four squares by one on which a circuit does not fit is eight by two.
+
+## What a zoom reads again (view: O20, its limits unchanged)
+A tenth closer, at least 90 % of the bodies' pixels must keep their history and at most 30 % of a fresh start's points be read. The first drawing
+kept 88.8 % and read 30.9 %. Counted by place: the display's row gave up 24 %, where the same row of a part with no display gives up 8 %. Not its
+three primaries (1, 2, 4 or 12 to a pixel: 88.4 to 89.2 %) but the edges of its digits. What was mended is the rest of the drawing: the kind's strip is
+the whole foot of the case, one edge of its own, not four; outlines and rings are bold, so that a ring's inner edge is short; a timer's sign is a
+plain clock's face. Now 90.04 % and 28.1 %, the same count on Linux and here. All strokes bold kept 90.4 %, but the eye, the clock and the dial closed up: not taken.
+At 1.6x the same scene keeps 73 % (76 % with no digits at all): the limit is held at the zoom it was written for.
+
+## A part's stored picture
+Its key had a number raised by hand; a changed look showed the old picture in the supplies. `part_look::look()`, the look told in numbers, is in the key now.
+
+## Lines of main's tests, and why
+Places alone, for a part is two squares by two: signals, trash, notices, sensing, goals, controller, clock, centrifuge, debug, tables, a11y_spectra, view.
+- `test_wall_pixels` (Stage 26): three rows of two, they were two of three; read at each part's dark strip, for its case is light.
+- `test_cabinet_tabs` (Stage 246): the box's part was asked over twice the bench's 14 px face; it is asked the same 28 px, and larger than on the bench (it is 60 px, the bench's 34).
+- `test_tables_round3` (Stage 1712): a part in the hand is its own bodies, no lines of the screen: three or more about the pointer, none once let go.

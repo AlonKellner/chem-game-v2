@@ -562,12 +562,13 @@ TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh on
 		REQUIRE(!made.empty());
 		float px = 0, py = 0;
 		REQUIRE(reach::locate(*ui, "item:" + made, px, py));
-		const std::vector<std::pair<int, int>> placed = bodies_near(*ui, px, py, 16.0f);
+		const std::vector<std::pair<int, int>> placed = bodies_near(*ui, px, py, 24.0f); // (Stage 1905: a part is two squares by two)
 		CHECK(placed.size() >= 2); // its face and its lamp; its port(s) where it has them; a timer's strip and its time
 		// the same bodies, each the placed one's times one scale (the box's part is larger than a square of the bench)
 		REQUIRE(boxed.size() == placed.size());
 		const double k = static_cast<double>(boxed.back().first) / placed.back().first;
-		CHECK(k > 2.0);
+		CHECK(boxed.back().first > 2 * 14); // (Stage 1905: as large in its box as was asked when its face on the bench was 14 px, one square's)
+		CHECK(k > 1.0);
 		for (size_t i = 0; i < boxed.size(); ++i) {
 			CHECK(std::fabs(boxed[i].first - k * placed[i].first) <= 0.6 * k + 1.0);
 			CHECK(std::fabs(boxed[i].second - k * placed[i].second) <= 0.6 * k + 1.0);

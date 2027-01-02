@@ -140,23 +140,23 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 	CHECK(bars == 2 + 12); // the sensing line; (Stage 779: the condenser's outlet, in the cabinet, a tile the screen paints now, no bar); the spectral viewer's probe in its holder, in the cabinet: its ring, its handle, its cable (Stage 42)
 }
 
-TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two rows of three, each its face, not the wall (Stage 26)") {
+TEST_CASE("wall pixels: through a held vessel every part behind it is seen: three rows of two, each its face, not the wall (Stage 26)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
-	// two rows of three parts: six faces, with their lamps and ports, behind the flask's width and height
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [20, 21]})", R"({"do": "part", "kind": "monitor", "at": [21, 21]})", R"({"do": "part", "kind": "alarm", "at": [22, 21]})",
-				 R"({"do": "part", "kind": "notice", "at": [20, 22]})", R"({"do": "part", "kind": "writer", "at": [21, 22]})", R"({"do": "part", "kind": "controller", "at": [22, 22]})",
+	// three rows of two parts (Stage 1905: each two squares by two): six faces, with their lamps and ports, behind the flask's width and height
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [20, 17]})", R"({"do": "part", "kind": "monitor", "at": [22, 17]})", R"({"do": "part", "kind": "alarm", "at": [20, 19]})",
+				 R"({"do": "part", "kind": "notice", "at": [22, 19]})", R"({"do": "part", "kind": "writer", "at": [20, 21]})", R"({"do": "part", "kind": "controller", "at": [22, 21]})",
 				 R"({"do": "place", "item": "flask", "at": [30, 23]})", R"({"do": "sense", "part": "monitor1", "item": "flask"})", R"({"do": "place", "item": "acid", "at": [36, 23]})" }) {
 		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
 	}
 	ui->frame(0.0);
 	float tx = 0, ty = 0, ax = 0, ay = 0, bx = 0, by = 0;
 	REQUIRE(reach::locate(*ui, "item:timer1", tx, ty));
-	REQUIRE(reach::locate(*ui, "item:alarm1", ax, ay));
+	REQUIRE(reach::locate(*ui, "item:controller1", ax, ay));
 	REQUIRE(reach::locate(*ui, "item:flask", bx, by));
-	// the flask carried over the three, as a hand does
+	// the flask carried over them, as a hand does
 	ui->pointer(bx, by, true);
 	for (int k = 1; k <= 10; ++k) {
 		ui->pointer(bx + (0.5f * (tx + ax) - bx) * static_cast<float>(k) / 10.0f, by + (ty + 50.0f - by) * static_cast<float>(k) / 10.0f, true);
@@ -170,9 +170,10 @@ TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two 
 		float x = 0, y = 0;
 		REQUIRE(reach::locate(*ui, std::string("item:") + part, x, y));
 		double rgb[3];
-		lab::optics_truth(scene, static_cast<int>(x) - 3, static_cast<int>(y) - 2, rgb); // its face, clear of its lamp, its ports and a timer's strip (Stage 134: a 20 px square)
+		// (Stage 1905) its kind's strip along its foot, on the side toward the flask's middle, clear of its ports: its case is light
+		lab::optics_truth(scene, static_cast<int>(x < 0.5f * (tx + ax) ? x + 10.0f : x - 10.0f), static_cast<int>(y + 14.4f), rgb);
 		CAPTURE(std::string(part));
-		CHECK(rgb[1] < 0.4); // a dark face, not the lit wall (0.73)
+		CHECK(rgb[1] < 0.4); // its dark strip, not its light case nor the lit wall (0.73)
 	}
 }
 

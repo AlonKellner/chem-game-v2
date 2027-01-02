@@ -994,6 +994,18 @@ namespace {
 
 // what is DRAWN about a point of the screen: every command of the picture that touches a box about it, as numbers (a carried thing, a line or a
 // frame in the hand shows here; the panel under it is in both of two pictures taken at the same point)
+// (Stage 1905) the bodies of the optics pass whose middles are about a point
+int bodies_about(Hand &hand, float cx, float cy, float zoom) {
+	namespace L = lab::optics_layout;
+	const lab::OpticsScene &scene = hand.ui->optics();
+	int n = 0;
+	for (int b = 0; b < (scene.table.empty() ? 0 : static_cast<int>(scene.table[0])); ++b) {
+		const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+		n += std::fabs(r[0] + r[2] / 2 - cx) <= 24.0f * zoom && std::fabs(r[1] + r[3] / 2 - cy) <= 24.0f * zoom ? 1 : 0;
+	}
+	return n;
+}
+
 std::vector<std::array<float, 8>> drawn_about(Hand &hand, float cx, float cy) {
 	std::vector<std::array<float, 8>> out;
 	for (const lab::DrawCommand &c : hand.ui->draw().commands) {
@@ -1091,6 +1103,7 @@ TEST_CASE("tables round 3: things CARRIED and let go over the open panel, over a
 			const size_t items = count();
 			hand.glide(tx, ty, 0.3); // (the picture at the point with nothing in the hand: the panel's, and the target's; no rest, no name's card)
 			const auto bare = drawn_about(hand, tx, ty);
+			const int bare_bodies = bodies_about(hand, tx, ty, zoom);
 			hand.glide(px, py, 0.6);
 			hand.pause(2.0);
 			CHECK_MESSAGE(hand.ui->name_at(hand.x, hand.y) == t.what, "the press lies on the handle: " << hand.ui->name_at(hand.x, hand.y));
@@ -1102,7 +1115,11 @@ TEST_CASE("tables round 3: things CARRIED and let go over the open panel, over a
 			float fx = -1000.0f, fy = -1000.0f;
 			const bool framed = t.what == "frame:camera" && (hand.ui->locate("frame:camera", fx, fy) || true) && std::fabs(fx - hand.x) < 150.0f && std::fabs(fy - hand.y) < 150.0f;
 			const bool copied = t.supplies && t.tab.empty() && count() == items + 1;
-			CHECK_MESSAGE((drawn_about(hand, tx, ty) != bare || framed || copied), "in the hand before the release: what is drawn is more than without");
+			// (Stage 1905) a signal part in the hand is the pass's own bodies, as it will stand, no lines of the screen's
+			const bool part = t.what.rfind("drawer:", 0) == 0;
+			const int part_in_hand = bodies_about(hand, tx, ty, zoom);
+			CHECK_MESSAGE((!part || part_in_hand >= bare_bodies + 3), "a part in the hand is its bodies: " << part_in_hand << " about the pointer, " << bare_bodies << " without it");
+			CHECK_MESSAGE((drawn_about(hand, tx, ty) != bare || framed || copied || part), "in the hand before the release: what is drawn is more than without");
 			const auto carried_picture = drawn_about(hand, tx, ty);
 			REQUIRE_MESSAGE(hand.seen("tables:elements"), "the panel open under what is carried");
 			hand.held = false;
@@ -1113,7 +1130,8 @@ TEST_CASE("tables round 3: things CARRIED and let go over the open panel, over a
 			hand.pause(0.5);
 			CHECK(hand.seen("tables:elements"));
 			CHECK_MESSAGE(lab_of() == before, "the lab as it was");
-			CHECK_MESSAGE((count() == items && (t.what == "frame:camera" || copied || drawn_about(hand, tx, ty) != carried_picture)), "nothing is in the hand after it: the picture at the pointer is not the carried one");
+			CHECK_MESSAGE((!part || bodies_about(hand, tx, ty, zoom) == bare_bodies), "a part's bodies are gone with the release");
+			CHECK_MESSAGE((count() == items && (t.what == "frame:camera" || copied || part || drawn_about(hand, tx, ty) != carried_picture)), "nothing is in the hand after it: the picture at the pointer is not the carried one");
 		}
 	}
 }
