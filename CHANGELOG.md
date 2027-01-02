@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1887; a powder's last grains clear as they thin)
+
+- `docs/TDD_1887_A_THINNING_POWDER.md`. A salt stirred to its last grain clears smoothly on every row of its vessel: the rows over
+  the liquid's surface no longer stay clouded until the last grain is gone and then clear at once (the user's play of "13 Full,
+  but not for that").
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and
