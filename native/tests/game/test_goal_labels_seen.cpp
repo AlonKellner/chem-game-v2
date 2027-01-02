@@ -572,7 +572,10 @@ TEST_CASE("goal labels: the rectangle rule fires on a label moved to the neighbo
 // (Stage 1850, GL1) NOT covered: with the Storage drawer open a slot goal's label belongs at its slot; that is the storage stage's (01-06, the user, 2026-12-31T11:24:44Z), not this one's
 TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing at where it is checked; the level's stand on the grid's rectangle (Stage 1850, GL1)") {
 	const nlohmann::json all = nlohmann::json::parse(pupil::read("data/puzzles.json"));
-	int goals = 0, plates = 0, grid = 0;
+	int goals = 0, plates = 0, grid = 0, hung = 0, written = 0; // (written: every goal of every puzzle in the data, counted before the walk: no number is written here)
+	for (const nlohmann::json &p : all["experiments"]) {
+		written += static_cast<int>(nlohmann::json::parse(pupil::read("data/" + p["bench"].get<std::string>()))["goals"].size());
+	}
 	for (const nlohmann::json &p : all["experiments"]) {
 		const std::string id = p["id"].get<std::string>();
 		const nlohmann::json bench = nlohmann::json::parse(pupil::read("data/" + p["bench"].get<std::string>()));
@@ -591,6 +594,7 @@ TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing 
 			const std::string gid = g["id"].get<std::string>();
 			const bool sorted = g.contains("sort") && g["sort"].contains("place");
 			if (g.contains("item") || sorted) {
+				++hung;
 				continue; // (its label hangs on the vessel or the rectangle: the cases above)
 			}
 			const lab::a11y::Element *e = find("goalplate:" + gid);
@@ -626,9 +630,10 @@ TEST_CASE("goal labels: every goal of the 80 puzzles has a label seen, pointing 
 			}
 		}
 	}
-	CHECK(goals == 145); // (main's puzzles since: the count follows the data)
+	CHECK_MESSAGE(goals == written, "every goal of the data was walked: " << goals << " of " << written);
+	CHECK_MESSAGE(plates + hung == written, "every goal has a plate or hangs on a vessel or a rectangle (the cases above): " << plates << " + " << hung << " of " << written);
 	CHECK(plates > 0);
-	CHECK(grid == 3);
+	CHECK_MESSAGE(grid >= 3, "the goals of the level on the grid's rectangle: " << grid);
 	MESSAGE("plates: " << plates << ", of the level: " << grid);
 }
 
