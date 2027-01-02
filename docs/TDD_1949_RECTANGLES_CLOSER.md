@@ -9,7 +9,7 @@ bench was wide and opened small. "The other half" (Stage 1889) is to follow when
 |---|---|---|
 | a rectangle | 8 by 7 | 6 by 6 |
 | from one to the next | 9 squares | 7 |
-| the cups, the jars | 5 or 6 apart | 4 |
+| the cups, the jars | 5 or 6 apart | the jars 4, the cups 5 (at 4 two of their names were cut with the whole room in view) |
 
 No goal, amount, hint or explanation changes. In the shipped solutions only where a thing is put down moves.
 

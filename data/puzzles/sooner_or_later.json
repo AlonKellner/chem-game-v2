@@ -131,7 +131,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				7,
+				8,
 				23
 			],
 			"label": "dyed water",
@@ -164,7 +164,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				11,
+				13,
 				23
 			],
 			"label": "dyed water",
@@ -194,7 +194,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				15,
+				18,
 				23
 			],
 			"label": "caustic soda",
@@ -221,7 +221,7 @@
 			"wall": "glass",
 			"wall_g": 40,
 			"at": [
-				19,
+				22,
 				23
 			],
 			"label": "acid",
