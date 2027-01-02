@@ -1,10 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1954; the open cards' rows are named where a press takes them)
-
-- `docs/TDD_1954_CARD_ROWS_NAMED.md`. `Ui::name_at` now names the parts card's and the second card's rows (`parts-card:<n>`, `slot-card:<n>`) over the
-  vessel they lie on, as `locate` has them; the gesture `parts_card` failed on main since Stage 1880 for want of it. The game's own press was the card's already.
-
 ## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
 
 ## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
@@ -293,6 +288,11 @@
 - `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
+## 0.1969.3 (2027-01-02, Stage 1954; the open cards' rows are named where a press takes them)
+
+- `docs/TDD_1954_CARD_ROWS_NAMED.md`. `Ui::name_at` now names the parts card's and the second card's rows (`parts-card:<n>`, `slot-card:<n>`) over the
+  vessel they lie on, as `locate` has them; the gesture `parts_card` failed on main since Stage 1880 for want of it. The game's own press was the card's already.
 
 ## 0.1969.2 (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
 
