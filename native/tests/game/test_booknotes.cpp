@@ -523,6 +523,12 @@ Whites whites_of(lab::Ui &ui) {
 			lines.push_back({ bx + 23.0f, top - 6.0f, 26.0f, foot - top + 12.0f }); // (Stage 1665: the layers' column's own lines, 26 px wide, 36 px on; each is 1 px tall, see below)
 		}
 	}
+	// (Stage 1875) a booknote's tab is white in look B: what lies wholly in one is the tab's own, not the outline's
+	for (const lab::a11y::Element &e : ui.elements()) {
+		if (e.name.rfind("booknote:", 0) == 0) {
+			bars.push_back({ e.x - 0.5f, e.y - 0.5f, e.w + 1.0f, e.h + 1.0f });
+		}
+	}
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
 		const bool on_bar = std::any_of(bars.begin(), bars.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
