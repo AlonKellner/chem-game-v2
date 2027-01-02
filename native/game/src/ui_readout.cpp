@@ -1154,7 +1154,9 @@ auto Ui::Impl::paint_panel() -> void {
 		const double shown = asked ? std::min(*asked, source.liquid_ml) / source.liquid_ml : pour_fraction;
 		rect_fill(s, BUTTON);
 		rect_fill(Rect{ s.x, s.y, s.w * static_cast<float>(shown), s.h }, rgba(90, 140, 220));
-		if (view.instruments) {
+		if (lab_view.secret && lab_view.limits.hides(source.id, "volume")) { // (Stage 1945, F12) the bench keeps the volume: the share only, never the source's mL
+			text(s.x, s.y - 6, asked ? text_of("%.1f mL", *asked) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 14);
+		} else if (view.instruments) {
 			// (by instruments the vessel's liquid is what its marks say)
 			const double whole = source.read_ml.value_or(0.0);
 			text(s.x, s.y - 6, asked ? text_of("about %.1f mL, by hand", *asked) : whole > 0.0 ? text_of("about %.0f mL", whole * pour_fraction) + text_of(" of about %.0f mL", whole) : text_of("%.0f%% of its liquid", 100.0 * pour_fraction), DIM, 14);

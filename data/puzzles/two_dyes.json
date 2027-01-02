@@ -312,7 +312,7 @@
 				11,
 				14
 			],
-			"label": "second dye: red in acid, yellow in base",
+			"label": "second dye: red in acid, else yellow",
 			"contents": {
 				"water": {
 					"g": 10

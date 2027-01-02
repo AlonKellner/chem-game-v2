@@ -146,11 +146,11 @@ std::string wrap_plate(const labels::Type &t, const std::string &text, float roo
 
 // (Stage 1790) a plate's words cut to a width: the whole line; its head (before ":" or ","); its words to the last whole one
 // that fits, then "..."; at the least the first word and "..." (never a blank plate)
-std::string fit_plate(const labels::Type &t, const std::string &text, float room) {
+std::string fit_plate(const labels::Type &t, const std::string &text, float room, const std::string &strong = std::string()) {
 	if (width_of(t, text) <= room) {
 		return text;
 	}
-	if (text.find("**") == std::string::npos) { // (a marked word stays on one line)
+	if (strong.empty()) { // (a marked word stays on one line; Stage 1945, F18: the marks are stripped before this, so the word itself says it)
 		const std::string wrapped = wrap_plate(t, text, room);
 		if (!wrapped.empty()) {
 			return wrapped;
@@ -476,7 +476,7 @@ auto Ui::Impl::follow_labels() -> void {
 				const labels::Type &pt = labels::TYPES[static_cast<size_t>(l.type)];
 				// (Stage 1826) a cut takes its quarter off the plate's own width where its room is wider than it
 				const float room = std::max(60.0f, std::min(v.room_r - v.room_l, width_of(pt, l.text)) * share);
-				l.shown = fit_plate(pt, l.text, room);
+				l.shown = fit_plate(pt, l.text, room, l.strong);
 				l.h = H + LINE * static_cast<float>(plate_lines(l.shown).size() - 1);
 			}
 		}

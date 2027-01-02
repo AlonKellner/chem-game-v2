@@ -451,9 +451,10 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.y = top;
 		e.w = r.w;
 		e.h = foot - top;
-		e.value = text_of("%.0f mL in it", said.held);
+		const bool ml_kept = view.secret && view.limits.hides(view.items[static_cast<size_t>(bar->item)].id, "volume"); // (Stage 1945, F12/F13) a bench that keeps its volume: no mL, in what is spoken either
+		e.value = ml_kept ? std::string("some in it") : text_of("%.0f mL in it", said.held);
 		for (const double at : said.bounds) {
-			e.value += text_of("; a boundary at %.0f mL", at);
+			e.value += ml_kept ? std::string("; a boundary") : text_of("; a boundary at %.0f mL", at);
 		}
 		// (Stage 1862) which liquid is which: each layer's title as its card has it, from the top; none where the bench keeps what it holds
 		const ItemView &v = view.items[static_cast<size_t>(bar->item)];
@@ -462,7 +463,10 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 				e.value += (k == 0 ? "; from the top: " : ", then ") + layer_title_of(v, static_cast<int>(k)).words();
 			}
 		}
-		e.value += "; " + said.target + text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
+		e.value += "; " + (ml_kept ? std::string("the target by its line") : said.target);
+		if (!ml_kept) {
+			e.value += text_of("; its foot %.0f mL, its top %.0f mL", std::max(0.0, bar->ml_at(foot)) * bar->scale, bar->ml_at(top) * bar->scale);
+		}
 		out.push_back(std::move(e));
 	};
 	tell(tap_fill >= 0 ? "bar:tap" : "bar:pour", tap_fill >= 0 ? "fill bar, " : "pour bar, ", pour_bar(), pour_said); // (Stage 1398: a tap's)
@@ -480,7 +484,8 @@ auto Ui::Impl::bars_told(std::vector<a11y::Element> &out) const -> void {
 		e.w = r.w;
 		e.h = r.h;
 		const double in = view.items[static_cast<size_t>(stand_vessel)].held_ml() * stand->scale;
-		e.value = stand_running ? text_of("%.0f mL in it; filling to %.0f mL: Enter stops it", in, stand_to * stand->scale) : text_of("%.0f mL in it; to be held: %.0f mL", in, bar_ml * stand->scale);
+		const bool ml_kept = view.secret && view.limits.hides(id(stand_vessel), "volume"); // (Stage 1945, F13) the bench keeps the volume: the words without it
+		e.value = ml_kept ? std::string(stand_running ? "filling: Enter stops it" : "to be held by the line") : stand_running ? text_of("%.0f mL in it; filling to %.0f mL: Enter stops it", in, stand_to * stand->scale) : text_of("%.0f mL in it; to be held: %.0f mL", in, bar_ml * stand->scale);
 		out.push_back(std::move(e));
 	}
 }
@@ -1497,7 +1502,8 @@ auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::
 			return text_of("%.0f%% of its liquid", 100.0 * share);
 		}
 		const ItemView &v = view.items[static_cast<size_t>(from)];
-		const double whole = view.instruments ? v.read_ml.value_or(0.0) : v.liquid_ml;
+		const bool ml_kept = view.secret && view.limits.hides(v.id, "volume"); // (Stage 1945, F12)
+		const double whole = ml_kept ? 0.0 : view.instruments ? v.read_ml.value_or(0.0) : v.liquid_ml;
 		return whole > 0.0 ? text_of(view.instruments ? "about %.0f mL of about %.0f mL" : "%.1f mL of %.1f mL", whole * share, whole) : text_of("%.0f%% of its liquid", 100.0 * share);
 	}
 	if (starts(name, "plunger:")) {

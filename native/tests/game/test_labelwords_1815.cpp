@@ -42,6 +42,20 @@ TEST_CASE("puzzle labels: every vessel's label fits uncut, says no figure the ta
 		const std::string id = f.path().stem().string();
 		const nlohmann::json bench_json = load("data/puzzles/" + id + ".json");
 		for (const auto &i : bench_json.at("items")) {
+			if (i.contains("labels") && i.at("labels").is_array()) { // (Stage 1945, F15: a vessel's declared plates, which are what the screen shows where it has them)
+				for (const auto &pl : i.at("labels")) {
+					const std::string t = pl.value("text", std::string());
+					if (t.empty()) {
+						continue;
+					}
+					++seen;
+					CHECK_MESSAGE(characters(t) <= 40, id << ": " << t);
+					if (figures_given.count(id) == 0) {
+						CHECK_MESSAGE((t.find(" mL") == std::string::npos && t.find("pH ") == std::string::npos && t.find("°C") == std::string::npos), id << ": " << t);
+					}
+					CHECK_MESSAGE((t.find("(sodium") == std::string::npos && t.find("(potassium") == std::string::npos), id << ": " << t);
+				}
+			}
 			if (!i.contains("label") || !i.at("label").is_string()) {
 				continue;
 			}
@@ -103,7 +117,7 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 		"wait_pour", "water_three_ways", "weak_base", "white_vanishes", "who_goes_first" };
 	// the plates cut at the opening view itself, named: the layout (ui_labels) has no tier left for them; each a place for a stage of the
 	// screen's, and the test fails when one leaves or another joins
-	const std::set<std::string> cut_at_open = { "water_three_ways: ice, 0 °C" };
+	const std::set<std::string> cut_at_open = {}; // (Stage 1945, F17: water_three_ways' plate says "ice" whole, it was never cut)
 	std::set<std::string> cut_at_open_now;
 	std::set<std::string> cut_at_whole;
 	size_t plates = 0;
@@ -137,16 +151,17 @@ TEST_CASE("puzzle labels: no vessel's plate is cut at the opening view or the wh
 					continue;
 				}
 				++plates;
+				const std::string plate = iv.labels.empty() ? iv.label : iv.labels.front().text; // (Stage 1945, F15: the plate's own text, the declared one where a vessel has them: the drawn "ice" is whole)
 				bool cut = false; // (a plate cut to its head before ":" or ",", or to whole words and "...": what is drawn is the label's own start)
 				for (const std::string &w : drawn) {
 					const std::string start = w.size() > 3 && w.compare(w.size() - 3, 3, "...") == 0 ? w.substr(0, w.size() - 3) : w;
-					cut = cut || (start.size() >= 3 && start.size() < iv.label.size() && iv.label.compare(0, start.size(), start) == 0 && (w != start || iv.label[start.size()] == ':' || iv.label[start.size()] == ','));
+					cut = cut || (start.size() >= 3 && start.size() < plate.size() && plate.compare(0, start.size(), start) == 0 && (w != start || plate[start.size()] == ':' || plate[start.size()] == ','));
 				}
-				if (drawn.count(iv.label) == 0 && cut) {
+				if (drawn.count(plate) == 0 && cut) {
 					if (view == 1) {
 						cut_at_whole.insert(id);
 					} else {
-						cut_at_open_now.insert(id + ": " + iv.label);
+						cut_at_open_now.insert(id + ": " + plate);
 					}
 				}
 			}
