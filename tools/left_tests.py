@@ -104,11 +104,18 @@ def about(left, tip, root, main="origin/main"):
     return out, cut
 
 
-def covers(request, name, known):
-    """Whether a remote run of REQUEST (.remote/request.json) ran entry NAME."""
+def samples(path, tip, root):
+    """(Stage 1969) Whether the test file PATH of TIP thins its comparisons at a sampled run: sparse() is the one reader of LAB_SPARSE."""
+    return bool(re.search(r"\bsparse\(\)", git("show", f"{tip}:{path}", root=root)))
+
+
+def covers(request, name, known, thins=lambda path: True):
+    """Whether a remote run of REQUEST (.remote/request.json) ran entry NAME, at every sample its file (THINS) names."""
     import remote
     path, title = known.get(own(name), ("", ""))
-    if request.get("kind") != "check" or request.get("sparse"):
+    if request.get("kind") != "check":
+        return False
+    if int(request.get("sparse") or 1) > 1 and thins(path):  # (Stage 1969) a check by name takes its gate's build, and is sampled as it is
         return False
     if request.get("regex"):
         return re.search(request["regex"], name) is not None
@@ -138,7 +145,12 @@ def ran(names, tip, root, notes=None, run_of=None, failures=None):
     if notes is None:
         import ci
         notes, run_of, failures = remote.notes(), remote.run_of, ci.run_failures
-    known, ok, bad, going = cases(tip, root), {}, {}, []
+    known, ok, bad, going, thin = cases(tip, root), {}, {}, [], {}
+
+    def thins(path):
+        if path not in thin:
+            thin[path] = not path or samples(path, tip, root)
+        return thin[path]
     alike = trees_alike([n.get("sha", "") for n in notes[-3000:]], tip, root)
     for n in reversed(notes[-3000:]):
         want = [x for x in names if x not in ok and x not in bad]
@@ -151,7 +163,7 @@ def ran(names, tip, root, notes=None, run_of=None, failures=None):
             request = json.loads(git("show", f"{sha}:.remote/request.json", root=root) or "{}")
         except ValueError:
             continue
-        want = [x for x in want if covers(request, x, known)]
+        want = [x for x in want if covers(request, x, known, thins)]
         run = run_of(sha) if want else None
         if not run:
             continue
@@ -173,9 +185,9 @@ def ran(names, tip, root, notes=None, run_of=None, failures=None):
     return ok, bad, going
 
 
-def command(names):
-    """The one command that runs exactly NAMES."""
-    return "make remote-check RE='^(" + "|".join(re.escape(x).replace("\\_", "_") for x in sorted(names)) + ")$'"
+def command(names, every=False):
+    """The one command that runs exactly NAMES (EVERY: at every sample, where a file of theirs thins its own)."""
+    return "make remote-check RE='^(" + "|".join(re.escape(x).replace("\\_", "_") for x in sorted(names)) + ")$'" + (" SPARSE=1" if every else "")
 
 
 def ledger():
@@ -211,7 +223,11 @@ def said(run, tip="HEAD", root=ROOT, main="origin/main", left=None, by_name=None
     if going:
         lines.append(f"    still running: {', '.join(going)}")
     rest = [x for x in owed if x not in bad]
-    return "\n".join(lines + ([f"    run them: {command(rest)}"] if rest else []))
+    if rest:
+        known = cases(tip, root)
+        paths = {known.get(own(x), ("", ""))[0] for x in rest}
+        lines.append(f"    run them: {command(rest, any(not p or samples(p, tip, root) for p in paths))}")
+    return "\n".join(lines)
 
 
 def week(path, now):
@@ -301,6 +317,19 @@ def self_test():
         put("native/game/src/ui_compose.cpp", "a\nb\n// Stage 1354: its stream on its glass's layer\nlayer = 3;\n", "Stage 20: mended")
         assert "left out 3 tests" in ask(), "the runs before the mend count no more"
         asked({"regex": r"^(lab_tests\.stream\.2|lab_tests\.other\.1|lab_tests\.rows\.1\.3)$"})
+        assert ask() == "", ask()
+        # (Stage 1969) the run the printed command makes takes its gate's build and its sampling: it counts where the file thins nothing
+        # (1889's run 53306777469); a file that does is asked at every sample, and counts at that alone
+        every = r"^(lab_tests\.stream\.2|lab_tests\.other\.1|lab_tests\.rows\.1\.3)$"
+        put("native/game/src/ui_compose.cpp", "a\nb\n// Stage 1354: its stream on its glass's layer\nlayer = 4;\n", "Stage 20: again")
+        assert "left out 3 tests" in ask() and "SPARSE" not in ask(), ask()
+        asked({"regex": every, "sparse": 3, "reuse": {"run": 1}})
+        assert ask() == "", ask()
+        put("native/tests/game/test_other.cpp", case("other (Stage 9)") + "for (;; i += sparse()) {}\n", "Stage 20: thins")
+        assert ask().endswith("$' SPARSE=1"), ask()
+        asked({"regex": every, "sparse": 3, "reuse": {"run": 1}})
+        assert "left out 1 tests" in ask() and "lab_tests.other.1:" in ask() and ask().endswith("$' SPARSE=1"), ask()
+        asked({"regex": every, "sparse": 1, "reuse": {"run": 1}})
         assert ask() == "", ask()
         assert said("", "HEAD", d) == "" and said("77", "HEAD", d, left=lambda r: {}, log=False) == ""
         assert "could not be read" in said("77", "HEAD", d, left=lambda r: 1 / 0, log=False)

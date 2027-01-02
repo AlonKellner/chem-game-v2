@@ -1,0 +1,336 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 69a (Stage 1916; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3): which metal is in each water? Three cups alike, clear and yellow with the first dye: 1 mmol of zinc, magnesium or aluminium. What they hold is told by nothing (a secret bench). Caustic soda brings a white out of each, at another pH: aluminium's while the dye is yellow, zinc's while it is green, magnesium's once it is blue. Acid brings a cup back. Each rectangle takes one cup and is judged once.",
+	"tools": [
+		"reference:dyes",
+		"reference:metals"
+	],
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true
+	},
+	"spoils": [
+		{
+			"id": "no_soda_1",
+			"name": "the caustic soda is used up",
+			"hint": "The caustic soda is used up, and one cup has had none. Acid brings a cup back to clear, but not the soda. How little of it is enough to see the first white?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "soda"
+					},
+					"compare": "below",
+					"value": 0.5
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol",
+						"item": "cup_1"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "no_soda_2",
+			"name": "the caustic soda is used up",
+			"hint": "The caustic soda is used up, and one cup has had none. Acid brings a cup back to clear, but not the soda. How little of it is enough to see the first white?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "soda"
+					},
+					"compare": "below",
+					"value": 0.5
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol",
+						"item": "cup_2"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		},
+		{
+			"id": "no_soda_3",
+			"name": "the caustic soda is used up",
+			"hint": "The caustic soda is used up, and one cup has had none. Acid brings a cup back to clear, but not the soda. How little of it is enough to see the first white?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "soda"
+					},
+					"compare": "below",
+					"value": 0.5
+				},
+				{
+					"quantity": {
+						"what": "sodium_ion",
+						"measure": "mol",
+						"item": "cup_3"
+					},
+					"compare": "at_most",
+					"value": 0.0001
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				3,
+				18
+			],
+			"label": "dyed water",
+			"contents": {
+				"water": {
+					"g": 20.2104
+				},
+				"zinc_nitrate_aq": {
+					"mol": 0.001
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-06
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 5e-06
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "dyed water"
+				}
+			]
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				7,
+				18
+			],
+			"label": "dyed water",
+			"contents": {
+				"water": {
+					"g": 20.3046
+				},
+				"magnesium_chloride_aq": {
+					"mol": 0.001
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-06
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 5e-06
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "dyed water"
+				}
+			]
+		},
+		{
+			"id": "cup_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				11,
+				18
+			],
+			"label": "dyed water",
+			"contents": {
+				"water": {
+					"g": 20.2667
+				},
+				"aluminium_chloride_aq": {
+					"mol": 0.001
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-06
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "dyed water"
+				}
+			]
+		},
+		{
+			"id": "soda",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				18
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.016
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "caustic soda"
+				}
+			]
+		},
+		{
+			"id": "acid",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				18
+			],
+			"label": "acid",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.016
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "acid"
+				}
+			]
+		},
+		{
+			"id": "place_aluminium",
+			"kind": "mark",
+			"at": [
+				4,
+				12
+			],
+			"size": [
+				6,
+				6
+			],
+			"label": "aluminium"
+		},
+		{
+			"id": "place_zinc",
+			"kind": "mark",
+			"at": [
+				11,
+				12
+			],
+			"size": [
+				6,
+				6
+			],
+			"label": "zinc"
+		},
+		{
+			"id": "place_magnesium",
+			"kind": "mark",
+			"at": [
+				18,
+				12
+			],
+			"size": [
+				6,
+				6
+			],
+			"label": "magnesium"
+		}
+	],
+	"goals": [
+		{
+			"id": "aluminium",
+			"name": "the cup with aluminium in its rectangle",
+			"label": "cup with aluminium",
+			"sort": {
+				"place": "place_aluminium",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3"
+				],
+				"right": [
+					"cup_3"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "zinc",
+			"name": "the cup with zinc in its rectangle",
+			"label": "cup with zinc",
+			"sort": {
+				"place": "place_zinc",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3"
+				],
+				"right": [
+					"cup_1"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "magnesium",
+			"name": "the cup with magnesium in its rectangle",
+			"label": "cup with magnesium",
+			"sort": {
+				"place": "place_magnesium",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3"
+				],
+				"right": [
+					"cup_2"
+				],
+				"left": 0.5
+			}
+		}
+	]
+}

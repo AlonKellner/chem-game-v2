@@ -207,6 +207,11 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
 - (Stage 1919) **The puzzles' places** (`docs/roadmap/PUZZLE_PLACES.md`, written from `data/puzzles.json` by
   `tools/puzzle_places.py --write`) the same way; `test_puzzle_numbers.cpp` holds the result.
+- (Stage 1937) **What every puzzle stage edits**, a puzzle at a time: `docs/roadmap/PUZZLE_WALKTHROUGHS.md` and the tests' lists
+  (`native/tests/data/puzzle_floors.txt`, `puzzle_goals.txt`, `puzzle_mysteries.txt`) by `tools/merge_sections.py`, `puzzles_written.json` by
+  `merge_tables.py`. A paragraph or a row both sides changed stops. A new puzzle: its rows, then `python3 -I tools/puzzle_goals.py --write`. A goal or a
+  puzzle taken out is named in the stage's `docs/TDD_*.md` as `puzzle.goal` or `puzzle` (`puzzle_goals.py gone`; `make ask` refuses without).
+- (Stage 1937) In the data's JSON an entry one side moved stays moved; moved by both to two places, it stops.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
@@ -313,7 +318,8 @@ the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, 
 none, and it is not asked, or INCOMPLETE; words that claim one that did not pass are refused.
 (Stage 1947, `docs/TDD_1947_LEFT_OUT_TESTS_AT_THE_ASK.md`.) It then reads which tests that gate left out for their time, and names
 those the stage is about (`tools/left_tests.py`): a test file the change touches or its document names, and a test of a stage that the
-changed places of the code name. They run by name first: it prints the one command. `python3 -I tools/left_tests.py` says it beforehand.
+changed places of the code name. They run by name first: it prints the one command. (Stage 1969: its run is sampled as the gate is, and counts but for a file that
+calls `sparse()`, where the command says `SPARSE=1`.) `python3 -I tools/left_tests.py` says it beforehand.
 (Stage 864, `docs/TDD_864_SIGNOFF_BY_THE_TOOL.md`.) `make ask-wait ID=n COMMIT=1 && make land` in the background: the wait
 makes the sign-off commit itself, only where the request is signed. Put no pipe after the wait: it hides a rejection.
 `make land` looks every sign-off's request up, the user's too, and refuses one that names none.

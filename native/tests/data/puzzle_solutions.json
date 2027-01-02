@@ -1685,8 +1685,8 @@
 					"jar_3"
 				],
 				"by": [
-					-7,
-					-8
+					-5,
+					-6
 				]
 			},
 			{
@@ -1699,8 +1699,8 @@
 					"jar_1"
 				],
 				"by": [
-					12,
-					-8
+					10,
+					-6
 				]
 			},
 			{
@@ -1713,8 +1713,8 @@
 					"jar_2"
 				],
 				"by": [
-					16,
-					-8
+					13,
+					-6
 				]
 			},
 			{
@@ -2655,6 +2655,76 @@
 				]
 			}
 		},
+		"salt_from_beach": [
+			{
+				"do": "pour",
+				"from": "pool",
+				"to": "waste",
+				"ml": 20.5
+			},
+			{
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask"
+			},
+			{
+				"do": "pour",
+				"from": "pool",
+				"to": "funnel",
+				"all": true
+			},
+			{
+				"do": "tip",
+				"from": "pool",
+				"to": "funnel",
+				"species": "quartz",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 300
+			},
+			{
+				"do": "detach",
+				"item": "funnel"
+			},
+			{
+				"do": "pour",
+				"from": "flask",
+				"to": "dish",
+				"all": true
+			},
+			{
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "dish"
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 1
+			},
+			{
+				"do": "wait_until",
+				"item": "dish",
+				"species": "water",
+				"below_g": 0.02,
+				"timeout": 3000
+			},
+			{
+				"do": "valve",
+				"burner": "burner",
+				"to": 0
+			},
+			{
+				"do": "unheat",
+				"burner": "burner"
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			}
+		],
 		"both_alone": {
 			"ways": {
 				"the ice bath": [
@@ -4836,6 +4906,30 @@
 				"seconds": 30
 			}
 		],
+		"not_yet_now": [
+			{
+				"do": "pour",
+				"from": "eater",
+				"to": "glass",
+				"ml": 6.8
+			},
+			{
+				"do": "pour",
+				"from": "glass",
+				"to": "a1",
+				"all": true
+			},
+			{
+				"do": "pour",
+				"from": "b1",
+				"to": "a1",
+				"all": true
+			},
+			{
+				"do": "wait",
+				"seconds": 950
+			}
+		],
 		"green": [
 			{
 				"do": "pour",
@@ -5210,6 +5304,172 @@
 			{
 				"do": "wait",
 				"seconds": 300
+			}
+		],
+		"sharp_and_deep": [
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t1",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t1",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t5",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t5",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t2",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t2",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t6",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t6",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t3",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t3",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t7",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t7",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "t4",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "rust",
+				"to": "t4",
+				"species": "iron_iii_hydroxide",
+				"g": 0.05
+			},
+			{
+				"do": "pour",
+				"from": "cup_4",
+				"to": "t8",
+				"ml": 4
+			},
+			{
+				"do": "tip",
+				"from": "chalk",
+				"to": "t8",
+				"species": "calcium_carbonate",
+				"g": 0.3
+			},
+			{
+				"do": "wait",
+				"seconds": 900
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					22,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					-2,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					2,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_4"
+				],
+				"by": [
+					6,
+					-7
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
 			}
 		],
 		"clean_chalk": [
@@ -5855,6 +6115,114 @@
 			{
 				"do": "wait",
 				"seconds": 600
+			}
+		],
+		"other_half": [
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t1",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_2",
+				"to": "t2",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t3",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t1",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t2",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "dye",
+				"to": "t3",
+				"ml": 1
+			},
+			{
+				"do": "pour",
+				"from": "cup_1",
+				"to": "t4",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "cup_3",
+				"to": "t5",
+				"ml": 3
+			},
+			{
+				"do": "pour",
+				"from": "barium",
+				"to": "t4",
+				"ml": 2
+			},
+			{
+				"do": "pour",
+				"from": "barium",
+				"to": "t5",
+				"ml": 2
+			},
+			{
+				"do": "wait",
+				"seconds": 60
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					10,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					-5,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					10,
+					-8
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
 			}
 		],
 		"copper_from_dust": [
@@ -7715,6 +8083,80 @@
 			{
 				"do": "wait",
 				"seconds": 300
+			}
+		],
+		"sooner_or_later": [
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_1",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_2",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 10
+			},
+			{
+				"do": "pour",
+				"from": "soda",
+				"to": "cup_3",
+				"ml": 1
+			},
+			{
+				"do": "wait",
+				"seconds": 20
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_3"
+				],
+				"by": [
+					-5,
+					-6
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_1"
+				],
+				"by": [
+					10,
+					-6
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
+			},
+			{
+				"do": "move",
+				"items": [
+					"cup_2"
+				],
+				"by": [
+					13,
+					-6
+				]
+			},
+			{
+				"do": "wait",
+				"seconds": 1
 			}
 		],
 		"weak_base": [

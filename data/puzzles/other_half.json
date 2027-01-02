@@ -1,0 +1,371 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 61a (Stage 1889; PUZZLE_WALKTHROUGHS.md, a mystery of the user's round 3: identify the salt, which two halves?): three clear cups alike, 20.8 g each: 5 mmol of sodium sulfate, 5 mmol of washing soda, 10 mmol of table salt. All three have sodium for their base half. The dye turns blue in washing soda alone; barium stays clear in table salt alone; it takes both to name all three. What the cups hold is told by nothing (a secret bench, no pH meter). A rectangle for each, judged once, as its cup is put down.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"limits": {
+		"secret": true,
+		"instruments": {
+			"ph": false
+		}
+	},
+	"spoils": [
+		{
+			"id": "used_1",
+			"name": "a cup is used up",
+			"hint": "Less than half of a cup is left, and its rectangle asks for the cup itself. How little of it would be enough to see a colour, or a cloud?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "cup_1"
+					},
+					"compare": "below",
+					"value": 10.4
+				}
+			]
+		},
+		{
+			"id": "used_2",
+			"name": "a cup is used up",
+			"hint": "Less than half of a cup is left, and its rectangle asks for the cup itself. How little of it would be enough to see a colour, or a cloud?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "cup_2"
+					},
+					"compare": "below",
+					"value": 10.4
+				}
+			]
+		},
+		{
+			"id": "used_3",
+			"name": "a cup is used up",
+			"hint": "Less than half of a cup is left, and its rectangle asks for the cup itself. How little of it would be enough to see a colour, or a cloud?",
+			"terms": [
+				{
+					"quantity": {
+						"what": "mass_g",
+						"item": "cup_3"
+					},
+					"compare": "below",
+					"value": 10.4
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "cup_1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				9,
+				23
+			],
+			"label": "a salt in water",
+			"contents": {
+				"water": {
+					"g": 20.09
+				},
+				"sodium_sulfate_aq": {
+					"mol": 0.005
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "a salt in water"
+				}
+			]
+		},
+		{
+			"id": "cup_2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				14,
+				23
+			],
+			"label": "a salt in water",
+			"contents": {
+				"water": {
+					"g": 20.27
+				},
+				"sodium_carbonate_aq": {
+					"mol": 0.005
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "a salt in water"
+				}
+			]
+		},
+		{
+			"id": "cup_3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				19,
+				23
+			],
+			"label": "a salt in water",
+			"contents": {
+				"water": {
+					"g": 20.216
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.01
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "a salt in water"
+				}
+			]
+		},
+		{
+			"id": "t1",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				22,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t2",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				23,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t3",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				24,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t4",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				25,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t5",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				26,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "t6",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				27,
+				23
+			],
+			"label": "tube"
+		},
+		{
+			"id": "dye",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				29,
+				23
+			],
+			"label": "dye, blue in base",
+			"contents": {
+				"water": {
+					"g": 10
+				},
+				"sodium_bromothymol_blue_aq": {
+					"mol": 1e-05
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "dye, blue in base"
+				}
+			]
+		},
+		{
+			"id": "barium",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				34,
+				23
+			],
+			"label": "barium",
+			"contents": {
+				"water": {
+					"g": 15
+				},
+				"barium_chloride_aq": {
+					"mol": 0.006
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "barium"
+				}
+			]
+		},
+		{
+			"id": "place_soda",
+			"kind": "mark",
+			"at": [
+				6,
+				14
+			],
+			"size": [
+				8,
+				7
+			],
+			"label": "washing soda"
+		},
+		{
+			"id": "place_sulfate",
+			"kind": "mark",
+			"at": [
+				16,
+				14
+			],
+			"size": [
+				8,
+				7
+			],
+			"label": "sodium sulfate"
+		},
+		{
+			"id": "place_salt",
+			"kind": "mark",
+			"at": [
+				26,
+				14
+			],
+			"size": [
+				8,
+				7
+			],
+			"label": "table salt"
+		}
+	],
+	"goals": [
+		{
+			"id": "soda",
+			"name": "the cup of washing soda in its rectangle",
+			"label": "cup of washing soda",
+			"sort": {
+				"place": "place_soda",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3"
+				],
+				"right": [
+					"cup_2"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "sulfate",
+			"name": "the cup of sodium sulfate in its rectangle",
+			"label": "cup of sodium sulfate",
+			"sort": {
+				"place": "place_sulfate",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3"
+				],
+				"right": [
+					"cup_1"
+				],
+				"left": 0.5
+			}
+		},
+		{
+			"id": "salt",
+			"name": "the cup of table salt in its rectangle",
+			"label": "cup of table salt",
+			"sort": {
+				"place": "place_salt",
+				"of": [
+					"cup_1",
+					"cup_2",
+					"cup_3"
+				],
+				"right": [
+					"cup_3"
+				],
+				"left": 0.5
+			}
+		}
+	]
+}
