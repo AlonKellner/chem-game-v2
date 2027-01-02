@@ -91,7 +91,10 @@ TEST_CASE("paper: a supply's paper set in an empty funnel filters as the funnel 
 	CHECK(grams(*placed, "flask", "water") == doctest::Approx(grams(*built, "flask", "water")).epsilon(0.005));
 	CHECK(grams(*placed, "flask", "water") > 27.0);
 	CHECK(grams(*placed, "flask", "copper_oxide") == 0.0);
-	CHECK(grams(*placed, "funnel", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+	// (all of it but what 30 g of water dissolves, 2 ug: as much as the built one's)
+	CHECK(grams(*placed, "funnel", "copper_oxide") == doctest::Approx(grams(*built, "funnel", "copper_oxide")).epsilon(1e-9));
+	CHECK(grams(*placed, "funnel", "copper_oxide") > 0.99999);
+	CHECK(grams(*placed, "mix", "copper_oxide") == 0.0); // (none of it left behind: what is gone is dissolved)
 	conserves(*placed);
 }
 
@@ -104,21 +107,22 @@ TEST_CASE("paper: taken out of its funnel it is a vessel with the solid on it, w
 		}
 		pour_mix(*l);
 		must(*l, R"({"do": "wait", "seconds": 600})");
-		const double water = grams(*l, "funnel", "water");
+		const double water = grams(*l, "funnel", "water"), solid = grams(*l, "funnel", "copper_oxide");
+		CHECK(solid > 0.99999);
 		must(*l, R"({"do": "unline", "item": "funnel", "at": [6, 12]})");
 		CHECK(at(*l, "funnel").glassware == "funnel");
 		CHECK(grams(*l, "funnel", "copper_oxide") == 0.0);
 		const lab::ItemView paper = at(*l, "paper");
 		CHECK(paper.place == "bench");
 		CHECK(paper.glassware == "filter_paper");
-		CHECK(grams(*l, "paper", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+		CHECK(grams(*l, "paper", "copper_oxide") == doctest::Approx(solid).epsilon(1e-9)); // every grain, at once
 		CHECK(grams(*l, "paper", "water") == doctest::Approx(water).epsilon(0.1));
 		CHECK(grams(*l, "paper", "water") > 1.0); // its pores' 1.16 mL
 		must(*l, R"({"do": "wait", "seconds": 30})");
 		CHECK(grams(*l, "paper", "water") > 1.0); // (none of it runs off)
 		must(*l, R"({"do": "tip", "from": "paper", "to": "dish", "g": 0.9, "about": true})");
 		CHECK(grams(*l, "dish", "copper_oxide") > 0.7);
-		CHECK(grams(*l, "dish", "copper_oxide") + grams(*l, "paper", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+		CHECK(grams(*l, "dish", "copper_oxide") + grams(*l, "paper", "copper_oxide") == doctest::Approx(solid).epsilon(1e-6));
 		must(*l, R"({"do": "wait", "seconds": 5})");
 		conserves(*l);
 	}
@@ -129,6 +133,8 @@ TEST_CASE("paper: a used paper goes back in the funnel with what is on it, and a
 	must(*l, R"({"do": "line", "item": "paper", "in": "funnel"})");
 	pour_mix(*l);
 	must(*l, R"({"do": "wait", "seconds": 600})");
+	const double solid = grams(*l, "funnel", "copper_oxide");
+	CHECK(solid > 0.99999);
 	must(*l, R"({"do": "unline", "item": "funnel", "at": [6, 12]})");
 	must(*l, R"({"do": "take", "supply": "paper", "at": [6, 9]})");
 	CHECK(at(*l, "paper2").glassware == "filter_paper");
@@ -136,7 +142,7 @@ TEST_CASE("paper: a used paper goes back in the funnel with what is on it, and a
 	CHECK(grams(*l, "funnel", "copper_oxide") == 0.0);
 	must(*l, R"({"do": "unline", "item": "funnel", "at": [6, 9]})");
 	must(*l, R"({"do": "line", "item": "paper", "in": "funnel"})");
-	CHECK(grams(*l, "funnel", "copper_oxide") == doctest::Approx(1.0).epsilon(1e-6));
+	CHECK(grams(*l, "funnel", "copper_oxide") == doctest::Approx(solid).epsilon(1e-6));
 	CHECK(grams(*l, "paper", "copper_oxide") == 0.0);
 	must(*l, R"({"do": "wait", "seconds": 5})");
 	conserves(*l);
