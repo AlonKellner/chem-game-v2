@@ -1657,7 +1657,7 @@ Acid, warmed: it eats the spare iron (62) and leaves the copper. Filter: about 0
 0.48 g of copper and 0.17 g of grey iron; warm acid at 85 °C for 20 min then eats the iron, 0.48 g of clean copper (at 70 °C for 10 min,
 0.05 g of iron stayed).
 
-**Stage 1823:** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
+**Stage 1823 (74):** one acid of 1 M, as written (60 mL; before, a thin sulfuric acid and a second cup). Half of it on the black, hot; filter; all
 the iron for a quarter of an hour; the rest of the acid, near 85 °C for twenty minutes: 0.46 g of clean copper. Without that last acid
 0.08 to 0.18 g of grey iron lies with it, even with all of the acid on the black from the start.
 

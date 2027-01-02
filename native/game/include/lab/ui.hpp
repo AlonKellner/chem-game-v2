@@ -449,6 +449,7 @@ public:
 	// (Stage 1820, AU2) from now the sound keeps its accounts, and what they say (a test's: lab/sound.hpp)
 	void audit_sound();
 	std::vector<sound::Share> sound_account() const;
+	void sound_false_set_down(const std::string &id); // (Stage 1893) the fault its check is for: a set-down heard, and nothing moved
 	uint64_t drops_heard() const; // (Stage 1796) how many drops the sound has let land (a test's count)
 	// (Stage 1079, GAME_SPEC §13.23) asleep: the player away, the game spends next to nothing. Watched (a host's window a
 	// person plays, not a play's), it falls asleep after the settings' `sleep_min` of the screen's clock with no input (0:

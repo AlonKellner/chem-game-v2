@@ -9250,7 +9250,7 @@ does not judge the player: it says what is wanted, and whether what is there mee
   belong there, by id: a vessel is what it was, whatever was mixed into it. It counts those whose middle is inside, out of the hand (Stage
   1837: not whole inside, as another goal's `on_mark` asks; of two rectangles that touch, a middle is in one), whatever they still hold: as many as belong are always
   judged. One holding under the share `"left"` of what it first held, by mass (Stage 1864: before it, of its first liquid alone), says "too little left" over it from the start, and is wrong as it is judged. Until as many stand there as belong it says how
-  many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong;
+  many ("2 of 3") and nothing of which. Then it is judged, once. All right: met, for good. Else lost, for good, its reason said with how many belong (Stage 1893: under the strip with the goal's words before it, each lost goal a line);
   each vessel it was judged by wears a tick or a cross wherever it is moved after (a mystery label on it then tells what it held, and no right or wrong of its own), and "start again" stands over the rectangle (Stage 1882: where an open panel lies over it, a press is the panel's). The judgement is
   history, saved with the goal and in no digest. Only the bench begun again takes it back: whatever goes back in time on a bench (an undo) carries it.
 - **A goal in its turn** (Stage 1829, `docs/TDD_1829_IN_TURN.md`). A game goal may say `"after"`: the id of a kept goal listed before it. Until that
@@ -11225,7 +11225,8 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   energy conservation to sounds"): each sound is charged to the body that lost the energy for it, by the lab's own account of what
   moved or was given off: what fell, by the mass its vessel gained; a thing set down, by its own motion; a stopper or a cap put on, by
   its; bubbles, by their surfaces and their rise; a flame and its gas; a gas let out; a crack, by the strain it lets go (Griffith's
-  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock. The clock's cue (above) is no event of the lab's: none pays.
+  pi sigma^2 a^2 t / E). One that stood still has lost nothing and does not knock, nor
+  does one taken up again before it was down (Stage 1893). The clock's cue (above) is no event of the lab's: none pays.
 - **Silence is exact** (AU1, §18): where nothing sounds every sample written is 0, so a quiet bench costs a host
   nothing and a test can hold it bit for bit; the same scenes make the same samples however the host splits its asks.
 - `chem_tool sound SCENES.json OUT.wav` writes the mixer's sound of scenes given as key frames (a maker's ear).

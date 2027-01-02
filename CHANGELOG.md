@@ -24,6 +24,11 @@
 
 - `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
 
+## Unreleased (2027-01-02, Stage 1893; a lost rectangle named, and what the review after landing found)
+
+- `docs/TDD_1893_AFTER_LANDING.md`. The card under the goal strip says which rectangle is lost, and both where both are. AU2: a set-down is paid only by what the lab moved, and a thing taken up again before
+  it was down no longer knocks. The names' cases are held to their benches.
+
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
