@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1890; puzzle 54a, sharp and deep)
+
+- `docs/TDD_1890_SHARP_AND_DEEP.md`. A mystery puzzle: four clear acids, strong or weak and thin or thick, told apart by a pinch of rust and by the same little
+  chalk in each, each cup put in its rectangle and judged once.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

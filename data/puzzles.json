@@ -983,6 +983,22 @@
 			"explain": "First: the strong acid takes the rust with the chalk, and table salt in it does not help. Then: you need vinegar, and there is none. But vinegar's salt is half vinegar. Solved: stir 5 g of it into the strong acid, and it smells of vinegar. Add the powder: the chalk fizzes away and the rust lies whole. Filter: 0.50 g. A strong acid pushes a weak one out of its salt, and is used up doing it."
 		},
 		{
+			"id": "sharp_and_deep",
+			"title": "Sharp and deep",
+			"number": "54a",
+			"summary": "Four acids: put each cup in the rectangle it belongs to. Each is judged once.",
+			"kind": "T",
+			"section": "strong_weak",
+			"bench": "puzzles/sharp_and_deep.json",
+			"tutorial": null,
+			"hints": [
+				"There are two things to find out about each cup: how hard it bites, and how much of it there is. You need the cups themselves later, so use a little.",
+				"One solid on the bench tells how hard an acid bites. The other tells how much acid there is, if you give every cup the same amount of it.",
+				"About 4 mL of each cup into two tubes. A pinch of rust in the one: it goes in the strong acids only. 0.1 g of chalk in the other: a thick acid takes all of it, a thin one leaves some."
+			],
+			"explain": "First: a crumb of chalk in each. All four fizz, so all are acid. Then: strong or weak is one question, thin or thick is another, and each needs its own test. Solved: pour about 4 mL of each cup into two tubes. In the one, a pinch of rust: the two strong acids take it, thin or thick, and vinegar lets it lie. In the other, 0.1 g of chalk, the same for all: the thick ones take all of it, the thin ones run out first and leave some. Two answers for each cup name it. How hard an acid bites says nothing of how much of it there is."
+		},
+		{
 			"id": "clean_chalk",
 			"title": "Clean chalk out of dirty chalk",
 			"number": 55,

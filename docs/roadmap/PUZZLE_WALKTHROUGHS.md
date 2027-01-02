@@ -1156,6 +1156,16 @@ fizzes away, and the rust lies whole. Filter: 0.50 g.
 
 **Run:** both (`a24`; Flow's Stage 1309, 2026-12-25: the paper keeps 0.50 g of rust and no chalk).
 
+### 54a. Sharp and deep (T) (a mystery of the user's round 3: identify the acid)
+**Asked:** each cup in its rectangle: thin strong acid, thick strong acid, thin vinegar, thick vinegar. *Bench: four clear cups of 24.4 g, alike; crumbs of
+chalk, pinches of rust; eight test tubes. Nothing on the bench tells what a cup holds.* A rectangle is judged once, as its cup is put down; a cup with under
+half left is wrong there.
+**First:** a crumb of chalk in each. All four fizz: all are acid.
+**Then:** two questions, strong or weak and thin or thick, and each needs its own test.
+**Solved:** rust in 4 mL of each: it goes in the two strong acids and lies in the vinegars (50). The same 0.1 g of chalk in 4 mL of each: gone in the thick ones,
+left over in the thin ones (34, 52). Two answers name each cup.
+*Uses 50 and 52. How hard an acid bites says nothing of how much of it there is.*
+
 **Section summary:** acids differ in how hard they bite (rust tells), and in how much they hold (chalk counts it). A sample tells how much a
 cup will take. A strong acid turns a weak one's salt back into the weak acid.
 
@@ -1651,7 +1661,7 @@ and bring nothing in, give it more than it can eat of what you want. Plan with t
 
 The user: puzzles of the forms "Identify the mysterious powder", "Isolate X from the mysterious liquid", "Replicate this mysterious gas",
 which ask for open testing, as real chemistry does. Each is a test (T) placed where its tools are known; the unknown wears a mystery tag
-("?"), and the answer is written on its label or handed in. Proposed:
+("?"), and the answer is written on its label or handed in. Built: "Identify the acid", as 54a (Stage 1890). Proposed:
 
 | After | Form | Asked | What it uses |
 |---|---|---|---|
@@ -1660,7 +1670,6 @@ which ask for open testing, as real chemistry does. Each is a test (T) placed wh
 | 31 | Isolate from the liquid | the salt from a "sea water" with two unknowns in it | 13, 24, 26, 31 |
 | 36 | Replicate the gas | fill this balloon with the same gas as the sealed one | its weight on the scale (36), chalk and acid (35) |
 | 42 | Identify the liquid | one cup: acid, base, salt water or water? | chalk (37), acid added (38), the dish (27) |
-| 54 | Identify the acid | strong or weak, and how much | rust (50), chalk counts (52), a sample (53) |
 | 61 | Identify the salt | which two halves? | the dye (61), its parents (58) |
 | 62 | Replicate the gas | the balloon that rises: the same gas | acid on iron (62): hydrogen, lighter than air |
 | 69 | Identify the metal | which metal is in this water? | the flakes' colour (65), too much base (67), the chart |

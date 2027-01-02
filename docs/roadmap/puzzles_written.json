@@ -62,11 +62,6 @@
    "owner": "Year1",
    "until": "2027-01-12"
   },
-  "M54-identify-the-acid": {
-   "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
-   "owner": "Year1",
-   "until": "2027-01-12"
-  },
   "M61-identify-the-salt": {
    "reason": "not begun: the numbered puzzles first, the mysteries after 2027-01-02",
    "owner": "Year1",
@@ -440,6 +435,12 @@
    "id": "chalk_off_rust",
    "text": "1cc56bd4b35629bc",
    "bench": "ab34fad18ede6fb0",
+   "says": "same"
+  },
+  "54a": {
+   "id": "sharp_and_deep",
+   "text": "7b14905c9d4a0489",
+   "bench": "4b377f6a66a4c11d",
    "says": "same"
   },
   "55": {
