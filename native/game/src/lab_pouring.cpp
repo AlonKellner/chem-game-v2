@@ -4099,6 +4099,9 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		// tilt is the one the law asks for that flow (Lab::pour_tilt), so the plan is the law's where it can be, and what the law lacks leaves all the same. Never beyond the line (below)
 		if (x.plan_ml_s > 0.0) {
 			p.solids = packed * x.plan_ml_s * 1e-6;
+			if (x.plan_keep_m3 >= 0.0) {
+				p.solids = std::min(p.solids, std::max(liquid_m3(x) + solid_m3(x) - x.plan_keep_m3 - x.owed_m3, 0.0) / sim->step_seconds()); // (the line as the bar counts it, liquid and bed together: a step gives at most what stands over it)
+			}
 		}
 		// (Stage 1754, the user: "target line strictly enforced") a hand given a line: the bed gives per step at most what of the
 		// contents stands over it (its liquid first, so that this is the bed's own, down to the line), however quick the flow
