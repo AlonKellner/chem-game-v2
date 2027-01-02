@@ -1,0 +1,12 @@
+{
+ "branch": "stage-1893",
+ "kind": "check",
+ "made": 1798858856,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^verify_golden\\.",
+ "version": 1,
+ "what": "check regex=^verify_golden\\.",
+ "worktree": "stage-1893"
+}
