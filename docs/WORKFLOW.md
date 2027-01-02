@@ -205,6 +205,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 - (Stage 1097) **The credits** (`data/CREDITS.md`, written from `data/sources.json` and `data/references.json` by
   `tools/credits.py --write`) the same way: ours kept, marked, written again on the merged data by the train or
   `make budgets`; `credits_drift` holds the result. Before, a conflict in it alone held 693 and nine stages behind it.
+- (Stage 1919) **The puzzles' places** (`docs/roadmap/PUZZLE_PLACES.md`, written from `data/puzzles.json` by
+  `tools/puzzle_places.py --write`) the same way; `test_puzzle_numbers.cpp` holds the result.
 - (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
   `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
   both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
@@ -264,6 +266,7 @@ that the stage changes or takes out (`tools/changed_tests.py`, no model), and it
 `no_less WHY=`, `stricter WHY=` (made tighter: the old figure, the new, what fails now) or `refused WHY=`; (Stage 1788)
 `reasonable WHY=` (made looser, where that is plain: the old, the new, what no longer fails and why it is plain; refused for a record, a known wrong, a skip, measured data and invariants).
 (Stage 1871) A place that the program calls a skip, a test put aside or a way out is the user's own words alone, even where the word only stands in a new tool's own text: word a text without it.
+(Stage 1915) A ruling is asked from the worktree that has the branch checked out.
 
 (Stage 1788, `docs/TDD_1788_THE_REVIEW_AFTER_LANDING.md`) `make review-landed`, hourly from the inbox's wake.sh and mostly nothing: once main's full run and verify-main have both finished on
 a main with stages not yet read, Opus reads all that landed since the last round, each session's stages together, at most every 6 h. `SHOW=1` what is open (`ALL=1` every finding), `NUMBERS=1` what

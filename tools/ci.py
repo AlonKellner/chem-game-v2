@@ -25,8 +25,8 @@
       (Stage 285; gate.yml on land/train) the train's stages (its merges since main: "Merge Stage N"), each one's last
       passed pre-land run on land/stage-N, its gate state (the artifact gate-state-TREE-full) into DIR/<run>/, then
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
-  ci.py trains-first N
-      (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes at
+  ci.py trains-first N [SECONDS]
+      (Stage 1013; smooth.yml, before its N walks) returns once no job of a train's gate waits for a runner, 10 minutes (or SECONDS) at
       most; main's gate holds so by itself (commit_gate.trains_first); a session's asks wait on its Mac (Stage 1331)
   ci.py early-results SHA TREE DIR
       (Stage 1010; gate.yml on land/train-moved*, before the plan) a train's tip its records moved, pushed at once:
@@ -3356,10 +3356,10 @@ def main(argv):
             name = objects_pack(*argv[1:])
             print(f"name={name or ''}")
             return 0 if name else 1
-        if argv[:1] == ["trains-first"] and len(argv) == 2:  # (Stage 1013)
+        if argv[:1] == ["trains-first"] and len(argv) in (2, 3):  # (Stage 1013; Stage 1927: the seconds at most)
             sys.path.insert(0, os.path.join(ROOT, "tools"))
             import commit_gate
-            commit_gate.trains_first(commit_gate.gh_api(repo()), int(argv[1]))
+            commit_gate.trains_first(commit_gate.gh_api(repo()), int(argv[1]), most=float(argv[2]) if len(argv) > 2 else None)
             return 0
         if argv == ["backstop-owed"]:
             print("true" if backstop_owed(lambda p: json.loads(gh("api", f"repos/{repo()}/{p}"))) else "false")
