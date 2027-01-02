@@ -1,0 +1,14 @@
+{
+ "branch": "stage-1966",
+ "kind": "check",
+ "lsf": "test_pale_together_1966.cpp,*test_puzzle_labels.cpp,*test_goal_labels_seen.cpp,*test_labelwords_1815.cpp,*test_label_pairs_1909.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_numbers.cpp,*test_puzzle_solutions.cpp,*test_secret_log.cpp,*test_sign_truth.cpp,*test_puzzle_tools.cpp,*test_sections_split_1914.cpp",
+ "ltc": "*",
+ "made": 1798898495,
+ "os_split": {
+  "linux": null
+ },
+ "thorough": true,
+ "version": 1,
+ "what": "check ltc=* lsf=test_pale_together_1966.cpp,*test_puzzle_labels.cpp,*test_goal_labels_seen.cpp,*test_labelwords_1815.cpp,*test_label_pairs_1909.cpp,*test_puzzle_fit_1725.cpp,*test_puzzle_numbers.cpp,*test_puzzle_solutions.cpp,*test_secret_log.cpp,*test_sign_truth.cpp,*test_puzzle_tools.cpp,*test_sections_split_1914.cpp",
+ "worktree": "stage-1966"
+}
