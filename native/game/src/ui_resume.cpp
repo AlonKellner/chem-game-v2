@@ -317,6 +317,7 @@ bool Ui::resume(std::string_view text, std::string &why) {
 	if (!m.set_screen_work(r.at("screen"), std::move(was), why)) {
 		return false;
 	}
+	m.tell_hand(); // (Stage 1803: as Ui::open's)
 	if (!told.empty()) {
 		m.message = told;
 	}
