@@ -32,5 +32,15 @@ sign of the change over W. The numbers are a start to be looked at against a hea
 
 ## Tests
 
-`test_icons_1836.cpp`: the thresholds against a scripted trace (steady, climbing, falling, still); a pointed-at vessel's icon is a 46 px square with a 30 px circle
-at its centre. Owed in the next commits of this stage: the shape's margins, sections of equal height, triangles whole inside, no step in the slide.
+`test_icons_1836.cpp` (six cases): the thresholds against a scripted trace; a pointed-at vessel's icon is a 46 px square with a 30 px circle at its centre; the white
+shape of every icon lies inside the margin (the cup's corners in from the margin's corners); every reading of a narrow jar stands whole, on the screen, 4 px apart;
+at a person's pace (the boiling bench's beaker heated, frame by frame for 12 s) the temperature section opens in one eased movement (no frame moves the section or the
+row by 1.5 px or more, SM1), never taller than 13 px, its triangles whole inside it; a trend that pauses for 0.3 s or 0.4 s and climbs again is never none (the row
+does not close and open again).
+
+`test_bar_boundaries.cpp`: its wedge counter skips the trend triangles (dark red or blue, 3 points like a wedge), which are not bar wedges. (A changed main-test line, for the Judge.)
+
+## Stills (in the game's own font, the draw list as SVG)
+
+`inbox/evidence/stage1836/`: `rest.svg.png` (a jar at rest: cup, kettlebell, sun; no section), `heat0-2.svg.png` (the heated beaker: the sun's section open with one triangle up, in its pale tint;
+the row over the title). Not yet looked at: the pH icon's section, a pour, the vessel in the hand; the carried vessel's head over neighbours' titles is a stage of its own.
