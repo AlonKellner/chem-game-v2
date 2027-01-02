@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2027-01-02, Stage 1859; the open puzzle's name under the pointer)
+
+- `docs/TDD_1859_PUZZLE_NAME.md`. Pointed at, the open puzzle's number and name grow, and the name of its section appears over them,
+  smaller.
+
 ## Unreleased (2026-12-22, Stage 830; water holds the air's oxygen)
 
 - `docs/TDD_830_DISSOLVED_OXYGEN.md`. Oxygen dissolves by Henry's law, 8.3 mg in a litre at 25 °C under air, within 1 % of Benson and

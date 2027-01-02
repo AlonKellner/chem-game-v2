@@ -7,6 +7,8 @@
 #include "lab/names.hpp"
 #include "ui_impl.hpp"
 
+#include "lab/look_b.hpp"
+
 #include <algorithm>
 #include "chem/math.hpp"
 
@@ -62,6 +64,9 @@ auto Ui::Impl::strip_goals() const -> std::vector<const Goal *> {
 // (Stage 1574) its top: 76, or under the shadow lab's switch while a pair stands (it covered "both": Playtest's find)
 // (Stage 1790) the open puzzle's number and title stand above the checklist: its row begins TITLE_H lower
 constexpr float TITLE_H = 28.0f;
+// (Stage 1859) under the pointer: the name's letters grow from TITLE_SIZE to TITLE_GROWN, on a white card TITLE_CARD_H tall, its section's
+// title over them at SECTION_SIZE. The foot of the name's line stays where it is: it grows up, away from the checklist
+constexpr float TITLE_SIZE = 17.0f, TITLE_GROWN = 25.0f, SECTION_SIZE = 15.0f, TITLE_CARD_H = 52.0f, TITLE_PAD = 8.0f;
 auto Ui::Impl::strip_title() const -> std::string {
 	if (!lab || shown_k < 0 || shown_k >= static_cast<int>(catalogue.size()) || !catalogue[static_cast<size_t>(shown_k)].puzzle) {
 		return {};
@@ -69,11 +74,53 @@ auto Ui::Impl::strip_title() const -> std::string {
 	return catalogue[static_cast<size_t>(shown_k)].title; // ("12. Title": the place in the sequence, Stage 1648)
 }
 
+auto Ui::Impl::strip_section() const -> std::string {
+	const SectionView *s = strip_title().empty() ? nullptr : section_of(catalogue[static_cast<size_t>(shown_k)].section);
+	return s != nullptr ? s->title : std::string();
+}
+
+auto Ui::Impl::title_size() const -> float {
+	return TITLE_SIZE + (TITLE_GROWN - TITLE_SIZE) * title_grown();
+}
+
+auto Ui::Impl::title_rect(float grown) const -> Rect {
+	const std::string title = strip_title();
+	const auto wide = [](const std::string &s, float size) { return static_cast<float>(typeset::width(s, size, typeset::Face::Bold)); };
+	const float foot = goal_strip_shown_y - 4.0f;
+	const Rect rest{ goal_strip_shown_x, foot - 22.0f, wide(title, TITLE_SIZE) + 8.0f, 22.0f };
+	const Rect card{ goal_strip_shown_x - 4.0f, foot - TITLE_CARD_H + 2.0f, std::max(wide(title, TITLE_GROWN), wide(strip_section(), SECTION_SIZE)) + 2.0f * TITLE_PAD, TITLE_CARD_H };
+	const auto between = [grown](float a, float b) { return a + (b - a) * grown; };
+	return Rect{ between(rest.x, card.x), between(rest.y, card.y), between(rest.w, card.w), between(rest.h, card.h) };
+}
+
+auto Ui::Impl::title_hovered() const -> bool {
+	if (!goal_strip_on() || hand_carry_on || pouring || strip_title().empty()) {
+		return false;
+	}
+	return title_rect(title_grown()).has(pointer_screen_x, pointer_screen_y);
+}
+
+// (Stage 1790) the open puzzle's name over its checklist; (Stage 1859) grown under the pointer, its section's over it
+auto Ui::Impl::paint_strip_title() -> void {
+	const std::string title = strip_title();
+	if (title.empty()) {
+		return;
+	}
+	const float a = goal_strip_alpha, grown = title_grown();
+	const float base = goal_strip_shown_y - 10.0f, left = goal_strip_shown_x + 4.0f;
+	if (grown > 0.0f) {
+		const Rect r = title_rect(grown);
+		card(r, faded(0xffffffffu, a * grown), look_b::corner_of(r.h));
+		bold(left, base - 26.0f, strip_section(), faded(LOOK_BLUE, a * grown), SECTION_SIZE);
+	}
+	bold(left, base, title, faded(LOOK_INK, a), title_size()); // (the checklist's own dark ink: white was unreadable on the grey room)
+}
+
 auto Ui::Impl::goal_strip_y() const -> float {
 	const float title = strip_title().empty() ? 0.0f : TITLE_H;
 	if (lab && lab.held->ideal() != nullptr) {
 		const Rect s = shadow_rect(0);
-		return std::max(76.0f + title, s.y + s.h + 8.0f);
+		return std::max(76.0f + title, s.y + s.h + 8.0f + (title > 0.0f ? TITLE_CARD_H : 0.0f)); // (Stage 1859: the name clear of the switch, its card too)
 	}
 	return 76.0f + title;
 }
@@ -409,6 +456,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 		goal_chips.clear();
 		goal_strip_shown_x = goal_strip_x();
 		goal_strip_shown_y = goal_strip_y();
+		title_hover_a = 0.0f;
 		goal_strip_alpha = drawer_shown(Drawer::Storage) ? 0.0f : 1.0f;
 		goal_first_g.clear(); // (Stage 1814) what each goal's vessel held as the bench opened
 		for (const Goal *g : goals) {
@@ -440,6 +488,7 @@ auto Ui::Impl::ease_goal_strip(double seconds) -> void {
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
 	const float fade = dt / 0.15f;
 	goal_strip_alpha = target_alpha > goal_strip_alpha ? std::min(target_alpha, goal_strip_alpha + fade) : std::max(target_alpha, goal_strip_alpha - fade);
+	title_hover_a = title_hovered() ? std::min(1.0f, title_hover_a + dt / 0.2f) : std::max(0.0f, title_hover_a - dt / 0.2f); // (Stage 1859)
 	const float to_x = goal_strip_x();
 	const float k = 1.0f - static_cast<float>(chem::portable::pow(0.05, static_cast<double>(dt) / 0.15)); // most of the way in 0.15 s
 	const float step = std::clamp((to_x - goal_strip_shown_x) * k, -1500.0f * dt, 1500.0f * dt);
@@ -573,6 +622,9 @@ auto Ui::Impl::goal_strip_moving() const -> bool {
 	const float target_alpha = drawer_shown(Drawer::Storage) || spoil_shown() != nullptr ? 0.0f : 1.0f;
 	if (goal_view_on || goal_hover_prev_a > 0.0f || goal_hover_a != (goal_hover_now().empty() ? 0.0f : 1.0f)) {
 		return true; // (Stage 1722) the hover card easing
+	}
+	if (title_hover_a != (title_hovered() ? 1.0f : 0.0f)) {
+		return true; // (Stage 1859) the puzzle's name growing or shrinking
 	}
 	if (goal_strip_alpha != target_alpha || goal_strip_shown_x != goal_strip_x() || goal_strip_shown_y != goal_strip_y()) {
 		// with no chips the corner card still rides that alpha (Stage 1644, found in review), so the ease is movement
@@ -754,9 +806,7 @@ auto Ui::Impl::paint_goal_strip() -> void {
 	}
 	const std::vector<const Goal *> goals = strip_goals();
 	const float a = goal_strip_alpha;
-	if (const std::string title = strip_title(); !title.empty()) { // (Stage 1790)
-		bold(goal_strip_shown_x + 4.0f, goal_strip_shown_y - 10.0f, title, faded(LOOK_INK, a), 17); // (the checklist's own dark ink: white was unreadable on the grey room)
-	}
+	paint_strip_title();
 	int side = 0; // (Stage 1799) the plates under the bars' panel
 	for (std::size_t k = 0; k < goal_chips.size() && k < goals.size(); ++k) {
 		const Goal &g = *goals[k];
