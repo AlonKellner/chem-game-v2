@@ -349,7 +349,6 @@ auto Ui::Impl::paint_library() -> void {
 		return;
 	}
 	const Rect r = menu_rect();
-	text(r.x + 20, r.y + 34, "Replays", INK, 20);
 	if (!library_chapters_of.empty()) {
 		std::string of = library_chapters_of;
 		for (const LibraryRow &row : library_rows()) {
@@ -357,7 +356,7 @@ auto Ui::Impl::paint_library() -> void {
 				of = row.player + " - " + row.title + " (" + row.when + ")";
 			}
 		}
-		text(r.x + 140, r.y + 34, "chapters of " + of, DIM, 16);
+		text(r.x + 20, r.y + 74, "chapters of " + of, DIM, 16); // (Stage 1865: under the tabs)
 		button(library_rect("library:back"), "back to the replays", false, 15);
 		const std::vector<ReplayChapter> chapters = library_chapters();
 		for (int n = 0; n < LIBRARY_ROWS; ++n) {
@@ -375,7 +374,7 @@ auto Ui::Impl::paint_library() -> void {
 			text(r.x + 24, r.y + MENU_TOP + 34, "nothing done in it", DIM, 18);
 		}
 	} else {
-		text(r.x + 140, r.y + 34, "yours, and the folders of others' you add: a level played a row", DIM, 15);
+		text(r.x + 690, r.y + 72, "yours, and the folders of others' you add", DIM, 13); // (Stage 1865)
 		const Rect f = library_rect("library:filter");
 		rect_fill(f, BACKGROUND);
 		outline(f, library_typing ? GUIDE : GRID, library_typing ? 3 : 1);

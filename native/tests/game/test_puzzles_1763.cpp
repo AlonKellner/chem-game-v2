@@ -88,7 +88,7 @@ TEST_CASE("puzzles: 20, the balloon on the empty flask: the air in it swells pas
 	CHECK(all_met(*l));
 	wait_s(*l, 1800); // left on the flame
 	MESSAGE(item(*l, "empty").celsius << " C: " << item(*l, "balloon").gas_ml << " mL");
-	CHECK(item(*l, "balloon").gas_ml < 150.0); // (it holds 250)
+	CHECK(item(*l, "balloon").gas_ml < 167.0); // (two thirds of the 250 it holds; the user, 2027-01-02, Stage 1839: 150 until then)
 	CHECK(all_met(*l));
 	must(*l, { { "do", "valve" }, { "burner", "burner" }, { "to", 0 } });
 	must(*l, { { "do", "unheat" }, { "burner", "burner" } });

@@ -211,3 +211,9 @@ glass on a flame is warned of, and cracks when something cold meets it. The case
 `test_walls.cpp`, a beaker of water on a flame, held that after two minutes on a full flame the brim is cooler than the water. Main's flame heated the floor alone. Gas that
 washes the wall makes it hotter than the water at every valve tried (0.05: 72 C over 44 C; 1: 229 over 77). The line now holds the brim hotter than the water in the
 flame, and, ten minutes after the flame is off, cooler than it again. That second rule was set before it was run.
+
+## Two lines of main's tests, the user's word (2027-01-02, 09:20Z, "Questions: Recommendations approved")
+- `test_puzzles_1763.cpp`, puzzle 20's balloon left half an hour on the flame after its goal: under 150 mL, now under 167, two thirds of the 250 it holds.
+  It reads 157 under this law (116 before). At the goal, 90 C, its line is as it was.
+- `test_walls.cpp`, Stage 53's beaker: the dry wall at the brim is cooler than the water once the flame has been off for ten minutes; while the flame burns,
+  its gas washes that wall and it is the hotter.
