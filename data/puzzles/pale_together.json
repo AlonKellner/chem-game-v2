@@ -1,0 +1,332 @@
+{
+	"format": "chem-bench/2",
+	"note": "Puzzle 45a (Stage 1966; PUZZLE_WALKTHROUGHS.md): pale at the same moment. Four tubes of 12 mL of crystal violet (0.24 umol) at 20 C, two asked and a spare of each, and an ice bath; four lots of 3 mL of 1.5 M sodium hydroxide, which fades the violet. One tube is to be chilled by the player: some 5 minutes to 6 C, its soda among them. Each tube is asked at 10 to 30 % of its violet: the warm one is so from 49 to 93 s after its base, one chilled for 10 minutes from 195 to 404 s, so the cold one is begun 1.7 to 5.9 minutes before. Begun at once they never win, however long the chill. A tube has no room for three lots.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20
+	},
+	"spoils": [
+		{
+			"id": "no_violet",
+			"name": "no violet is left",
+			"hint": "The violet has gone from every tube, and it does not come back. Each tube had its own time to fade: how long did the warm one take, and how long the cold one?",
+			"for_s": 5,
+			"terms": [
+				{
+					"quantity": {
+						"what": "crystal_violet_ion",
+						"measure": "g"
+					},
+					"compare": "below",
+					"value": 1.7e-05
+				}
+			]
+		}
+	],
+	"items": [
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 1000,
+			"wall": "glass",
+			"wall_g": 250,
+			"at": [
+				8,
+				17
+			],
+			"celsius": 0,
+			"label": "ice bath",
+			"contents": {
+				"ice": {
+					"g": 300,
+					"particles": 6000
+				},
+				"water": {
+					"g": 250
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "ice bath"
+				}
+			]
+		},
+		{
+			"id": "cold",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				4,
+				19
+			],
+			"label": "violet",
+			"contents": {
+				"water": {
+					"g": 12
+				},
+				"crystal_violet_chloride_aq": {
+					"mol": 2.4e-07
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "violet"
+				}
+			]
+		},
+		{
+			"id": "cold_try",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				6,
+				19
+			],
+			"label": "spare",
+			"contents": {
+				"water": {
+					"g": 12
+				},
+				"crystal_violet_chloride_aq": {
+					"mol": 2.4e-07
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "spare"
+				}
+			]
+		},
+		{
+			"id": "warm",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				12,
+				19
+			],
+			"label": "violet",
+			"contents": {
+				"water": {
+					"g": 12
+				},
+				"crystal_violet_chloride_aq": {
+					"mol": 2.4e-07
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "violet"
+				}
+			]
+		},
+		{
+			"id": "warm_try",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				14,
+				19
+			],
+			"label": "spare",
+			"contents": {
+				"water": {
+					"g": 12
+				},
+				"crystal_violet_chloride_aq": {
+					"mol": 2.4e-07
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "spare"
+				}
+			]
+		},
+		{
+			"id": "b1",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				17,
+				19
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 3
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0045
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "caustic soda"
+				}
+			]
+		},
+		{
+			"id": "b2",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				19,
+				19
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 3
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0045
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "caustic soda"
+				}
+			]
+		},
+		{
+			"id": "b3",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				21,
+				19
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 3
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0045
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "caustic soda"
+				}
+			]
+		},
+		{
+			"id": "b4",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				23,
+				19
+			],
+			"label": "caustic soda",
+			"contents": {
+				"water": {
+					"g": 3
+				},
+				"sodium_hydroxide_aq": {
+					"mol": 0.0045
+				}
+			},
+			"labels": [
+				{
+					"type": "given",
+					"text": "caustic soda"
+				}
+			]
+		}
+	],
+	"goals": [
+		{
+			"id": "room_pale",
+			"name": "the tube on the bench, pale violet",
+			"label": "pale violet, over 15 °C",
+			"slot": 1,
+			"item": "warm",
+			"terms": [
+				{
+					"quantity": {
+						"what": "crystal_violet_ion",
+						"measure": "mol"
+					},
+					"compare": "between",
+					"values": [
+						2.4e-08,
+						7.2e-08
+					]
+				},
+				{
+					"quantity": {
+						"what": "celsius"
+					},
+					"compare": "at_least",
+					"value": 15
+				}
+			]
+		},
+		{
+			"id": "ice_pale",
+			"name": "the tube in the ice, pale violet at the same moment",
+			"label": "pale violet, under 6 °C",
+			"slot": 2,
+			"item": "cold",
+			"terms": [
+				{
+					"quantity": {
+						"what": "crystal_violet_ion",
+						"measure": "mol"
+					},
+					"compare": "between",
+					"values": [
+						2.4e-08,
+						7.2e-08
+					]
+				},
+				{
+					"quantity": {
+						"what": "celsius"
+					},
+					"compare": "at_most",
+					"value": 6
+				}
+			]
+		}
+	]
+}

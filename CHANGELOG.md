@@ -294,6 +294,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1974.3 (2027-01-02, Stage 1966; puzzle 45a, pale together)
+
+- `docs/TDD_1966_PALE_TOGETHER.md`. A puzzle of time: the same dye fading warm and cold, to be pale at the same moment. The cold one is slower, and is begun first.
+
 ## 0.1974.2 (2027-01-02, Stage 1960; puzzle 10a, some for each)
 
 - `docs/TDD_1960_SOME_FOR_EACH.md`. A new puzzle after "The wrong one kept": iodine shares itself between water and oil, so one shake never takes all

@@ -963,6 +963,22 @@
 			"explain": "First: the dye in a little of each. All four are yellow. Then: the dye cannot see acid, but acid uses up base. Solved: one drop of caustic soda in each dyed tube. Where there is only water, the drop has nothing to undo and the tube turns blue. Where there is acid, the drop is used up and the tube stays yellow. Pour the two acid cups into the acid jug and the two water cups into the water jug. What a test cannot see, you can make it see."
 		},
 		{
+			"id": "pale_together",
+			"title": "Pale together",
+			"number": "45a",
+			"summary": "One tube on the bench and one in the ice, both pale violet at the same moment.",
+			"kind": "R",
+			"section": "dye",
+			"bench": "puzzles/pale_together.json",
+			"tutorial": null,
+			"hints": [
+				"Stand one tube in the ice and give it ten minutes. Caustic soda fades the violet. Try it on the two spare tubes first, one of them chilled too: which fades first?",
+				"The one in the ice fades too, only more slowly. Look at the clock: how long does each spare take to turn pale?",
+				"The cold one takes about four times as long. Chill it, pour its soda in first, wait about four minutes, then pour the other's."
+			],
+			"explain": "First: pour the soda into both at once. The warm one is pale in a minute and clear in three, while the cold one is still violet. Chilling it afterwards is too late: the ice needs minutes, and by then the violet has gone. Then: it is the same violet and the same soda, so only the cold is different, and cold slows the change. The spare tubes tell by how much: about a minute for the warm one to turn pale, and four to five for the cold one. Solved: one tube in the ice for ten minutes, soda into it, a wait of about four minutes, soda into the warm one. A minute later both are pale. The soda is the same and the violet is the same: a change goes more slowly in the cold."
+		},
+		{
 			"id": "ten_times",
 			"title": "Ten times thinner",
 			"number": 46,

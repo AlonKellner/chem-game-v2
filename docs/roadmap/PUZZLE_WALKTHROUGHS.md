@@ -1044,6 +1044,17 @@ base is truly needed. No pH meter here (P16): the dye is the lesson.
 **Built (Puzzle's Stage 1483):** each of the four cups wears a mystery tag, "acid?", the same on each; solved, the two acid cups' tags tick,
 the others' cross with what they held.
 
+### 45a. Pale together (R) (new, the user's ideas of 2027-01-02, 10)
+**Asked:** one tube on the bench and one in the ice, both pale violet at the same moment, the one still warm and the other still cold. *Bench: two tubes of a
+violet dye and two spare ones; an ice bath; four small lots of caustic soda, which fades the violet.*
+**First:** the soda into both at once: the warm one is pale in a minute and clear in three, the cold one still violet. Chilled afterwards, it has
+faded before it is cold.
+**Then:** only the cold differs, and it slows the change. The two spare ones tell by how much.
+**Solved:** one tube in the ice for ten minutes, soda into it, a wait of about four minutes, soda into the warm one. A minute later both are pale.
+*A change goes more slowly in the cold.*
+
+**Run** (Stage 1966): won with the cold one, chilled for ten minutes, 1.7 to 5.9 minutes ahead. Begun at once they do not win, whatever the chill before or after.
+
 ### 46. Ten times thinner (I) (the user's 34: dilution)
 **Asked:** a cup of acid of pH 2. *Bench: 50 mL of acid at pH 1; a jug of water; a measuring glass; cups of 100 mL.*
 **First:** water into the acid, and watch the pH. Half acid, half water: pH 1.3. More water would not fit.
