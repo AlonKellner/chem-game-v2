@@ -278,9 +278,21 @@ cone, 0.1 pixel high and then 4.7 in one frame, by 91 on the eye's measure. What
 | `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s (98 s) | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before, when it steamed at 15 s |
 | `shimmer: in the game, a beaker of water over a Bunsen is a source` | over the flame its outside gives the air what the walls' law has for all of it, within a tenth | what the law has for the part the flame's gas does not wash, within a tenth; the flame shut, for all of it, within a tenth | where the flame's gas washes a wall the room's air does not (the inbox, 2290) |
 
-And one more, found after those rulings and put to the Judge at the ask. `ui: the three stages of the demo, played with the pointer alone` watches the flask pass 95 C at 60 times the clock, where it watched at 600; no limit of
-it moves. At 600 a frame is ten seconds of the flame, and the first seen over 95 C was 98.3 C here, 96.9 on main. The flask climbs on by 2.3 K once the flame is off (1.9 on main): to 100.5 C, where it boils and loses its air, and it
+And one more, found after those rulings and put to the Judge at the ask. `ui: the three stages of the demo, played with the pointer alone` watches the flask pass 95 C at 60 times the clock, where it watched at 600 (accepted by the inbox,
+2554); that moves no limit. At 600 a frame is ten seconds of the flame, and the first seen over 95 C was 98.3 C here, 96.9 on main. The flask climbs on by 2.3 K once the flame is off (1.9 on main): to 100.5 C, where it boils and loses its air, and it
 bumped as it was boiled again unstirred, warned of twice; on main to 98.8 C, short of its boil. One who shuts the flame at 95 C, as the lesson says, stays under 98 C in both. The lesson's own play does not bump.
+
+One limit of it does move, and the lesson's step "Dry on the suction" with it: dry is under 20 mg of water, where it was under 5 (the inbox, 2554; the test's line waits for the user's yes, and the stage does not land before it). The crop is a little
+larger here and keeps a little more of its liquor, whose sulfuric acid holds water that the room's air cannot take. At 5 h the crucible holds 5.57 mg of water with 41.6 umol of sulfuric acid (4.08 mg, most of it as hydrogensulfate): a 42 % acid, its
+water's activity 0.498. It is in balance with the room, whose air stands at 50 % humidity by then (45 % at the start; the lesson boils its water into it):
+
+| Hours on the suction | Water, mg | The liquid's water activity | Water vapour, share of the crucible's gas | Of the room's air |
+|---|---|---|---|---|
+| 3.5 | 5.59 | 0.5008 | 1.1422 % | 1.1388 % |
+| 5 | 5.57 | 0.4983 | 1.1498 % | 1.1500 % |
+| 10 | 5.60 | 0.5017 | 1.1575 % | 1.1576 % |
+
+Alum's lesson has the same 20 mg, for the same acid.
 
 `quota: the drop that falls from the funnel's stem as more slurry is poured on its paper` began its walk at 1300 s of the lab's clock, in step 13; the lesson comes to that step at 1264.6 s now and is past it at 1267.7, so the walk never began.
 It begins at the step itself and lasts its pour, 3 s. What it asks is unchanged. (Walked on into the next step, the crystals' tip into the dish changes at once, by 31; main's does too, at its own 1336.7 s, by 26: in the ledger, Screen's.)
@@ -297,7 +309,7 @@ word of 2026-12-23 on pace), owed under flamepace (Speed, 01-20).
 
 The two cases of the dry beaker and the tube, the rim's line and the porcelain's loss fail there. These seven are main's own, changed in when they are read:
 
-passes on base: ui: the three stages of the demo, played with the pointer alone (Stage 9): main's own case; it watches the flask near its boil at 60 times the clock, and main's, read at 600, was short of its boil too
+passes on base: ui: the three stages of the demo, played with the pointer alone (Stage 9): main's own case; it watches the flask near its boil at 60 times the clock, and calls the crystals dry under 20 mg of water, where main's crop comes under 5 too
 passes on base: quota: the drop that falls from the funnel's stem as more slurry is poured on its paper stays the clear filtrate it left as (Stage 1743): main's own case; it begins at the step, not at a second of the clock
 passes on base: crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111): main's own case; its lid is off for a minute where it was ten seconds, as the crucible's floor is cooler with this stage, and main's hotter one meets the same limits in the longer time
 passes on base: puzzles: 62b, only the red: burnt dry first, most of the red turns black too, and too little is left (Stage 1760): main's own case; it waits 1800 s where it waited 900, as the porcelain is cooler with this stage; on main the red has turned black sooner and stays so

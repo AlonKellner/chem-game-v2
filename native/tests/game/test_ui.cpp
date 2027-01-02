@@ -695,7 +695,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	MESSAGE("the wash water at " << p.item("wash").celsius << " C after the washing");
 	CHECK(p.item("wash").celsius < 5.0);
 	MESSAGE("the crucible keeps " << p.grams("crucible", "water") * 1000.0 << " mg of water before its drying");
-	p.watch([&] { return p.grams("crucible", "water") < 0.005; }, 6 * 3600.0); // (some 4 hours: its pump's air at the cake's wet bulb)
+	p.watch([&] { return p.grams("crucible", "water") < 0.02; }, 6 * 3600.0); // (some 3 hours: its pump's air at the cake's wet bulb; Stage 1839: what the liquor's acid holds in the room's air, 5.6 mg, never leaves)
 	p.drag("item:beaker", "outbox");
 	p.drag("item:crucible", "outbox");
 	CHECK(p.ui->message().empty());

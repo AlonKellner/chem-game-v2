@@ -341,8 +341,8 @@
 		{
 			"title": "Dry on the suction",
 			"text": "Leave the crucible on the suction flask: the pump draws the room's air through the crystals. Wait until they are dry.",
-			"why": "Wet, the crystals are not pure: what their pores hold weighs with them. The room's air takes the water at its own temperature, which does not warm the crystals out of their water.",
-			"checks": [{"text": "dry", "wait": true, "when": {"item": "crucible", "species": "water", "below_g": 0.005, "walls": true}}]
+			"why": "Wet, the crystals are not pure: what their pores hold weighs with them. The room's air takes the water at its own temperature, which does not warm the crystals out of their water. A little of the liquor's sulfuric acid stays on the crystals, and holds a trace of water that does not dry off: the washes take most of it away.",
+			"checks": [{"text": "dry: the water down to what the liquor's acid holds", "wait": true, "when": {"item": "crucible", "species": "water", "below_g": 0.02, "walls": true}}]
 		},
 		{
 			"title": "Hand in the water",
