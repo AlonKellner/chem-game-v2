@@ -13,5 +13,5 @@ stage.
 Test: `test_side_tabs_1875.cpp`, a hand at a person's pace: each tab at rest, open and shut again, told so to a screen reader; every page of
 the panel, each word against its ground (4.5 to 1). `look_b_read.hpp` is the reader it shares with `test_menus_1865.cpp`.
 
-A changed line of main's tests: `whites_of` in `test_booknotes.cpp` finds the outline round what is chosen by its white. The tabs are white
-now, so what lies wholly inside a tab is left out of it; everything else white is still read, and what the test asks of the outline is as it was.
+A reader of main's tests reads less: `whites_of` in `test_booknotes.cpp` finds the outline round what is chosen by its white. The tabs are white
+now, so the tabs' rectangles join its list of bars, and what lies wholly inside a tab is left out as what lies in a card's bar is; everything else white is still read, and what the test asks of the outline is as it was.

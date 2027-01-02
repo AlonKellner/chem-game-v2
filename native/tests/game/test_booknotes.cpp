@@ -521,18 +521,16 @@ Whites whites_of(lab::Ui &ui) {
 		}
 	}
 	// (Stage 1875) a booknote's tab is white in look B: what lies wholly in one is the tab's own, not the outline's
-	std::vector<std::array<float, 4>> tabs;
 	for (const lab::a11y::Element &e : ui.elements()) {
 		if (e.name.rfind("booknote:", 0) == 0) {
-			tabs.push_back({ e.x - 0.5f, e.y - 0.5f, e.w + 1.0f, e.h + 1.0f });
+			bars.push_back({ e.x - 0.5f, e.y - 0.5f, e.w + 1.0f, e.h + 1.0f });
 		}
 	}
 	for (size_t k = static_cast<size_t>(d.above); k < d.commands.size(); ++k) {
 		const lab::DrawCommand &c = d.commands[k];
 		const bool on_bar = std::any_of(bars.begin(), bars.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
-		const bool on_tab = std::any_of(tabs.begin(), tabs.end(), [&](const auto &b) { return c.x >= b[0] && c.x + c.w <= b[0] + b[2] && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
 		const bool on_line = c.h <= 1.01f && std::any_of(lines.begin(), lines.end(), [&](const auto &b) { return std::fabs(c.x - b[0]) < 0.01f && std::fabs(c.w - b[2]) < 0.01f && c.y >= b[1] && c.y + c.h <= b[1] + b[3]; });
-		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f && !on_bar && !on_line && !on_tab) {
+		if (c.type == lab::DrawCommand::Rect && (c.color >> 8) == 0xffffffu && c.w <= 1920.0f && !on_bar && !on_line) {
 			out.rects.push_back({ c.x, c.y, c.w, c.h });
 			out.alpha = std::max(out.alpha, static_cast<int>(c.color & 0xffu));
 		}
