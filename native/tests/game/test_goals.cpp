@@ -424,7 +424,9 @@ TEST_CASE("goals: a term by colour name is met where the vessel's liquid is name
 	const std::string text = ui->draw().text;
 	const std::string nul(1, '\0');
 	CHECK(text.find(nul + "is " + tetrammine + nul) != std::string::npos);
-	CHECK(text.find(nul + "is not " + pink + nul) != std::string::npos);
+	std::string read_on = text; // (Stage 1968: a name wider than the slot goes on in its next line)
+	std::replace(read_on.begin(), read_on.end(), '\0', ' ');
+	CHECK(read_on.find(" is not " + pink + " ") != std::string::npos);
 	CHECK(text.find("at least " + tetrammine) == std::string::npos);
 	// a name not of the 29, refused with the reason
 	b["goals"][0]["terms"][0]["quantity"]["measure"] = "sky";
