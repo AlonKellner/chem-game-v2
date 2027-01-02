@@ -131,7 +131,7 @@ godot::Ref<godot::StyleBoxFlat> card_of(Looks &looks, uint32_t rgba, int radius,
 	if (shadow > 0) {
 		box->set_shadow_size(shadow);
 		box->set_shadow_offset(godot::Vector2(0.0f, 0.4f * static_cast<float>(shadow)));
-		box->set_shadow_color(godot::Color(0.0f, 0.0f, 0.0f, 0.28f));
+		box->set_shadow_color(godot::Color(0.0f, 0.0f, 0.0f, 0.28f * static_cast<float>(rgba & 0xffu) / 255.0f)); // (Stage 1968: a card fading in brings its shadow with it)
 	}
 	looks.cards.emplace(key, box);
 	return box;

@@ -301,7 +301,7 @@ auto Ui::Impl::paint_help() -> void {
 	const std::vector<HelpPart> parts = folds && card_seen > 0.0 ? help_layout_as(true) : help_now;
 	const size_t painted_from = list.commands.size(), card_from = painted_from;
 	if (!folds || card_seen > 0.0) {
-		rect_fill(parts.front().at, PANEL_FILL);
+		card(parts.front().at, PANEL_FILL, look_b::corner_of(parts.front().at.h), static_cast<int>(CARD_SHADOW)); // (Stage 1968: its shadow, as the other panels)
 		outline(parts.front().at, GRID, 1);
 		for (const HelpPart &p : parts) {
 			if (p.name == "booknote:help") {

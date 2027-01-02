@@ -624,9 +624,17 @@ auto Ui::Impl::paint_under() -> void {
 	}
 	for (size_t j = 0; j < cabinet_parts.size() && capture_only.empty(); ++j) { // (Stage 246) the parts' boxes alike
 		const auto pic = pictures.find(part_picture_key(cabinet_parts[j]));
-		if (const std::optional<Rect> box = part_box(static_cast<int>(j)); box && pic != pictures.end()) {
+		if (const std::optional<Rect> box = part_box(static_cast<int>(j)); box && (pic != pictures.end() || cabinet_parts[j] == DRAWN_KINDS)) {
 			card(*box, WALL, look_b::corner_of(box->h));
-			image(tile_picture(*box), pic->second);
+			if (cabinet_parts[j] == DRAWN_KINDS) { // (Stage 1968) the glass tubing in lines, as the other glass: its picture was next to nothing on the tile
+				const float x0 = box->x + 16, x1 = box->x + box->w - 16, y0 = box->y + 36, y1 = y0 + 10;
+				line(x0, y0, x1, y0, rgba(120, 124, 130), 2.0f);
+				line(x0, y1, x1, y1, rgba(120, 124, 130), 2.0f);
+				line(x0, y0, x0, y1, rgba(120, 124, 130), 2.0f);
+				line(x1, y0, x1, y1, rgba(120, 124, 130), 2.0f);
+			} else {
+				image(tile_picture(*box), pic->second);
+			}
 		}
 	}
 	// ---- the optical pass goes here: what is in the vessels and the balloons

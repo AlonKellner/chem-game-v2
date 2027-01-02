@@ -3617,7 +3617,7 @@ auto Ui::Impl::compose() -> void {
 	} else if (capture_only.empty()) {
 		for (size_t j = 0; j < cabinet_parts.size(); ++j) {
 			const std::optional<Rect> box = part_box(static_cast<int>(j));
-			if (box && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) {
+			if (box && cabinet_parts[j] != DRAWN_KINDS && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) { // (Stage 1968: the tubing is painted, in lines)
 				boxed.emplace_back(cabinet_parts[j], tile_picture(*box));
 			}
 		}
@@ -3632,7 +3632,8 @@ auto Ui::Impl::compose() -> void {
 		if (!part_kind_of(DRAWN[k], pk)) {
 			continue;
 		}
-		const float side = part_side(), ks = px_scale() * side / (square() - 6.0f);
+		// (Stage 1968) as large as its picture holds whole, the sense port under it and its floor with it: at the box's own size its top was cut
+		const float a_px = px_scale() / (square() - 6.0f), side = std::min(part_side(), (box.h - 6.0f) / (1.0f + 7.0f * a_px)), ks = a_px * side;
 		const float over = 7 * ks; // (a port's overhang right of the face, the sense port's below it: kept in the box, every part placed alike)
 		const Rect r{ box.cx() - (side + over) / 2, box.y + box.h - 4 - over - side, side, side };
 		const Rect port{ r.x + r.w - 5 * ks, r.cy() - 6 * ks, 12 * ks, 12 * ks }, sense{ r.cx() - 6 * ks, r.y + r.h - 5 * ks, 12 * ks, 12 * ks }; // (port_rect, sense_rect)

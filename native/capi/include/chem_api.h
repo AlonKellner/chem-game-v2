@@ -305,7 +305,7 @@ CG_API const char *cg_ui_playing(cg_ui *ui);
 CG_API const char *cg_ui_play_shot(cg_ui *ui);
 
 enum {
-	CG_DRAW_RECT = 0, /* x, y, w, h: filled. (Stage 779) width from 2 up: its corners' radius; count: a soft shadow's reach */
+	CG_DRAW_RECT = 0, /* x, y, w, h: filled. (Stage 779) width from 2 up: its corners' radius; count: a soft shadow's reach, as strong as its colour's alpha */
 	CG_DRAW_OUTLINE = 1, /* x, y, w, h; width. (Stage 779) count from 1 up: its corners' radius */
 	CG_DRAW_LINE = 2, /* from (x, y) to (w, h); width */
 	CG_DRAW_POLYGON = 3, /* points[2 * first .. 2 * (first + count)): filled */
