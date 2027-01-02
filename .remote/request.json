@@ -1,0 +1,23 @@
+{
+ "branch": "diag-carry",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "mkdir -p $OUT; I={item}; LAB_THREADS=4 native/build-core/chem_tool study carry --bench data/benches/diag_${I%_*}.json --play data/plays/diag_${I#*_}.json --marks upright --step 6 --shots $OUT --json $OUT/$I.json 2>&1 | tee $OUT/$I.log; exit ${PIPESTATUS[0]}",
+ "items": [
+  "lab300_h120",
+  "lab400_h120",
+  "lab190_h115",
+  "lab190_h100",
+  "lab400_h162"
+ ],
+ "kind": "cmd",
+ "made": 1798857670,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 2,
+ "version": 1,
+ "what": "mkdir -p $OUT; I={item}; LAB_THREADS=4 native/build-core/chem_tool study carry --bench data/benches/diag_${I%_*}.json --",
+ "worktree": "stage-1805"
+}
