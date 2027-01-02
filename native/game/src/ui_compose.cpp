@@ -3727,10 +3727,11 @@ auto Ui::Impl::compose() -> void {
 		}
 		return d;
 	};
-	const auto sink_middle_cm = [&](const ItemView &v) { // (Stage 1940) a tap's spout's place along the bench
+	const auto sink_floor_at = [&](const ItemView &v) { // (Stage 1940) a tap's sink's floor under its spout: along the bench and up, cm
+		const Rect r = rect(static_cast<int>(&v - view.items.data())), in = tap_basin(r);
 		float mx = 0, my = 0;
-		tap_mouth(rect(static_cast<int>(&v - view.items.data())), mx, my);
-		return static_cast<double>(bench_cm_x(mx));
+		tap_mouth(r, mx, my);
+		return tubing::Point{ bench_cm_x(mx), bench_cm_z(in.y + in.h) };
 	};
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) Each puddle a pancake on the plate at its true size: as long
 	// and as deep as its round, as thick as its liquid's puddle, of its own matter. A merge of the last half second is
@@ -3748,7 +3749,7 @@ auto Ui::Impl::compose() -> void {
 		// all across and closed at its rim (the user, 2026-12-08: as a vessel's pool, not a lens): a stream's shape along
 		// the floor, its section as deep as its round and as high as its thickness, drawn on at no narrowing (`draws`
 		// endless: a stream's thread never forms), its ends its own noses. No thinner than a pixel and a tenth.
-		const auto pancake = [&](const LabView::PuddleView &p, const std::string &id, const LayerView &made, double deep_cm = 0.0) { // (Stage 1940: `deep_cm`, half its depth where it is not as deep as it is wide)
+		const auto pancake = [&](const LabView::PuddleView &p, const std::string &id, const LayerView &made, double deep_cm = 0.0, double floor_cm = 0.0) { // (Stage 1940: `deep_cm`, half its depth where it is not as deep as it is wide; the floor it stands on, over the bench)
 			if (stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity() || !(p.radius_cm > 0.0)) {
 				return;
 			}
@@ -3757,7 +3758,7 @@ auto Ui::Impl::compose() -> void {
 			v.celsius = made.celsius;
 			v.liquid_ml = made.liquid_ml;
 			const double half = std::max(0.5 * p.thick_cm, 0.55 / ppc);
-			const tubing::Point points[2] = { tubing::Point{ p.x_cm - p.radius_cm, half }, tubing::Point{ p.x_cm + p.radius_cm, half } };
+			const tubing::Point points[2] = { tubing::Point{ p.x_cm - p.radius_cm, floor_cm + half }, tubing::Point{ p.x_cm + p.radius_cm, floor_cm + half } };
 			OpticsTube tube;
 			tube.path = tubing::plane_path(points, 0.0);
 			const double deep = deep_cm > 0.0 ? deep_cm : p.radius_cm;
@@ -3844,10 +3845,11 @@ auto Ui::Impl::compose() -> void {
 			}
 			const instruments::WaterTap tap = instruments::water_tap();
 			LabView::PuddleView p;
-			p.x_cm = sink_middle_cm(v);
+			const tubing::Point floor = sink_floor_at(v);
+			p.x_cm = floor.x;
 			p.radius_cm = 0.5 * tap.sink_squares * glass::square_cm();
 			p.thick_cm = v.sink_holds.liquid_ml / (2.0 * p.radius_cm * tap.sink_deep_cm);
-			pancake(p, v.id + "~sink", v.sink_holds, 0.5 * tap.sink_deep_cm);
+			pancake(p, v.id + "~sink", v.sink_holds, 0.5 * tap.sink_deep_cm, floor.z);
 		}
 	}
 	// A stream's stretch: its path's shape from `begins` to `ends` along it (cm), in its form. (Stage 208) Of `made`'s
@@ -3984,8 +3986,8 @@ auto Ui::Impl::compose() -> void {
 			across = half;
 			high = 3.0 * bulk / (STREAM_PI * half * half);
 		}
-		const double x = sink_middle_cm(v);
-		const tubing::Point axis[2] = { tubing::Point{ x, high }, tubing::Point{ x, 0.0 } };
+		const tubing::Point floor = sink_floor_at(v);
+		const tubing::Point axis[2] = { tubing::Point{ floor.x, floor.z + high }, floor };
 		trace::Stream form;
 		form.a0 = form.b0 = across;
 		form.head = form.draws = 1.0e9; // (no stream: it does not narrow as it falls)

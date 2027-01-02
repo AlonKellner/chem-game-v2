@@ -76,7 +76,7 @@ double solid_in_sink_ml(const lab::Ui &ui) {
 
 TEST_CASE("sink seen: its basin is 203 mm wide and 147 mm deep at the glass's scale, its floor on the bench, behind the cup that stands in it (Stage 1940)") {
 	auto ui = bench(R"({"water": {"g": 100}})");
-	must(*ui, R"({"do": "place", "item": "beaker", "at": [21, 16]})");
+	must(*ui, R"({"do": "place", "item": "beaker", "at": [21, 20]})");
 	frames(*ui, 30);
 	const lab::OpticsScene &scene = ui->optics();
 	const int back = lab::optics_part(scene, "tap/sink back"), cup = lab::optics_body(scene, "beaker");
@@ -112,6 +112,7 @@ TEST_CASE("sink seen: salt poured into it lies there as a heap, and the water in
 		MESSAGE(ml << " mL of salt: a heap " << high << " cm high and " << h[2] / cm << " cm across");
 		CHECK(high == doctest::Approx(std::cbrt(3.0 * 0.49 * 2.0 * ml / 3.14159265)).epsilon(0.1)); // (a cone at 35 degrees, half of it salt)
 		CHECK(heap > back);
+		CHECK(h[1] + h[3] == doctest::Approx(in[1] + in[3]).epsilon(0.005)); // (on the sink's floor, which this tap has over the bench's)
 		// it is seen: lighter than the sink's inside beside it
 		double on[3] = {}, beside[3] = {};
 		const int y = static_cast<int>(h[1] + 0.7f * h[3]);
@@ -123,6 +124,10 @@ TEST_CASE("sink seen: salt poured into it lies there as a heap, and the water in
 	}
 	must(*ui, R"({"do": "cap", "item": "tap", "to": 1.0})");
 	frames(*ui, 120);
-	CHECK(lab::optics_body(ui->optics(), "tap~sink") >= 0);
+	const int water = lab::optics_body(ui->optics(), "tap~sink");
+	REQUIRE(water >= 0);
+	const float *w = rect_of(ui->optics(), water), *in = rect_of(ui->optics(), lab::optics_part(ui->optics(), "tap/sink back"));
+	CHECK(w[1] + w[3] == doctest::Approx(in[1] + in[3]).epsilon(0.005));
+	CHECK(w[2] == doctest::Approx(in[2]).epsilon(0.03)); // (from wall to wall)
 	shot(ui->optics(), "sink_water");
 }
