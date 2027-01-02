@@ -1,0 +1,19 @@
+{
+ "branch": "stage-1980",
+ "kind": "check",
+ "made": 1798910322,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "lab_tests\\.(layers|liquids_lab|over_brim|pour|tear|kept|walls|sign_truth|reference_body|converge|column_lab|refraction|thin_oil_1853|smooth_screen|vortex|emptied_tube|level_eased_1746|tip_slurry_1689|spill|drops)\\.",
+ "reuse": {
+  "branch": "stage-1980",
+  "gate": "bca894fc609675be004f06f64012c3821051c81d",
+  "main": "3a985b0639acc63cb000850b534872157c279c01",
+  "run": 53324463355
+ },
+ "sparse": 3,
+ "version": 1,
+ "what": "check regex=lab_tests\\.(layers|liquids_lab|over_brim|pour|tear|kept|walls|sign_truth|reference_body|converge|column_lab|refraction|thin_oil_1853|smooth_screen|vortex|emptied_tube|level_eased_1746|tip_slurry_1689|spill|drops)\\.",
+ "worktree": "stage-1980-stem"
+}
