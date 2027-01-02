@@ -101,7 +101,7 @@ jobs:
       - id: s
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I tools/main_spacing.py gate main "${{ github.event_name }}" "${{ github.sha }}" "${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+        run: bash tools/ci/outputs.sh python3 -I tools/main_spacing.py gate main "${{ github.event_name }}" "${{ github.sha }}" "${{ github.event.before }}"
 
   full:
     name: main (full)
