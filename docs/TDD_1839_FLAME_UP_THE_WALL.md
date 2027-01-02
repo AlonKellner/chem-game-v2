@@ -101,10 +101,13 @@ All three lessons still end as they should under it, but the magnesium's flare r
 |---|---|---|
 | magnesium oxide, the whole lesson | 2757 s, now 3070 s | 1200 C, now 1322 C |
 | chlorate, the whole lesson | 5773 s, now 5831 s | 636 C, now 676 C |
+| alum, the whole lesson | 11487 s, now 11642 s | 449 C, now 450 C |
+| its 1 g of crystals dried over the full flame (step 26) | 42 s, now 70 s | the same, as the step ends |
 | puzzle 63, blue from red: its 4 g of copper burnt to under 0.2 g at a full flame | 129 s, now 138 s | 948 C, now 991 C |
 
-None loses what it shows: the magnesium flares, the chlorate gives its oxygen (0.5281 g, was 0.5289), the copper goes black within the ten minutes. No lesson or
-puzzle on main dries anything in a porcelain dish over a flame; alum's crucible stands on the suction flask, never on a burner.
+None loses what it shows: the magnesium flares, the chlorate gives its oxygen (0.5281 g, was 0.5289), the alum is burnt to the same 0.588 g, the copper goes black within the ten minutes. An
+earlier draft said that alum's crucible never stands on a burner. That was wrong: steps 23 to 28 of alum dry 1 g of its crystals in a porcelain crucible over a full
+flame (their time and peak: the table). These four are every lesson, puzzle and bench with porcelain and a burner in it.
 
 ## What a lesson now warns of
 
@@ -135,8 +138,24 @@ Steps in all and in the dearest minute, both builds on one machine the same hour
 | demo | 10276, 374 | 10387, 247 |
 | copper ore | 10139, 177 | 10254, 177 |
 
-Hydrate's dearest minute: its one beaker gives up the second and third water of the crystals within it (cut by the hidden heat of the steam, 250 steps, and by the
-two hydrates, 250); no liquid boils dry. Magnesium's: more of the metal and its nitride burn in the flare's minute.
+Where hydrate's steps go (`chem_tool pace hydrate -v`, what set each step's length): on main its dearest minute is the first of the full flame, 215 steps: 148 by the
+pentahydrate's loss, 57 by the beaker's temperature, 8 by the cap. Here that minute takes 93 (46, 23, 22), and the dearest is the one that begins 60 s into the wait, 541:
+250 by the steam's hidden heat, 144 by the trihydrate, 106 by the monohydrate. Its one beaker gives up the second and third water of the crystals within that minute; no
+liquid boils dry.
+
+Where yield's steps go at 100x, 3038 on main and 4216 here (the three leading causes of each sample, added up; samples overlap, so these are shares, not a ledger):
+
+| by lesson step | main | 1839 | | by what set the length | main | 1839 |
+|---|---|---|---|---|---|---|
+| 21, until it is dry | 370 | 854 | | the beaker held at a phase change ("pinned", below) | under 99 | 638 |
+| 13, poured through | 355 | 569 | | the dish's hidden heat | 222 | 635 |
+| 14 and 15, the rest and its draining, each | 653 | 560 | | the funnel's hidden heat | 99 | 506 |
+| 16, washed | 147 | 248 | | the funnel's steam | 138 | 432 |
+| | | | | the beaker's temperature | 873 | 242 |
+
+"Pinned" (`GUIDE_PINNED`, Stage 178): a cell held at a phase change takes a step no longer than its heat links would warm it by 0.025 of the difference driving it,
+so a stronger link to a small cell shortens the step. So Speed has two places to begin: that bound in the beaker, and the hidden heat of steam leaving or settling, in
+the dish and in the funnel. Which of 1839's links tightens the first was not taken apart here. Magnesium's: more of the metal and its nitride burn in the flare's minute.
 
 ## Limits, set before the numbers
 - no crack at flame-off, at any valve, for every tube and beaker of the palette with water in it;
