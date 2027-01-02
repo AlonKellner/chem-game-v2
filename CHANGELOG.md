@@ -282,6 +282,10 @@
   IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
   terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
 
+## 0.1919.7 (2027-01-02, Stage 1909; two things at one foot, both names whole)
+
+- `docs/TDD_1909_TWO_AT_ONE_FOOT.md`. A jar in its rectangle, or a cup under a tap, has its name under the other's, and neither is cut: "table salt", not "table...".
+
 ## 0.1919.6 (2027-01-02, Stage 1903; puzzle 42, clean up the spill)
 
 - `docs/TDD_1903_CLEAN_UP_THE_SPILL.md`. The sand rinsed clean of the acid spilled on it, a little water at a time, and the acid made into a dry white salt.
