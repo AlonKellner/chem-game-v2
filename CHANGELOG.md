@@ -6,25 +6,6 @@
   cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
   test opens every puzzle of the list as a player does, not 33 written by hand.
 
-## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
-
-- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
-  rest away" and "Every form of a metal". Nothing else moves.
-
-## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
-
-- `docs/TDD_1916_SOONER_OR_LATER.md`. A mystery puzzle: three yellow waters alike, with zinc, magnesium and aluminium in them, told apart by the colour the
-  dye has when the white first comes.
-
-## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
-
-- `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
-  foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
-
-## Unreleased (2027-01-02, Stage 1900; puzzle 23a, white and white)
-
-- `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
-
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
 - `docs/TDD_1864_PINCH_OF_EACH.md`. The first mystery puzzle: three white powders alike, told apart by a gram in water, each jar put in its rectangle and
