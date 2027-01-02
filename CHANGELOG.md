@@ -1,35 +1,16 @@
 # GAME_SPEC version history
 
-## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
-
-- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
-  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
-  The gestures' scripts are never left out of a gate for time where the screen's source changed.
-
 ## Unreleased (2027-01-02, Stage 1921; every puzzle's vessels say what they hold)
 
 - `docs/TDD_1921_LABELS_ON_EVERY_PUZZLE.md`. The last 25 vessels without a label have one: "water" under the density jar, "clear liquid" under each unknown
   cup, "bead" under the tall glass. A label is no longer cut short for a vessel of another row. The
   test opens every puzzle of the list as a player does, not 33 written by hand.
 
-## Unreleased (2027-01-02, Stage 1914; the last puzzle sections split)
+## Unreleased (2027-01-02, Stage 1915; a gate asked once over a sign-off, and the gestures' scripts in every screen stage's gate)
 
-- `docs/TDD_1914_SECTIONS_SPLIT.md`. "Gases that hurt, and the hood" keeps its gases; "Not that one" closes the bases; two new sections, "Too much, then take the
-  rest away" and "Every form of a metal". Nothing else moves.
-
-## Unreleased (2027-01-02, Stage 1916; puzzle 69a, sooner or later)
-
-- `docs/TDD_1916_SOONER_OR_LATER.md`. A mystery puzzle: three yellow waters alike, with zinc, magnesium and aluminium in them, told apart by the colour the
-  dye has when the white first comes.
-
-## Unreleased (2027-01-02, Stage 1851; puzzle 31, salt from the beach)
-
-- `docs/TDD_1851_SALT_FROM_BEACH.md`. A new puzzle closes "Cold gives back, fire gives back": a beaker of beach water, oil on top, sand at the
-  foot, salt in it, sorted into all three by what four earlier puzzles taught. The places after it move up by one.
-
-## Unreleased (2027-01-02, Stage 1900; puzzle 23a, white and white)
-
-- `docs/TDD_1900_WHITE_AND_WHITE.md`. A mystery puzzle: the sand out of a cloudy liquid nobody names. Its white is two solids, and what takes one leaves the other.
+- `docs/TDD_1915_ASKED_ONCE_MORE.md`. Tools alone. A gate asked where a sign-off moved the queued commit is written down, so that the next
+  conductor does not ask it again. A ruling asked from a folder with no branch is refused.
+  The gestures' scripts are never left out of a gate for time where the screen's source changed.
 
 ## Unreleased (2027-01-02, Stage 1864; puzzle 14a, a pinch of each)
 
