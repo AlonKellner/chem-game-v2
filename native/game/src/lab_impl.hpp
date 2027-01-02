@@ -1244,6 +1244,7 @@ struct Lab::Impl {
 	// (named *_bar: `hands` is already the hand's count of amounts, Stage 340)
 	double eyes_bar = 1.0, body_bar = 1.0, hands_bar = 1.0;
 	int eyes_said = 0, body_said = 0, hands_said = 0;
+	double caution_bar = 1.0; // (Stage 1874) how carefully dangerous things are held: no injury (src/lab_safety.cpp)
 	std::set<std::string> worn; // goggles, lab_coat, gloves, gas_mask
 	std::set<std::string> gear; // what this bench offers to wear
 	void breathe(double seconds);
@@ -1252,7 +1253,8 @@ struct Lab::Impl {
 	double breathed_air(double &harm, double *lungs_share = nullptr) const;
 	double grip_wall(const Item &i, const shock::Material *&m) const; // (Stage 1708) the hottest gripped ring, -273.15 with none
 	double item_burn(const Item &i) const; // (Stage 1708) one item's burn on a bare hand a second (held_burn's, gloves aside)
-	std::set<std::string> hold_asks(const Item &i) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
+	double held_caution() const; // (Stage 1874) what is held without the gear it asks takes from the caution bar, a share a second
+	std::set<std::string> hold_asks(const Item &i, bool *corrosive = nullptr) const; // (Stage 1708) the worn pieces holding this item asks, from its hazards
 	void track_hold(Item &i, bool lifting); // (Stage 1708) the item's hazardous hold, a step of it
 	double held_burn() const; // (Stage 1551) what the hands are holding takes from their bar, a share a second
 	bool unsafe() const {

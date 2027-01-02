@@ -2450,7 +2450,10 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			r = Rect{ hand_x() - grab_x * sx, hand_y() - grab_y * sy, w, h }; // (Stage 647: the hand's point)
 			// (Stage 547) from its box to that size over HAND_S, held at the same share of it all the way
 			const double u = std::clamp((clock - taken_at) / HAND_S, 0.0, 1.0);
-			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), k = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), of_box = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			// (Stage 1907, SM1) a supply's copy, a vessel's: its box is a picture and not glass in the scene (Stage 61), so it came
+			// into the scene at once at the picture's size: it grows from next to nothing, over its picture
+			const float k = v.kind == "vessel" && !fresh_copy.empty() && v.id == fresh_copy ? std::min(of_box, 0.02f) : of_box;
 			const float size = k + (1.0f - k) * e;
 			return Rect{ hand_x() - (hand_x() - r.x) * size, hand_y() - (hand_y() - r.y) * size, w * size, h * size };
 		}
