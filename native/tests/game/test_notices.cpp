@@ -172,9 +172,10 @@ TEST_CASE("notices: a reaction that makes a solid is news at the milligram a sol
 }
 
 TEST_CASE("notices: a reaction that gives off a gas that harms is told of from its first trace, however little solid it makes (Stage 1839)") {
-	// half a milligram of magnesium nitride in hot water: ammonia, and under a milligram of the hydroxide
+	// a gram of magnesium nitride in hot water, slow: ammonia from the first second, when there is none yet of the hydroxide (by the
+	// milligram alone it would be told of some ten seconds later; some milligrams of it go slower than any reaction is told of, on main too)
 	const nlohmann::json bench = { { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
-		{ "items", { { { "id", "jar" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 50 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 4, 7 } }, { "contents", { { "magnesium_nitride", { { "g", 0.5e-3 } } } } } },
+		{ "items", { { { "id", "jar" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 50 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 4, 7 } }, { "contents", { { "magnesium_nitride", { { "g", 1.0 } } } } } },
 						   { { "id", "hot" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 100 }, { "at", { 14, 7 } }, { "celsius", 90 }, { "contents", { { "water", { { "g", 100 } } } } } } } } };
 	std::string why;
 	auto l = lab::Lab::open(bench.dump(), why);
@@ -182,7 +183,7 @@ TEST_CASE("notices: a reaction that gives off a gas that harms is told of from i
 	must(*l, R"({"do": "wait", "seconds": 1})");
 	must(*l, R"({"do": "tip", "from": "jar", "to": "hot", "species": "magnesium_nitride", "all": true})");
 	int s = 0;
-	for (; s < 300 && count(*l, Notice::Event, "gives off ammonia") == 0; ++s) {
+	for (; s < 60 && count(*l, Notice::Event, "gives off ammonia") == 0; ++s) {
 		must(*l, R"({"do": "wait", "seconds": 1})");
 	}
 	double hydroxide_g = 0.0;
@@ -194,7 +195,8 @@ TEST_CASE("notices: a reaction that gives off a gas that harms is told of from i
 	}
 	MESSAGE("told of after " << s << " s, with " << 1e3 * hydroxide_g << " mg of the hydroxide there\n" << all(*l));
 	CHECK(count(*l, Notice::Event, "gives off ammonia") == 1);
-	CHECK(hydroxide_g < 1e-3);
+	CHECK(s <= 2);
+	CHECK(hydroxide_g < 1e-3); // (it was told of for the gas, not for the solid)
 }
 
 TEST_CASE("notices: a lab saved and loaded writes the same notices as one that was not (Stage 16)") {

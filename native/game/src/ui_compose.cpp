@@ -1552,6 +1552,15 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			grid.columns.clear();
 		}
 	}
+	// (Stage 1839, SM1) an emptied vessel's heap goes as it lay: what is on its way up or down in the liquid is the trace left in it, and is
+	// drawn so before the heap is put back beside it. Done after, over both, a flat bed stood in a heap in the frame it was tipped
+	const auto lay_bare = [](const Flowing::Heaped &h) {
+		return h.bare && !h.gained && std::any_of(h.strata.begin(), h.strata.end(), [](const ItemView::Stratum &st) { return st.cm3 > 0.0; });
+	};
+	const bool trace_first = holds && heaps && std::any_of(f->second.heaped.begin(), f->second.heaped.end(), [&](const Flowing::Heaped &h) { return lay_bare(h) && heap_yet(h) > 0.0; });
+	if (trace_first) {
+		hold_up(at, f->second.held.from, clock - f->second.held.since, ARRIVE_S);
+	}
 	// (Stage 720) its solids coming or going: each species less what it has yet to bring (more, what it has yet to lose)
 	for (const Flowing::Heaped &h : heaps ? f->second.heaped : std::vector<Flowing::Heaped>{}) {
 		const double yet = heap_yet(h);
@@ -1559,7 +1568,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const double was_ml = at.solid_ml;
 		// (Stage 1906, SM1) an emptied vessel's heap goes as it lay, beside whatever is in the vessel since: a trace of salt
 		// drying out of its last film is not what the heap is drawn as. That trace, its lay and what of it is held up are its own
-		const bool as_it_lay = yet > 0.0 && h.bare && !h.gained && std::any_of(h.strata.begin(), h.strata.end(), [](const ItemView::Stratum &st) { return st.cm3 > 0.0; });
+		const bool as_it_lay = yet > 0.0 && lay_bare(h);
 		for (const SubstanceView &d : yet > 0.0 ? h.of : std::vector<SubstanceView>{}) {
 			auto c = std::find_if(at.contents.begin(), at.contents.end(), [&](const SubstanceView &s) { return s.phase == 's' && !s.wall && s.species == d.species; });
 			if (c == at.contents.end()) {
@@ -1782,7 +1791,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		}
 	}
 	f->second.held.drawn_ml = at.liquid_ml; // (Stage 1710)
-	if (holds) {
+	if (holds && !trace_first) {
 		hold_up(at, f->second.held.from, clock - f->second.held.since, ARRIVE_S);
 	}
 	// (Stage 758) a split side's liquid new at its end, coming in: each of its layers but its own liquid's (the far end's,

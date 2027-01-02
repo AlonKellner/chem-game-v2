@@ -4373,7 +4373,7 @@
 			},
 			{
 				"do": "wait",
-				"seconds": 1150
+				"seconds": 1200
 			}
 		],
 		"blue_yellow_blue": [

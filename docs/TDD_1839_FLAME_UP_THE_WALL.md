@@ -231,7 +231,7 @@ flame, and, ten minutes after the flame is off, cooler than it again. That secon
 **A trace is no news.** The demo told of 0.3 mg of pale blue crystals growing, and warned that they lose water. The lab had a least amount for a solid's appearing, a milligram, and none for
 the reaction that makes it. It is one now, for every solid (`SEEN_G`, GAME_SPEC §13.4): a reaction that makes a solid is told of once a milligram of one it makes is there, or is made in one
 reading. One that makes none is told as before, and so is one that gives off a gas that harms (the Judge: nothing that hurts is told later): the gases of `data/breath.json`, the lungs' bar's own
-list, or the same gas dissolved. Of the lab's reactions that is the magnesium nitride's in water, which makes a hydroxide and ammonia; its test tips half a milligram in hot water. In one reading what goes on is told before what came of it ("the malachite is breaking down", then "CuO(s) appeared"). Main's lines on the demo's notices stand as they were. The sentence the demo's step had for that warning is taken out again.
+list, or the same gas dissolved. Of the lab's reactions that is the magnesium nitride's in water, which makes a hydroxide and ammonia; its test tips a gram in hot water and is told within two seconds, before a milligram of the hydroxide is there. In one reading what goes on is told before what came of it ("the malachite is breaking down", then "CuO(s) appeared"). Main's lines on the demo's notices stand as they were. The sentence the demo's step had for that warning is taken out again.
 
 **How long the puzzles' solutions dry and boil down** (the Judge, 2027-01-02: accepted). Seconds of the lab's clock, each solution as it is written, main against this stage:
 
@@ -250,14 +250,22 @@ list, or the same gas dissolved. Of the lab's reactions that is the magnesium ni
 
 The small dish is the one that doubles, and it is dry sooner all the same. Second by second: on main its floor is bare at 33 s with 0.58 g of its 2 g standing on its wall, which was cool, for
 no flame reached it; the wait for the water does not count what a wall holds. That water is not all gone at 90 s. Now the flame's gas warms the wall, no water is on it, and the whole dish is dry by 69 s.
-The flame gives it as much in both, 230 to 250 W while it boils. `clean_up_the_spill`'s solution waited 1000 s, when 1.4 g of water was left on main and 7.9 g now; it waits 1150 s, and what its test asks of the salt stands.
+The flame gives it as much in both, 230 to 250 W while it boils. `clean_up_the_spill`'s solution waited 1000 s, when 1.4 g of water was left on main and 7.9 g now; it waits 1200 s (the salt is to hold under 0.05 g of water, which it does from 1155 s, 1100 s on main: the time to solved goes 1100 -> 1155 s), and what its test asks of the salt stands.
+
+**The heat until that beaker first steams** (150 g of water, 80 g of glass; 98 s, the water then at 65.7 C): the flame gives 39.1 kJ. The water takes 28.7 (45.9 C up), the glass some 8.4 (its wall over
+the water stands at 200 C, its floor at 165 C, its wet wall at 93 C), the air by its outside 0.5, its glow some 1.3 (from its temperatures), what evaporates 0.1 (0.05 g): 39.0, within a hundredth.
+
+**A flat bed tipped out stays flat as it goes** (`ui_compose.cpp`). In `yield` the hotter beaker leaves a speck of copper oxide behind the tip, 1e-11 mL, all of it held up in the last 0.07 mL of liquid, so none of it
+lies. The heap on its way out was put back beside that speck first (Stage 1906), and what is on its way up or down in the liquid was worked out after, over both: the heap's flat bed lost how it lay and was drawn as a
+cone, 0.1 pixel high and then 4.7 in one frame, by 91 on the eye's measure. What is held up is the speck's alone, so it is worked out first, and the heap put back beside it. Main's own case holds it
+(`yield: the powder tipped out of the beaker goes as it lay`), red on this stage without it: 1114 frames, none at once.
 
 **Lines of main's tests changed** (ruled by the Judge, 2027-01-02):
 
 | case | was | now | why |
 |---|---|---|---|
 | `notices: what the signals did` | the alarm rings, and the malachite has begun | the alarm rings; waited on until the malachite begins | its flask, heated dry for six minutes, is warned of as strained first, and rings it |
-| `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before, when it steamed at 15 s |
+| `sound: a heated beaker is heard once its steam bubbles leave the floor` | 60 s on the flame | 60 s and on, by fives, until it steams: by 100 s (98 s) | the flame gives this beaker 395 W; its floor takes some 47 % of it, 190 W, and took all of it before, when it steamed at 15 s |
 | `shimmer: in the game, a beaker of water over a Bunsen is a source` | over the flame its outside gives the air what the walls' law has for all of it, within a tenth | what the law has for the part the flame's gas does not wash, within a tenth; the flame shut, for all of it, within a tenth | where the flame's gas washes a wall the room's air does not (the inbox, 2290) |
 
 Four lessons' reading times and `boiling`'s time are made again: their cards have a sentence more. `boiling` takes a person 7 min, 8 before, and `oxygen_chlorate` 9, 8 before.
