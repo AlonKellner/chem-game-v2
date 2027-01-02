@@ -12,8 +12,13 @@ The colour reader traces rays each frame until 1 ms of the machine's clock is sp
 | a second on at each look: a frame's least | 2: lightness 60 at frame 2385, 59 at 2543 | passed 3 of 3 |
 | the machine's | 1 or 2 | either |
 
+On GitHub's runner the old test, played on Stage 1953's branch, failed 1 of 16: the one play that told a single colour.
+
 A player who listens hears the same last colour both ways, and sooner on the faster machine; only the step between is not told.
 
 The case is now played under both held clocks. With the slow one it asks what it asked, two tellings included. With the one that
 stands still it asks for one telling. Under both it also asks that the last colour told is the one the reader has at the end. No
 game code changes.
+
+Played ten times under each on main 0cbf7d791 (run 53299417314): all twenty pass, one telling each time with the clock that stands
+still, two each time with the slow one.
