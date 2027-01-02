@@ -17,8 +17,8 @@ How clear a bed is under its liquid's level (Stage 490's `bed_code`) does go by 
 **A test changed.** Stage 1738's law, that a liquid as drawn has an index between those of what it is made of, does not hold of a film as
 it stands. It is held at every moment all the same: the index is taken whole again by the share of the film's depth, the share written out
 in the test, and that lies within the law; a film that bends nothing has an index of 1; from ten wavelengths the law is as it was. The
-scene tells the depth (`OpticsScene::film_cm`): the level it draws is rounded to a 64th of a pixel, 13 um, more than a film is deep. The
-depth told is held to that level within its rounding.
+scene tells the depth (`OpticsScene::film_cm`): the level it draws is rounded to a 64th of a pixel, 13 um, more than a film is deep. A
+film's depth told is never past the surface drawn, and once a pour is over it is what the lab's liquid stands over the floor, to 1e-6 cm.
 
 **Design, not measured.** The upper end, ten wavelengths, is chosen. A real film between the two shows interference colours: not modelled.
 

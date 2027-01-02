@@ -23,7 +23,7 @@ using Curve = std::vector<double>; // an index a nanometre from 380 to 780
 struct Drawn {
 	Curve n;
 	double deep_cm = 0.0; // (Stage 1962) its depth over the floor, as the scene tells it
-	double apart_cm = 0.0; // and how far past what the level's rounding and its solutes' room leave that is from the level drawn
+	double past_cm = 0.0; // and how far that is past the highest its surface is drawn (to a 64th of a pixel)
 };
 
 // each vessel's liquid's index as the scene has it, a curve a vessel; `numbers`: whether every number of the scene is one
@@ -44,9 +44,8 @@ std::vector<Drawn> curves(const lab::OpticsScene &scene, bool &numbers) {
 		if (t[L::FORM * 4] < 0.5f && (scene.rows[row] != 1.0f || deep > 0.0)) { // (a vessel's; 1, and no liquid: nothing that bends)
 			Drawn d{ Curve(scene.rows.begin() + static_cast<std::ptrdiff_t>(row), scene.rows.begin() + static_cast<std::ptrdiff_t>(row) + L::ROW), deep, 0.0 };
 			const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
-			if (lie[14] > 0.5) { // (its level, to a 64th of a pixel; its solutes' room, under 15 % of it, is not in the depth told)
-				const double stands = lie[15] - lab::glass::find("beaker", 250.0)->floor, px_cm = static_cast<double>(t[L::FORM * 4 + 1]);
-				d.apart_cm = std::fabs(stands - deep) - px_cm / 64.0 - 0.15 * deep;
+			if (deep > 0.0) { // (a small pool stands thicker than a film as wide as the floor, and a surface is drawn up its glass)
+				d.past_cm = deep - (lie[14] > 0.5 ? lie[15] - lab::glass::find("beaker", 250.0)->floor : 0.0) - static_cast<double>(t[L::FORM * 4 + 1]) / 64.0;
 			}
 			out.push_back(std::move(d));
 		}
@@ -85,8 +84,11 @@ double share_at(double deep_cm) {
 }
 
 // What is drawn of a film is that share, one at every wavelength, of an index within the law: taken whole again by it, it is held to
-// the law. None of it: it bends nothing. All of it: the law as it is
+// the law. None of it: it bends nothing. All of it, and a vessel run dry (no depth: no liquid drawn): the law as it is
 double film_over(const Law &law, const Curve &n, double s, double deep_cm) {
+	if (!(deep_cm > 0.0)) {
+		return law.over(n, s);
+	}
 	const double share = share_at(deep_cm);
 	Curve whole = n;
 	double off = 0.0;
@@ -146,12 +148,12 @@ TEST_CASE("a liquid drawn as it is poured keeps, at every moment, an index betwe
 			}
 		}
 		REQUIRE_MESSAGE(ui->lab().command(play.command, why), why);
-		double worst = -1.0, worst_at = 0.0, apart = -1.0;
+		double worst = -1.0, worst_at = 0.0, past = -1.0;
 		int films = 0;
 		for (int k = 1; k <= 400; ++k) { // (0.4 s by the millisecond: on the base the index was no number for some four)
 			ui->frame(0.001);
 			for (const Drawn &d : curves(ui->optics(), numbers)) {
-				apart = std::max(apart, d.apart_cm);
+				past = share_at(d.deep_cm) < 1.0 ? std::max(past, d.past_cm) : past; // (a deep liquid's middle stands lower, by what climbs its glass)
 				films += d.deep_cm > 0.0 && share_at(d.deep_cm) < 1.0 ? 1 : 0;
 				if (const double over = film_over(law, d.n, s, d.deep_cm); over > worst) {
 					worst = over;
@@ -161,7 +163,18 @@ TEST_CASE("a liquid drawn as it is poured keeps, at every moment, an index betwe
 		}
 		MESSAGE(play.called << ": it takes " << 100.0 * s << " % more or less than its parts; at its worst, at " << worst_at << " s, its index is " << worst << " past the law; " << films << " of its moments a film's");
 		CHECK(numbers);
-		CHECK(apart <= 0.0); // (Stage 1962: the depth told is the depth drawn)
+		CHECK(past <= 0.0); // (Stage 1962: no film is told deeper than it is drawn)
+		// (and once all has come, the depth told is what the lab's liquid stands over the floor)
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			if (v.id != "mix" && v.id != "cup") {
+				continue; // (a spill, if one lies)
+			}
+			CAPTURE(v.id);
+			const int body = lab::optics_body(ui->optics(), v.id);
+			REQUIRE(body >= 0);
+			const lab::glass::Vessel &made = *lab::glass::find("beaker", 250.0);
+			CHECK(std::fabs(ui->optics().film_cm[static_cast<size_t>(body)] - (v.liquid_ml > 0.0 ? made.level(v.liquid_ml) - made.floor : 0.0)) < 1.0e-6);
+		}
 		CHECK((play.holds != "{}" || films > 0)); // (into an empty one it is a film first: else the share is not held here)
 		CHECK(worst <= 1.0e-4); // (the shares' rounding, to a ten-thousandth: add_solutes)
 	}
