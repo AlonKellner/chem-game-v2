@@ -1058,6 +1058,7 @@ struct Ui::Impl {
 	int64_t kept_frames = 0; // how many frames kept theirs (Ui::frames_kept)
 	static constexpr double KEPT_MOST_S = 0.25; // past it a frame waits: the lab's clock behind the screen's by no more
 	bool batch_done(); // (the screen's thread's) whether the batch in flight has ended: asked, not waited for
+	bool steps_held = false; // (Ui::hold_steps)
 	bool at_rest() const; // nothing on the screen moves by itself this frame: no hand at work, no shake, the view still
 	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
 	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing
@@ -5180,6 +5181,16 @@ struct Ui::Impl {
 	void drop_wiring(int source, float x, float y);
 
 	void type(Ui::Key key, uint32_t codepoint);
+	// (Stage 1861, GAME_SPEC §13.3 Pasting; ui_paste.cpp) the field the next character typed goes to, and what it takes: letters of a
+	// keyboard, any the font draws, or a number (with a sign, a power of ten, of so many signs)
+	struct TypedField {
+		enum Kind { None, Plain, Words, Number } kind = None;
+		bool sign = false, exponent = false;
+		size_t most = 0;
+	};
+	TypedField field_typed() const;
+	static bool inspects_number(std::string_view field);
+	void paste(std::string_view utf8);
 
 	// a writer's words: any character, in UTF-8, up to MAX_SAYS bytes
 	void type_words(Ui::Key key, uint32_t codepoint);

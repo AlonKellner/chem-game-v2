@@ -1579,6 +1579,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 1653, `docs/TDD_1653_FRAME_LOG.md`) `cg_ui_frame_note`, `cg_ui_frame_log_dir`, `cg_ui_frame_log_write`; `CG_KEY_FRAME_LOG`, `CG_KEY_FRAME_LOG_SAVE`: the frame times the host measured, the overlay's keys, its file.
 - (Stage 1124, `docs/TDD_1124_ASKED_WHEN_MINIMISED.md`) `cg_ui_minimised`, `cg_ui_asking_minimised`: a window minimised, as the player's setting says.
 - (Stage 1193, `docs/TDD_1193_HIDDEN_IS_MINIMISED.md`) `cg_ui_window`: the host's window as it is (its mode minimised, drawn), the screen deciding (`Ui::window`).
+- (Stage 1861, `docs/TDD_1861_PASTE.md`) `cg_ui_paste`: the host's clipboard typed into the field being typed in (`Ui::paste`, `src/ui_paste.cpp`; the host reads it at Ctrl+V, Cmd+V).
 - (Stage 1870, `docs/TDD_1870_SITUATION.md`) `CG_KEY_REPORT`, `cg_ui_take_report`, `cg_ui_report_written`: the situation the player asks to save, given to the host, which writes the folder (`ChemLab::keep_report`, `reports_folder`).
 - (Stage 1240, `docs/TDD_1240_FONT_AND_SPANS.md`) `cg_text_width`: a string's width in the bundled font as the screen measures it (`lab::typeset::width`); `CG_DRAW_TEXT`'s `w` its font (0 the screen's own text, 1 a run's regular, 2 a run's bold). Test: `tests/capi/smoke.c`.
 

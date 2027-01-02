@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.1927.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.1927.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -8536,12 +8536,19 @@ tree names each chip `panel:<name>`, so every player reaches what the rule gives
 tubes), at any depth, goes with it, so the hand is never over it: no chips, no pour, no drop and no question between the two, by hover, by either button or by a chip.
 Where it stood, the left button puts down what is in hand, as on any bare place, and the right button says what it goes with.
 
+**Pasting** (Stage 1861; the user, 2027-01-01). Ctrl+V or Cmd+V types the clipboard's text into the field being typed in, so each field's own rule
+of what it takes and how much holds, and a journal keeps it as typing. The text goes in as one line: breaks, tabs and wide spaces a single space, none at its
+ends, what the field or the font has no sign for left out; a book's small figures, quotes and dashes are the keyboard's where a field takes those alone. A number
+goes in whole or not at all: a unit after it is left, last decimals past the field's length go, and one with a comma, a second point or a power of ten the field
+can't take is not guessed at. With no field being typed in, or nothing that fits, the message says so and nothing else is done: a pasted letter is never a key.
+
 | Gesture | Command |
 |---|---|
 | carry an item to a free cell of the bench | `place` |
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
+| Ctrl+V, Cmd+V, a text field being typed in (Stage 1861) | the clipboard's text typed into it (Pasting, below; the screen's: no command of its own) |
 | `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop up or down, 1, 2, 5 a decade (Stage 1421; the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
